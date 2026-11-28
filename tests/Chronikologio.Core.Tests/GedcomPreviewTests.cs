@@ -1,0 +1,31 @@
+using Chronikologio.Core;
+using Xunit;
+
+namespace Chronikologio.Core.Tests;
+
+public sealed class GedcomPreviewTests
+{
+    private const string Header="0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n";
+    private const string Data="0 @I1@ INDI\n1 NAME Αλέξανδρος /Δοκιμή/\n1 BIRT\n2 DATE ABT 1900\n1 OBJE\n2 FILE https://example.invalid/private\n0 @I2@ INDI\n1 NAME Β /Δοκιμή/\n0 @I3@ INDI\n1 NAME Γ /Δοκιμή/\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n0 TRLR\n";
+    [Fact]
+    public void ReadsLiteralDatesAndExplicitFamilyRelationshipsOnly()
+    {
+        var doc=GedcomPreview.Parse(Header+Data);
+        Assert.Equal(3,doc.People.Count);
+        Assert.Equal("ABT 1900",doc.People[0].Birth);
+        Assert.Equal(2,doc.ParentsOf("@I3@").Count);
+        Assert.Single(doc.ChildrenOf("@I1@"));
+        Assert.Equal("@I2@",Assert.Single(doc.PartnersOf("@I1@")).Id);
+        Assert.True(doc.IgnoredLines>=2);
+    }
+    [Fact]
+    public void RejectsDanglingDuplicateMalformedAndUnsupportedData()
+    {
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("1 CHIL @I3@","1 CHIL @MISSING@")));
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("0 @I2@ INDI","0 @I1@ INDI")));
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("2 DATE","4 DATE")));
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header.Replace("UTF-8","ANSEL")+Data));
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("0 TRLR","")));
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("1 CHIL @I3@","1 CHIL @I1@")));
+    }
+}
