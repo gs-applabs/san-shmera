@@ -112,3 +112,9 @@ feat/portable-history-launch, βάση πιστοποιημένου PR #18 (ea86
 - Πίνακας ισοδυναμίας: [WPF-PARITY-MATRIX-EL.md](WPF-PARITY-MATRIX-EL.md), 14 ομάδες. Το widget API επιστρέφει WinForms Control, απαιτεί συντονισμό host για native WPF.
 - Μητρώο 12 εξωτερικών workstreams: tools/source-register.json, offline validator και regression tests. Όλες οι πηγές παραμένουν candidates, χωρίς εισαγωγή ή ανεξάρτητη αδειοδότηση.
 - Κοινό Opsis.UI.Wpf: [PR #4](https://github.com/gs-applabs/Opsis.UI/pull/4), candidate SHA 84d4913021def8b63effd71535c2c0a71b6f38d9. Χρήση canonical έξι UI6 palettes και scoped controls. Αρχικοί CI έλεγχοι απέτυχαν χωρίς διαθέσιμα logs, ζητήθηκε rerun. Δεν πιστοποιείται ακόμη. Δεν ξεκινά cutover του WinForms.
+
+### GIGA PASS 2 — κοινά WPF controls και προετοιμασία πρόσβασης
+- Opsis.UI PR #4, SHA c6967f6f9a499eda410432c6850f9866e7ee8a02: προστέθηκαν toggle, check/radio, combo/list/tab/menu styles, σταθερό focus ring, recycling και smoke automation. Νέες εκτελέσεις CI απέτυχαν χωρίς ακόμη τεκμηριωμένη αιτία· δεν ενσωματώνονται στον παραγωγικό κώδικα πριν την πιστοποίηση.
+- EXT-01/02: επαληθεύθηκαν οι επίσημες σελίδες https://pleiades.stoa.org/downloads και https://www.naturalearthdata.com/about/terms-of-use/ (28/11/2026). Pleiades CC BY 3.0, Natural Earth raster/vector public domain σύμφωνα με την επίσημη δήλωση. Δεν έχουν επιλεγεί, ληφθεί ή ελεγχθεί συγκεκριμένα archives. Κατάσταση pending, όχι approved.
+- Προστέθηκε καθαρή offline πολιτική απόφασης για μελλοντικά εγκεκριμένα ingestion adapters (HTTP status, Retry-After, retry budget, stop σε CAPTCHA/401/403/407/451 και redirects). Δεν πραγματοποιεί αιτήματα ούτε παρακάμπτει προστασίες. Νέα tests στο Windows CI.
+- PR #21 Windows gate παραμένει σε εξέλιξη κατά τον έλεγχο. Όλες οι προηγούμενες εκκρεμότητες διατηρούνται.
