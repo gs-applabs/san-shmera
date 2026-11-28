@@ -1,0 +1,80 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using Chronikologio.Core;
+using Microsoft.Win32;
+using static Chronikologio.Wpf.WorkspaceUi;
+
+namespace Chronikologio.Wpf;
+
+internal sealed class PersonalWorkspace : UserControl
+{
+    private readonly PersonalCalendar _store;
+    private PersonalCalendarSnapshot? _snapshot;
+    private readonly TextBox _title=Input("Τίτλος",160,280),_date=Input("Ημερομηνία",10,150),_notes=Input("Σημειώσεις",1000,280);
+    private readonly ComboBox _kind=Combo("Είδος",new[]{"Γενέθλια","Ονομαστική εορτή","Επέτειος","Υπενθύμιση","Άλλο"});
+    private readonly CheckBox _yearly=Check("Ετήσια επανάληψη"),_week=Check("Επόμενες 7 ημέρες");
+    private readonly ListBox _list=List("Προσωπικές εγγραφές");
+    private readonly TextBlock _status=Text(),_due=Text();
+    private Guid? _editing;
+    private sealed record Display(PersonalEvent Event,DateOnly Date){public string Label=>Civil(Date)+" · "+Event.Title;}
+    public PersonalWorkspace(string path)
+    {
+        _store=new PersonalCalendar(path);_date.Text=Civil(DateOnly.FromDateTime(DateTime.Today));
+        _notes.AcceptsReturn=true;_notes.TextWrapping=TextWrapping.Wrap;_notes.MinHeight=90;
+        _list.DisplayMemberPath="Label";_list.SelectionChanged+=(_,_)=>Edit();_week.Checked+=(_,_)=>Refresh();_week.Unchecked+=(_,_)=>Refresh();
+        var page=Page("Προσωπικό ημερολόγιο","Δοκιμαστικός τοπικός φάκελος WPF, χωριστός από το παραγωγικό ημερολόγιο. Χωρίς cloud, κρυπτογράφηση ή δημόσια ροή.",
+            Row(Button("Επαναφόρτωση",Reload),_week),_due,_status);
+        var editor=new StackPanel();
+        foreach(var e in new UIElement[]{Text("Τίτλος"),_title,Text("Ημερομηνία"),_date,_kind,_yearly,Text("Σημειώσεις"),_notes,
+            Row(Button("Αποθήκευση",Save,true),Button("Νέα",Clear),Button("Διαγραφή",Delete)),Row(Button("Backup JSON",Backup),Button("Συγχώνευση JSON",Merge)),Row(Button("Εξαγωγή ICS",Export),Button("Εισαγωγή ICS",Import))})editor.Children.Add(e);
+        page.Children.Add(Split(_list,Card(Scroll(editor))));Content=page;Reload();
+    }
+    private void Guard(Action action)
+    {
+        try{action();}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException){_status.Text=ex.Message;}
+    }
+    private void Reload(){_snapshot=null;_list.ItemsSource=null;_due.Text="";Guard(()=>{_snapshot=_store.Load();Clear();Refresh();_status.Text="Τοπικά δεδομένα φορτώθηκαν." ;});}
+    private void Refresh()
+    {
+        if(_snapshot is null)return;var today=DateOnly.FromDateTime(DateTime.Today);
+        var due=PersonalCalendar.DueWithin(_snapshot.Events,today,6);
+        _due.Text=$"Σήμερα: {due.Count(x=>x.Date==today)} · 7 ημέρες: {due.Count}";
+        _list.ItemsSource=_week.IsChecked==true?due.Select(x=>new Display(x.Event,x.Date)).ToArray():_snapshot.Events.OrderBy(x=>x.Date).Select(x=>new Display(x,x.Date)).ToArray();
+    }
+    private void Edit()
+    {
+        if(_list.SelectedItem is not Display d)return;var e=d.Event;
+        _editing=e.Id;_title.Text=e.Title;_date.Text=Civil(e.Date);_notes.Text=e.Notes;_yearly.IsChecked=e.Yearly;_kind.SelectedIndex=(int)e.Kind;
+    }
+    private void Clear(){_list.SelectedIndex=-1;_editing=null;_title.Text=_notes.Text="";_date.Text=Civil(DateOnly.FromDateTime(DateTime.Today));_kind.SelectedIndex=4;_yearly.IsChecked=false;}
+    private void Save()=>Guard(()=>{
+        if(_snapshot is null)throw new InvalidOperationException("Επαναφορτώστε πρώτα.");
+        if(!CalendarTools.TryParseCivilDate(_date.Text,out var d))throw new ArgumentException("Μη έγκυρη ημερομηνία.");
+        var e=new PersonalEvent(_editing??Guid.NewGuid(),d,_title.Text.Trim(),(PersonalEventKind)Math.Max(0,_kind.SelectedIndex),_yearly.IsChecked==true,_notes.Text);
+        _snapshot=_store.Save(_snapshot.Revision,_snapshot.Events.Where(x=>x.Id!=e.Id).Append(e));Clear();Refresh();_status.Text="Αποθηκεύτηκε.";
+    });
+    private void Delete()=>Guard(()=>{
+        if(_snapshot is null||_editing is not Guid id)return;
+        if(MessageBox.Show("Διαγραφή επιλεγμένης εγγραφής;","Χρονικολόγιο",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+        _snapshot=_store.Save(_snapshot.Revision,_snapshot.Events.Where(x=>x.Id!=id));Clear();Refresh();_status.Text="Διαγράφηκε.";
+    });
+    private string? Pick(bool save,string filter)
+    {
+        FileDialog d=save?new SaveFileDialog{OverwritePrompt=false,AddExtension=true}:new OpenFileDialog{CheckFileExists=true};
+        d.Filter=filter;return d.ShowDialog(Window.GetWindow(this))==true?d.FileName:null;
+    }
+    private void Backup()=>Guard(()=>{if(_snapshot is null)return;if(MessageBox.Show("Το backup περιέχει σημειώσεις χωρίς κρυπτογράφηση. Συνέχεια;","Backup",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;if(Pick(true,"JSON (*.json)|*.json") is string p){_store.WriteBackup(p);_status.Text="Backup αποθηκεύτηκε."; }});
+    private void Export()=>Guard(()=>{if(_snapshot is null)return;if(Pick(true,"ICS (*.ics)|*.ics") is string p){_store.WriteUpcomingIcs(p,DateOnly.FromDateTime(DateTime.Today),DateTime.UtcNow);_status.Text="ICS χωρίς σημειώσεις αποθηκεύτηκε."; }});
+    private void Apply(PersonalCalendar.ImportResult r){_snapshot=r.Snapshot;Clear();Refresh();_status.Text=$"Προστέθηκαν {r.Added} · ίδια {r.Identical} · συγκρούσεις {r.Conflicts}";}
+    private void Merge()=>Guard(()=>{if(_snapshot is null)return;if(Pick(false,"JSON (*.json)|*.json") is string p&&MessageBox.Show("Συγχώνευση χωρίς αντικατάσταση;","JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
+    private void Import()=>Guard(()=>{if(_snapshot is null)return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p);if(MessageBox.Show($"Εγγραφές: {preview.Events.Count}, μη υποστηριζόμενες: {preview.Skipped}. Εισαγωγή τίτλων και ημερομηνιών;","ICS",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeIcs(preview,_snapshot.Revision));});
+    internal void RunSmoke()
+    {
+        _title.Text="WPF smoke fixture";_date.Text="25/03/2026";Save();
+        if(_snapshot?.Events.Count!=1)throw new Exception("Personal save failed: "+_status.Text);
+        _list.SelectedIndex=0;_title.Text="WPF edited fixture";Save();
+        if(_snapshot?.Events.Single().Title!="WPF edited fixture")throw new Exception("Personal edit failed.");
+        Reload();if(_snapshot?.Events.Count!=1)throw new Exception("Personal reload failed.");
+    }
+}
