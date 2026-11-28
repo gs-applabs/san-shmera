@@ -6,3 +6,5 @@ GIGA PASS 5: νέα WPF astronomy, history/quiz and personal workspaces. Private
 Προστέθηκαν ονομαστικές εορτές από υπάρχουσες Commemoration.Names με ετυμολογία, variants και πηγές. Ρητή εκκίνηση preview: --data <dir> --entry <validated link>. Δεν καταχωρίζεται OS protocol από preview. Δοκιμή ιδιωτικών backup/merge/ICS σε temp μόνο.
 
 GIGA PASS 6: isolated persisted preview settings (EL/EN, GR/CY, six themes, motion), shell labels and existing content translations, region-specific DayStore reload, WPF month/year calendar and selected image viewer using existing SkiaSharp version with size bounds and recorded attribution. Full localization of tool workspaces, holiday/fasting/etymology translations, source rights review and production settings migration remain pending. Seventeen captures planned; smoke checks settings, leap day, region and local image decode. No production installer change.
+
+Added global exact name/variant search and navigation to selected date, plus region default for calendar tools. Eighteen captures expected. Movable feast global lookup and full translated workspaces remain incomplete.

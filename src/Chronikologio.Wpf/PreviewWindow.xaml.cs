@@ -59,10 +59,13 @@ public partial class PreviewWindow : Window,IDisposable
         }
         return page;
     }
-    private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate));
+    private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate,_store.Region));
     private AstronomyWorkspace ShowAstronomy()=>ShowWorkspace(new AstronomyWorkspace(CurrentDate));
     private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store));
-    private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,d=>{_model.SetDate(d);ShowDay();}));
+    private void NavigateDate(DateOnly d){_model.SetDate(d);_model.SelectSection.Execute("all");_model.Filter="";ShowDay();}
+    private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
+    private NameSearchWorkspace ShowNames()=>ShowWorkspace(new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
+    private void OpenNames(object sender,RoutedEventArgs e)=>ShowNames();
     private void OpenCalendarBrowser(object sender,RoutedEventArgs e)=>ShowCalendarBrowser();
     private void OpenImages(object sender,RoutedEventArgs e)
     {
@@ -113,7 +116,7 @@ public partial class PreviewWindow : Window,IDisposable
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
         ("Θέμα εμφάνισης","Theme"),("Ήπιες μεταβάσεις","Subtle transitions"),("Σήμερα","Today"),("ΤΕΚΜΗΡΙΩΣΗ","EVIDENCE"),
         ("Εικόνες και δικαιώματα","Images and rights"),("Δημόσια βιβλιοθήκη μόνο ανάγνωσης · ιδιωτικός φάκελος preview","Public library read-only · separate private preview folder"),
-        ("Ελλάδα","Greece"),("Κύπρος","Cyprus")];
+        ("Ελλάδα","Greece"),("Κύπρος","Cyprus"),("Αναζήτηση ονομάτων","Name search")];
     private void ApplyShellLanguage()
     {
         string Translate(string value)
@@ -142,6 +145,7 @@ public partial class PreviewWindow : Window,IDisposable
         ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-30000;Top=-30000;
         Show();
         var browser=ShowCalendarBrowser();browser.RunSmoke();ShowDay();
+        ShowNames().RunSmoke();ShowDay();
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;
         if(_store.Region!="cy"||Loc.Language!="en"||!_model.CountLabel.EndsWith("records"))throw new Exception("Region/language preferences failed.");
         var saved=PreviewSettings.Load(_settingsPath);if(saved.Region!="cy"||saved.Language!="en")throw new Exception("Preferences persistence failed.");
@@ -170,6 +174,7 @@ public partial class PreviewWindow : Window,IDisposable
                 ShowHistory();Capture(dir,"wpf-history.png");
                 ShowPersonal();Capture(dir,"wpf-personal.png");
                 ShowCalendarBrowser();Capture(dir,"wpf-month.png");
+                ShowNames().RunSmoke();Capture(dir,"wpf-names.png");
             }
             ShowDay();
         }

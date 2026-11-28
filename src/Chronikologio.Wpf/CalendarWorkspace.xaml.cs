@@ -8,12 +8,12 @@ namespace Chronikologio.Wpf;
 public partial class CalendarWorkspace : UserControl
 {
     public sealed record Row(string Name,string Value);
-    public CalendarWorkspace(DateOnly date)
+    public CalendarWorkspace(DateOnly date,string region="gr")
     {
         InitializeComponent();
         Civil.Text=From.Text=date.ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
         To.Text=DateOnly.FromDateTime(DateTime.Today).ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
-        Region.SelectedIndex=0;
+        Region.SelectedIndex=region=="cy"?1:0;
         ReverseSystem.SelectedIndex=1;ReverseYear.Text=date.Year.ToString(CultureInfo.InvariantCulture);ReverseMonth.Text=date.Month.ToString(CultureInfo.InvariantCulture);ReverseDay.Text=date.Day.ToString(CultureInfo.InvariantCulture);
         Recalculate();
     }
@@ -52,6 +52,7 @@ public partial class CalendarWorkspace : UserControl
     }
     internal void RunSmoke()
     {
+        Region.SelectedIndex=0;
         Civil.Text="04/10/1582";From.Text="01/01/2026";To.Text="31/12/2026";Recalculate();
         if(Conversions.Items.Count!=5||((Row)Conversions.Items[0]).Value!="1582-10-04"||!Result.Text.Contains("Εργάσιμες: 254"))throw new Exception("Calendar conversion/workday parity failed.");
         Civil.Text="31/04/1582";From.Text="invalid";Recalculate();

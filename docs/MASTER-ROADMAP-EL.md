@@ -137,3 +137,5 @@ feat/portable-history-launch, βάση πιστοποιημένου PR #18 (ea86
 ### GIGA PASS 6
 - PR #24 all 3 gates green and integrated; PR #25 WPF gate 46166729570 green, 0 warnings/errors, 15 captures artifact 15271942511. Remaining legacy gates pending at observation.
 - Month/year browser and selected day summary; region reload GR/CY; partial shell EL/EN and existing Core translations; isolated persisted preview settings; on-demand bounded selected image viewer with original recorded credits, no claims of cleared rights. Reuses existing SkiaSharp version, DayStore and shared theme. Tests for leap date, preferences persistence, real image decode, 17 captures. Full localization, rich UI, image galleries, rights, production migration and all other prior workstreams remain open.
+
+- Προστέθηκε καθολική ακριβής αναζήτηση ονόματος/παραλλαγής μέσω DayStore.FindName, χωρίς δεύτερο index. Εμφάνιση ετυμολογίας, ημερομηνιών και πλοήγηση στην ημέρα. Διευκρίνιση για κινητές εορτές. Ημερολογιακό προφίλ ακολουθεί την επιλεγμένη χώρα. 18 προγραμματισμένα captures. Εκκρεμεί πλήρης global search όλων των κατηγοριών και EL/EN όλων των εργαλείων.
