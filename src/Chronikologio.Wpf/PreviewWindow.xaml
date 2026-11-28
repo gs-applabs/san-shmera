@@ -21,6 +21,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">    <StackPanel>
      <TextBlock Text="ΧΡΟΝΙΚΟΛΟΓΙΟ" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}"/>
      <TextBlock Text="2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ" FontSize="11" Margin="0,6,0,24" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+     <Button Content="Καθολική αναζήτηση" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenGlobal" Margin="0,0,0,8"/>
      <TextBlock Text="ΗΜΕΡΟΛΟΓΙΟ" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,0,0,6"/>
      <Button Content="Σήμερα / Όλα" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="all"/>
      <Button Content="Εορτές" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="feast"/>
@@ -30,6 +31,7 @@
      <Button Content="Μήνας / Έτος" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenCalendarBrowser"/>
      <Button Content="Εργαλεία ημερολογίου" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenCalendar" Margin="0,8,0,0"/>
      <Button Content="Αστρονομία" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenAstronomy"/>
+     <Button Content="Ιδιωτική γενεαλογία" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenGenealogy"/>
      <Button Content="Προσωπικό ημερολόγιο" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenPersonal"/>
      <TextBlock Text="ΙΣΤΟΡΙΑ" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,20,0,6"/>
      <Button Content="Γεγονότα" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="event"/>

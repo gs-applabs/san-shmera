@@ -36,7 +36,7 @@ public partial class PreviewWindow : Window,IDisposable
         LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;
         _ready=true;ApplyShellLanguage();
         InputBindings.Add(new KeyBinding(_model.Today,Key.Home,ModifierKeys.Control));
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();Search.Focus();e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}};
     }
     private void ClearWorkspace()
     {
@@ -65,6 +65,10 @@ public partial class PreviewWindow : Window,IDisposable
     private void NavigateDate(DateOnly d){_model.SetDate(d);_model.SelectSection.Execute("all");_model.Filter="";ShowDay();}
     private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
     private NameSearchWorkspace ShowNames()=>ShowWorkspace(new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
+    private GlobalSearchWorkspace ShowGlobal()=>ShowWorkspace(new GlobalSearchWorkspace(_store,CurrentDate.Year,NavigateDate,OpenHistoryEntry));
+    private GenealogyWorkspace ShowGenealogy()=>ShowWorkspace(new GenealogyWorkspace());
+    private void OpenGlobal(object sender,RoutedEventArgs e)=>ShowGlobal().FocusQuery();
+    private void OpenGenealogy(object sender,RoutedEventArgs e)=>ShowGenealogy();
     private void OpenNames(object sender,RoutedEventArgs e)=>ShowNames();
     private void OpenCalendarBrowser(object sender,RoutedEventArgs e)=>ShowCalendarBrowser();
     private void OpenImages(object sender,RoutedEventArgs e)
@@ -116,7 +120,7 @@ public partial class PreviewWindow : Window,IDisposable
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
         ("Θέμα εμφάνισης","Theme"),("Ήπιες μεταβάσεις","Subtle transitions"),("Σήμερα","Today"),("ΤΕΚΜΗΡΙΩΣΗ","EVIDENCE"),
         ("Εικόνες και δικαιώματα","Images and rights"),("Δημόσια βιβλιοθήκη μόνο ανάγνωσης · ιδιωτικός φάκελος preview","Public library read-only · separate private preview folder"),
-        ("Ελλάδα","Greece"),("Κύπρος","Cyprus"),("Αναζήτηση ονομάτων","Name search")];
+        ("Ελλάδα","Greece"),("Κύπρος","Cyprus"),("Αναζήτηση ονομάτων","Name search"),("Καθολική αναζήτηση","Global search"),("Ιδιωτική γενεαλογία","Private genealogy")];
     private void ApplyShellLanguage()
     {
         string Translate(string value)
@@ -146,6 +150,8 @@ public partial class PreviewWindow : Window,IDisposable
         Show();
         var browser=ShowCalendarBrowser();browser.RunSmoke();ShowDay();
         ShowNames().RunSmoke();ShowDay();
+        ShowGlobal().RunSmoke();ShowDay();
+        ShowGenealogy().RunSmoke();ShowDay();
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;
         if(_store.Region!="cy"||Loc.Language!="en"||!_model.CountLabel.EndsWith("records"))throw new Exception("Region/language preferences failed.");
         var saved=PreviewSettings.Load(_settingsPath);if(saved.Region!="cy"||saved.Language!="en")throw new Exception("Preferences persistence failed.");
@@ -175,6 +181,8 @@ public partial class PreviewWindow : Window,IDisposable
                 ShowPersonal();Capture(dir,"wpf-personal.png");
                 ShowCalendarBrowser();Capture(dir,"wpf-month.png");
                 ShowNames().RunSmoke();Capture(dir,"wpf-names.png");
+                ShowGlobal().RunSmoke();Capture(dir,"wpf-global.png");
+                ShowGenealogy().RunSmoke();Capture(dir,"wpf-genealogy.png");
             }
             ShowDay();
         }

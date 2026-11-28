@@ -19,6 +19,12 @@ public sealed class GedcomPreviewTests
         Assert.True(doc.IgnoredLines>=2);
     }
     [Fact]
+    public void RejectsCyclesAcrossFamilies()
+    {
+        var cyclic=Data.Replace("0 TRLR","0 @F2@ FAM\n1 HUSB @I3@\n1 CHIL @I1@\n0 TRLR");
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+cyclic));
+    }
+    [Fact]
     public void RejectsDanglingDuplicateMalformedAndUnsupportedData()
     {
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("1 CHIL @I3@","1 CHIL @MISSING@")));

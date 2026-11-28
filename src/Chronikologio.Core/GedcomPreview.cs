@@ -120,6 +120,21 @@ public static partial class GedcomPreview
         var personIds=people.Select(p=>p.Id).ToHashSet(StringComparer.Ordinal);
         if(families.SelectMany(f=>f.Parents.Concat(f.Children)).Any(x=>!personIds.Contains(x)))
             throw new InvalidDataException("Dangling family reference.");
+        // Reject cycles rather than invent a tree or recurse into invalid ancestry.
+        var outgoing=personIds.ToDictionary(x=>x,_=>new HashSet<string>(StringComparer.Ordinal),StringComparer.Ordinal);
+        var incoming=personIds.ToDictionary(x=>x,_=>0,StringComparer.Ordinal);
+        foreach(var f in families)
+            foreach(var p in f.Parents)
+                foreach(var c in f.Children)
+                    if(outgoing[p].Add(c))incoming[c]++;
+        var queue=new Queue<string>(incoming.Where(x=>x.Value==0).Select(x=>x.Key));
+        int visited=0;
+        while(queue.TryDequeue(out var current))
+        {
+            visited++;
+            foreach(var c in outgoing[current])if(--incoming[c]==0)queue.Enqueue(c);
+        }
+        if(visited!=people.Count)throw new InvalidDataException("Cyclic ancestry.");
         return new(people.AsReadOnly(),families.AsReadOnly(),ignored);
     }
 }
