@@ -89,11 +89,6 @@ public sealed class HistoryCatalogPage : TimeToolsPage
     }
     private void RefreshPage(int offset)
     {
-        if(!Year(_from.Text,out var from)||!Year(_to.Text,out var to)||(from.HasValue&&to.HasValue&&from>to))
-        {
-            _list.Items.Clear();_previous.Enabled=_next.Enabled=false;
-            _status.Text=T("Μη έγκυρο εύρος ετών.","Invalid year range.");return;
-        }
         if(HistoryLink.TryParse(_query.Text,out var id))
         {
             var entry=_catalog.FindById(id);
@@ -102,6 +97,11 @@ public sealed class HistoryCatalogPage : TimeToolsPage
             _list.Items.Add(new ListViewItem(new[]{DateLabel(entry),entry.Title,KindName(entry.Kind),Evidence(entry.Status)}){Tag=entry});
             _list.Items[0].Selected=true;
             _status.Text=T("Ακριβής σύνδεσμος (ανεξάρτητα από τα φίλτρα).","Exact entry link (regardless of filters).");return;
+        }
+        if(!Year(_from.Text,out var from)||!Year(_to.Text,out var to)||(from.HasValue&&to.HasValue&&from>to))
+        {
+            _list.Items.Clear();_previous.Enabled=_next.Enabled=false;
+            _status.Text=T("Μη έγκυρο εύρος ετών.","Invalid year range.");return;
         }
         var result=_catalog.Search(_query.Text,Kinds[Math.Clamp(_kind.SelectedIndex,0,Kinds.Length-1)],from,to,_verified.Checked,offset,PageSize,_regions[Math.Clamp(_region.SelectedIndex,0,_regions.Length-1)]);
         if(offset>0 && offset>=result.Total){RefreshPage(0);return;}
@@ -116,6 +116,13 @@ public sealed class HistoryCatalogPage : TimeToolsPage
         finally{_list.EndUpdate();}
         _previous.Enabled=offset>0;_next.Enabled=offset+PageSize<result.Total;
         _status.Text=result.Total==0?T("Δεν βρέθηκαν εγγραφές.","No matching records."):$"{offset+1}–{offset+result.Entries.Count} / {result.Total}";
+    }
+    public bool SelectEntry(string link)
+    {
+        if(!HistoryLink.TryParse(link,out var id))return false;
+        _query.Text=HistoryLink.Create(id);
+        RefreshPage(0);
+        return _catalog.FindById(id) is not null;
     }
     private void StartQuiz()
     {
