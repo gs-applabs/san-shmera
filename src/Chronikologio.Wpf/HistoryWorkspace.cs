@@ -28,7 +28,7 @@ internal sealed class HistoryWorkspace : UserControl
         _next=Button("Επόμενη",()=>Refresh(_offset+PageSize));
         var page=Page("Ιστορική βιβλιοθήκη","Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.",
             Row(_query,_kind,_region),Row(_from,_to,_verified,Button("Αναζήτηση",()=>Refresh(0),true)),
-            Row(_previous,_next,Button("Αντιγραφή συνδέσμου",CopyLink),Button("Κουίζ χρονολογιών",Quiz)),_status);
+            Row(_previous,_next,Button("Αντιγραφή συνδέσμου",CopyLink),Button("Πηγές",Sources),Button("Κουίζ χρονολογιών",Quiz)),_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh(0);};
         Refresh(0);
@@ -67,12 +67,27 @@ internal sealed class HistoryWorkspace : UserControl
         try{Clipboard.SetText(HistoryLink.Create(e.Key));_status.Text="Ο σύνδεσμος αντιγράφηκε.";}
         catch(System.Runtime.InteropServices.ExternalException){_status.Text="Το πρόχειρο δεν είναι διαθέσιμο.";}
     }
+    private void Sources()
+    {
+        if(_list.SelectedItem is not HistoryCatalog.Entry entry)return;
+        var valid=entry.Sources.Select(s=>HistoryLink.SourceUri(s.Url)).OfType<Uri>().Distinct().ToArray();
+        if(valid.Length==0){_status.Text="Δεν υπάρχουν έγκυρες HTTPS πηγές.";return;}
+        var owner=Window.GetWindow(this);var w=new Window{Title="Πηγές τεκμηρίου",Owner=owner,Width=640,Height=440,WindowStartupLocation=WindowStartupLocation.CenterOwner};
+        if(owner is not null){w.Resources.MergedDictionaries.Add(owner.Resources);w.Closed+=(_,_)=>w.Resources.MergedDictionaries.Remove(owner.Resources);}
+        w.SetResourceReference(BackgroundProperty,"OpsisBackgroundBrush");w.SetResourceReference(ForegroundProperty,"OpsisTextBrush");
+        var p=new StackPanel{Margin=new Thickness(16)};
+        foreach(var uri in valid)
+        {
+            p.Children.Add(Text(uri.AbsoluteUri));p.Children.Add(Row(Button("Αντιγραφή",()=>{try{Clipboard.SetText(uri.AbsoluteUri);}catch(System.Runtime.InteropServices.ExternalException){_status.Text="Μη διαθέσιμο πρόχειρο.";}}),Button("Άνοιγμα",()=>{if(MessageBox.Show(w,uri.AbsoluteUri,"Άνοιγμα εξωτερικής πηγής;",MessageBoxButton.YesNo)==MessageBoxResult.Yes)try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true});}catch(System.ComponentModel.Win32Exception ex){_status.Text=ex.Message;}})));
+        }
+        w.Content=Scroll(p);w.ShowDialog();
+    }
     private void Quiz()
     {
         if(!Bounds(out var a,out var b)){_status.Text="Μη έγκυρο εύρος.";return;}
         var questions=_catalog.CreateYearQuiz(10,Random.Shared,_regions[Math.Max(0,_region.SelectedIndex)],a,b);
         if(questions.Count==0){_status.Text="Δεν υπάρχουν αρκετά επαληθευμένα τεκμήρια για κουίζ.";return;}
-        var dialog=new QuizWindow(questions){Owner=Window.GetWindow(this)};dialog.ShowDialog();
+        var owner=Window.GetWindow(this);var dialog=new QuizWindow(questions,owner);dialog.ShowDialog();
     }
     internal void RunSmoke()
     {
@@ -92,12 +107,12 @@ internal sealed class QuizWindow : Window
     private readonly StackPanel _choices=new();
     private readonly Button _next;
     private int _index,_correct;private bool _answered;
-    public QuizWindow(IReadOnlyList<HistoryCatalog.QuizQuestion> questions)
+    public QuizWindow(IReadOnlyList<HistoryCatalog.QuizQuestion> questions,Window? owner)
     {
         _questions=questions;Title="Κουίζ χρονολογιών";Width=640;Height=550;MinWidth=480;MinHeight=420;WindowStartupLocation=WindowStartupLocation.CenterOwner;
         SetResourceReference(BackgroundProperty,"OpsisBackgroundBrush");SetResourceReference(ForegroundProperty,"OpsisTextBrush");
         // A separate Window has no inherited resource scope; use the owner's existing palette.
-        Resources.MergedDictionaries.Add(Window.GetWindow(this)?.Resources??new ResourceDictionary());
+        if(owner is not null){Owner=owner;Resources.MergedDictionaries.Add(owner.Resources);Closed+=(_,_)=>Resources.MergedDictionaries.Remove(owner.Resources); }
         _next=Button("Επόμενη",Advance,true);
         var p=new StackPanel{Margin=new Thickness(20)};
         foreach(var element in new UIElement[]{_score,_prompt,_choices,_feedback,Row(_next,Button("Κλείσιμο",Close))})p.Children.Add(element);

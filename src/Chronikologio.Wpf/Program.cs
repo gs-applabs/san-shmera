@@ -19,7 +19,7 @@ internal static class Program
         {
             var store=DayStore.Load(Path.GetFullPath(args[1]));
             if(store.DayCount==0||store.Errors.Count>0)throw new InvalidDataException("Library missing or contains load errors.");
-            using var window=new PreviewWindow(store);
+            using var window=new PreviewWindow(store,args[0]=="--smoke");
             if(args[0]=="--smoke")
             {
                 window.RunSmoke();

@@ -4,6 +4,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Media.Animation;
 using Chronikologio.Core;
 using Opsis.UI.Wpf;
 
@@ -13,25 +14,51 @@ public partial class PreviewWindow : Window,IDisposable
 {
     private ThemeScope? _theme;
     private readonly DayPreviewModel _model;
-    public PreviewWindow(DayStore store)
+    private readonly DayStore _store;
+    private readonly string _privatePath;
+    private readonly string? _smokeRoot;
+    public PreviewWindow(DayStore store,bool smoke=false)
     {
+        _store=store;
+        _smokeRoot=smoke?Path.Combine(Path.GetTempPath(),"chron-wpf-smoke-"+Guid.NewGuid().ToString("N")):null;
+        _privatePath=Path.Combine(_smokeRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview"),"personal-calendar.json");
         InitializeComponent();
         _theme=new ThemeScope(this);
         _model=new DayPreviewModel(store);
         DataContext=_model;
         ThemePicker.SelectedIndex=0;
         InputBindings.Add(new KeyBinding(_model.Today,Key.Home,ModifierKeys.Control));
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){Search.Focus();e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();Search.Focus();e.Handled=true;}};
     }
-    private void ShowDay(){Workspace.Content=null;Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;}
+    private void ClearWorkspace()
+    {
+        if(Workspace.Content is IDisposable disposable)disposable.Dispose();
+        Workspace.Content=null;
+        Workspace.BeginAnimation(OpacityProperty,null);
+        Workspace.Opacity=1;
+    }
+    private void ShowDay(){ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;}
     private void OpenDay(object sender,RoutedEventArgs e)=>ShowDay();
     private void DaySectionClicked(object sender,RoutedEventArgs e)=>ShowDay();
-    private CalendarWorkspace ShowCalendar()
+    private DateOnly CurrentDate=>DateOnly.FromDateTime(_model.SelectedDate??DateTime.Today);
+    private T ShowWorkspace<T>(T page) where T:UserControl
     {
-        var page=new CalendarWorkspace(DateOnly.FromDateTime(_model.SelectedDate??DateTime.Today));
-        DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;return page;
+        ClearWorkspace();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
+        if(Motion.IsChecked==true&&SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast)
+        {
+            var animation=new DoubleAnimation(0.65,1,TimeSpan.FromMilliseconds(160)){FillBehavior=FillBehavior.Stop};
+            Workspace.BeginAnimation(OpacityProperty,animation);
+        }
+        return page;
     }
+    private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate));
+    private AstronomyWorkspace ShowAstronomy()=>ShowWorkspace(new AstronomyWorkspace(CurrentDate));
+    private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store));
+    private PersonalWorkspace ShowPersonal()=>ShowWorkspace(new PersonalWorkspace(_privatePath));
     private void OpenCalendar(object sender,RoutedEventArgs e)=>ShowCalendar();
+    private void OpenAstronomy(object sender,RoutedEventArgs e)=>ShowAstronomy();
+    private void OpenHistory(object sender,RoutedEventArgs e)=>ShowHistory();
+    private void OpenPersonal(object sender,RoutedEventArgs e)=>ShowPersonal();
     private void ThemeChanged(object sender,SelectionChangedEventArgs e)
     {
         if(_theme is not null&&ThemePicker.SelectedItem is ComboBoxItem {Tag:string name})_theme.Apply(name);
@@ -50,6 +77,9 @@ public partial class PreviewWindow : Window,IDisposable
         ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-30000;Top=-30000;
         Show();
         var calendar=ShowCalendar();calendar.RunSmoke();UpdateLayout();ShowDay();
+        var astronomy=ShowAstronomy();astronomy.RunSmoke();ShowDay();
+        var history=ShowHistory();history.RunSmoke();ShowDay();
+        var personal=ShowPersonal();personal.RunSmoke();ShowDay();
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
         for(int i=0;i<ThemePicker.Items.Count;i++)
         {
@@ -57,17 +87,23 @@ public partial class PreviewWindow : Window,IDisposable
             UpdateLayout();
             if(string.IsNullOrEmpty(dir))continue;
             Directory.CreateDirectory(dir);
-            var root=(FrameworkElement)Content;
-            var bmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth),(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
-            bmp.Render(root);
-            var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
-            using(var stream=File.Create(Path.Combine(dir,$"wpf-theme-{i}.png")))encoder.Save(stream);
-            ShowCalendar();UpdateLayout();
-            var calendarBmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth),(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
-            calendarBmp.Render(root);var calendarEncoder=new PngBitmapEncoder();calendarEncoder.Frames.Add(BitmapFrame.Create(calendarBmp));
-            using(var stream=File.Create(Path.Combine(dir,$"wpf-calendar-{i}.png")))calendarEncoder.Save(stream);
+            Capture(dir,$"wpf-theme-{i}.png");
+            ShowCalendar();Capture(dir,$"wpf-calendar-{i}.png");
+            if(i==0)
+            {
+                ShowAstronomy().RunSmoke();Capture(dir,"wpf-astronomy.png");
+                ShowHistory();Capture(dir,"wpf-history.png");
+                ShowPersonal();Capture(dir,"wpf-personal.png");
+            }
             ShowDay();
         }
     }
-    public void Dispose(){_theme?.Dispose();_theme=null;}
+    private void Capture(string dir,string name)
+    {
+        UpdateLayout();var root=(FrameworkElement)Content;
+        var bmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth),(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
+        bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var stream=File.Create(Path.Combine(dir,name));encoder.Save(stream);
+    }
+    public void Dispose(){ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
 }
