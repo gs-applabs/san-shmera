@@ -1,0 +1,25 @@
+# Χρονικολόγιο 2.0 — απογραφή ισοδυναμίας
+Baseline application: PR #19, SHA 9a79290a07a37ce1e9339e38b7d418c4233018d4; roadmap SHA e01f6004. 275 Core + 94 WinForms/plugin, όλα τα gates επιτυχή. Startup 769 ms. Η παρακάτω απογραφή στηρίζεται σε πραγματικές διαδρομές κώδικα και δοκιμών, όχι σε WPF υλοποιήσεις.
+
+| ID | Υπάρχουσα λειτουργία / κώδικας | Στόχος WPF και gate |
+|---|---|---|
+| UI-01 | MainWindow, SideRail, SearchBar, Layouts | Shell, grouped navigation, Ctrl+K, focus, shortcuts, responsive navigation |
+| UI-02 | DayOverviewLayout, CalendarGrid, CalendarPanel, EventCarousel | Σήμερα, εορτές, αργίες, νηστείες, γεννήσεις/θάνατοι, GR/CY και ημερολογιακή πλοήγηση |
+| UI-03 | ImageLoader, ImageStrip, PhotoBox, Flags | Ορατές εικόνες μόνο, credits, detail viewer, fallback και resource disposal |
+| UI-04 | TimeToolsPage, CalendarTools, WorkdayCalendar | 5 ημερολόγια, χειροκίνητα έτη, ISO, επέτειοι, προφίλ αργιών |
+| UI-05 | AstronomyPage, SkyCalendar, MoonPhaseVisual | Ημερήσια/ετήσια, εκλείψεις, τοπικές θέσεις, ακύρωση υπολογισμών |
+| UI-06 | PersonalCalendarPage, PersonalCalendar, PersonalIcsImport | CRUD, επαναλήψεις, backup, safe merge, ICS, opt-in reminders, privacy |
+| UI-07 | HistoryCatalogPage, HistoryCatalog, HistorySourcesDialog, HistoryLink | Πηγές, ακριβή IDs, αναζήτηση, pagination, filters, external --entry |
+| UI-08 | HistoryQuizDialog | Verified-only quiz, evidence, scoring, empty state |
+| UI-09 | SettingsDialog, UiSettings, Localizations | EL/EN, GR/CY, themes, animations, updates, settings migration, guide/help/history |
+| UI-10 | UpdateUi, Updates, Program, PaintAudit | Safe update/verification, explicit protocol, feed publish, diagnostic equivalents |
+| UI-11 | ChronikologioPlugin, PluginDataRoot, DailySnapshotService, FeedExchange | Host ABI, calendar widget, san-simera feed, stable assembly version and lifecycle |
+| UI-12 | MediaArchive, TextLibrary, DayStore, pack_media.py | Identical read-only shared content, no second database; verify packed and loose paths |
+| UI-13 | Inno installer, build-installer.bat | Upgrade, uninstall, optional protocol, legacy/custom file retention; no data loss |
+| UI-14 | Missing modules | Atlas, museum, people identity, thematic timelines, GEDCOM, extended ICS, source approvals; explicitly not yet complete |
+
+Current host evidence: ChronikologioPlugin.CreateCalendar returns WinForms Control and constructs CalendarPanel; GetWidgets supplies PluginWidget, BuildFeed returns public snapshot items. Preserve this ABI as a temporary compatibility adapter; full native WPF widget requires coordinated host contract verification. Standalone WPF must not load a duplicate data store or privately publish calendar records.
+
+Shared design evidence: Opsis.UI master b2a4f8cd already exports six WPF ResourceDictionaries from canonical palettes (design/wpf, tools/export-ui6-tokens.py). New Opsis.UI.Wpf branch feat/wpf-shared-controls, candidate SHA 84d4913021def8b63effd71535c2c0a71b6f38d9, PR #4. Use this shared assembly after green CI; do not copy styles into Chronikologio independently. At this pass WPF smoke not certified; initial workflow failures lack logs and retries requested.
+
+All UI IDs initially WPF-pending. Acceptance requires actual Windows screenshots, behavior, DPI, keyboard/accessibility, localization, performance and upgrade tests. Keep current WinForms standalone and host adapter until parity; no release or legacy deletion based on this document alone.

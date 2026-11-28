@@ -8,10 +8,10 @@
 - Δεν χαρακτηρίζεται ολοκληρωμένη λειτουργία χωρίς επιτυχή σχετικό έλεγχο. Δεν δημοσιεύεται νέα έκδοση χωρίς έλεγχο δικαιωμάτων.
 
 ## Τελευταία πιστοποιημένη βάση
-ea86b4a4b474d709821e43ffcae7d1003a299969 — ενσωματώθηκε το PR #18 στον κλάδο fix/performance-security-audit (PR #6).
-274 Core + 93 WinForms/plugin = 367 βασικές δοκιμές, όλες επιτυχείς. Επιπλέον packed και soak tests.
-Windows tests 46136623862, OPSIS gate 46136623808, installer 46136623824, resource gate 46136623844: επιτυχείς.
-Εκκίνηση 784 ms στη συγκεκριμένη VM. Προηγούμενο πιστοποιημένο μέγεθος installer PR #14: 210574578 bytes έναντι 416678037 bytes.
+9a79290a07a37ce1e9339e38b7d418c4233018d4 — ενσωματώθηκε το PR #19 και το planning PR #20 στον κλάδο fix/performance-security-audit (PR #6).
+275 Core + 94 WinForms/plugin = 369 βασικές δοκιμές, όλες επιτυχείς. Επιπλέον packed και soak tests.
+Windows tests 46160612637, OPSIS gate 46160612628, installer 46160612650, resource gate 46160612647: επιτυχείς.
+Εκκίνηση 769 ms στη συγκεκριμένη VM. Προηγούμενο πιστοποιημένο μέγεθος installer PR #14: 210574578 bytes έναντι 416678037 bytes.
 
 ## Ενιαίες εκκρεμότητες (διατηρούνται όλες)
 | Περιοχή | Κατάσταση / συνέχεια |
@@ -28,7 +28,7 @@ Windows tests 46136623862, OPSIS gate 46136623808, installer 46136623824, resour
 | P2 Εγκυκλοπαίδεια προσώπων / θεματικές χρονογραμμές | Νέος κοινός κατάλογος γεγονότων, γεννήσεων και θανάτων (Ctrl+4), φίλτρα ετών/τύπου/επαλήθευσης, αναζήτηση και σελιδοποίηση, πιστοποιημένα με PR #17–18. Δεν γίνεται αυθαίρετη συσχέτιση προσώπων με ίδιο όνομα. Προστέθηκαν φίλτρα καταγεγραμμένης περιοχής και ακριβής αναζήτηση/αντιγραφή ID. Εκκρεμούν τεκμηριωμένες θεματικές ταξινομήσεις, ενιαίες ταυτότητες προσώπων και επιπλέον τεκμηρίωση. |
 | P2 Εκπαιδευτικά κουίζ | Νέο κουίζ χρονολογιών έως 10 ερωτήσεων ανά συνεδρία, με τέσσερις επιλογές, απάντηση/πηγές και βαθμολογία χωρίς αποθήκευση. Μόνο ήδη Verified γεγονότα με χρονολογία και HTTPS πηγή. CI PR #17 επιτυχές· εκκρεμεί ανεξάρτητος έλεγχος τεκμηρίων και απογραφή πραγματικά επιλέξιμων ερωτήσεων· δεν είναι νομική πιστοποίηση. |
 | P2 Ιδιωτική γενεαλογία | Εκκρεμεί. Τοπικά δεδομένα, ασφαλής ανάγνωση GEDCOM, χωρίς δημόσια δημοσίευση. |
-| P2 Ιστορικές σχέσεις και σύνδεσμοι | Εκκρεμούν. Προστέθηκε αντιγραφή και αναζήτηση ακριβούς ID στην ιστορική βιβλιοθήκη. Προστέθηκαν φορητές εσωτερικές αναφορές chronikologio://entry/, ακριβής αναζήτηση και παράθυρο πηγών με ρητή επιβεβαίωση για HTTPS άνοιγμα. Προστέθηκε ρητή εκκίνηση --entry, προαιρετική καταχώριση πρωτοκόλλου Windows από Inno Setup (historylinks, εξ ορισμού μη επιλεγμένο), διατήρηση ξένου χειριστή και αφαίρεση μόνο δικών μας τιμών στην απεγκατάσταση. PR #19: Windows, installer, OPSIS gate επιτυχή, resource gate σε εξέλιξη. Η εξωτερική ενεργοποίηση δεν διαβάζει ιδιωτικές υπενθυμίσεις. Εκκρεμεί χρήση από OPSIS/Crawler και διαχείριση ενός ήδη ανοικτού παραθύρου. |
+| P2 Ιστορικές σχέσεις και σύνδεσμοι | Εκκρεμούν. Προστέθηκε αντιγραφή και αναζήτηση ακριβούς ID στην ιστορική βιβλιοθήκη. Προστέθηκαν φορητές εσωτερικές αναφορές chronikologio://entry/, ακριβής αναζήτηση και παράθυρο πηγών με ρητή επιβεβαίωση για HTTPS άνοιγμα. Προστέθηκε ρητή εκκίνηση --entry, προαιρετική καταχώριση πρωτοκόλλου Windows από Inno Setup (historylinks, εξ ορισμού μη επιλεγμένο), διατήρηση ξένου χειριστή και αφαίρεση μόνο δικών μας τιμών στην απεγκατάσταση. PR #19: όλα τα τέσσερα gates επιτυχή. Η εξωτερική ενεργοποίηση δεν διαβάζει ιδιωτικές υπενθυμίσεις. Εκκρεμεί χρήση από OPSIS/Crawler και διαχείριση ενός ήδη ανοικτού παραθύρου. |
 | P2 OPSIS/Crawler | Υφιστάμενο widget και san-simera feed έχουν ελεγχθεί στο OPSIS RC. Πρόσθετο rich feed παραμένει υπό ξεχωριστή επαλήθευση ABI/host/Crawler. Καμία ιδιωτική πληροφορία στο feed. |
 | P3 Τελικό release | Εξαντλητικά Windows/UI/installer/upgrades/uninstall, άδειες, επιβεβαίωση πόρων, ενημέρωση README/handoff. Διατηρείται Inno Setup. Δεν έχει εξουσιοδοτηθεί νέο public release. |
 
@@ -41,7 +41,7 @@ feat/portable-history-launch, βάση πιστοποιημένου PR #18 (ea86
 ## Νέα κατεύθυνση 2.0 — αρχιτεκτονική, ανασχεδιασμός, πηγές
 
 ### P0 — Απογραφή και μετάβαση σε κοινό Opsis.UI WPF
-- Διαπιστώθηκε από τα πραγματικά csproj ότι Chronikologio.Windows, Chronikologio.UI και Chronikologio.OpsisPlugin χρησιμοποιούν UseWindowsForms. libs/Opsis.UI.version.txt δείχνει 0.6.0 (6884daa). Το README του gs-applabs/Opsis.UI τεκμηριώνει WinForms/net11, όχι διαθέσιμο πιστοποιημένο WPF control kit. Μην υποθέσετε συμβατότητα WinForms controls με WPF.
+- Διαπιστώθηκε από τα πραγματικά csproj ότι Chronikologio.Windows, Chronikologio.UI και Chronikologio.OpsisPlugin χρησιμοποιούν UseWindowsForms. libs/Opsis.UI.version.txt δείχνει 0.6.0 (6884daa). Το README του gs-applabs/Opsis.UI τεκμηριώνει WinForms/net11, αλλά η πραγματική επιθεώρηση του master b2a4f8cd επιβεβαίωσε υπάρχοντα generated WPF dictionaries στο design/wpf και canonical exporter. Νέο κοινό WPF assembly στο Opsis.UI PR #4, όχι ακόμη πιστοποιημένο. Μην υποθέσετε συμβατότητα WinForms controls με WPF.
 - Απογραφή όλων των οθονών, dialogs, shortcuts, view states, feeds, installer tasks, update/security, localisation και accessibility. Καταγραφή πίνακα ισοδυναμίας παλιάς/νέας έκδοσης ανά feature, asset, data contract, και test.
 - Στο κοινό αποθετήριο Opsis.UI σχεδιασμός κοινών design tokens (χρώματα, γραμματοσειρές, διαστήματα, ακτίνες, elevations, motion), WPF ResourceDictionaries, ControlTemplates/Styles και κοινών εικονιδίων/μεταφράσεων. Προτεινόμενο πακέτο Opsis.UI.Wpf, ξεχωριστό από WinForms ABI, με version pin, reproducible build, test gallery, DPI/accessibility, dark/light/system/high contrast. Όχι τοπικά αντίγραφα σχεδιαστικών συστατικών. Έλεγχος συμφωνίας με πραγματική νεότερη έκδοση του κοινού repo πριν την υλοποίηση.
 - WPF/.NET 11 standalone shell με MVVM (commands, observable state, υπηρεσίες με σαφείς lifetimes και cancellation), επαναχρησιμοποίηση Chronikologio.Core, DayStore, packed media, ids, private data/backup, updates, feed και astronomy χωρίς δεύτερη βάση ή επιχειρησιακή λογική στα views.
@@ -106,3 +106,9 @@ feat/portable-history-launch, βάση πιστοποιημένου PR #18 (ea86
 - https://learn.microsoft.com/dotnet/desktop/wpf/advanced/optimizing-performance-application-resources — shared resources.
 - https://learn.microsoft.com/windows/apps/design/basics/ — navigation, hierarchy, commands (design reference, όχι WinUI dependency).
 - https://www.mediawiki.org/wiki/API:Etiquette/en και https://www.wikidata.org/wiki/Wikidata:Data_access — εγκεκριμένη πρόσβαση και όρια.
+
+
+### GIGA PASS 1 — απογραφή και θεμέλια
+- Πίνακας ισοδυναμίας: [WPF-PARITY-MATRIX-EL.md](WPF-PARITY-MATRIX-EL.md), 14 ομάδες. Το widget API επιστρέφει WinForms Control, απαιτεί συντονισμό host για native WPF.
+- Μητρώο 12 εξωτερικών workstreams: tools/source-register.json, offline validator και regression tests. Όλες οι πηγές παραμένουν candidates, χωρίς εισαγωγή ή ανεξάρτητη αδειοδότηση.
+- Κοινό Opsis.UI.Wpf: [PR #4](https://github.com/gs-applabs/Opsis.UI/pull/4), candidate SHA 84d4913021def8b63effd71535c2c0a71b6f38d9. Χρήση canonical έξι UI6 palettes και scoped controls. Αρχικοί CI έλεγχοι απέτυχαν χωρίς διαθέσιμα logs, ζητήθηκε rerun. Δεν πιστοποιείται ακόμη. Δεν ξεκινά cutover του WinForms.
