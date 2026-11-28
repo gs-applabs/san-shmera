@@ -36,6 +36,12 @@ public static class HistoryLink
         if(!IsValidId(decoded)||!string.Equals(Uri.EscapeDataString(decoded),encoded,StringComparison.OrdinalIgnoreCase))return false;
         id=decoded;return true;
     }
+    /// <summary>Accept exactly one explicit entry argument; no paths, commands or switches from a URI.</summary>
+    public static bool TryParseLaunchArguments(string[] args,out string id)
+    {
+        id="";
+        return args.Length==2&&args[0]=="--entry"&&TryParse(args[1],out id);
+    }
     /// <summary>Only direct HTTPS evidence URLs, no credentials or non-default port.</summary>
     public static Uri? SourceUri(string? value)
         => Uri.TryCreate(value,UriKind.Absolute,out var uri)&&uri.Scheme==Uri.UriSchemeHttps&&
