@@ -8,13 +8,13 @@
       "area": "atlas",
       "url": "https://pleiades.stoa.org/downloads",
       "access": "official-bulk",
-      "status": "candidate",
+      "status": "pending",
       "accessBlocker": null,
-      "reviewedOn": null,
+      "reviewedOn": "2026-11-28",
       "datasetVersion": null,
-      "termsUrl": null,
-      "licenseEvidence": null,
-      "nextAction": "Check specific export license and version, coordinates and dates"
+      "termsUrl": "https://pleiades.stoa.org/downloads",
+      "licenseEvidence": "Official download page declares CC BY 3.0 and recommends numbered archival releases. Specific archive, item credits, checksum and coverage still require review.",
+      "nextAction": "Select numbered official archive, verify archive contents and required contributor credits, version and checksum."
     },
     {
       "id": "EXT-02",
@@ -22,13 +22,13 @@
       "area": "atlas",
       "url": "https://www.naturalearthdata.com/",
       "access": "official-bulk",
-      "status": "candidate",
+      "status": "pending",
       "accessBlocker": null,
-      "reviewedOn": null,
+      "reviewedOn": "2026-11-28",
       "datasetVersion": null,
-      "termsUrl": null,
-      "licenseEvidence": null,
-      "nextAction": "Check dataset version and public-domain terms"
+      "termsUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "licenseEvidence": "Official About page declares site raster/vector map data public domain; terms and specific archive still require version and checksum review.",
+      "nextAction": "Select official coastline/land package and scale, pin version/checksum; never use modern boundaries as ancient boundaries."
     },
     {
       "id": "EXT-03",

@@ -47,6 +47,9 @@ jobs:
           python tools/test_source_register.py
           if ($LASTEXITCODE -ne 0) { throw "Source register regression failed" }
           python tools/check_source_register.py
+          if ($LASTEXITCODE -ne 0) { throw 'Source register validation failed' }
+          python tools/test_source_access_policy.py
+          if ($LASTEXITCODE -ne 0) { throw 'Source access policy regression failed' }
 
       - name: Tests
         run: dotnet test tests/Chronikologio.Core.Tests --nologo
