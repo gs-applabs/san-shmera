@@ -31,6 +31,19 @@ public sealed class HistoryLinkTests
     public void InvalidLinkCannotResolve(string text)
         => Assert.False(HistoryLink.TryParse(text,out _));
 
+    [Fact]
+    public void LaunchOnlyAcceptsExplicitEntryAndNoExtraArguments()
+    {
+        const string id="birth:01-01:1484:8a13fb59";
+        Assert.True(HistoryLink.TryParseLaunchArguments(new[]{"--entry",HistoryLink.Create(id)},out var parsed));
+        Assert.Equal(id,parsed);
+        Assert.True(HistoryLink.TryParseLaunchArguments(new[]{"--entry",id},out parsed));
+        Assert.False(HistoryLink.TryParseLaunchArguments(Array.Empty<string>(),out _));
+        Assert.False(HistoryLink.TryParseLaunchArguments(new[]{"--entry",id,"--other"},out _));
+        Assert.False(HistoryLink.TryParseLaunchArguments(new[]{"--entry","file:///C:/Windows"},out _));
+        Assert.False(HistoryLink.TryParseLaunchArguments(new[]{"--other",id},out _));
+    }
+
     [Theory]
     [InlineData("https://example.org/source",true)]
     [InlineData("https://example.org:443/source",true)]
