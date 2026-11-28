@@ -8,8 +8,8 @@ namespace Chronikologio.Wpf;
 
 public sealed class DayPreviewModel : INotifyPropertyChanged
 {
-    public sealed record Record(string Kind,string Title,string Detail,string Evidence);
-    private readonly DayStore _store;
+    public sealed record Record(string Kind,string Title,string Detail,string Evidence,IReadOnlyList<ImageRef>? Images=null);
+    private DayStore _store;
     private DateOnly _date;
     private Record[] _all=[];
     private string _filter="";
@@ -34,11 +34,11 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public ICommand Next=>_next;
     public ICommand Today{get;}
     public ICommand SelectSection{get;}
-    public string DateTitle=>_date.ToString("dddd, d MMMM yyyy",CultureInfo.GetCultureInfo("el-GR"));
+    public string DateTitle=>_date.ToString("dddd, d MMMM yyyy",Loc.Culture);
     public DateTime? SelectedDate {get=>_date.ToDateTime(TimeOnly.MinValue);set{if(value.HasValue)SetDate(DateOnly.FromDateTime(value.Value));}}
     public string Fasting{get;private set;}="";
     public IReadOnlyList<Record> Records{get;private set;}=[];
-    public string CountLabel=>$"{Records.Count} καταχωρίσεις";
+    public string CountLabel=>Loc.Language=="en"?$"{Records.Count} records":$"{Records.Count} καταχωρίσεις";
     public string Filter{get=>_filter;set{if(_filter==value)return;_filter=value??"";Notify();RefreshFilter();}}
     public Record? Selected{get=>_selected;set{if(ReferenceEquals(_selected,value))return;_selected=value;Notify();}}
     public void SetDate(DateOnly date)
@@ -46,22 +46,23 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         if(date<Min||date>Max||date==_date)return;
         _date=date;Reload();_prev.Refresh();_next.Refresh();
     }
+    public void ChangeStore(DayStore store){_store=store;Reload();}
     private void ChangeDate(int days)=>SetDate(_date.AddDays(days));
     private void Reload()
     {
         var day=_store.GetDay(_date);
         var list=new List<Record>();
         static string Evidence(Verification state, IEnumerable<SourceRef> sources)=>state+"\n"+string.Join("\n",sources.Select(s=>s.Citation+(string.IsNullOrWhiteSpace(s.Url)?"":"\n"+s.Url)));
-        foreach(var h in day.HolidayList)list.Add(new("holiday",h.Name,h.Note??h.Place??"", "Καταγεγραμμένη αργία/εορτή · εκκρεμεί πλήρης επίσημη διασταύρωση"));
+        foreach(var h in day.HolidayList)list.Add(new("holiday",h.Name,h.Note??h.Place??"", Loc.Language=="en"?"Recorded holiday · official cross-check pending":"Καταγεγραμμένη αργία/εορτή · εκκρεμεί πλήρης επίσημη διασταύρωση"));
         foreach(var c in day.Commemorations)
         {
-            list.Add(new("feast",c.Title,c.Summary+"\n\n"+c.Details,Evidence(c.Status,c.Sources)));
+            list.Add(new("feast",c.Title,c.Summary+"\n\n"+c.Details,Evidence(c.Status,c.Sources),c.Images));
             foreach(var n in c.Names)
                 list.Add(new("name",n.Name,n.Etymology.Origin+" · "+n.Etymology.Meaning+"\n"+n.Etymology.Note+"\n"+string.Join(", ",n.Variants)+"\n"+c.Title,Evidence(c.Status,c.Sources)));
         }
-        foreach(var e in day.Events)list.Add(new("event",(e.Year is int y?y.ToString(CultureInfo.InvariantCulture)+" · ":"")+e.Title,e.Summary+"\n\n"+e.Details,Evidence(e.Status,e.Sources)));
-        foreach(var p in day.People)list.Add(new("birth",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,"Γέννηση · χωρίς ανεξάρτητη ένδειξη επαλήθευσης"));
-        foreach(var p in day.DeathList)list.Add(new("death",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,"Θάνατος · χωρίς ανεξάρτητη ένδειξη επαλήθευσης"));
+        foreach(var e in day.Events)list.Add(new("event",(e.Year is int y?y.ToString(CultureInfo.InvariantCulture)+" · ":"")+e.Title,e.Summary+"\n\n"+e.Details,Evidence(e.Status,e.Sources),e.Images));
+        foreach(var p in day.People)list.Add(new("birth",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Birth · no separate verification flag":"Γέννηση · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
+        foreach(var p in day.DeathList)list.Add(new("death",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Death · no separate verification flag":"Θάνατος · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
         _all=list.ToArray();Fasting=day.Fasting??"";
         Notify(nameof(Fasting));Notify(nameof(DateTitle));Notify(nameof(SelectedDate));RefreshFilter();
     }
