@@ -1,15 +1,27 @@
 using Chronikologio.UI;
+using Chronikologio.Core;
 
 namespace Chronikologio.Windows;
 
 internal static class Program
 {
     [STAThread]
-    private static void Main()
+    private static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
+        string? entry = null;
+        if(args.Length>0)
+        {
+            if(!HistoryLink.TryParseLaunchArguments(args,out var id))
+            {
+                MessageBox.Show("Μη έγκυρος σύνδεσμος / Invalid entry link.","Chronikologio",MessageBoxButtons.OK,MessageBoxIcon.Warning);
+                return;
+            }
+            entry=id;
+        }
         using var window = new MainWindow(Path.Combine(AppContext.BaseDirectory, "data"));
         using var paintAudit = PaintAudit.AttachIfRequested(window);
+        if(entry is not null)window.OpenHistoryEntry(entry);
         // the icon of the executable (chronikologio.ico) for the title bar and the taskbar
         try { if (Environment.ProcessPath is { } exe) window.Icon = Icon.ExtractAssociatedIcon(exe); }
         catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException) { }
