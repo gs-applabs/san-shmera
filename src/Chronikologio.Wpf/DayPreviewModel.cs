@@ -64,7 +64,7 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     {
         var compare=CultureInfo.GetCultureInfo("el-GR").CompareInfo;
         Records=_all.Where(r=>(_section=="all"||r.Kind==_section)&&(_filter.Length==0||compare.IndexOf(r.Title,_filter,CompareOptions.IgnoreCase|CompareOptions.IgnoreNonSpace)>=0)).ToArray();
-        Selected=Records.FirstOrDefault();Notify(nameof(Records));Notify(nameof(CountLabel));
+        Notify(nameof(Records));Selected=Records.FirstOrDefault();Notify(nameof(CountLabel));
     }
     private sealed class Command : ICommand
     {

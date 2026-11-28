@@ -1,3 +1,4 @@
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -37,15 +38,18 @@ public partial class PreviewWindow : Window,IDisposable
         _model.Filter="";_model.SelectSection.Execute("all");
         _model.Next.Execute(null);_model.Previous.Execute(null);
         if(_model.SelectedDate!=new DateTime(2026,3,25))throw new Exception("Date navigation failed.");
+        ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-30000;Top=-30000;
+        Show();
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
         for(int i=0;i<ThemePicker.Items.Count;i++)
         {
             ThemePicker.SelectedIndex=i;
-            Measure(new Size(1280,820));Arrange(new Rect(0,0,1280,820));UpdateLayout();
+            UpdateLayout();
             if(string.IsNullOrEmpty(dir))continue;
             Directory.CreateDirectory(dir);
-            var bmp=new RenderTargetBitmap(1280,820,96,96,PixelFormats.Pbgra32);
-            bmp.Render(this);
+            var root=(FrameworkElement)Content;
+            var bmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth),(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
+            bmp.Render(root);
             var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
             using var stream=File.Create(Path.Combine(dir,$"wpf-theme-{i}.png"));encoder.Save(stream);
         }
