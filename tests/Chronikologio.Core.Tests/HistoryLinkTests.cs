@@ -17,6 +17,8 @@ public sealed class HistoryLinkTests
         Assert.Equal(id,raw);
         Assert.True(HistoryLink.TryParse(HistoryLink.Create(id),out var linked));
         Assert.Equal(id,linked);
+        Assert.True(HistoryLink.TryParse("chronikologio://entry/"+id,out var decoded));
+        Assert.Equal(id,decoded);
     }
 
     [Theory]
