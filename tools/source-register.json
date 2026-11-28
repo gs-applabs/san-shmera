@@ -11,10 +11,10 @@
       "status": "pending",
       "accessBlocker": null,
       "reviewedOn": "2026-11-28",
-      "datasetVersion": null,
+      "datasetVersion": "4.1 (28 May 2025; candidate pinned release)",
       "termsUrl": "https://pleiades.stoa.org/downloads",
       "licenseEvidence": "Official download page declares CC BY 3.0 and recommends numbered archival releases. Specific archive, item credits, checksum and coverage still require review.",
-      "nextAction": "Select numbered official archive, verify archive contents and required contributor credits, version and checksum."
+      "nextAction": "Review specific numbered archive from https://github.com/isawnyu/pleiades.datasets/releases ; prefer complete JSON or GIS CSV; verify archive checksum, contributors, coordinate uncertainty and coverage before approval."
     },
     {
       "id": "EXT-02",
@@ -25,10 +25,10 @@
       "status": "pending",
       "accessBlocker": null,
       "reviewedOn": "2026-11-28",
-      "datasetVersion": null,
+      "datasetVersion": "1:50m coastline 4.0.0 / land 4.0.0 (candidate)",
       "termsUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
       "licenseEvidence": "Official About page declares site raster/vector map data public domain; terms and specific archive still require version and checksum review.",
-      "nextAction": "Select official coastline/land package and scale, pin version/checksum; never use modern boundaries as ancient boundaries."
+      "nextAction": "Obtain official 50m physical vector packages from https://www.naturalearthdata.com/downloads/50m-physical-vectors/ ; verify package checksum and contents; modern coastline context only."
     },
     {
       "id": "EXT-03",
