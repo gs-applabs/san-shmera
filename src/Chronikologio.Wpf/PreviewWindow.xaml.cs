@@ -55,6 +55,7 @@ public partial class PreviewWindow : Window,IDisposable
     private AstronomyWorkspace ShowAstronomy()=>ShowWorkspace(new AstronomyWorkspace(CurrentDate));
     private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store));
     private PersonalWorkspace ShowPersonal()=>ShowWorkspace(new PersonalWorkspace(_privatePath));
+    public bool OpenHistoryEntry(string link)=>HistoryLink.TryParse(link,out var id)&&ShowHistory().OpenEntry(id);
     private void OpenCalendar(object sender,RoutedEventArgs e)=>ShowCalendar();
     private void OpenAstronomy(object sender,RoutedEventArgs e)=>ShowAstronomy();
     private void OpenHistory(object sender,RoutedEventArgs e)=>ShowHistory();
@@ -79,6 +80,8 @@ public partial class PreviewWindow : Window,IDisposable
         var calendar=ShowCalendar();calendar.RunSmoke();UpdateLayout();ShowDay();
         var astronomy=ShowAstronomy();astronomy.RunSmoke();ShowDay();
         var history=ShowHistory();history.RunSmoke();ShowDay();
+        if(OpenHistoryEntry("file:///C:/Windows"))throw new Exception("Unsafe history link accepted.");
+        if(!OpenHistoryEntry("birth:01-01:1484:8a13fb59"))throw new Exception("Known historical link failed.");ShowDay();
         var personal=ShowPersonal();personal.RunSmoke();ShowDay();
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
         for(int i=0;i<ThemePicker.Items.Count;i++)

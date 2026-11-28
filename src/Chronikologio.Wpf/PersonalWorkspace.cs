@@ -44,7 +44,7 @@ internal sealed class PersonalWorkspace : UserControl
     }
     private void Edit()
     {
-        if(_list.SelectedItem is not Display d)return;var e=d.Event;
+        if(_list.SelectedItem is not Display d){_editing=null;return;}var e=d.Event;
         _editing=e.Id;_title.Text=e.Title;_date.Text=Civil(e.Date);_notes.Text=e.Notes;_yearly.IsChecked=e.Yearly;_kind.SelectedIndex=(int)e.Kind;
     }
     private void Clear(){_list.SelectedIndex=-1;_editing=null;_title.Text=_notes.Text="";_date.Text=Civil(DateOnly.FromDateTime(DateTime.Today));_kind.SelectedIndex=4;_yearly.IsChecked=false;}
@@ -76,5 +76,17 @@ internal sealed class PersonalWorkspace : UserControl
         _list.SelectedIndex=0;_title.Text="WPF edited fixture";Save();
         if(_snapshot?.Events.Single().Title!="WPF edited fixture")throw new Exception("Personal edit failed.");
         Reload();if(_snapshot?.Events.Count!=1)throw new Exception("Personal reload failed.");
+        var testDir=Path.Combine(Path.GetTempPath(),"chron-wpf-export-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(testDir);
+        try
+        {
+            var backup=Path.Combine(testDir,"backup.json");_store.WriteBackup(backup);
+            var merged=_store.MergeBackup(backup,_snapshot.Revision);
+            if(merged.Identical!=1||merged.Added!=0)throw new Exception("Backup merge failed.");
+            var ics=Path.Combine(testDir,"test.ics");_store.WriteUpcomingIcs(ics,new DateOnly(2026,1,1),DateTime.UtcNow);
+            var preview=PersonalIcsImport.Read(ics);
+            if(preview.Events.Count!=1||preview.Events[0].Title!="WPF edited fixture")throw new Exception("ICS roundtrip failed.");
+        }
+        finally{Directory.Delete(testDir,true);}
     }
 }

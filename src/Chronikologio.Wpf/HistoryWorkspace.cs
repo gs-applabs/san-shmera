@@ -89,10 +89,15 @@ internal sealed class HistoryWorkspace : UserControl
         if(questions.Count==0){_status.Text="Δεν υπάρχουν αρκετά επαληθευμένα τεκμήρια για κουίζ.";return;}
         var owner=Window.GetWindow(this);var dialog=new QuizWindow(questions,owner);dialog.ShowDialog();
     }
+    internal bool OpenEntry(string link)
+    {
+        if(!HistoryLink.TryParse(link,out var id))return false;
+        _query.Text=HistoryLink.Create(id);Refresh(0);return _list.Items.Count==1;
+    }
     internal void RunSmoke()
     {
         if(_list.Items.Count==0)throw new Exception("Empty catalogue.");
-        var e=(HistoryCatalog.Entry)_list.Items[0];_query.Text=HistoryLink.Create(e.Key);Refresh(0);
+        var e=(HistoryCatalog.Entry)_list.Items[0];if(!OpenEntry(e.Key))throw new Exception("Could not open history ID.");
         if(_list.Items.Count!=1||((HistoryCatalog.Entry)_list.Items[0]).Key!=e.Key)throw new Exception("Exact history link failed.");
         _query.Text="";_kind.SelectedIndex=1;Refresh(0);
         if(_list.Items.Count==0||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Kind!="event"))throw new Exception("Kind filter failed.");

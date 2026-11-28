@@ -10,7 +10,8 @@ internal static class Program
     public static void Main(string[] args)
     {
         var app=new Application();
-        if(args.Length!=2||args[0] is not ("--data" or "--smoke"))
+        if((args.Length!=2&&args.Length!=4)||args[0] is not ("--data" or "--smoke")||
+            (args.Length==4&&(args[0]!="--data"||!HistoryLink.TryParseLaunchArguments(args[2..],out _))))
         {
             MessageBox.Show("Preview: --data <existing data directory>","Chronikologio 2.0");
             return;
@@ -27,6 +28,7 @@ internal static class Program
                 app.Shutdown();
                 return;
             }
+            if(args.Length==4&&!window.OpenHistoryEntry(args[3]))MessageBox.Show("Δεν βρέθηκε το τεκμήριο.","Chronikologio preview");
             app.Run(window);
         }
         catch(Exception ex)
