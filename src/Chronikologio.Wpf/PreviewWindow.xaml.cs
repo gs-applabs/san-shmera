@@ -23,6 +23,15 @@ public partial class PreviewWindow : Window,IDisposable
         InputBindings.Add(new KeyBinding(_model.Today,Key.Home,ModifierKeys.Control));
         PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){Search.Focus();e.Handled=true;}};
     }
+    private void ShowDay(){Workspace.Content=null;Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;}
+    private void OpenDay(object sender,RoutedEventArgs e)=>ShowDay();
+    private void DaySectionClicked(object sender,RoutedEventArgs e)=>ShowDay();
+    private CalendarWorkspace ShowCalendar()
+    {
+        var page=new CalendarWorkspace(DateOnly.FromDateTime(_model.SelectedDate??DateTime.Today));
+        DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;return page;
+    }
+    private void OpenCalendar(object sender,RoutedEventArgs e)=>ShowCalendar();
     private void ThemeChanged(object sender,SelectionChangedEventArgs e)
     {
         if(_theme is not null&&ThemePicker.SelectedItem is ComboBoxItem {Tag:string name})_theme.Apply(name);
@@ -40,6 +49,7 @@ public partial class PreviewWindow : Window,IDisposable
         if(_model.SelectedDate!=new DateTime(2026,3,25))throw new Exception("Date navigation failed.");
         ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-30000;Top=-30000;
         Show();
+        var calendar=ShowCalendar();calendar.RunSmoke();UpdateLayout();ShowDay();
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
         for(int i=0;i<ThemePicker.Items.Count;i++)
         {
@@ -51,7 +61,12 @@ public partial class PreviewWindow : Window,IDisposable
             var bmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth),(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
             bmp.Render(root);
             var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
-            using var stream=File.Create(Path.Combine(dir,$"wpf-theme-{i}.png"));encoder.Save(stream);
+            using(var stream=File.Create(Path.Combine(dir,$"wpf-theme-{i}.png")))encoder.Save(stream);
+            ShowCalendar();UpdateLayout();
+            var calendarBmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth),(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
+            calendarBmp.Render(root);var calendarEncoder=new PngBitmapEncoder();calendarEncoder.Frames.Add(BitmapFrame.Create(calendarBmp));
+            using(var stream=File.Create(Path.Combine(dir,$"wpf-calendar-{i}.png")))calendarEncoder.Save(stream);
+            ShowDay();
         }
     }
     public void Dispose(){_theme?.Dispose();_theme=null;}

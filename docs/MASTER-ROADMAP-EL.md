@@ -123,3 +123,7 @@ feat/portable-history-launch, βάση πιστοποιημένου PR #18 (ea86
 - PR #21 Windows gate 46164943595 επιτυχές, 369 βασικές δοκιμές και 6 source-register tests, 779 ms WinForms startup. Fast-forward στη βάση. PR #22 υπό πιστοποίηση.
 - Νέο ξεχωριστό WPF desktop preview: src/Chronikologio.Wpf, πραγματικό DayStore, ημερομηνία, φίλτρα ημέρας, split detail/evidence και κοινές παλέτες. Δεν είναι ακόμη λειτουργική ισοδυναμία. Βλ. WPF-PREVIEW-EL.md.
 - Χρησιμοποιείται ακριβές upstream source snapshot Opsis.UI PR #4 c6967f6f9a499eda410432c6850f9866e7ee8a02 με MIT και τεκμηρίωση pin, χωρίς δεύτερο μηχανισμό styles. Upstream CI αποτυχίες χωρίς logs παραμένουν blocker. Προστέθηκε ανεξάρτητο Windows WPF build/smoke/captures. Όχι αλλαγή installer, host, release ή απώλεια παλαιού UI. Όλα τα υπόλοιπα workstreams διατηρούνται.
+
+### GIGA PASS 4 — WPF ημερολογιακά εργαλεία
+- PR #22 Windows CI 46165230103 επιτυχές και ενσωματώθηκε. PR #23 WPF gate 46165973002 επιτυχές, build 0 warnings/0 errors, 6 πραγματικά captures artifact 15271069672. Legacy gates σε εξέλιξη κατά τον έλεγχο. Upstream Opsis.UI ανεξάρτητο CI παραμένει blocker· το pinned snapshot μεταγλωττίστηκε στο Χρονολόγιο.
+- Νέα lazy WPF σελίδα CalendarWorkspace: 5 ημερολόγια, αυστηρή χειροκίνητη ημερομηνία, διάστημα, ISO, επέτειος, καθημερινές, προφίλ GR/CY και περιορισμένη κάλυψη ετών από υπάρχον Core. Καμία νέα ημερολογιακή λογική. Νέα smoke assertions και 12 captures. Δεν προστέθηκε BCE ή ανεξάρτητη επαλήθευση αργιών. Όλα τα προηγούμενα workstreams διατηρούνται.
