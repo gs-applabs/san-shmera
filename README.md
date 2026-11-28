@@ -137,3 +137,7 @@ build-installer.bat skip-tests   :: χωρίς τεστ
 - **Install:** download `ChronikologioSetup.exe` from Releases and check the SHA-256 in the `.sha256` file. The installer detects Opsis and installs the plugin. Without Opsis, the “On this day” feed still reaches the News Crawler (0.30.0 or newer) through a small file in your user folder. Binaries are not code-signed.
 - **Build:** .NET 11 SDK and Inno Setup 6/7; see the commands above.
 - **Code licence:** MIT, see [LICENSE](LICENSE). Third-party content retains its own rights and declared licences; independent rights clearance is not implied.
+
+### Ιστορικοί σύνδεσμοι από άλλες εφαρμογές
+
+Η εντολή `Chronikologio.exe --entry "chronikologio://entry/birth%3A01-01%3A1484%3A8a13fb59"` ανοίγει συγκεκριμένο δημόσιο ιστορικό τεκμήριο. Προαιρετικά επιλέξτε `historylinks` στον Inno installer για καταχώριση του πρωτοκόλλου Windows. Δεν αντικαθίσταται ξένος χειριστής, δεν εκτελούνται εντολές από τον σύνδεσμο, δεν εμφανίζονται ιδιωτικές υπενθυμίσεις και δεν απαιτείται υπηρεσία παρασκηνίου. Η ενεργοποίηση ανοίγει νέο παράθυρο/διεργασία· η επαναχρησιμοποίηση υπάρχοντος παραθύρου εκκρεμεί. Χωρίς καταχώριση, παραμένουν διαθέσιμα η αντιγραφή και επικόλληση στην ιστορική βιβλιοθήκη και η ρητή εντολή `--entry`.
