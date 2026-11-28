@@ -5,7 +5,7 @@
    <Border Style="{DynamicResource OpsisCardStyle}" Margin="0,0,0,12">
     <StackPanel>
      <TextBlock Text="Εργαλεία ημερολογίου" FontSize="26" FontWeight="SemiBold"/>
-     <TextBlock Text="Προληπτικές ημερολογιακές μετατροπές — όχι ιστορικές ημερομηνίες υιοθέτησης. Μόνο μ.Χ." TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,6,0,14"/>
+     <TextBlock Text="Αναδρομικές ημερολογιακές μετατροπές — όχι ιστορικές ημερομηνίες υιοθέτησης. Μόνο μ.Χ." TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,6,0,14"/>
      <TextBlock Text="Γρηγοριανή ημερομηνία (ηη/μμ/εεεε ή yyyy-MM-dd)" TextWrapping="Wrap"/>
      <WrapPanel Margin="0,6,0,10">
       <TextBox x:Name="Civil" Width="150" MaxLength="10" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Γρηγοριανή ημερομηνία"/>
@@ -20,7 +20,7 @@
      </ItemsControl>
     </StackPanel>
    </Border>
-   <Border Style="{DynamicResource OpsisCardStyle}">
+   <Border Style="{DynamicResource OpsisCardStyle}" Margin="0,0,0,12">
     <StackPanel>
      <TextBlock Text="Διάστημα, επέτειος και εργάσιμες" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
      <WrapPanel Margin="0,10,0,10">
@@ -31,6 +31,20 @@
      </WrapPanel>
      <TextBlock x:Name="Result" TextWrapping="Wrap" LineHeight="24"/>
      <TextBlock Text="Οι καθημερινές και οι εργάσιμες είναι συμπεριληπτικές. Εργάσιμες μόνο για τα διαθέσιμα προφίλ ετών· όχι ατομική εργασιακή ή μισθολογική συμβουλή." TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,12,0,0"/>
+    </StackPanel>
+   </Border>
+   <Border Style="{DynamicResource OpsisCardStyle}">
+    <StackPanel>
+     <TextBlock Text="Αντίστροφη μετατροπή προς Γρηγοριανό" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
+     <WrapPanel Margin="0,10,0,10">
+      <ComboBox x:Name="ReverseSystem" Width="155" Style="{DynamicResource OpsisWpfComboBox}" AutomationProperties.Name="Ημερολογιακό σύστημα" Margin="0,0,8,4"><ComboBoxItem Content="Γρηγοριανό"/><ComboBoxItem Content="Ιουλιανό"/><ComboBoxItem Content="Εβραϊκό"/><ComboBoxItem Content="Ισλαμικό (Hijri)"/><ComboBoxItem Content="Περσικό"/></ComboBox>
+      <TextBox x:Name="ReverseYear" Width="70" MaxLength="4" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Έτος" Margin="0,0,4,4"/>
+      <TextBox x:Name="ReverseMonth" Width="55" MaxLength="2" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Μήνας" Margin="0,0,4,4"/>
+      <TextBox x:Name="ReverseDay" Width="55" MaxLength="2" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Ημέρα" Margin="0,0,8,4"/>
+      <Button Content="Μετατροπή" Style="{DynamicResource OpsisWpfPrimaryButton}" Click="Reverse" Margin="0,0,0,4"/>
+     </WrapPanel>
+     <TextBlock x:Name="ReverseResult" TextWrapping="Wrap"/>
+     <TextBlock Text="Το αριθμητικό ισλαμικό ημερολόγιο μπορεί να διαφέρει από τη σεληνιακή παρατήρηση. Για επέτειο 29/2 σε κοινό έτος χρησιμοποιείται η 28/2." Foreground="{DynamicResource OpsisTextMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0"/>
     </StackPanel>
    </Border>
   </StackPanel>
