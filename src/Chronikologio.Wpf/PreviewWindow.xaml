@@ -4,31 +4,35 @@
  Title="Χρονικολόγιο 2.0 — WPF Preview" Width="1280" Height="820" MinWidth="850" MinHeight="620"
  FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource OpsisBackgroundBrush}" Foreground="{DynamicResource OpsisTextBrush}">
  <Grid Margin="20">
-  <Grid.ColumnDefinitions><ColumnDefinition Width="218"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
   <Border Style="{DynamicResource OpsisCardStyle}">
    <DockPanel>
-    <StackPanel DockPanel.Dock="Top">
-     <TextBlock Text="ΧΡΟΝΙΚΟΛΟΓΙΟ" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}"/>
-     <TextBlock Text="2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ" FontSize="11" Margin="0,6,0,24" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
-     <TextBlock Text="ΗΜΕΡΟΛΟΓΙΟ" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,0,0,6"/>
-     <Button Content="Σήμερα / Όλα" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="all"/>
-     <Button Content="Εορτές" Style="{DynamicResource OpsisWpfNavigationButton}" Command="{Binding SelectSection}" CommandParameter="feast"/>
-     <Button Content="Αργίες" Style="{DynamicResource OpsisWpfNavigationButton}" Command="{Binding SelectSection}" CommandParameter="holiday"/>
-     <Button Content="Εργαλεία ημερολογίου" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenCalendar" Margin="0,8,0,0"/>
-     <Button Content="Επιστροφή στην ημέρα" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenDay"/>
-     <TextBlock Text="ΙΣΤΟΡΙΑ" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,20,0,6"/>
-     <Button Content="Γεγονότα" Style="{DynamicResource OpsisWpfNavigationButton}" Command="{Binding SelectSection}" CommandParameter="event"/>
-     <Button Content="Γεννήσεις" Style="{DynamicResource OpsisWpfNavigationButton}" Command="{Binding SelectSection}" CommandParameter="birth"/>
-     <Button Content="Θάνατοι" Style="{DynamicResource OpsisWpfNavigationButton}" Command="{Binding SelectSection}" CommandParameter="death"/>
-    </StackPanel>
+
     <StackPanel DockPanel.Dock="Bottom">
      <TextBlock Text="Θέμα εμφάνισης" Margin="0,10,0,6"/>
      <ComboBox x:Name="ThemePicker" Style="{DynamicResource OpsisWpfComboBox}" AutomationProperties.Name="Θέμα εμφάνισης" SelectionChanged="ThemeChanged">
       <ComboBoxItem Content="Dark" Tag="dark"/><ComboBoxItem Content="Light" Tag="light"/><ComboBoxItem Content="Midnight" Tag="midnight"/><ComboBoxItem Content="Forest" Tag="forest"/><ComboBoxItem Content="Dawn" Tag="dawn"/><ComboBoxItem Content="Contrast" Tag="contrast"/>
      </ComboBox>
-     <TextBlock Text="Ανάγνωση υπάρχουσας βιβλιοθήκης • χωρίς αλλαγές στα δεδομένα" TextWrapping="Wrap" FontSize="11" Margin="0,10,0,0" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+     <CheckBox x:Name="Motion" Content="Ήπιες μεταβάσεις" Style="{DynamicResource OpsisWpfCheckBox}" Margin="0,8,0,0"/>
+     <TextBlock Text="Δημόσια βιβλιοθήκη μόνο ανάγνωσης · ιδιωτικός φάκελος preview" TextWrapping="Wrap" FontSize="11" Margin="0,10,0,0" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
     </StackPanel>
-    <Border/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">    <StackPanel>
+     <TextBlock Text="ΧΡΟΝΙΚΟΛΟΓΙΟ" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}"/>
+     <TextBlock Text="2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ" FontSize="11" Margin="0,6,0,24" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+     <TextBlock Text="ΗΜΕΡΟΛΟΓΙΟ" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,0,0,6"/>
+     <Button Content="Σήμερα / Όλα" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="all"/>
+     <Button Content="Εορτές" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="feast"/>
+     <Button Content="Ονομαστικές εορτές" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="name"/>
+     <Button Content="Αργίες" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="holiday"/>
+     <Button Content="Εργαλεία ημερολογίου" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenCalendar" Margin="0,8,0,0"/>
+     <Button Content="Αστρονομία" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenAstronomy"/>
+     <Button Content="Προσωπικό ημερολόγιο" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenPersonal"/>
+     <TextBlock Text="ΙΣΤΟΡΙΑ" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,20,0,6"/>
+     <Button Content="Γεγονότα" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="event"/>
+     <Button Content="Γεννήσεις" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="birth"/>
+     <Button Content="Ιστορική βιβλιοθήκη / Κουίζ" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenHistory" Margin="0,6,0,0"/>
+     <Button Content="Θάνατοι" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="death"/>
+    </StackPanel></ScrollViewer>
    </DockPanel>
   </Border>
   <Grid Grid.Column="2">

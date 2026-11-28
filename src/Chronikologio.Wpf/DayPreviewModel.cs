@@ -25,7 +25,7 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         _prev=new Command(()=>ChangeDate(-1),()=>_date>Min);
         _next=new Command(()=>ChangeDate(1),()=>_date<Max);
         Today=new Command(()=>SetDate(DateOnly.FromDateTime(DateTime.Today)));
-        SelectSection=new Command(o=>{if(o is string s && s is "all" or "feast" or "event" or "birth" or "death" or "holiday"){_section=s;RefreshFilter();}});
+        SelectSection=new Command(o=>{if(o is string s && s is "all" or "feast" or "event" or "birth" or "death" or "holiday" or "name"){_section=s;RefreshFilter();}});
         Reload();
     }
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -53,7 +53,12 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         var list=new List<Record>();
         static string Evidence(Verification state, IEnumerable<SourceRef> sources)=>state+"\n"+string.Join("\n",sources.Select(s=>s.Citation+(string.IsNullOrWhiteSpace(s.Url)?"":"\n"+s.Url)));
         foreach(var h in day.HolidayList)list.Add(new("holiday",h.Name,h.Note??h.Place??"", "Καταγεγραμμένη αργία/εορτή · εκκρεμεί πλήρης επίσημη διασταύρωση"));
-        foreach(var c in day.Commemorations)list.Add(new("feast",c.Title,c.Summary+"\n\n"+c.Details,Evidence(c.Status,c.Sources)));
+        foreach(var c in day.Commemorations)
+        {
+            list.Add(new("feast",c.Title,c.Summary+"\n\n"+c.Details,Evidence(c.Status,c.Sources)));
+            foreach(var n in c.Names)
+                list.Add(new("name",n.Name,n.Etymology.Origin+" · "+n.Etymology.Meaning+"\n"+n.Etymology.Note+"\n"+string.Join(", ",n.Variants)+"\n"+c.Title,Evidence(c.Status,c.Sources)));
+        }
         foreach(var e in day.Events)list.Add(new("event",(e.Year is int y?y.ToString(CultureInfo.InvariantCulture)+" · ":"")+e.Title,e.Summary+"\n\n"+e.Details,Evidence(e.Status,e.Sources)));
         foreach(var p in day.People)list.Add(new("birth",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,"Γέννηση · χωρίς ανεξάρτητη ένδειξη επαλήθευσης"));
         foreach(var p in day.DeathList)list.Add(new("death",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,"Θάνατος · χωρίς ανεξάρτητη ένδειξη επαλήθευσης"));
