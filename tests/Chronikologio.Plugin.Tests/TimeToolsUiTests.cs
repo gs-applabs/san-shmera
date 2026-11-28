@@ -75,6 +75,28 @@ public sealed class TimeToolsUiTests : IDisposable
     }
 
     [Fact]
+    public void ExactPublicEntryNavigationIgnoresInvalidFiltersAndNeverOpensPrivatePage()
+    {
+        new UiSettings { Language="en" }.Save(_settings);
+        using var window=new MainWindow(Path.Combine(AppContext.BaseDirectory,"data"),_settings)
+        { ShowInTaskbar=false,Opacity=0,StartPosition=FormStartPosition.Manual,Location=new Point(-32000,-32000) };
+        window.Show();Application.DoEvents();
+        Assert.False(window.OpenHistoryEntry("file:///C:/Windows"));
+        Assert.Equal("today",window.ActivePage);
+        const string id="birth:01-01:1484:8a13fb59";
+        Assert.True(window.OpenHistoryEntry(HistoryLink.Create(id)));
+        var page=Assert.Single(All(window).OfType<HistoryCatalogPage>());
+        var from=All(page).OfType<TextBox>().Single(x=>x.AccessibleName=="From year");
+        from.Text="invalid";
+        Assert.True(window.OpenHistoryEntry(id));
+        var row=Assert.Single(All(page).OfType<ListView>().Single().Items.Cast<ListViewItem>());
+        Assert.Equal(id,Assert.IsType<HistoryCatalog.Entry>(row.Tag).Key);
+        Assert.False(window.OpenHistoryEntry("event:01-01:2020:00000000"));
+        Assert.Equal("history-catalog",window.ActivePage);
+        Assert.Empty(All(window).OfType<PersonalCalendarPage>());
+    }
+
+    [Fact]
     public void PagesAreCreatedOnlyOnDemandAndDisposedWhenLeaving()
     {
         using var window = new MainWindow(Path.Combine(AppContext.BaseDirectory,"data"), _settings)
