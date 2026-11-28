@@ -1,6 +1,6 @@
 namespace Chronikologio.Core;
 
-/// <summary>Portable internal reference, not a command, file path or registered OS protocol.
+/// <summary>Portable public catalogue reference, never a command or file path.
 /// Only existing catalogue IDs are resolved by the caller.</summary>
 public static class HistoryLink
 {
@@ -32,6 +32,8 @@ public static class HistoryLink
         if(!text.StartsWith(Prefix,StringComparison.Ordinal))return false;
         var encoded=text[Prefix.Length..];
         if(encoded.Contains('/')||encoded.Contains('?')||encoded.Contains('#')||encoded.Contains('\\'))return false;
+        // Some launchers hand over the already decoded path. It must still be a strict ID.
+        if(IsValidId(encoded)){id=encoded;return true;}
         var decoded=Uri.UnescapeDataString(encoded);
         if(!IsValidId(decoded)||!string.Equals(Uri.EscapeDataString(decoded),encoded,StringComparison.OrdinalIgnoreCase))return false;
         id=decoded;return true;
