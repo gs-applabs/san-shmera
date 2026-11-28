@@ -134,6 +134,13 @@ public sealed class MainWindow : Form
         ActivePage = page;
         RebuildToolPage();
     }
+    /// <summary>Open a validated historical reference in the existing catalogue. No execution of URI content.</summary>
+    public bool OpenHistoryEntry(string link)
+    {
+        if(!HistoryLink.TryParse(link,out var id))return false;
+        OpenPage("history-catalog");
+        return _toolsPage is HistoryCatalogPage page && page.SelectEntry(id);
+    }
     private void RebuildToolPage()
     {
         _host.SuspendLayout();
