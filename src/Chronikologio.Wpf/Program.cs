@@ -1,0 +1,38 @@
+using System.IO;
+using System.Windows;
+using Chronikologio.Core;
+
+namespace Chronikologio.Wpf;
+
+internal static class Program
+{
+    [STAThread]
+    public static void Main(string[] args)
+    {
+        var app=new Application();
+        if(args.Length!=2||args[0] is not ("--data" or "--smoke"))
+        {
+            MessageBox.Show("Preview: --data <existing data directory>","Chronikologio 2.0");
+            return;
+        }
+        try
+        {
+            var store=DayStore.Load(Path.GetFullPath(args[1]));
+            if(store.DayCount==0||store.Errors.Count>0)throw new InvalidDataException("Library missing or contains load errors.");
+            using var window=new PreviewWindow(store);
+            if(args[0]=="--smoke")
+            {
+                window.RunSmoke();
+                window.Close();
+                app.Shutdown();
+                return;
+            }
+            app.Run(window);
+        }
+        catch(Exception ex)
+        {
+            if(args[0]=="--smoke")throw;
+            MessageBox.Show(ex.Message,"Chronikologio preview");
+        }
+    }
+}

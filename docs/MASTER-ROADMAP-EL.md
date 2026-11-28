@@ -118,3 +118,8 @@ feat/portable-history-launch, βάση πιστοποιημένου PR #18 (ea86
 - EXT-01/02: επαληθεύθηκαν οι επίσημες σελίδες https://pleiades.stoa.org/downloads και https://www.naturalearthdata.com/about/terms-of-use/ (28/11/2026). Pleiades CC BY 3.0, Natural Earth raster/vector public domain σύμφωνα με την επίσημη δήλωση. Δεν έχουν επιλεγεί, ληφθεί ή ελεγχθεί συγκεκριμένα archives. Κατάσταση pending, όχι approved.
 - Προστέθηκε καθαρή offline πολιτική απόφασης για μελλοντικά εγκεκριμένα ingestion adapters (HTTP status, Retry-After, retry budget, stop σε CAPTCHA/401/403/407/451 και redirects). Δεν πραγματοποιεί αιτήματα ούτε παρακάμπτει προστασίες. Νέα tests στο Windows CI.
 - PR #21 Windows gate παραμένει σε εξέλιξη κατά τον έλεγχο. Όλες οι προηγούμενες εκκρεμότητες διατηρούνται.
+
+### GIGA PASS 3 — πρώτο WPF executable preview
+- PR #21 Windows gate 46164943595 επιτυχές, 369 βασικές δοκιμές και 6 source-register tests, 779 ms WinForms startup. Fast-forward στη βάση. PR #22 υπό πιστοποίηση.
+- Νέο ξεχωριστό WPF desktop preview: src/Chronikologio.Wpf, πραγματικό DayStore, ημερομηνία, φίλτρα ημέρας, split detail/evidence και κοινές παλέτες. Δεν είναι ακόμη λειτουργική ισοδυναμία. Βλ. WPF-PREVIEW-EL.md.
+- Χρησιμοποιείται ακριβές upstream source snapshot Opsis.UI PR #4 c6967f6f9a499eda410432c6850f9866e7ee8a02 με MIT και τεκμηρίωση pin, χωρίς δεύτερο μηχανισμό styles. Upstream CI αποτυχίες χωρίς logs παραμένουν blocker. Προστέθηκε ανεξάρτητο Windows WPF build/smoke/captures. Όχι αλλαγή installer, host, release ή απώλεια παλαιού UI. Όλα τα υπόλοιπα workstreams διατηρούνται.
