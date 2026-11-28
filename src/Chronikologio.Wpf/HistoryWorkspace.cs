@@ -21,7 +21,7 @@ internal sealed class HistoryWorkspace : UserControl
     private static readonly string[] Kinds=["all","event","birth","death"];
     public HistoryWorkspace(DayStore store)
     {
-        _catalog=new HistoryCatalog(store,"el");
+        _catalog=new HistoryCatalog(store,Loc.Language);
         _regions=new[]{""}.Concat(_catalog.Regions).ToArray();_region=Combo("Περιοχή",_regions.Select(x=>x==""?"Όλες οι περιοχές":x));
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>ShowDetail();
         _previous=Button("Προηγούμενη",()=>Refresh(Math.Max(0,_offset-PageSize)));

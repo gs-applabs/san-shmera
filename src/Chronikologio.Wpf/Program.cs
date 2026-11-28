@@ -18,9 +18,11 @@ internal static class Program
         }
         try
         {
-            var store=DayStore.Load(Path.GetFullPath(args[1]));
+            var settings=args[0]=="--smoke"?new PreviewSettings():PreviewSettings.Load(PreviewSettings.DefaultPath);
+            Loc.Set(settings.Language);
+            var store=DayStore.Load(Path.GetFullPath(args[1]),settings.Region);
             if(store.DayCount==0||store.Errors.Count>0)throw new InvalidDataException("Library missing or contains load errors.");
-            using var window=new PreviewWindow(store,args[0]=="--smoke");
+            using var window=new PreviewWindow(store,settings,args[0]=="--smoke");
             if(args[0]=="--smoke")
             {
                 window.RunSmoke();
