@@ -60,6 +60,7 @@ Name: "plugin"; Description: "Plugin για το Opsis (ημερολόγιο wid
 
 [Tasks]
 Name: "desktopicon"; Description: "Δημιουργία συντόμευσης στην επιφάνεια εργασίας"; Components: app; Flags: unchecked
+Name: "historylinks"; Description: "chronikologio:// — ιστορικοί σύνδεσμοι / historical links"; Components: app; Flags: unchecked
 
 [Files]
 Source: "{#DistDir}\legacy-cleanup.txt"; Flags: dontcopy
@@ -82,6 +83,8 @@ Filename: "{code:OpsisPath}"; Description: "Επανεκκίνηση του Opsi
 
 [Code]
 const
+  HistoryProtocolKey = 'SOFTWARE\Classes\chronikologio';
+  HistoryProtocolOwner = 'GS App Labs / Chronikologio';
   OpsisKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A9E8F765-1234-4567-89AB-CDEF01234567}_is1';
 
 var
@@ -291,8 +294,78 @@ begin
   Log('Exact legacy files removed: ' + IntToStr(Removed));
 end;
 
+{ Optional machine-wide URI association. Never replace a foreign association;
+  remove only the values still owned by this exact installation. }
+function HistoryProtocolCommand: String;
+begin
+  Result := '"' + ExpandConstant('{app}\{#MyAppExe}') + '" --entry "%1"';
+end;
+
+function OwnHistoryProtocol: Boolean;
+var
+  Owner, Command: String;
+begin
+  Result := RegQueryStringValue(HKLM64, HistoryProtocolKey, 'ChronikologioOwner', Owner) and
+    (Owner = HistoryProtocolOwner) and
+    RegQueryStringValue(HKLM64, HistoryProtocolKey + '\shell\open\command', '', Command) and
+    (Command = HistoryProtocolCommand);
+end;
+
+procedure RemoveHistoryProtocol;
+var
+  Value: String;
+begin
+  if not OwnHistoryProtocol then Exit;
+  RegDeleteValue(HKLM64, HistoryProtocolKey + '\shell\open\command', '');
+  RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell\open\command');
+  RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell\open');
+  RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell');
+  if RegQueryStringValue(HKLM64, HistoryProtocolKey, '', Value) and
+     (Value = 'URL:Chronikologio historical entry') then
+    RegDeleteValue(HKLM64, HistoryProtocolKey, '');
+  if RegQueryStringValue(HKLM64, HistoryProtocolKey, 'URL Protocol', Value) and (Value = '') then
+    RegDeleteValue(HKLM64, HistoryProtocolKey, 'URL Protocol');
+  RegDeleteValue(HKLM64, HistoryProtocolKey, 'ChronikologioOwner');
+  RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey);
+end;
+
+procedure InstallHistoryProtocol;
+begin
+  if not WizardIsTaskSelected('historylinks') then
+  begin
+    RemoveHistoryProtocol;
+    Exit;
+  end;
+  if OwnHistoryProtocol then Exit;
+  if RegKeyExists(HKLM64, HistoryProtocolKey) or RegKeyExists(HKCU64, HistoryProtocolKey) then
+  begin
+    Log('Existing chronikologio protocol association retained.');
+    Exit;
+  end;
+  if not FileExists(ExpandConstant('{app}\{#MyAppExe}')) then Exit;
+  if not RegWriteStringValue(HKLM64, HistoryProtocolKey + '\shell\open\command', '', HistoryProtocolCommand) then
+  begin
+    Log('Unable to register historical link command.');
+    Exit;
+  end;
+  if not RegWriteStringValue(HKLM64, HistoryProtocolKey, 'ChronikologioOwner', HistoryProtocolOwner) then
+  begin
+    RegDeleteValue(HKLM64, HistoryProtocolKey + '\shell\open\command', '');
+    RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell\open\command');
+    RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell\open');
+    RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell');
+    RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey);
+    Exit;
+  end;
+  if not RegWriteStringValue(HKLM64, HistoryProtocolKey, '', 'URL:Chronikologio historical entry') or
+     not RegWriteStringValue(HKLM64, HistoryProtocolKey, 'URL Protocol', '') then
+    RemoveHistoryProtocol
+  else Log('Registered optional historical entry protocol.');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if (CurStep = ssPostInstall) and WizardIsComponentSelected('app') then InstallHistoryProtocol;
   if (CurStep = ssInstall) and WizardIsComponentSelected('plugin') and PluginWillInstall then
   begin
     ForgetApproval;
@@ -324,6 +397,7 @@ var
 begin
   if CurUninstallStep = usUninstall then
   begin
+    RemoveHistoryProtocol;
     OpsisClosed := IsRunning('Opsis.exe');
     if OpsisClosed then CloseProgram('Opsis.exe');
   end
