@@ -19,7 +19,7 @@ internal static class Program
             }
             entry=id;
         }
-        using var window = new MainWindow(Path.Combine(AppContext.BaseDirectory, "data"));
+        using var window = new MainWindow(Path.Combine(AppContext.BaseDirectory, "data"),allowStartupReminder:entry is null);
         using var paintAudit = PaintAudit.AttachIfRequested(window);
         if(entry is not null)window.OpenHistoryEntry(entry);
         // the icon of the executable (chronikologio.ico) for the title bar and the taskbar
