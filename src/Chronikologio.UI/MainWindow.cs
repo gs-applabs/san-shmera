@@ -17,6 +17,7 @@ public sealed class MainWindow : Form
     private readonly string _dataRoot;
     private readonly UiSettings _settings;
     private readonly string? _settingsPath;
+    private readonly bool _allowStartupReminder;
     private readonly SearchBar _searchBar = new();
     private readonly Panel _host = new() { Dock = DockStyle.Fill };
     private readonly SideRail _rail = new();
@@ -29,10 +30,11 @@ public sealed class MainWindow : Form
     /// <summary>Set by the stand-alone program: called with the store whenever the lines of the day may have changed (start, country, language), so the News Crawler can show them without Opsis. The tests never set it.</summary>
     public Action<DayStore>? PublishFeed { get; set; }
 
-    public MainWindow(string dataRoot, string? settingsPath = null)
+    public MainWindow(string dataRoot, string? settingsPath = null, bool allowStartupReminder = true)
     {
         _dataRoot = dataRoot;
         _settingsPath = settingsPath;
+        _allowStartupReminder = allowStartupReminder;
         _settings = UiSettings.Load(settingsPath);
         WaveClock.Enabled = _settings.Animations;
         _store = DayStore.Load(dataRoot, _settings.Region);
@@ -332,7 +334,7 @@ public sealed class MainWindow : Form
     protected override void OnShown(EventArgs e)
     {
         base.OnShown(e);
-        if(!_settings.PersonalStartupReminder)return;
+        if(!_allowStartupReminder||!_settings.PersonalStartupReminder)return;
         BeginInvoke((Action)(() =>
         {
             if(IsDisposed||Disposing||!_settings.PersonalStartupReminder)return;
