@@ -55,7 +55,9 @@ jobs:
           foreach ($name in @('media.pack','media.index','texts.pack')) {
             if (!(Test-Path (Join-Path $dest "data/$name"))) { throw "Missing $name" }
           }
-          $app = Start-Process (Join-Path $dest 'Chronikologio.exe') -PassThru
+          $protocol = 'HKLM:\SOFTWARE\Classes\chronikologio'
+          if (Test-Path $protocol) { throw 'Protocol should not be registered by default' }
+          $app = Start-Process (Join-Path $dest 'Chronikologio.exe') -ArgumentList '--entry','chronikologio://entry/birth%3A01-01%3A1484%3A8a13fb59' -PassThru
           try {
             $sw = [Diagnostics.Stopwatch]::StartNew()
             do { Start-Sleep -Milliseconds 250; $app.Refresh(); if ($app.HasExited) { throw 'Installed app exited' } } until ($app.MainWindowHandle -ne 0 -or $sw.Elapsed.TotalSeconds -ge 20)
@@ -94,7 +96,14 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $dest = Join-Path $env:ProgramFiles 'Chronikologio-Footprint-Test'
           $args = @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/COMPONENTS=app',"/DIR=`"$dest`"")
-          $old = Start-Process (Resolve-Path Output/FootprintBaseline.exe) -ArgumentList $args -Wait -PassThru
+          $protocol = 'HKLM:\SOFTWARE\Classes\chronikologio'
+          if (Test-Path $protocol) { throw 'Unexpected pre-existing test association' }
+          $foreign = 'Foreign test association'
+          New-Item $protocol -Force | Out-Null
+          Set-Item $protocol -Value $foreign
+          $old = Start-Process (Resolve-Path Output/FootprintBaseline.exe) -ArgumentList ($args + '/TASKS=historylinks') -Wait -PassThru
+          if ((Get-Item $protocol).GetValue('') -ne $foreign) { throw 'Foreign protocol association overwritten' }
+          Remove-Item $protocol -Recurse
           if ($old.ExitCode -ne 0) { throw 'Baseline install failed' }
           $root = Join-Path $dest 'data'
           $before = @(Get-ChildItem $root -Recurse -File)
@@ -104,8 +113,11 @@ jobs:
           $custom = Join-Path $root 'custom-notes.txt'
           Set-Content -LiteralPath $custom -Value 'preserve this user file'
           $hash = (Get-FileHash -LiteralPath $changed.FullName).Hash
-          $new = Start-Process (Resolve-Path Output/ChronikologioSetup.exe) -ArgumentList ($args + "/LOG=`"$env:RUNNER_TEMP\chron-upgrade.log`"") -Wait -PassThru
+          $new = Start-Process (Resolve-Path Output/ChronikologioSetup.exe) -ArgumentList ($args + '/TASKS=historylinks' + "/LOG=`"$env:RUNNER_TEMP\chron-upgrade.log`"") -Wait -PassThru
           if ($new.ExitCode -ne 0) { throw 'Packed upgrade failed' }
+          $expected = '"' + (Join-Path $dest 'Chronikologio.exe') + '" --entry "%1"'
+          if ((Get-Item "$protocol\shell\open\command").GetValue('') -ne $expected) { throw 'Incorrect protocol command' }
+          if ((Get-Item $protocol).GetValue('URL Protocol',$null) -ne '') { throw 'Missing URI protocol marker' }
           if (!(Test-Path -LiteralPath $changed.FullName) -or (Get-FileHash -LiteralPath $changed.FullName).Hash -ne $hash) { throw 'Modified legacy data lost' }
           if (!(Test-Path -LiteralPath $custom)) { throw 'Custom file lost' }
           $remaining = @(Get-ChildItem $root -Recurse -File)
@@ -117,6 +129,7 @@ jobs:
           $report | ConvertTo-Json | Tee-Object -FilePath package-metrics.json
           $uninstall = Start-Process (Join-Path $dest 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
           if ($uninstall.ExitCode -ne 0) { throw 'Upgrade uninstall failed' }
+          if (Test-Path $protocol) { throw 'Owned protocol association remained after uninstall' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
