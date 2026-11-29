@@ -38,6 +38,7 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public DateTime? SelectedDate {get=>_date.ToDateTime(TimeOnly.MinValue);set{if(value.HasValue)SetDate(DateOnly.FromDateTime(value.Value));}}
     public string Fasting{get;private set;}="";
     public IReadOnlyList<Record> Records{get;private set;}=[];
+    public string FeaturedTitle=>_all.FirstOrDefault(r=>r.Kind=="event")?.Title ?? _all.FirstOrDefault()?.Title ?? (Loc.Language=="en"?"No entries for this date":"Δεν υπάρχουν καταχωρίσεις για την ημέρα");
     public string CountLabel=>Loc.Language=="en"?$"{Records.Count} records":$"{Records.Count} καταχωρίσεις";
     public string Filter{get=>_filter;set{if(_filter==value)return;_filter=value??"";Notify();RefreshFilter();}}
     public Record? Selected{get=>_selected;set{if(ReferenceEquals(_selected,value))return;_selected=value;Notify();}}
@@ -64,7 +65,7 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         foreach(var p in day.People)list.Add(new("birth",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Birth · no separate verification flag":"Γέννηση · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
         foreach(var p in day.DeathList)list.Add(new("death",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Death · no separate verification flag":"Θάνατος · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
         _all=list.ToArray();Fasting=day.Fasting??"";
-        Notify(nameof(Fasting));Notify(nameof(DateTitle));Notify(nameof(SelectedDate));RefreshFilter();
+        Notify(nameof(FeaturedTitle));Notify(nameof(Fasting));Notify(nameof(DateTitle));Notify(nameof(SelectedDate));RefreshFilter();
     }
     private void RefreshFilter()
     {

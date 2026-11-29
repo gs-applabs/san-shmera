@@ -89,7 +89,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenPersonal(object sender,RoutedEventArgs e)=>ShowPersonal();
     private void QuickThemeClicked(object sender,RoutedEventArgs e)
     {
-        var next=_settings.Theme=="light"?"dark":"light";
+        var next=_settings.Theme switch { "heritage-light"=>"heritage-dark", "heritage-dark"=>"heritage-light", "light"=>"dark", _=>"light" };
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,next);
     }
     private void ThemeChanged(object sender,SelectionChangedEventArgs e)
@@ -124,7 +124,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Σαν σήμερα","On this day"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -184,6 +184,12 @@ public partial class PreviewWindow : Window,IDisposable
         if(OpenHistoryEntry("file:///C:/Windows"))throw new Exception("Unsafe history link accepted.");
         if(!OpenHistoryEntry("birth:01-01:1484:8a13fb59"))throw new Exception("Known historical link failed.");ShowDay();
         var personal=ShowPersonal();personal.RunSmoke();ShowDay();
+        if(string.IsNullOrWhiteSpace(_model.FeaturedTitle))throw new Exception("Missing day feature title.");
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
+        QuickThemeClicked(this,new RoutedEventArgs());
+        if(_settings.Theme!="heritage-light")throw new Exception("Heritage quick theme failed.");
+        QuickThemeClicked(this,new RoutedEventArgs());
+        if(_settings.Theme!="heritage-dark")throw new Exception("Heritage quick theme reversal failed.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
         for(int i=0;i<ThemePicker.Items.Count;i++)
         {

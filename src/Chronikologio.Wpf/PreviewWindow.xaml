@@ -17,7 +17,7 @@
      <WrapPanel Margin="0,0,0,8"><ComboBox x:Name="LanguagePicker" Width="92" AutomationProperties.Name="Language" SelectionChanged="PreferencesChanged"><ComboBoxItem Content="Ελληνικά" Tag="el"/><ComboBoxItem Content="English" Tag="en"/></ComboBox><ComboBox x:Name="RegionPicker" Width="92" Margin="4,0,0,0" AutomationProperties.Name="Country" SelectionChanged="PreferencesChanged"><ComboBoxItem Content="Ελλάδα" Tag="gr"/><ComboBoxItem Content="Κύπρος" Tag="cy"/></ComboBox></WrapPanel>
      <TextBlock Text="Θέμα εμφάνισης" Margin="0,10,0,6"/>
      <ComboBox x:Name="ThemePicker" Style="{DynamicResource OpsisWpfComboBox}" AutomationProperties.Name="Θέμα εμφάνισης" SelectionChanged="ThemeChanged">
-      <ComboBoxItem Content="Dark" Tag="dark"/><ComboBoxItem Content="Light" Tag="light"/><ComboBoxItem Content="Midnight" Tag="midnight"/><ComboBoxItem Content="Forest" Tag="forest"/><ComboBoxItem Content="Dawn" Tag="dawn"/><ComboBoxItem Content="Contrast" Tag="contrast"/>
+      <ComboBoxItem Content="Dark" Tag="dark"/><ComboBoxItem Content="Light" Tag="light"/><ComboBoxItem Content="Midnight" Tag="midnight"/><ComboBoxItem Content="Forest" Tag="forest"/><ComboBoxItem Content="Dawn" Tag="dawn"/><ComboBoxItem Content="Contrast" Tag="contrast"/><ComboBoxItem Content="Heritage Dark" Tag="heritage-dark"/><ComboBoxItem Content="Heritage Light" Tag="heritage-light"/>
      </ComboBox>
      <CheckBox x:Name="Motion" Checked="MotionChanged" Unchecked="MotionChanged" Content="Ήπιες μεταβάσεις" Style="{DynamicResource OpsisWpfCheckBox}" Margin="0,8,0,0"/>
      <TextBlock x:Name="PreferenceStatus" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
@@ -47,13 +47,14 @@
    <Border Style="{DynamicResource OpsisCardStyle}" Margin="0,0,0,12">
     <StackPanel>
      <TextBlock Text="{Binding DateTitle}" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap"/>
-     <TextBlock Text="{Binding Fasting}" TextWrapping="Wrap" Margin="0,6,0,12" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+     <TextBlock Text="Σαν σήμερα" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}" Margin="0,8,0,2"/><TextBlock Text="{Binding FeaturedTitle}" FontSize="19" TextWrapping="Wrap" MaxHeight="52"/><TextBlock Text="{Binding Fasting}" TextWrapping="Wrap" Margin="0,6,0,12" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
      <WrapPanel>
       <Button Content="←" AutomationProperties.Name="Προηγούμενη ημέρα" Style="{DynamicResource OpsisWpfButton}" Command="{Binding Previous}" Margin="0,0,8,0"/>
       <Button Content="Σήμερα" Style="{DynamicResource OpsisWpfPrimaryButton}" Command="{Binding Today}" Margin="0,0,8,0"/>
       <Button Content="→" AutomationProperties.Name="Επόμενη ημέρα" Style="{DynamicResource OpsisWpfButton}" Command="{Binding Next}" Margin="0,0,12,0"/>
       <DatePicker SelectedDate="{Binding SelectedDate,Mode=TwoWay}" DisplayDateStart="1900-01-01" DisplayDateEnd="2099-12-31" AutomationProperties.Name="Ημερομηνία"/>
      </WrapPanel>
+     <UniformGrid Columns="2" Margin="0,10,0,0"><Button Content="Εορτές" Style="{DynamicResource OpsisWpfButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="feast" Margin="3" MinHeight="44"/><Button Content="Αστρονομία" Style="{DynamicResource OpsisWpfButton}" Click="OpenAstronomy"  Margin="3" MinHeight="44"/><Button Content="Αρχαίος άτλας" Style="{DynamicResource OpsisWpfButton}" Click="OpenAtlas"  Margin="3" MinHeight="44"/><Button Content="Μουσειακή συλλογή" Style="{DynamicResource OpsisWpfButton}" Click="OpenMuseum"  Margin="3" MinHeight="44"/></UniformGrid>
     </StackPanel>
    </Border>
    <DockPanel Grid.Row="1" Margin="0,0,0,12">
