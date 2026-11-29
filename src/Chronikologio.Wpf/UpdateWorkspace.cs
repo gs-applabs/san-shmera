@@ -20,7 +20,7 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
     {
         var panel=new StackPanel{Margin=new Thickness(20),MaxWidth=800,HorizontalAlignment=HorizontalAlignment.Left};
         panel.Children.Add(new TextBlock{Text=T("Ενημερώσεις","Updates"),FontSize=28,FontWeight=FontWeights.SemiBold});
-        panel.Children.Add(new TextBlock{Text=T("Χειροκίνητος έλεγχος επίσημων εκδόσεων. Η αυτόματη εγκατάσταση παραμένει ανενεργή έως την πιστοποίηση του WPF πακέτου.","Manual check of official releases. Automatic installation remains disabled until the WPF package is certified."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,12)});
+        panel.Children.Add(new TextBlock{Text=T("Έλεγχος αποκλειστικά για επίσημο πακέτο Heritage WPF και το αντίστοιχο SHA-256. Η εγκατάσταση ενημερώσεων παραμένει ανενεργή μέχρι την πιστοποίηση της διαδρομής αναβάθμισης.","Check only for an official Heritage WPF package and its SHA-256. Update installation remains disabled until the upgrade path is certified."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,12)});
         _check.Content=T("Έλεγχος τώρα","Check now");_check.SetResourceReference(StyleProperty,"OpsisWpfButton");_check.Click+=Check;
         panel.Children.Add(_check);panel.Children.Add(_status);panel.Children.Add(_notes);
         Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
@@ -32,7 +32,7 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
         try
         {
             var current=typeof(UpdateWorkspace).Assembly.GetName().Version??new Version(2,0,0);
-            var result=await new UpdateChecker().CheckAsync(current,manual:true,ct:_cancel.Token);
+            var result=await new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).CheckAsync(current,manual:true,ct:_cancel.Token);
             if(_disposed)return;
             _status.Text=result.Outcome switch
             {

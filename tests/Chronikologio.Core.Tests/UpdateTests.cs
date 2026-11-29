@@ -67,6 +67,29 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public void HeritageChannelNeverOffersLegacyInstaller()
+    {
+        var stable = Release("v2.1.0");
+        var heritage = stable.Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName);
+        var current = new Version(2, 0, 0);
+        Assert.Equal(UpdateOutcome.NoInstaller, UpdateChecker.Parse(stable, current, UpdateChecker.HeritageInstallerName).Outcome);
+        Assert.Equal(UpdateOutcome.Available, UpdateChecker.Parse(heritage, current, UpdateChecker.HeritageInstallerName).Outcome);
+        Assert.Equal(UpdateOutcome.NoInstaller, UpdateChecker.Parse(heritage, current).Outcome);
+        Assert.Equal(UpdateOutcome.NoInstaller, UpdateChecker.Parse(heritage.Replace(UpdateChecker.HeritageInstallerName + ".sha256", UpdateChecker.InstallerName + ".sha256"), current, UpdateChecker.HeritageInstallerName).Outcome);
+        Assert.Equal(UpdateOutcome.NoInstaller, UpdateChecker.Parse(heritage, current, "../Other.exe").Outcome);
+    }
+
+    [Fact]
+    public async Task HeritageCheckUsesItsOwnAssetSelection()
+    {
+        var fake = new Fake { Reply = _ => Json(Release("v2.1.0").Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName)) };
+        var checker = new UpdateChecker(new HttpClient(fake), Path.Combine(_dir, "heritage-state.json"), UpdateChecker.HeritageInstallerName);
+        var result = await checker.CheckAsync(new Version(2, 0, 0), true);
+        Assert.Equal(UpdateOutcome.Available, result.Outcome);
+        Assert.EndsWith(UpdateChecker.HeritageInstallerName, result.Update!.InstallerUrl);
+    }
+
+    [Fact]
     public void DraftsAndPreReleasesAreIgnored()
     {
         Assert.Equal(UpdateOutcome.UpToDate, UpdateChecker.Parse(Release("v0.9.0", draft: true), Now).Outcome);

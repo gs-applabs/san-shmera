@@ -72,19 +72,24 @@ public sealed class UpdateChecker
     /// <summary>The name the account had before: GitHub redirects it, and releases published then keep this address.</summary>
     public const string LegacyRepository = "giorstergiopoulos-design/san-shmera";
     public const string InstallerName = "ChronikologioSetup.exe";
+    public const string HeritageInstallerName = "ChronikologioHeritagePreviewSetup.exe";
+    private static bool SupportedInstaller(string name) => name is InstallerName or HeritageInstallerName;
     public static readonly TimeSpan MinInterval = TimeSpan.FromHours(24);
     private const int MaxJsonBytes = 2 * 1024 * 1024;
 
     private readonly HttpClient _http;
     private readonly string? _statePath;
+    private readonly string _installerName;
     private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
 
     /// <param name="http">The client (the tests give one with a fake handler); null makes the real one.</param>
     /// <param name="statePath">Where the state is kept (null = in %AppData%).</param>
-    public UpdateChecker(HttpClient? http = null, string? statePath = null)
+    public UpdateChecker(HttpClient? http = null, string? statePath = null, string installerName = InstallerName)
     {
         _http = http ?? SharedHttp;
-        _statePath = statePath;
+        if (!SupportedInstaller(installerName)) throw new ArgumentException("Unsupported installer channel.", nameof(installerName));
+        _installerName = installerName;
+        _statePath = statePath ?? (installerName == HeritageInstallerName ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Chronikologio", "WpfPreview", "update-state.json") : null);
     }
 
     public static Version Current => typeof(UpdateChecker).Assembly.GetName().Version ?? new Version(0, 0, 0);
@@ -165,7 +170,7 @@ public sealed class UpdateChecker
         }
 
         state.LastCheckUtc = now;
-        var parsed = Parse(json, current);
+        var parsed = Parse(json, current, _installerName);
         if (parsed.Outcome == UpdateOutcome.Available && !manual && parsed.Update!.Tag == state.SkippedTag)
             parsed = new UpdateCheckResult(UpdateOutcome.Skipped, parsed.Update);
         state.Save(_statePath);
@@ -173,8 +178,9 @@ public sealed class UpdateChecker
     }
 
     /// <summary>Reads the answer of GitHub: the newest published release, its installer and the file with the hash.</summary>
-    public static UpdateCheckResult Parse(string json, Version current)
+    public static UpdateCheckResult Parse(string json, Version current, string installerName = InstallerName)
     {
+        if (!SupportedInstaller(installerName)) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "unsupported installer channel");
         try
         {
             using var doc = JsonDocument.Parse(json);
@@ -191,12 +197,12 @@ public sealed class UpdateChecker
                 {
                     var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
                     var url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                    if (name == InstallerName && url is not null) { installer = url; size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0; }
-                    else if (name == InstallerName + ".sha256" && url is not null) hash = url;
+                    if (name == installerName && url is not null) { installer = url; size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0; }
+                    else if (name == installerName + ".sha256" && url is not null) hash = url;
                 }
             var page = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? "" : "";
             var notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
-            if (!IsTrustedAssetUrl(installer, tag!, InstallerName) || !IsTrustedAssetUrl(hash, tag!, InstallerName + ".sha256")) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "no trusted installer and hash file");
+            if (!IsTrustedAssetUrl(installer, tag!, installerName) || !IsTrustedAssetUrl(hash, tag!, installerName + ".sha256")) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "no trusted installer and hash file");
             return new UpdateCheckResult(UpdateOutcome.Available, new UpdateInfo(tag!, version, page, installer, hash, notes, size));
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException) { return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, ex.Message); }

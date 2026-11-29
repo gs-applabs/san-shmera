@@ -3,7 +3,8 @@
 [Setup]
 AppId={{61F68FA2-4CB8-4D47-91C0-84DB6DE4F117}
 AppName=Chronikologio Heritage Preview
-AppVersion=2.0.0-alpha.1
+AppVersion=2.0.0-alpha.2
+VersionInfoVersion=2.0.0.2
 AppPublisher=GS App Labs
 DefaultDirName={autopf64}\Chronikologio Heritage Preview
 UsePreviousAppDir=no

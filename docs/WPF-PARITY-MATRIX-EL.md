@@ -48,3 +48,5 @@ GIGA 13: English calendar tools and calculation smoke added (UI-04/09); five-min
 GIGA 14: UI-01/02/03 dashboard grouped filters, section state and compact layout, bounded thumbnail output; finite transitions. Dark Program Files E2E passed on e5bc758. New CI pending.
 
 GIGA 15: UI-01/02/03 accessible day filters, keyboard day search, empty state and disabled image action; UI-06 refresh reminders on return from personal workspace. UI automation checks assert filter status and disabled action; screen-reader/manual DPI review pending.
+
+GIGA 16: UI-10 channel-specific shared release check with isolated state, UI-13 actual alpha.1→alpha.2 upgrade gate using pinned previous artifact, retention assertions. Pending CI. Verified download/launch for WPF and release publishing still pending.

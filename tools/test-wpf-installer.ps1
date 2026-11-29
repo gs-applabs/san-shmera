@@ -16,16 +16,27 @@ $legacyHash = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $nul
 New-Item -ItemType Directory -Force $settingsRoot | Out-Null
 '{"Language":"el","Region":"gr","Theme":"heritage-dark","Motion":false,"ShowImages":true}' | Set-Content $settings -Encoding utf8
 $settingsHash = (Get-FileHash $settings).Hash
-function Invoke-Setup([string]$phase) {
-    $proc = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/$phase.log`"") -PassThru -Wait
+function Invoke-Setup([string]$phase,[string]$installer=$setup,[string]$expectedVersion="2.0.0-alpha.2") {
+    $proc = Start-Process $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/$phase.log`"") -PassThru -Wait
     if ($proc.ExitCode -ne 0) { throw "Setup $phase failed: $($proc.ExitCode)" }
     if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw "Settings modified by $phase" }
     $registered = Get-ItemProperty -LiteralPath $uninstallKey -ErrorAction Stop
     if ($registered.InstallLocation.TrimEnd('\') -ne $dir.TrimEnd('\')) { throw 'Unexpected machine-wide install location' }
+    if ($registered.DisplayVersion -ne $expectedVersion) { throw "Unexpected version: $($registered.DisplayVersion)" }
 }
 try {
-    Invoke-Setup 'install'
+    $oldSetup=(Resolve-Path 'previous-heritage/ChronikologioHeritagePreviewSetup.exe').Path
+    $oldHash=((Get-Content "$oldSetup.sha256" -Raw).Trim() -split '[\s*]+')[0]
+    if ((Get-FileHash $oldSetup -Algorithm SHA256).Hash -ne $oldHash) { throw 'Previous installer SHA256 mismatch' }
+    Invoke-Setup 'previous-install' $oldSetup '2.0.0-alpha.1'
     $exe = Join-Path $dir 'Chronikologio.Wpf.Preview.exe'
+    $oldDllHash=(Get-FileHash (Join-Path $dir 'Chronikologio.Wpf.Preview.dll')).Hash
+    $marker=Join-Path $dir 'user-retention-fixture.txt'
+    'unmanaged test file' | Set-Content -LiteralPath $marker
+    $markerHash=(Get-FileHash $marker).Hash
+    Invoke-Setup 'upgrade'
+    if ((Get-FileHash (Join-Path $dir 'Chronikologio.Wpf.Preview.dll')).Hash -eq $oldDllHash) { throw 'Upgrade did not replace app assembly' }
+    if ((Get-FileHash $marker).Hash -ne $markerHash) { throw 'Upgrade changed unmanaged file' }
     if (!(Test-Path $exe) -or !(Test-Path (Join-Path $dir 'data/media.pack'))) { throw 'Installed app or packed media missing' }
     $p = Start-Process $exe -ArgumentList '--smoke-installed' -PassThru
     try {
@@ -61,9 +72,11 @@ try {
     $p=Start-Process $uninstaller.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/uninstall.log`"") -PassThru -Wait
     if ($p.ExitCode -ne 0 -or (Test-Path $exe) -or (Test-Path -LiteralPath $uninstallKey)) { throw 'Uninstall failed' }
     if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw 'Settings lost or modified' }
+    if ((Get-FileHash $marker).Hash -ne $markerHash) { throw 'Uninstall changed unmanaged file' }
+    Remove-Item -LiteralPath $marker
     $after = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $null }
     if ($after -ne $legacyHash) { throw 'Legacy settings changed' }
-    'PASS: default Program Files install, HKLM registration, installed smoke, normal launch, graceful close, reinstall, uninstall and settings retention' | Set-Content (Join-Path $logs 'result.txt')
+    'PASS: verified alpha.1 to alpha.2 Program Files upgrade, HKLM registration, unmanaged file retention, installed smoke, normal launch, graceful close, reinstall, uninstall and settings retention' | Set-Content (Join-Path $logs 'result.txt')
 } finally {
     if ($null -ne $backup) { [IO.File]::WriteAllBytes($settings,$backup) } elseif (Test-Path $settings) { Remove-Item $settings }
 }
