@@ -5,3 +5,5 @@
 Επόμενα gates: dashboard με πραγματικές εγγραφές, Heritage palette μέσω κοινόχρηστου Opsis.UI, πλήρης parity UI-01–14, Windows smoke/keyboard/DPI/EL-EN/high contrast, startup/RAM, εγκατάσταση και upgrade. Καμία κατάργηση legacy πριν από πιστοποίηση. Καμία νέα εισαγωγή δεδομένων στο παρόν branch.
 
 Pass 2: δύο Heritage palettes στο vendored shared WPF assembly, default για νέες ρυθμίσεις, εναλλαγή ζεύγους, πραγματικός τίτλος ημέρας και τέσσερις συντομεύσεις. Προστέθηκαν smoke assertions. Εκκρεμεί upstream Opsis.UI συγχρονισμός και Windows CI. Δεν εισήχθησαν δεδομένα.
+
+GIGA 3: CI build f496619 succeeded with 0 warnings/errors; smoke produced 26 captures but old assertion expected 22. Replace with explicit expected filenames for all eight themes plus compact view. Add live daily counters, featured entry navigation, reset-to-home and collapsible navigation. Pending new Windows CI and upstream UI synchronization. No data changes.

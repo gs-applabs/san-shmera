@@ -21,7 +21,14 @@ jobs:
           $env:CHRON_WPF_RENDER_DIR = Join-Path $PWD 'wpf-render'
           dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
           if ($LASTEXITCODE -ne 0) { throw 'WPF preview smoke failed' }
-          if (@(Get-ChildItem wpf-render/*.png).Count -ne 22) { throw 'Expected twenty-two WPF preview captures' }
+          $themes = @('dark','light','midnight','forest','dawn','contrast','heritage-dark','heritage-light')
+          $expected = @('wpf-astronomy.png','wpf-history.png','wpf-personal.png','wpf-month.png','wpf-names.png','wpf-global.png','wpf-genealogy.png','wpf-atlas-fixture.png','wpf-museum-fixture.png','wpf-en-cy.png','wpf-compact.png')
+          for ($i=0; $i -lt $themes.Count; $i++) { $expected += "wpf-theme-$i.png","wpf-calendar-$i.png" }
+          foreach ($name in $expected) {
+            $file = Join-Path $env:CHRON_WPF_RENDER_DIR $name
+            if (!(Test-Path $file) -or (Get-Item $file).Length -lt 100) { throw "Missing or empty capture: $name" }
+          }
+          if (@(Get-ChildItem wpf-render/*.png).Count -ne $expected.Count) { throw 'Unexpected WPF capture count' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

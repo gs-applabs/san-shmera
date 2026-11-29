@@ -4,13 +4,13 @@
  Title="Χρονικολόγιο 2.0 — WPF Preview" Width="1280" Height="820" MinWidth="850" MinHeight="620"
  FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource OpsisBackgroundBrush}" Foreground="{DynamicResource OpsisTextBrush}">
  <Grid Margin="20"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Grid.ColumnDefinitions><ColumnDefinition x:Name="NavigationColumn" Width="238"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
   <DockPanel Grid.ColumnSpan="3" Margin="0,0,0,14" LastChildFill="True">
-    <Button DockPanel.Dock="Right" Content="Φωτεινό / Σκοτεινό" Click="QuickThemeClicked" Style="{DynamicResource OpsisWpfButton}" Margin="8,0,0,0"/>
+    <Button DockPanel.Dock="Left" Content="☰" AutomationProperties.Name="Navigation" Click="ToggleNavigation" Style="{DynamicResource OpsisWpfButton}" Margin="0,0,10,0"/><Button DockPanel.Dock="Right" Content="Φωτεινό / Σκοτεινό" Click="QuickThemeClicked" Style="{DynamicResource OpsisWpfButton}" Margin="8,0,0,0"/>
     <Button DockPanel.Dock="Right" Content="Καθολική αναζήτηση" Click="OpenGlobal" Style="{DynamicResource OpsisWpfButton}"/>
     <TextBlock Text="ΧΡΟΝΙΚΟΛΟΓΙΟ" FontSize="24" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource OpsisAccentBrush}"/>
   </DockPanel>
-  <Border Grid.Row="1" Style="{DynamicResource OpsisCardStyle}">
+  <Border x:Name="NavigationPanel" Grid.Row="1" Style="{DynamicResource OpsisCardStyle}">
    <DockPanel>
 
     <StackPanel DockPanel.Dock="Bottom">
@@ -26,7 +26,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">    <StackPanel>
      
      <TextBlock Text="2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ" FontSize="11" Margin="0,6,0,24" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
-<Button Content="Αρχική" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="all"/><Expander Header="Ημερολόγιο" Foreground="{DynamicResource OpsisTextBrush}" Margin="0,3" ><StackPanel Margin="10,4,0,4"><Button Content="Εορτές" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="feast"/>
+<Button Content="Αρχική" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenHome"/><Expander Header="Ημερολόγιο" Foreground="{DynamicResource OpsisTextBrush}" Margin="0,3" ><StackPanel Margin="10,4,0,4"><Button Content="Εορτές" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="feast"/>
 <Button Content="Ονομαστικές εορτές" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="name"/>
 <Button Content="Αναζήτηση ονομάτων" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenNames"/>
 <Button Content="Αργίες" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="holiday"/>
@@ -47,14 +47,14 @@
    <Border Style="{DynamicResource OpsisCardStyle}" Margin="0,0,0,12">
     <StackPanel>
      <TextBlock Text="{Binding DateTitle}" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap"/>
-     <TextBlock Text="Σαν σήμερα" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}" Margin="0,8,0,2"/><TextBlock Text="{Binding FeaturedTitle}" FontSize="19" TextWrapping="Wrap" MaxHeight="52"/><TextBlock Text="{Binding Fasting}" TextWrapping="Wrap" Margin="0,6,0,12" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+     <TextBlock Text="Σαν σήμερα" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}" Margin="0,8,0,2"/><Button Content="{Binding FeaturedTitle}" ToolTip="{Binding FeaturedTitle}" Click="OpenFeatured" Style="{DynamicResource OpsisWpfNavigationButton}" HorizontalContentAlignment="Stretch"><Button.ContentTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" FontSize="19" MaxHeight="52"/></DataTemplate></Button.ContentTemplate></Button><TextBlock Text="{Binding Fasting}" TextWrapping="Wrap" Margin="0,6,0,12" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
      <WrapPanel>
       <Button Content="←" AutomationProperties.Name="Προηγούμενη ημέρα" Style="{DynamicResource OpsisWpfButton}" Command="{Binding Previous}" Margin="0,0,8,0"/>
       <Button Content="Σήμερα" Style="{DynamicResource OpsisWpfPrimaryButton}" Command="{Binding Today}" Margin="0,0,8,0"/>
       <Button Content="→" AutomationProperties.Name="Επόμενη ημέρα" Style="{DynamicResource OpsisWpfButton}" Command="{Binding Next}" Margin="0,0,12,0"/>
       <DatePicker SelectedDate="{Binding SelectedDate,Mode=TwoWay}" DisplayDateStart="1900-01-01" DisplayDateEnd="2099-12-31" AutomationProperties.Name="Ημερομηνία"/>
      </WrapPanel>
-     <UniformGrid Columns="2" Margin="0,10,0,0"><Button Content="Εορτές" Style="{DynamicResource OpsisWpfButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="feast" Margin="3" MinHeight="44"/><Button Content="Αστρονομία" Style="{DynamicResource OpsisWpfButton}" Click="OpenAstronomy"  Margin="3" MinHeight="44"/><Button Content="Αρχαίος άτλας" Style="{DynamicResource OpsisWpfButton}" Click="OpenAtlas"  Margin="3" MinHeight="44"/><Button Content="Μουσειακή συλλογή" Style="{DynamicResource OpsisWpfButton}" Click="OpenMuseum"  Margin="3" MinHeight="44"/></UniformGrid>
+     <UniformGrid Columns="3" Margin="0,6,0,0"><StackPanel Margin="4,2"><TextBlock Text="Γεγονότα" Foreground="{DynamicResource OpsisTextMutedBrush}" FontSize="12"/><TextBlock Text="{Binding EventCount}" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}"/></StackPanel><StackPanel Margin="4,2"><TextBlock Text="Εορτές / Αργίες" Foreground="{DynamicResource OpsisTextMutedBrush}" FontSize="12"/><TextBlock Text="{Binding FeastCount}" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}"/></StackPanel><StackPanel Margin="4,2"><TextBlock Text="Πρόσωπα" Foreground="{DynamicResource OpsisTextMutedBrush}" FontSize="12"/><TextBlock Text="{Binding PeopleCount}" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}"/></StackPanel></UniformGrid><UniformGrid Columns="4" Margin="0,6,0,0"><Button Content="Εορτές" Style="{DynamicResource OpsisWpfButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="feast" Margin="3" MinHeight="44"/><Button Content="Αστρονομία" Style="{DynamicResource OpsisWpfButton}" Click="OpenAstronomy"  Margin="3" MinHeight="44"/><Button Content="Αρχαίος άτλας" Style="{DynamicResource OpsisWpfButton}" Click="OpenAtlas"  Margin="3" MinHeight="44"/><Button Content="Μουσειακή συλλογή" Style="{DynamicResource OpsisWpfButton}" Click="OpenMuseum"  Margin="3" MinHeight="44"/></UniformGrid>
     </StackPanel>
    </Border>
    <DockPanel Grid.Row="1" Margin="0,0,0,12">

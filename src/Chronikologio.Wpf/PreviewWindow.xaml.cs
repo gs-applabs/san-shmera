@@ -46,6 +46,20 @@ public partial class PreviewWindow : Window,IDisposable
         Workspace.Opacity=1;
     }
     private void ShowDay(){ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;}
+    private void ToggleNavigation(object sender,RoutedEventArgs e)
+    {
+        bool open=NavigationPanel.Visibility!=Visibility.Visible;
+        NavigationPanel.Visibility=open?Visibility.Visible:Visibility.Collapsed;
+        NavigationColumn.Width=new GridLength(open?238:0);
+    }
+    private void OpenHome(object sender,RoutedEventArgs e)
+    {
+        _model.Filter="";_model.SelectSection.Execute("all");ShowDay();
+    }
+    private void OpenFeatured(object sender,RoutedEventArgs e)
+    {
+        OpenHome(sender,e);if(_model.FeaturedRecord is { } record)_model.Selected=record;
+    }
     private void OpenDay(object sender,RoutedEventArgs e)=>ShowDay();
     private void DaySectionClicked(object sender,RoutedEventArgs e)=>ShowDay();
     private DateOnly CurrentDate=>DateOnly.FromDateTime(_model.SelectedDate??DateTime.Today);
@@ -124,7 +138,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Σαν σήμερα","On this day"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -184,6 +198,9 @@ public partial class PreviewWindow : Window,IDisposable
         if(OpenHistoryEntry("file:///C:/Windows"))throw new Exception("Unsafe history link accepted.");
         if(!OpenHistoryEntry("birth:01-01:1484:8a13fb59"))throw new Exception("Known historical link failed.");ShowDay();
         var personal=ShowPersonal();personal.RunSmoke();ShowDay();
+        OpenFeatured(this,new RoutedEventArgs());
+        if(_model.FeaturedRecord is not null && !ReferenceEquals(_model.Selected,_model.FeaturedRecord))throw new Exception("Featured navigation failed.");
+        if(_model.EventCount!=_model.Records.Count(r=>r.Kind=="event"))throw new Exception("Dashboard event count failed.");
         if(string.IsNullOrWhiteSpace(_model.FeaturedTitle))throw new Exception("Missing day feature title.");
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         QuickThemeClicked(this,new RoutedEventArgs());
@@ -213,7 +230,7 @@ public partial class PreviewWindow : Window,IDisposable
             }
             ShowDay();
         }
-        if(!string.IsNullOrEmpty(dir)){LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;}
+        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;}
     }
     private void Capture(string dir,string name)
     {
