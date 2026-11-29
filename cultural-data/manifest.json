@@ -4,6 +4,19 @@
   "publicReleaseApproved": false,
   "files": [
     {
+      "sourceId": "EXT-02",
+      "file": "coastline.shp",
+      "sha256": "797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26",
+      "bytes": 1046728,
+      "sourceUrl": "https://naciscdn.org/naturalearth/50m/physical/ne_50m_coastline.zip",
+      "label": "Natural Earth 1:50m coastline 4.0.0 candidate",
+      "license": "Public domain",
+      "termsUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
+      "attribution": "Made with Natural Earth. Modern coastline, not ancient borders.",
+      "archiveSha256": "640f805509b822f57f4840a2e18d9ff2412cf1cf6976124701c2789436166fde",
+      "checkedAt": "2026-11-29T05:52:22.239721+00:00"
+    },
+    {
       "sourceId": "EXT-05",
       "file": "met.json",
       "sha256": "e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e",
