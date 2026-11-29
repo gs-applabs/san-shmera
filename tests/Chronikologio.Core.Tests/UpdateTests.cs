@@ -237,6 +237,41 @@ public sealed class UpdateTests : IDisposable
             : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(installer) }
     };
 
+    private static UpdateInfo HeritageInfo()
+    {
+        var info = Info();
+        return info with { InstallerUrl = info.InstallerUrl.Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName),
+            HashUrl = info.HashUrl.Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName) };
+    }
+
+    [Fact]
+    public async Task HeritageDownloadUsesExactAssetAndHash()
+    {
+        var fake = Server(Hash(Installer), Installer);
+        var downloader = new UpdateInstaller(new HttpClient(fake), UpdateChecker.HeritageInstallerName);
+        var download = await downloader.DownloadVerifiedAsync(HeritageInfo(), _dir);
+        Assert.Equal(UpdateChecker.HeritageInstallerName, Path.GetFileName(download.Path));
+        Assert.Equal(Hash(Installer), download.Sha256);
+        Assert.Equal(Installer, File.ReadAllBytes(download.Path));
+        Assert.Equal(2, fake.Calls);
+        var legacy = await Assert.ThrowsAsync<UpdateException>(() => downloader.DownloadAsync(Info(), _dir));
+        Assert.Equal(UpdateFailure.Untrusted, legacy.Failure);
+        Assert.Equal(2, fake.Calls);
+        var mixed = HeritageInfo() with { HashUrl = Info().HashUrl };
+        Assert.Equal(UpdateFailure.Untrusted, (await Assert.ThrowsAsync<UpdateException>(() => downloader.DownloadAsync(mixed, _dir))).Failure);
+        Assert.Equal(2, fake.Calls);
+    }
+
+    [Fact]
+    public async Task HeritageHashMismatchAndEmptyPayloadAreRejected()
+    {
+        var wrong = new UpdateInstaller(new HttpClient(Server(Hash(new byte[] { 1 }), Installer)), UpdateChecker.HeritageInstallerName);
+        Assert.Equal(UpdateFailure.HashMismatch, (await Assert.ThrowsAsync<UpdateException>(() => wrong.DownloadAsync(HeritageInfo(), _dir))).Failure);
+        var empty = new UpdateInstaller(new HttpClient(Server(Hash(Array.Empty<byte>()), Array.Empty<byte>())), UpdateChecker.HeritageInstallerName);
+        Assert.Equal(UpdateFailure.BadSize, (await Assert.ThrowsAsync<UpdateException>(() => empty.DownloadAsync(HeritageInfo(), _dir))).Failure);
+        Assert.Empty(Directory.GetFiles(_dir, "*", SearchOption.AllDirectories));
+    }
+
     [Fact]
     public async Task AnInstallerWithTheRightHashIsKept()
     {

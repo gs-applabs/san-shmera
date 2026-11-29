@@ -222,9 +222,14 @@ public sealed class UpdateInstaller
 {
     public const long MaxInstallerBytes = 700L * 1024 * 1024;   // the installer with the photographs is already close to 400 MB
     private readonly HttpClient _http;
+    private readonly string _installerName;
 
     private static readonly HttpClient SharedHttp = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(20) };
-    public UpdateInstaller(HttpClient? http = null) => _http = http ?? SharedHttp;
+    public UpdateInstaller(HttpClient? http = null, string installerName = UpdateChecker.InstallerName)
+    {
+        if (installerName is not (UpdateChecker.InstallerName or UpdateChecker.HeritageInstallerName)) throw new ArgumentException("Unsupported installer channel.", nameof(installerName));
+        _http = http ?? SharedHttp; _installerName = installerName;
+    }
 
     public static string UpdateFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Chronikologio", "update");
 
@@ -283,15 +288,15 @@ public sealed class UpdateInstaller
 
     public async Task<VerifiedDownload> DownloadVerifiedAsync(UpdateInfo info, string folder, IProgress<int>? progress = null, CancellationToken ct = default)
     {
-        if (!UpdateChecker.IsTrustedAssetUrl(info.InstallerUrl, info.Tag, UpdateChecker.InstallerName) || !UpdateChecker.IsTrustedAssetUrl(info.HashUrl, info.Tag, UpdateChecker.InstallerName + ".sha256")) throw new UpdateException(UpdateFailure.Untrusted);
+        if (!UpdateChecker.IsTrustedAssetUrl(info.InstallerUrl, info.Tag, _installerName) || !UpdateChecker.IsTrustedAssetUrl(info.HashUrl, info.Tag, _installerName + ".sha256")) throw new UpdateException(UpdateFailure.Untrusted);
         Directory.CreateDirectory(folder);
-        PruneOldDownloads(folder, DateTime.UtcNow);
+        PruneOldDownloads(folder, DateTime.UtcNow, _installerName);
         // Each download owns its files. Never delete another process's installer or partial download.
 
         string? expected;
         try
         {
-            using var hashResponse = await GetAssetAsync(info.HashUrl, info.Tag, UpdateChecker.InstallerName + ".sha256", ct).ConfigureAwait(false);
+            using var hashResponse = await GetAssetAsync(info.HashUrl, info.Tag, _installerName + ".sha256", ct).ConfigureAwait(false);
             if (!hashResponse.IsSuccessStatusCode || !UpdateChecker.IsTrustedRedirectTarget(hashResponse.RequestMessage?.RequestUri)) throw new UpdateException(UpdateFailure.Network);
             var buffer = new byte[4096];
             await using var hs = await hashResponse.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
@@ -308,15 +313,16 @@ public sealed class UpdateInstaller
             expected = ParseHash(Encoding.UTF8.GetString(buffer, 0, n));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException) { throw new UpdateException(UpdateFailure.Network, ex.Message); }
+        ct.ThrowIfCancellationRequested();
         if (expected is null) throw new UpdateException(UpdateFailure.NoHash);
 
         var downloadDir = Path.Combine(folder, "download-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(downloadDir);
-        var part = Path.Combine(downloadDir, InstallerNamePart);
-        var final = Path.Combine(downloadDir, UpdateChecker.InstallerName);
+        var part = Path.Combine(downloadDir, _installerName + ".part");
+        var final = Path.Combine(downloadDir, _installerName);
         try
         {
-            using var response = await GetAssetAsync(info.InstallerUrl, info.Tag, UpdateChecker.InstallerName, ct).ConfigureAwait(false);
+            using var response = await GetAssetAsync(info.InstallerUrl, info.Tag, _installerName, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) throw new UpdateException(UpdateFailure.Network, $"HTTP {(int)response.StatusCode}");
             if (!UpdateChecker.IsTrustedRedirectTarget(response.RequestMessage?.RequestUri)) throw new UpdateException(UpdateFailure.Untrusted);
             var total = response.Content.Headers.ContentLength ?? info.Size;
@@ -342,6 +348,8 @@ public sealed class UpdateInstaller
                 }
                 sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
             }
+            ct.ThrowIfCancellationRequested();
+            if (new FileInfo(part).Length == 0) throw new UpdateException(UpdateFailure.BadSize);
             var actual = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
             if (!string.Equals(actual, expected, StringComparison.Ordinal))
             {
@@ -364,8 +372,9 @@ public sealed class UpdateInstaller
     }
 
     // Only prune exact names in old download GUID folders, never user files, links or active installers.
-    internal static int PruneOldDownloads(string folder, DateTime nowUtc)
+    internal static int PruneOldDownloads(string folder, DateTime nowUtc, string installerName = UpdateChecker.InstallerName)
     {
+        if (installerName is not (UpdateChecker.InstallerName or UpdateChecker.HeritageInstallerName)) return 0;
         var removed = 0;
         try
         {
@@ -380,7 +389,7 @@ public sealed class UpdateInstaller
                         (dir.Attributes & FileAttributes.ReparsePoint) != 0 || dir.LastWriteTimeUtc >= nowUtc.AddDays(-30)) continue;
                     var entries = dir.EnumerateFileSystemInfos().Take(2).ToArray();
                     if (entries.Length != 1 || entries[0] is not FileInfo file ||
-                        file.Name != UpdateChecker.InstallerName || (file.Attributes & FileAttributes.ReparsePoint) != 0 ||
+                        file.Name != installerName || (file.Attributes & FileAttributes.ReparsePoint) != 0 ||
                         file.LastWriteTimeUtc >= nowUtc.AddDays(-30)) continue;
                     using (var probe = file.Open(FileMode.Open, FileAccess.Read, FileShare.None)) { }
                     file.Delete();
@@ -406,7 +415,6 @@ public sealed class UpdateInstaller
         return Launch(download.Path, signatureCheck);
     }
 
-    private const string InstallerNamePart = "ChronikologioSetup.exe.part";
 
     /// <summary>Starts the installer by the shell (it asks for administrator rights by itself when it needs them). No PowerShell, no hidden helper. False when the signature is invalid.</summary>
     public static bool Launch(string installerPath, Func<string, SignatureState>? signatureCheck = null)
@@ -419,7 +427,7 @@ public sealed class UpdateInstaller
     }
 }
 
-public enum UpdateFailure { Network, HashMismatch, NoHash, Untrusted, TooLarge }
+public enum UpdateFailure { Network, HashMismatch, NoHash, Untrusted, TooLarge, BadSize }
 
 public sealed class UpdateException : Exception
 {
