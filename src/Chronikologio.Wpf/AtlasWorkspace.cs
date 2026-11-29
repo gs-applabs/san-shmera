@@ -79,6 +79,15 @@ internal sealed class AtlasWorkspace:UserControl
         _map.Select(_list.SelectedItem as AtlasCatalog.Place);
         _detail.Text=_list.SelectedItem is AtlasCatalog.Place p?$"{p.Title}\n{p.Uri}\n\n{p.Provenance}\n\n{T("Ακρίβεια","Precision")}: {p.Precision}\nWGS84: {p.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {p.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{p.After?.ToString()??"—"} — {p.Before?.ToString()??"—"}\n\nPleiades · CC BY 3.0 (official dataset terms; local file provenance not verified).":"";
     }
+    internal void AssertPackLoaded(string root)
+    {
+        if(CulturalPack.Find(root,"places.csv",AtlasCatalog.MaxBytes) is not null &&
+            (_catalog is null||_catalog.Places.Count==0||_list.Items.Count==0))
+            throw new Exception("Pack atlas did not load into the actual WPF view.");
+        if(CulturalPack.Find(root,"coastline.shp",Coastline.MaxBytes) is not null &&
+            !_mapStatus.Text.Contains("Natural Earth",StringComparison.Ordinal))
+            throw new Exception("Pack coastline did not load into the actual WPF view.");
+    }
     internal void RunSmoke()
     {
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude,year_after_which,year_before_which\n123,TEST FIXTURE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23,-500,100\n"));

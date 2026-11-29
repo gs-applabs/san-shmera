@@ -157,6 +157,12 @@ public partial class PreviewWindow : Window,IDisposable
         ShowNames().RunSmoke();ShowDay();
         ShowGlobal().RunSmoke();ShowDay();
         ShowGenealogy().RunSmoke();ShowDay();
+        if(Environment.GetEnvironmentVariable("CHRON_VERIFY_CULTURAL_PACK")=="1")
+        {
+            if(!File.Exists(Path.Combine(CulturalRoot,"manifest.json")))throw new Exception("Missing cultural development pack.");
+            ShowAtlas().AssertPackLoaded(CulturalRoot);ShowDay();
+            ShowMuseum().AssertPackLoaded(CulturalRoot);ShowDay();
+        }
         ShowAtlas().RunSmoke();ShowDay();
         ShowMuseum().RunSmoke();ShowDay();
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;

@@ -60,6 +60,12 @@ internal sealed class MuseumWorkspace:UserControl
         if(_list.SelectedItem is not MuseumCatalog.Item p)return;
         try{Clipboard.SetText(p.ObjectUrl);}catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}
     }
+    internal void AssertPackLoaded(string root)
+    {
+        if(CulturalPack.Find(root,"met.json",MuseumCatalog.MaxBytes) is not null &&
+            (_catalog is null||_catalog.Items.Count==0||_list.Items.Count==0))
+            throw new Exception("Pack museum did not load into the actual WPF view.");
+    }
     internal void RunSmoke()
     {
         Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));

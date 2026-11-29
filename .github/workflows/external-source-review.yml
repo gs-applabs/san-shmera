@@ -34,6 +34,12 @@ jobs:
           $valid | ConvertTo-Json | Set-Content source-staging/validation.json -Encoding utf8
           python tools/prepare_cultural_pack.py
           if ($LASTEXITCODE -ne 0) { throw 'No validated cultural pack' }
+      - name: Validate automatic loading in actual WPF preview
+        shell: pwsh
+        run: |
+          $env:CHRON_VERIFY_CULTURAL_PACK = '1'
+          dotnet run --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
+          if ($LASTEXITCODE -ne 0) { throw 'Real cultural pack WPF smoke failed' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
