@@ -87,6 +87,11 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenAstronomy(object sender,RoutedEventArgs e)=>ShowAstronomy();
     private void OpenHistory(object sender,RoutedEventArgs e)=>ShowHistory();
     private void OpenPersonal(object sender,RoutedEventArgs e)=>ShowPersonal();
+    private void QuickThemeClicked(object sender,RoutedEventArgs e)
+    {
+        var next=_settings.Theme=="light"?"dark":"light";
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,next);
+    }
     private void ThemeChanged(object sender,SelectionChangedEventArgs e)
     {
         if(_theme is not null&&ThemePicker.SelectedItem is ComboBoxItem {Tag:string name})
@@ -119,7 +124,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -133,6 +138,7 @@ public partial class PreviewWindow : Window,IDisposable
         void Walk(DependencyObject node)
         {
             if(node is TextBlock text&&System.Windows.Data.BindingOperations.GetBindingExpression(text,TextBlock.TextProperty) is null)text.Text=Translate(text.Text);
+            if(node is HeaderedContentControl header&&header.Header is string caption)header.Header=Translate(caption);
             if(node is ContentControl control&&control.Content is string value)control.Content=Translate(value);
             foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())Walk(child);
         }
