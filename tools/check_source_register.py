@@ -2,6 +2,7 @@
 """Offline schema and approval precondition checks. No HTTP, no approval by inference."""
 import datetime
 import json
+import re
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -43,6 +44,11 @@ def validate(data):
                 if not isinstance(item.get(key), str) or not item[key].strip():
                     raise ValueError(f"{ident}: approval missing {key}")
             datetime.date.fromisoformat(item["reviewedOn"])
+            if not isinstance(item.get("archiveSha256"), str) or not re.fullmatch(r"[a-f0-9]{64}", item["archiveSha256"]):
+                raise ValueError(f"{ident}: approval missing exact archive hash")
+            for key in ("reviewer", "attribution", "artifactName"):
+                if not isinstance(item.get(key), str) or not item[key].strip():
+                    raise ValueError(f"{ident}: approval missing {key}")
     expected = {f"EXT-{i:02}" for i in range(1,13)}
     if not expected.issubset(ids):
         raise ValueError("Required source workstreams missing")
