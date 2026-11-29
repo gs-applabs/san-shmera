@@ -13,3 +13,5 @@ GIGA 4: previous WPF CI 46291419894 passed. Added offline historical image previ
 GIGA 5: WPF CI 46291724001 passed for 359fa5e. Dedicated settings workspace, persistent opt-out of thumbnail loading, clear image credit tooltips, preserve settings view on locale changes, settings screenshot and smoke assertions. New CI pending; full parity and upstream shared UI still pending. No new data.
 
 GIGA 6: bilingual offline help, F1/Esc navigation, additional subsection icons, visible image status, help screenshot and smoke check. No data changes. GIGA 5 CI was in progress at start; new certification pending. Updates/installer/full parity and upstream UI remain open.
+
+GIGA 7: WPF CI passed for GIGA 5 and 6. Added manual official-release check through existing Core UpdateChecker; no install until WPF-specific packaging is certified. Read-only legacy migration of supported theme, locale and animation settings, preserving existing WPF settings and original legacy file. Added migration smoke assertions and update workspace capture. No new data. Full update install, other legacy settings, shared UI upstream and installer remain open.

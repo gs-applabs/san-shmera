@@ -22,7 +22,7 @@ jobs:
           dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
           if ($LASTEXITCODE -ne 0) { throw 'WPF preview smoke failed' }
           $themes = @('dark','light','midnight','forest','dawn','contrast','heritage-dark','heritage-light')
-          $expected = @('wpf-astronomy.png','wpf-history.png','wpf-personal.png','wpf-month.png','wpf-names.png','wpf-global.png','wpf-genealogy.png','wpf-atlas-fixture.png','wpf-museum-fixture.png','wpf-en-cy.png','wpf-compact.png','wpf-settings.png','wpf-help.png')
+          $expected = @('wpf-astronomy.png','wpf-history.png','wpf-personal.png','wpf-month.png','wpf-names.png','wpf-global.png','wpf-genealogy.png','wpf-atlas-fixture.png','wpf-museum-fixture.png','wpf-en-cy.png','wpf-compact.png','wpf-settings.png','wpf-help.png','wpf-updates.png')
           for ($i=0; $i -lt $themes.Count; $i++) { $expected += "wpf-theme-$i.png","wpf-calendar-$i.png" }
           foreach ($name in $expected) {
             $file = Join-Path $env:CHRON_WPF_RENDER_DIR $name

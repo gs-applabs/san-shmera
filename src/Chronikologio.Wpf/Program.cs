@@ -18,7 +18,7 @@ internal static class Program
         }
         try
         {
-            var settings=args[0]=="--smoke"?new PreviewSettings():PreviewSettings.Load(PreviewSettings.DefaultPath);
+            var settings=args[0]=="--smoke"?new PreviewSettings():PreviewSettings.LoadOrMigrate(PreviewSettings.DefaultPath,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Chronikologio","settings.json"));
             Loc.Set(settings.Language);
             var store=DayStore.Load(Path.GetFullPath(args[1]),settings.Region);
             if(store.DayCount==0||store.Errors.Count>0)throw new InvalidDataException("Library missing or contains load errors.");

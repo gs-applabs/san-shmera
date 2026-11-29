@@ -82,6 +82,7 @@ public partial class PreviewWindow : Window,IDisposable
     {
         OpenHome(sender,e);if(_model.FeaturedRecord is { } record)_model.Selected=record;
     }
+    private void OpenUpdates(object sender,RoutedEventArgs e)=>ShowWorkspace(new UpdateWorkspace());
     private void OpenHelp(object sender,RoutedEventArgs e)=>ShowWorkspace(new HelpWorkspace());
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
@@ -169,7 +170,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Ρυθμίσεις","Settings"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Ρυθμίσεις","Settings"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -245,7 +246,16 @@ public partial class PreviewWindow : Window,IDisposable
         if(PreviewSettings.Load(_settingsPath).ShowImages||FeatureImage.Source is not null||DetailImage.Source is not null)throw new Exception("Image preference failed.");
         ImagePreference.IsChecked=true;
         if(!PreviewSettings.Load(_settingsPath).ShowImages)throw new Exception("Image preference restore failed.");
+        var legacy=Path.Combine(_smokeRoot!,"legacy.json");var migrated=Path.Combine(_smokeRoot!,"migrated.json");
+        File.WriteAllText(legacy,"{\"Theme\":\"light\",\"Language\":\"en\",\"Region\":\"cy\",\"Animations\":true}");
+        var migration=PreviewSettings.LoadOrMigrate(migrated,legacy);
+        if(migration.Theme!="heritage-light"||migration.Language!="en"||migration.Region!="cy"||!migration.Motion||!File.Exists(legacy))throw new Exception("Legacy settings migration failed.");
+        migration.Theme="forest";migration.Save(migrated);
+        if(PreviewSettings.LoadOrMigrate(migrated,legacy).Theme!="forest")throw new Exception("Existing settings overwritten.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
+        OpenUpdates(this,new RoutedEventArgs());if(Workspace.Content is not UpdateWorkspace)throw new Exception("Update navigation failed.");
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-updates.png");}
+        ShowDay();
         OpenHelp(this,new RoutedEventArgs());
         if(Workspace.Content is not HelpWorkspace)throw new Exception("Help navigation failed.");
         if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-help.png");}

@@ -14,6 +14,27 @@ internal sealed class PreviewSettings
     public bool ShowImages{get;set;}=true;
     public static string DefaultPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview","settings.json");
     public static readonly string[] Themes=["dark","light","midnight","forest","dawn","contrast","heritage-dark","heritage-light"];
+    public static PreviewSettings LoadOrMigrate(string path,string legacyPath)
+    {
+        if(File.Exists(path))return Load(path);
+        var result=new PreviewSettings();
+        try
+        {
+            using var stream=File.OpenRead(legacyPath);
+            if(stream.Length>65536)return result;
+            using var json=JsonDocument.Parse(stream);
+            var root=json.RootElement;
+            if(root.ValueKind!=JsonValueKind.Object)return result;
+            string? Read(string key)=>root.TryGetProperty(key,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString():null;
+            var region=Read("Region");if(region is "gr" or "cy")result.Region=region;
+            var lang=Read("Language");if(lang is "el" or "en")result.Language=lang;
+            var theme=Read("Theme");if(theme is "light" or "dark")result.Theme="heritage-"+theme;else if(theme is not null&&Themes.Contains(theme))result.Theme=theme;
+            if(root.TryGetProperty("Animations",out var a)&&a.ValueKind is JsonValueKind.True or JsonValueKind.False)result.Motion=a.GetBoolean();
+            result.Save(path);
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException){}
+        return result;
+    }
     public static PreviewSettings Load(string path)
     {
         try
