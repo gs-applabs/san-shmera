@@ -66,9 +66,10 @@ public partial class PreviewWindow : Window,IDisposable
     private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
     private NameSearchWorkspace ShowNames()=>ShowWorkspace(new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
     private GlobalSearchWorkspace ShowGlobal()=>ShowWorkspace(new GlobalSearchWorkspace(_store,CurrentDate.Year,NavigateDate,OpenHistoryEntry));
-    private MuseumWorkspace ShowMuseum()=>ShowWorkspace(new MuseumWorkspace());
+    private string CulturalRoot=>Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"cultural-data");
+    private MuseumWorkspace ShowMuseum()=>ShowWorkspace(new MuseumWorkspace(CulturalRoot));
     private void OpenMuseum(object sender,RoutedEventArgs e)=>ShowMuseum();
-    private AtlasWorkspace ShowAtlas()=>ShowWorkspace(new AtlasWorkspace());
+    private AtlasWorkspace ShowAtlas()=>ShowWorkspace(new AtlasWorkspace(CulturalRoot));
     private void OpenAtlas(object sender,RoutedEventArgs e)=>ShowAtlas();
     private GenealogyWorkspace ShowGenealogy()=>ShowWorkspace(new GenealogyWorkspace());
     private void OpenGlobal(object sender,RoutedEventArgs e)=>ShowGlobal().FocusQuery();
@@ -156,6 +157,12 @@ public partial class PreviewWindow : Window,IDisposable
         ShowNames().RunSmoke();ShowDay();
         ShowGlobal().RunSmoke();ShowDay();
         ShowGenealogy().RunSmoke();ShowDay();
+        if(Environment.GetEnvironmentVariable("CHRON_VERIFY_CULTURAL_PACK")=="1")
+        {
+            if(!File.Exists(Path.Combine(CulturalRoot,"manifest.json")))throw new Exception("Missing cultural development pack.");
+            ShowAtlas().AssertPackLoaded(CulturalRoot);ShowDay();
+            ShowMuseum().AssertPackLoaded(CulturalRoot);ShowDay();
+        }
         ShowAtlas().RunSmoke();ShowDay();
         ShowMuseum().RunSmoke();ShowDay();
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;

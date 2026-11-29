@@ -14,7 +14,7 @@ internal sealed class MuseumWorkspace:UserControl
     private readonly ListBox _list=List("Objects / Αντικείμενα");
     private readonly TextBlock _detail=Text(),_status=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
-    public MuseumWorkspace()
+    public MuseumWorkspace(string? root=null)
     {
         var page=Page(T("Μουσειακή συλλογή","Museum collection"),
             T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Δεν γίνεται αυτόματη λήψη εικόνων· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. No automatic image download; local JSON provenance requires review."),
@@ -22,6 +22,16 @@ internal sealed class MuseumWorkspace:UserControl
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
+        if(root is not null)LoadPack(root);
+    }
+    internal void LoadPack(string root)
+    {
+        try
+        {
+            var entry=CulturalPack.Find(root,"met.json",MuseumCatalog.MaxBytes);
+            if(entry is not null){Set(MuseumCatalog.Parse(CulturalPack.ReadVerified(entry,MuseumCatalog.MaxBytes)));_status.Text+="\n"+entry.Attribution+" · "+entry.License;}
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException){_status.Text=ex.Message;}
     }
     private void Open()
     {
@@ -49,6 +59,12 @@ internal sealed class MuseumWorkspace:UserControl
     {
         if(_list.SelectedItem is not MuseumCatalog.Item p)return;
         try{Clipboard.SetText(p.ObjectUrl);}catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}
+    }
+    internal void AssertPackLoaded(string root)
+    {
+        if(CulturalPack.Find(root,"met.json",MuseumCatalog.MaxBytes) is not null &&
+            (_catalog is null||_catalog.Items.Count==0||_list.Items.Count==0))
+            throw new Exception("Pack museum did not load into the actual WPF view.");
     }
     internal void RunSmoke()
     {

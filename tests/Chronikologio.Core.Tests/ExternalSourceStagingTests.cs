@@ -3,18 +3,25 @@ using Xunit;
 namespace Chronikologio.Core.Tests;
 public sealed class ExternalSourceStagingTests
 {
-    [Fact]
-    public void ValidateStagedBytesWhenExplicitlyRequested()
+    private static string? Root=>Environment.GetEnvironmentVariable("CHRON_SOURCE_STAGING");
+    [Fact] public void AtlasActual()
     {
-        var root=Environment.GetEnvironmentVariable("CHRON_SOURCE_STAGING");
-        if(string.IsNullOrEmpty(root))return;
-        var atlas=AtlasCatalog.Read(Path.Combine(root,"places.csv"));
-        Assert.NotEmpty(atlas.Places);
-        Assert.Contains(atlas.Places,x=>x.Latitude.HasValue&&x.Longitude.HasValue);
-        var coast=Coastline.Read(Path.Combine(root,"coastline.shp"));
-        Assert.NotEmpty(coast);
-        var museum=MuseumCatalog.Read(Path.Combine(root,"met.json"));
-        Assert.NotEmpty(museum.Items);
-        Console.WriteLine($"Actual staged records: atlas={atlas.Places.Count}, coast lines={coast.Count}, museum={museum.Items.Count}");
+        if(string.IsNullOrEmpty(Root))return;
+        var atlas=AtlasCatalog.Read(Path.Combine(Root,"places.csv"));
+        Assert.NotEmpty(atlas.Places);Assert.Contains(atlas.Places,x=>x.Latitude.HasValue&&x.Longitude.HasValue);
+        Console.WriteLine($"Actual staged atlas places={atlas.Places.Count}");
+    }
+    [Fact] public void CoastActual()
+    {
+        if(string.IsNullOrEmpty(Root))return;
+        var coast=Coastline.Read(Path.Combine(Root,"coastline.shp"));
+        Assert.NotEmpty(coast);Console.WriteLine($"Actual staged coastline lines={coast.Count}");
+    }
+    [Fact] public void MuseumActual()
+    {
+        if(string.IsNullOrEmpty(Root))return;
+        var museum=MuseumCatalog.Read(Path.Combine(Root,"met.json"));
+        Assert.NotEmpty(museum.Items);Assert.Equal(0,museum.Excluded);
+        Console.WriteLine($"Actual staged museum objects={museum.Items.Count}");
     }
 }
