@@ -9,12 +9,12 @@
       "url": "https://pleiades.stoa.org/downloads",
       "access": "official-bulk",
       "status": "pending",
-      "accessBlocker": null,
+      "accessBlocker": "Previous guessed raw GitHub archive URL returned HTTP 404 (46228717660). Correct publisher GIS download selected.",
       "reviewedOn": "2026-11-28",
-      "datasetVersion": "4.1 (28 May 2025; candidate pinned release)",
+      "datasetVersion": "Rolling GIS snapshot candidate; v4.1 archival release remains separate",
       "termsUrl": "https://pleiades.stoa.org/downloads",
       "licenseEvidence": "Official download page declares CC BY 3.0 and recommends numbered archival releases. Specific archive, item credits, checksum and coverage still require review.",
-      "nextAction": "Obtain official v4.1 archive from https://github.com/isawnyu/pleiades.datasets/releases/tag/v4.1 ; data/gis/README.md inspected at v4.1; parse extracted places.csv (representative_latitude/longitude, location_precision, provenance, year_after_which/year_before_which). Release reports 41,480 resources; actual archive bytes/hash/contributor review pending.",
+      "nextAction": "Validate official rolling snapshot from https://atlantides.org/downloads/pleiades/gis/pleiades_gis_data.zip and preserve actual archive SHA/date; do not identify it as v4.1.",
       "archiveSha256": null,
       "artifactName": null,
       "reviewer": null,
@@ -32,7 +32,9 @@
       "datasetVersion": "1:50m coastline 4.0.0 / land 4.0.0 (candidate)",
       "termsUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
       "licenseEvidence": "Official About page declares site raster/vector map data public domain; terms and specific archive still require version and checksum review.",
-      "nextAction": "Obtain official 50m physical vector packages from https://www.naturalearthdata.com/downloads/50m-physical-vectors/ ; verify package checksum and contents; modern coastline context only."
+      "nextAction": "Actual download succeeded in 46228717660; parser was skipped after other source failure. Independently validate and retain bytes.",
+      "archiveSha256": "640f805509b822f57f4840a2e18d9ff2412cf1cf6976124701c2789436166fde",
+      "memberSha256": "797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26"
     },
     {
       "id": "EXT-03",
@@ -74,7 +76,8 @@
       "datasetVersion": null,
       "termsUrl": "https://www.metmuseum.org/policies/image-resources",
       "licenseEvidence": "Official Met Open Access policy and API docs identify CC0 metadata and public-domain images; only explicit isPublicDomain records in local preview, no image download. API docs announce v1 search retirement October 1 2026; use v1.1 paginated search.",
-      "nextAction": "Review bounded staging results, exact hashes, item identities and media rights; bulk CSV preferred for full collection."
+      "nextAction": "Eight actual explicit public-domain object records fetched in 46228717660; re-fetch, validate independently, retain exact snapshot and credits. No images.",
+      "sampleSha256": "e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e"
     },
     {
       "id": "EXT-06",

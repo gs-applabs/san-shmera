@@ -1,14 +1,14 @@
 name: External source staging (review only)
 on:
   pull_request:
-    paths: ['tools/stage_public_sources.py', '.github/workflows/external-source-review.yml']
+    paths: ['tools/stage_public_sources.py', 'tools/prepare_cultural_pack.py', '.github/workflows/external-source-review.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   source-review:
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -19,14 +19,27 @@ jobs:
           dotnet-version: '11.0.x'
       - name: Fetch bounded public sources
         run: python tools/stage_public_sources.py
-      - name: Validate actual staged datasets with Core
+      - name: Validate each successful source independently
         shell: pwsh
         run: |
           $env:CHRON_SOURCE_STAGING = (Resolve-Path source-staging).Path
-          dotnet test tests/Chronikologio.Core.Tests -c Release --filter FullyQualifiedName~ExternalSourceStagingTests --logger "console;verbosity=detailed"
+          $r = Get-Content source-staging/report.json -Raw | ConvertFrom-Json
+          $valid = @{}
+          foreach ($pair in @(@('EXT-01','AtlasActual'),@('EXT-02','CoastActual'),@('EXT-05','MuseumActual'))) {
+            $id=$pair[0]; $valid[$id]=$false
+            if ($r.sources.$id.status -ne 'staged-unreviewed') { continue }
+            dotnet test tests/Chronikologio.Core.Tests -c Release --filter "FullyQualifiedName~ExternalSourceStagingTests.$($pair[1])" --logger "console;verbosity=detailed"
+            $valid[$id]=($LASTEXITCODE -eq 0)
+          }
+          $valid | ConvertTo-Json | Set-Content source-staging/validation.json -Encoding utf8
+          python tools/prepare_cultural_pack.py
+          if ($LASTEXITCODE -ne 0) { throw 'No validated cultural pack' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: source-review-report
-          path: source-staging/report.json
+          name: cultural-development-pack
+          path: |
+            cultural-data/
+            source-staging/report.json
+            source-staging/validation.json
           if-no-files-found: warn

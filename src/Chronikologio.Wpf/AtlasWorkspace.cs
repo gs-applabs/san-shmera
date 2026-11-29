@@ -16,9 +16,9 @@ internal sealed class AtlasWorkspace:UserControl
     private readonly AtlasMap _map=new(){MinHeight=240};
     private readonly TextBlock _mapStatus=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
-    public AtlasWorkspace()
+    public AtlasWorkspace(string? root=null)
     {
-        var page=Page(T("Αρχαίος άτλας — προεπισκόπηση","Ancient atlas — preview"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Δεν περιλαμβάνονται ακόμη εγκεκριμένα δεδομένα. Προαιρετική ακτογραμμή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Approved data not bundled. Optional WGS84 coastline."),
+        var page=Page(T("Αρχαίος άτλας — προεπισκόπηση","Ancient atlas — preview"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Αυτόματη φόρτωση διαθέσιμου πακέτου ανάπτυξης. Προαιρετική εισαγωγή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Loads available development pack. Optional WGS84 import."),
             Row(Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh)),_status);
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         var right=new Grid();
@@ -31,6 +31,26 @@ internal sealed class AtlasWorkspace:UserControl
         right.Children.Add(toolbar);Grid.SetRow(_map,1);right.Children.Add(_map);
         var detail=Card(Scroll(_detail));Grid.SetRow(detail,2);right.Children.Add(detail);
         page.Children.Add(Split(_list,right));Content=page;
+        if(root is not null)LoadPack(root);
+    }
+    internal void LoadPack(string root)
+    {
+        try
+        {
+            var c=CulturalPack.Find(root,"coastline.shp",Coastline.MaxBytes);
+            if(c is not null)
+            {
+                _map.SetCoast(Coastline.Parse(CulturalPack.ReadVerified(c,Coastline.MaxBytes)));
+                _mapStatus.Text=c.Attribution+" · "+c.License;
+            }
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException){_mapStatus.Text=ex.Message;}
+        try
+        {
+            var p=CulturalPack.Find(root,"places.csv",AtlasCatalog.MaxBytes);
+            if(p is not null){_catalog=AtlasCatalog.Parse(CulturalPack.ReadVerified(p,AtlasCatalog.MaxBytes));Refresh();_status.Text+="\n"+p.Attribution+" · "+p.License;}
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException){_status.Text=ex.Message;}
     }
     private void Open()
     {
