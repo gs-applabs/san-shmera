@@ -25,7 +25,7 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         _prev=new Command(()=>ChangeDate(-1),()=>_date>Min);
         _next=new Command(()=>ChangeDate(1),()=>_date<Max);
         Today=new Command(()=>SetDate(DateOnly.FromDateTime(DateTime.Today)));
-        SelectSection=new Command(o=>{if(o is string s && s is "all" or "feast" or "event" or "birth" or "death" or "holiday" or "name"){_section=s;RefreshFilter();}});
+        SelectSection=new Command(o=>{if(o is string s && s is "all" or "feast" or "event" or "birth" or "death" or "holiday" or "name" or "celebrations" or "people"){_section=s;RefreshFilter();}});
         Reload();
     }
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -34,6 +34,8 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public ICommand Next=>_next;
     public ICommand Today{get;}
     public ICommand SelectSection{get;}
+    public string ActiveSection=>_section;
+    public string SectionTitle=>_section switch { "event"=>Loc.Language=="en"?"Events":"Γεγονότα", "feast"=>Loc.Language=="en"?"Feasts":"Εορτές", "holiday"=>Loc.Language=="en"?"Holidays":"Αργίες", "name"=>Loc.Language=="en"?"Name days":"Ονομαστικές εορτές", "birth"=>Loc.Language=="en"?"Births":"Γεννήσεις", "death"=>Loc.Language=="en"?"Deaths":"Θάνατοι", "celebrations"=>Loc.Language=="en"?"Feasts / Holidays":"Εορτές / Αργίες", "people"=>Loc.Language=="en"?"People":"Πρόσωπα", _=>Loc.Language=="en"?"All daily records":"Όλες οι καταχωρίσεις ημέρας" };
     public string DateTitle=>_date.ToString("dddd, d MMMM yyyy",Loc.Culture);
     public DateTime? SelectedDate {get=>_date.ToDateTime(TimeOnly.MinValue);set{if(value.HasValue)SetDate(DateOnly.FromDateTime(value.Value));}}
     public string Fasting{get;private set;}="";
@@ -73,8 +75,9 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     }
     private void RefreshFilter()
     {
-        var compare=CultureInfo.GetCultureInfo("el-GR").CompareInfo;
-        Records=_all.Where(r=>(_section=="all"||r.Kind==_section)&&(_filter.Length==0||compare.IndexOf(r.Title,_filter,CompareOptions.IgnoreCase|CompareOptions.IgnoreNonSpace)>=0)).ToArray();
+        var compare=Loc.Culture.CompareInfo;
+        Notify(nameof(ActiveSection));Notify(nameof(SectionTitle));
+        Records=_all.Where(r=>(_section=="all"||r.Kind==_section||(_section=="celebrations"&&r.Kind is "feast" or "holiday")||(_section=="people"&&r.Kind is "birth" or "death"))&&(_filter.Length==0||compare.IndexOf(r.Title,_filter,CompareOptions.IgnoreCase|CompareOptions.IgnoreNonSpace)>=0)).ToArray();
         Notify(nameof(Records));Selected=Records.FirstOrDefault();Notify(nameof(CountLabel));
     }
     private sealed class Command : ICommand

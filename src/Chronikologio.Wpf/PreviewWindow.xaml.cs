@@ -69,12 +69,22 @@ public partial class PreviewWindow : Window,IDisposable
         Workspace.BeginAnimation(OpacityProperty,null);
         Workspace.Opacity=1;
     }
-    private void ShowDay(){SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshDayImages();}
+    private void ShowDay(){bool changed=DayView.Visibility!=Visibility.Visible;SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshDayImages();if(changed)AnimateOnce(DayView);}
+    private void AnimateOnce(UIElement element)
+    {
+        element.BeginAnimation(OpacityProperty,null);element.Opacity=1;
+        if(_settings.Motion&&SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast&&WindowState!=WindowState.Minimized)
+            element.BeginAnimation(OpacityProperty,new DoubleAnimation(0.82,1,TimeSpan.FromMilliseconds(180)){FillBehavior=FillBehavior.Stop});
+    }
     private void ToggleNavigation(object sender,RoutedEventArgs e)
     {
         bool open=NavigationPanel.Visibility!=Visibility.Visible;
         NavigationPanel.Visibility=open?Visibility.Visible:Visibility.Collapsed;
-        NavigationColumn.Width=new GridLength(open?238:0);
+        NavigationColumn.Width=new GridLength(open?238:0);NavigationGap.Width=new GridLength(open?16:0);
+    }
+    private void ShortcutsResized(object sender,SizeChangedEventArgs e)
+    {
+        if(sender is System.Windows.Controls.Primitives.UniformGrid grid)grid.Columns=e.NewSize.Width<620?2:4;
     }
     private void OpenHome(object sender,RoutedEventArgs e)
     {
@@ -88,7 +98,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenHelp(object sender,RoutedEventArgs e)=>ShowWorkspace(new HelpWorkspace());
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
-        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;
+        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;AnimateOnce(SettingsView);
     }
     private void RefreshReminder()
     {
@@ -118,11 +128,7 @@ public partial class PreviewWindow : Window,IDisposable
     private T ShowWorkspace<T>(T page) where T:UserControl
     {
         SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
-        if(Motion.IsChecked==true&&SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast)
-        {
-            var animation=new DoubleAnimation(0.65,1,TimeSpan.FromMilliseconds(160)){FillBehavior=FillBehavior.Stop};
-            Workspace.BeginAnimation(OpacityProperty,animation);
-        }
+        AnimateOnce(Workspace);
         return page;
     }
     private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate,_store.Region));
@@ -190,7 +196,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -218,6 +224,8 @@ public partial class PreviewWindow : Window,IDisposable
         if(_model.Records.Count==0)throw new Exception("No records on fixture date.");
         _model.SelectSection.Execute("event");
         if(_model.Records.Count==0||_model.Records.Any(x=>x.Kind!="event"))throw new Exception("Event filter failed.");
+        _model.SelectSection.Execute("celebrations");if(_model.Records.Count!=_model.FeastCount||_model.Records.Any(r=>r.Kind is not ("feast" or "holiday")))throw new Exception("Celebrations filter failed.");
+        _model.SelectSection.Execute("people");if(_model.Records.Count!=_model.PeopleCount||_model.Records.Any(r=>r.Kind is not ("birth" or "death")))throw new Exception("People filter failed.");
         _model.Filter="unlikely-no-match-1";
         if(_model.Records.Count!=0)throw new Exception("Search filter failed.");
         _model.Filter="";_model.SelectSection.Execute("all");
@@ -312,7 +320,7 @@ public partial class PreviewWindow : Window,IDisposable
             }
             ShowDay();
         }
-        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;}
+        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(ShortcutGrid.Columns!=2)throw new Exception("Compact shortcut layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;}
     }
     private void Capture(string dir,string name)
     {

@@ -44,3 +44,5 @@ GIGA 11: all three CI workflows on 8e23dfb passed (46294279553, 46294279482, 462
 GIGA 12: history catalogue and quiz bilingual UI, local startup reminder option and migration added; new CI pending. Reminder uses private WPF calendar only and has no background worker. Other UI-06/09 gaps remain.
 
 GIGA 13: English calendar tools and calculation smoke added (UI-04/09); five-minute installed idle resource regression gate added. Budget thresholds provisional, not measured results. Program Files/dark installer retained. Pending CI.
+
+GIGA 14: UI-01/02/03 dashboard grouped filters, section state and compact layout, bounded thumbnail output; finite transitions. Dark Program Files E2E passed on e5bc758. New CI pending.

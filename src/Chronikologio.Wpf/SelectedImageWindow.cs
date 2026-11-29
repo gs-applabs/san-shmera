@@ -40,6 +40,7 @@ internal sealed class SelectedImageWindow : Window
         if(info.Width<=0||info.Height<=0||(long)info.Width*info.Height>16_000_000)throw new InvalidDataException("Image dimensions exceed limits.");
         using var bitmap=SKBitmap.Decode(codec,new SKImageInfo(info.Width,info.Height,SKColorType.Bgra8888,SKAlphaType.Premul))??throw new InvalidDataException("Image decode failed.");
         using var thumbnail=maxEdge>0&&Math.Max(bitmap.Width,bitmap.Height)>maxEdge?bitmap.Resize(new SKImageInfo(Math.Max(1,(int)((long)bitmap.Width*maxEdge/Math.Max(bitmap.Width,bitmap.Height))),Math.Max(1,(int)((long)bitmap.Height*maxEdge/Math.Max(bitmap.Width,bitmap.Height))),SKColorType.Bgra8888,SKAlphaType.Premul),new SKSamplingOptions(SKFilterMode.Linear)):null;
+        if(maxEdge>0&&Math.Max(bitmap.Width,bitmap.Height)>maxEdge&&thumbnail is null)throw new InvalidDataException("Thumbnail resize failed.");
         var pixels=thumbnail??bitmap;
         var width=pixels.Width;var height=pixels.Height;
         var source=BitmapSource.Create(width,height,96,96,PixelFormats.Pbgra32,null,pixels.GetPixels(),checked(pixels.RowBytes*height),pixels.RowBytes);
