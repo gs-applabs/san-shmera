@@ -52,3 +52,5 @@ GIGA 15: UI-01/02/03 accessible day filters, keyboard day search, empty state an
 GIGA 16: UI-10 channel-specific shared release check with isolated state, UI-13 actual alpha.1→alpha.2 upgrade gate using pinned previous artifact, retention assertions. Pending CI. Verified download/launch for WPF and release publishing still pending.
 
 GIGA 17: UI-10 channel-specific download and SHA-256 UI, cancellation and synthetic test coverage. Installer launch remains gated; alpha.1→alpha.2 E2E pending. Five-minute idle resource CI passed 46296675004. No new data.
+
+GIGA 18: UI-14 local cultural and genealogy accessibility/localization, explicit no-catalogue states, filter reset smoke. UI-10 copy verified download path; launch blocked pending upgrade evidence. New CI pending.

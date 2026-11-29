@@ -271,6 +271,9 @@ public partial class PreviewWindow : Window,IDisposable
         var englishCalendar=ShowCalendar();if(!englishCalendar.IsEnglishUi)throw new Exception("English calendar tools failed.");englishCalendar.RunSmoke();ShowDay();
         var englishSky=ShowAstronomy();if(!englishSky.IsEnglishUi)throw new Exception("English astronomy failed.");ShowDay();
         var englishHistory=ShowHistory();if(!englishHistory.IsEnglishUi)throw new Exception("English history failed.");ShowDay();
+        var englishAtlas=ShowAtlas();if(!englishAtlas.IsEnglishUi)throw new Exception("English atlas failed.");ShowDay();
+        var englishMuseum=ShowMuseum();if(!englishMuseum.IsEnglishUi)throw new Exception("English museum failed.");ShowDay();
+        var englishGenealogy=ShowGenealogy();if(!englishGenealogy.IsEnglishUi)throw new Exception("English genealogy failed.");ShowDay();
         var englishPersonal=ShowPersonal();if(!englishPersonal.IsEnglishUi)throw new Exception("English personal calendar failed.");ShowDay();
         LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;
         var sample=_store.AllEvents.SelectMany(e=>e.Images??Array.Empty<ImageRef>()).FirstOrDefault();

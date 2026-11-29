@@ -9,19 +9,20 @@ namespace Chronikologio.Wpf;
 internal sealed class MuseumWorkspace:UserControl
 {
     private MuseumCatalog? _catalog;
-    private readonly TextBox _query=Input("Search / Αναζήτηση",150,240);
-    private readonly ComboBox _department=Combo("Department / Συλλογή",new[]{"All / Όλες"},190);
-    private readonly ListBox _list=List("Objects / Αντικείμενα");
+    private readonly TextBox _query=Input(T("Αναζήτηση","Search"),150,240);
+    private readonly ComboBox _department=Combo(T("Συλλογή","Department"),new[]{T("Όλες","All")},190);
+    private readonly ListBox _list=List(T("Αντικείμενα","Objects"));
     private readonly TextBlock _detail=Text(),_status=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public MuseumWorkspace(string? root=null)
     {
         var page=Page(T("Μουσειακή συλλογή","Museum collection"),
             T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Δεν γίνεται αυτόματη λήψη εικόνων· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. No automatic image download; local JSON provenance requires review."),
-            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Αντιγραφή πηγής","Copy source"),Copy)),_status);
+            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Αντιγραφή πηγής","Copy source"),Copy),Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),_status);
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
+        _status.Text=T("Δεν έχει φορτωθεί συλλογή. Ανοίξτε αρχείο JSON.","No collection loaded. Open a JSON file.");
         if(root is not null)LoadPack(root);
     }
     internal void LoadPack(string root)
@@ -44,12 +45,13 @@ internal sealed class MuseumWorkspace:UserControl
     {
         _catalog=c;_department.ItemsSource=new[]{T("Όλες","All")}.Concat(c.Items.Select(x=>x.Department).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_department.SelectedIndex=0;Refresh();
     }
+    private void ClearFilters(){_query.Text="";_department.SelectedIndex=0;Refresh();}
     private void Refresh()
     {
         if(_catalog is null)return;
         var rows=_catalog.Search(_query.Text.Trim(),_department.SelectedIndex>0?_department.SelectedItem as string??"":"");
         _list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;
-        _status.Text=$"{rows.Count}/{_catalog.Items.Count} · max 100 · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}\nSHA256: {_catalog.Sha256}";
+        _status.Text=$"{rows.Count}/{_catalog.Items.Count} · {T("έως 100","max 100")} · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}\nSHA256: {_catalog.Sha256}";
     }
     private void Detail()
     {
@@ -66,10 +68,11 @@ internal sealed class MuseumWorkspace:UserControl
             (_catalog is null||_catalog.Items.Count==0||_list.Items.Count==0))
             throw new Exception("Pack museum did not load into the actual WPF view.");
     }
+    internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_query)=="Search"&&System.Windows.Automation.AutomationProperties.GetName(_department)=="Department";
     internal void RunSmoke()
     {
         Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));
         if(_list.Items.Count!=1||!_detail.Text.Contains("SYNTHETIC"))throw new Exception("Museum display failed.");
-        _query.Text="nonexistent";Refresh();if(_list.Items.Count!=0)throw new Exception("Museum filter failed.");_query.Text="";Refresh();
+        _query.Text="nonexistent";Refresh();if(_list.Items.Count!=0)throw new Exception("Museum filter failed.");ClearFilters();if(_list.Items.Count!=1)throw new Exception("Museum reset failed.");
     }
 }

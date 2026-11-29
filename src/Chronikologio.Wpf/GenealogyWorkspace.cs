@@ -10,8 +10,8 @@ namespace Chronikologio.Wpf;
 internal sealed class GenealogyWorkspace : UserControl
 {
     private GedcomPreview.Document? _document;
-    private readonly TextBox _search=Input("Name / Όνομα",160,240);
-    private readonly ListBox _people=List("People / Πρόσωπα");
+    private readonly TextBox _search=Input(T("Όνομα","Name"),160,240);
+    private readonly ListBox _people=List(T("Πρόσωπα","People"));
     private readonly TextBlock _detail=Text(),_status=Text();
     private readonly StackPanel _relations=new();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
@@ -69,6 +69,7 @@ internal sealed class GenealogyWorkspace : UserControl
         var person=_document.People.FirstOrDefault(x=>x.Id==id);if(person is not null){_people.SelectedItem=person;_people.ScrollIntoView(person);}
     }
     private void Clear(){_document=null;_people.ItemsSource=null;_detail.Text=_status.Text=_search.Text="";}
+    internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()
     {
         _document=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Fictional /Fixture/\n0 @I2@ INDI\n1 NAME Child /Fixture/\n0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR\n");
