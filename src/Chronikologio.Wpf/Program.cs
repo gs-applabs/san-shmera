@@ -6,36 +6,45 @@ namespace Chronikologio.Wpf;
 
 internal static class Program
 {
+    internal static bool TryResolveLaunch(string[] args,string baseDir,out string root,out bool smoke,out string? entry)
+    {
+        root=Path.Combine(baseDir,"data");smoke=false;entry=null;
+        if(args.Length==0)return true;
+        if(HistoryLink.TryParseLaunchArguments(args,out var id)){entry=id;return true;}
+        if(args.Length is not (2 or 4)||args[0] is not ("--data" or "--smoke"))return false;
+        smoke=args[0]=="--smoke";root=args[1];
+        if(args.Length==2)return true;
+        if(smoke||!HistoryLink.TryParseLaunchArguments(args[2..],out id))return false;
+        entry=id;return true;
+    }
     [STAThread]
     public static void Main(string[] args)
     {
         var app=new Application();
-        if((args.Length!=2&&args.Length!=4)||args[0] is not ("--data" or "--smoke")||
-            (args.Length==4&&(args[0]!="--data"||!HistoryLink.TryParseLaunchArguments(args[2..],out _))))
+        if(!TryResolveLaunch(args,AppContext.BaseDirectory,out var root,out var smoke,out var entry))
         {
-            MessageBox.Show("Preview: --data <existing data directory>","Chronikologio 2.0");
+            MessageBox.Show("Chronikologio: [--data <directory>] [--entry <id>]","Chronikologio 2.0");
             return;
         }
         try
         {
-            var settings=args[0]=="--smoke"?new PreviewSettings():PreviewSettings.LoadOrMigrate(PreviewSettings.DefaultPath,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Chronikologio","settings.json"));
+            var settings=smoke?new PreviewSettings():PreviewSettings.LoadOrMigrate(PreviewSettings.DefaultPath,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Chronikologio","settings.json"));
             Loc.Set(settings.Language);
-            var store=DayStore.Load(Path.GetFullPath(args[1]),settings.Region);
+            var store=DayStore.Load(Path.GetFullPath(root),settings.Region);
             if(store.DayCount==0||store.Errors.Count>0)throw new InvalidDataException("Library missing or contains load errors.");
-            using var window=new PreviewWindow(store,settings,args[0]=="--smoke");
-            if(args[0]=="--smoke")
+            using var window=new PreviewWindow(store,settings,smoke);
+            if(smoke)
             {
-                window.RunSmoke();
-                window.Close();
-                app.Shutdown();
-                return;
+                if(!TryResolveLaunch([],AppContext.BaseDirectory,out var defaultRoot,out var defaultSmoke,out _)||defaultSmoke||defaultRoot!=Path.Combine(AppContext.BaseDirectory,"data"))throw new Exception("Default launch failed.");
+                if(!TryResolveLaunch(["--entry","birth:01-01:1484:8a13fb59"],AppContext.BaseDirectory,out _,out _,out var id)||id is null||TryResolveLaunch(["--entry","file:///C:/Windows"],AppContext.BaseDirectory,out _,out _,out _))throw new Exception("Entry launch validation failed.");
+                window.RunSmoke();window.Close();app.Shutdown();return;
             }
-            if(args.Length==4&&!window.OpenHistoryEntry(args[3]))MessageBox.Show("Δεν βρέθηκε το τεκμήριο.","Chronikologio preview");
+            if(entry is not null&&!window.OpenHistoryEntry(entry))MessageBox.Show("Δεν βρέθηκε το τεκμήριο.","Chronikologio preview");
             app.Run(window);
         }
         catch(Exception ex)
         {
-            if(args[0]=="--smoke")throw;
+            if(smoke)throw;
             MessageBox.Show(ex.Message,"Chronikologio preview");
         }
     }

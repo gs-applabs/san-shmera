@@ -1,0 +1,25 @@
+; Isolated preview: no replacement of the production app, protocol or plugin.
+#define MyAppExe "Chronikologio.Wpf.Preview.exe"
+[Setup]
+AppId={{61F68FA2-4CB8-4D47-91C0-84DB6DE4F117}
+AppName=Chronikologio Heritage Preview
+AppVersion=2.0.0-alpha.1
+AppPublisher=GS App Labs
+DefaultDirName={localappdata}\Programs\Chronikologio Heritage Preview
+DefaultGroupName=Chronikologio Heritage Preview
+PrivilegesRequired=lowest
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+OutputDir=..\Output
+OutputBaseFilename=ChronikologioHeritagePreviewSetup
+Compression=lzma2
+SolidCompression=yes
+WizardStyle=modern
+SetupIconFile=..\src\Chronikologio.Windows\chronikologio.ico
+UninstallDisplayIcon={app}\{#MyAppExe}
+[Files]
+Source: "..\dist-wpf\app\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
+[Icons]
+Name: "{group}\Chronikologio Heritage Preview"; Filename: "{app}\{#MyAppExe}"; WorkingDir: "{app}"
+[Run]
+Filename: "{app}\{#MyAppExe}"; Description: "Launch Heritage Preview"; Flags: nowait postinstall skipifsilent

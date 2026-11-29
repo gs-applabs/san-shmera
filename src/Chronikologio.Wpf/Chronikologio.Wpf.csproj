@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Chronikologio.Wpf.Preview</AssemblyName>
     <Version>2.0.0-alpha.1</Version>
+    <ApplicationIcon>../Chronikologio.Windows/chronikologio.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Chronikologio.Core/Chronikologio.Core.csproj"/>

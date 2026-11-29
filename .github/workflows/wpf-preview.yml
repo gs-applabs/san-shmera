@@ -1,7 +1,7 @@
 name: WPF desktop preview
 on:
   pull_request:
-    paths: ['src/Chronikologio.Wpf/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml']
+    paths: ['src/Chronikologio.Wpf/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/build-wpf-preview.ps1']
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,6 +29,28 @@ jobs:
             if (!(Test-Path $file) -or (Get-Item $file).Length -lt 100) { throw "Missing or empty capture: $name" }
           }
           if (@(Get-ChildItem wpf-render/*.png).Count -ne $expected.Count) { throw 'Unexpected WPF capture count' }
+      - name: Publish and test packed WPF preview
+        shell: pwsh
+        run: |
+          ./tools/build-wpf-preview.ps1 -SkipInstaller
+          if ($LASTEXITCODE -ne 0) { throw 'Preview publish failed' }
+          Remove-Item Env:CHRON_WPF_RENDER_DIR -ErrorAction SilentlyContinue
+          dotnet dist-wpf/app/Chronikologio.Wpf.Preview.dll --smoke (Resolve-Path dist-wpf/app/data).Path
+          if ($LASTEXITCODE -ne 0) { throw 'Packed preview smoke failed' }
+      - name: Compile isolated Inno preview installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno setup installation failed' } }
+          & $iscc /Q installer/ChronikologioHeritagePreview.iss
+          if ($LASTEXITCODE -ne 0) { throw 'Inno compilation failed' }
+          $exe = 'Output/ChronikologioHeritagePreviewSetup.exe'
+          (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant() + ' *ChronikologioHeritagePreviewSetup.exe' | Set-Content "$exe.sha256" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heritage-preview-installer
+          path: Output/ChronikologioHeritagePreviewSetup.exe*
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
