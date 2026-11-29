@@ -39,13 +39,19 @@ try {
         if (!$p.MainWindowHandle -or $p.MainWindowTitle -notmatch 'Χρονικολόγιο 2.0|Chronikologio 2.0') { throw 'Main window not detected' }
         $startup=$timer.ElapsedMilliseconds
         $samples=@()
-        for ($i=0;$i -lt 3;$i++) {
+        for ($i=0;$i -lt 10;$i++) {
             $p.Refresh();$cpu=$p.TotalProcessorTime.TotalMilliseconds;$clock=[Diagnostics.Stopwatch]::StartNew()
-            Start-Sleep -Seconds 10
+            Start-Sleep -Seconds 30
             $p.Refresh();if($p.HasExited -or !$p.Responding){throw 'Idle app not responsive'}
             $samples += [ordered]@{cpuPercentOneCore=100*($p.TotalProcessorTime.TotalMilliseconds-$cpu)/$clock.ElapsedMilliseconds;privateBytes=$p.PrivateMemorySize64;workingSetBytes=$p.WorkingSet64;handles=$p.HandleCount;threads=$p.Threads.Count}
         }
         @{startupMs=$startup;samples=$samples} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $logs 'resources.json')
+        $warm=@($samples | Select-Object -Skip 2)
+        $base=$warm[0];$last=$warm[-1]
+        if ($last.privateBytes -gt ($base.privateBytes + 64MB)) { throw 'Sustained private memory growth above 64 MiB' }
+        if ($last.handles -gt ($base.handles + 80)) { throw 'Sustained handle growth' }
+        if ($last.threads -gt ($base.threads + 12)) { throw 'Sustained thread growth' }
+        if (@($warm | Where-Object { $_.cpuPercentOneCore -gt 5 }).Count -gt 1) { throw 'Sustained idle CPU above budget' }
         [void]$p.CloseMainWindow()
         if (!$p.WaitForExit(10000)) { throw 'Graceful shutdown timeout' }
     } finally { if (!$p.HasExited) { $p.Kill() }; $p.Dispose() }

@@ -42,3 +42,5 @@ GIGA 10 adds astronomy location preference/migration, two-slot image reuse, Ctrl
 GIGA 11: all three CI workflows on 8e23dfb passed (46294279553, 46294279482, 46294279511). Installer E2E and short resource sample passed; artifact 15323129092. Shared Controls.xaml is byte-for-byte identical to upstream candidate c6967f6; upstream CI failed, logs unavailable (BlobNotFound). No merge of uncertified upstream. Astronomy and personal UI bilingual changes pending CI.
 
 GIGA 12: history catalogue and quiz bilingual UI, local startup reminder option and migration added; new CI pending. Reminder uses private WPF calendar only and has no background worker. Other UI-06/09 gaps remain.
+
+GIGA 13: English calendar tools and calculation smoke added (UI-04/09); five-minute installed idle resource regression gate added. Budget thresholds provisional, not measured results. Program Files/dark installer retained. Pending CI.
