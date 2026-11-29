@@ -35,7 +35,9 @@ public partial class PreviewWindow : Window,IDisposable
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
         LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;
+        if(!smoke){Width=Math.Min(settings.Width,Math.Max(MinWidth,SystemParameters.WorkArea.Width));Height=Math.Min(settings.Height,Math.Max(MinHeight,SystemParameters.WorkArea.Height));WindowStartupLocation=WindowStartupLocation.CenterScreen;if(settings.Maximized)WindowState=WindowState.Maximized;}
         _ready=true;ApplyShellLanguage();RefreshReminder();
+        Closing+=(_,_)=>{if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();RefreshFilterCards();
 
@@ -170,7 +172,7 @@ public partial class PreviewWindow : Window,IDisposable
         if(_model.Selected?.Images is {Count:>0} images)new SelectedImageWindow(this,_store,images).ShowDialog();
         else DayStatus.Text=T("Δεν υπάρχουν εικόνες για την επιλεγμένη εγγραφή.","No images for the selected record.");
     }
-    private PersonalWorkspace ShowPersonal()=>ShowWorkspace(new PersonalWorkspace(_privatePath));
+    private PersonalWorkspace ShowPersonal()=>ShowWorkspace(new PersonalWorkspace(_privatePath,_smokeRoot is null?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","personal-calendar.json"):null));
     public bool OpenHistoryEntry(string link)=>HistoryLink.TryParse(link,out var id)&&ShowHistory().OpenEntry(id);
     private void OpenCalendar(object sender,RoutedEventArgs e)=>ShowCalendar();
     private void OpenAstronomy(object sender,RoutedEventArgs e)=>ShowAstronomy();
@@ -309,9 +311,9 @@ public partial class PreviewWindow : Window,IDisposable
         ImagePreference.IsChecked=true;
         if(!PreviewSettings.Load(_settingsPath).ShowImages)throw new Exception("Image preference restore failed.");
         var legacy=Path.Combine(_smokeRoot!,"legacy.json");var migrated=Path.Combine(_smokeRoot!,"migrated.json");
-        File.WriteAllText(legacy,"{\"Theme\":\"light\",\"Language\":\"en\",\"Region\":\"cy\",\"Animations\":true,\"AstronomySite\":\"nicosia\",\"PersonalStartupReminder\":true}");
+        File.WriteAllText(legacy,"{\"Theme\":\"light\",\"Language\":\"en\",\"Region\":\"cy\",\"Animations\":true,\"AstronomySite\":\"nicosia\",\"PersonalStartupReminder\":true,\"Width\":1400,\"Height\":900,\"Maximized\":true}");
         var migration=PreviewSettings.LoadOrMigrate(migrated,legacy);
-        if(migration.Theme!="heritage-light"||migration.Language!="en"||migration.Region!="cy"||!migration.Motion||!migration.PersonalStartupReminder||migration.AstronomySite!="nicosia"||!File.Exists(legacy))throw new Exception("Legacy settings migration failed.");
+        if(migration.Theme!="heritage-light"||migration.Language!="en"||migration.Region!="cy"||!migration.Motion||!migration.PersonalStartupReminder||migration.Width!=1400||migration.Height!=900||!migration.Maximized||migration.AstronomySite!="nicosia"||!File.Exists(legacy))throw new Exception("Legacy settings migration failed.");
         migration.Theme="forest";migration.Save(migrated);
         if(PreviewSettings.LoadOrMigrate(migrated,legacy).Theme!="forest")throw new Exception("Existing settings overwritten.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");

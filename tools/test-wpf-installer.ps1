@@ -14,7 +14,7 @@ $backup = if (Test-Path $settings) { [IO.File]::ReadAllBytes($settings) } else {
 $legacy = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Chronikologio/settings.json'
 $legacyHash = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $null }
 New-Item -ItemType Directory -Force $settingsRoot | Out-Null
-'{"Language":"el","Region":"gr","Theme":"heritage-dark","Motion":false,"ShowImages":true}' | Set-Content $settings -Encoding utf8
+'{"Language":"el","Region":"gr","Theme":"heritage-dark","Motion":false,"ShowImages":true,"Width":850,"Height":620,"Maximized":false}' | Set-Content $settings -Encoding utf8
 $settingsHash = (Get-FileHash $settings).Hash
 function Invoke-Setup([string]$phase,[string]$installer=$setup,[string]$expectedVersion="2.0.0-alpha.2") {
     $proc = Start-Process $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/$phase.log`"") -PassThru -Wait
@@ -66,6 +66,9 @@ try {
         [void]$p.CloseMainWindow()
         if (!$p.WaitForExit(10000)) { throw 'Graceful shutdown timeout' }
     } finally { if (!$p.HasExited) { $p.Kill() }; $p.Dispose() }
+    $currentSettings=Get-Content $settings -Raw | ConvertFrom-Json
+    if ($currentSettings.Language -ne 'el' -or $currentSettings.Region -ne 'gr' -or $currentSettings.Theme -ne 'heritage-dark' -or $currentSettings.Motion -or !$currentSettings.ShowImages) { throw 'Normal launch changed preference values' }
+    $settingsHash=(Get-FileHash $settings).Hash
     Invoke-Setup 'reinstall'
     $uninstaller=Get-ChildItem $dir -Filter 'unins*.exe' | Select-Object -First 1
     if (!$uninstaller) { throw 'Uninstaller missing' }

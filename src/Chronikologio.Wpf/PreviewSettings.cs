@@ -13,6 +13,9 @@ internal sealed class PreviewSettings
     public bool Motion{get;set;}
     public bool ShowImages{get;set;}=true;
     public bool PersonalStartupReminder{get;set;}
+    public double Width{get;set;}=1280;
+    public double Height{get;set;}=820;
+    public bool Maximized{get;set;}
     public string AstronomySite{get;set;}="auto";
     public static string DefaultPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview","settings.json");
     public static readonly string[] Themes=["dark","light","midnight","forest","dawn","contrast","heritage-dark","heritage-light"];
@@ -34,6 +37,9 @@ internal sealed class PreviewSettings
             var theme=Read("Theme");if(theme is "light" or "dark")result.Theme="heritage-"+theme;else if(theme is not null&&Themes.Contains(theme))result.Theme=theme;
             if(root.TryGetProperty("Animations",out var a)&&a.ValueKind is JsonValueKind.True or JsonValueKind.False)result.Motion=a.GetBoolean();
             if(root.TryGetProperty("PersonalStartupReminder",out var reminder)&&reminder.ValueKind is JsonValueKind.True or JsonValueKind.False)result.PersonalStartupReminder=reminder.GetBoolean();
+            if(root.TryGetProperty("Width",out var width)&&width.TryGetDouble(out var w))result.Width=Math.Clamp(w,850,4000);
+            if(root.TryGetProperty("Height",out var height)&&height.TryGetDouble(out var h))result.Height=Math.Clamp(h,620,3000);
+            if(root.TryGetProperty("Maximized",out var max)&&max.ValueKind is JsonValueKind.True or JsonValueKind.False)result.Maximized=max.GetBoolean();
             result.Save(path);
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException){}
@@ -50,6 +56,8 @@ internal sealed class PreviewSettings
             if(!DayStore.Regions.Contains(s.Region))s.Region="gr";
             if(!Themes.Contains(s.Theme))s.Theme="heritage-dark";
             if(s.AstronomySite!="auto"&&!SkyCalendar.Sites.Any(x=>x.Id==s.AstronomySite))s.AstronomySite="auto";
+            s.Width=double.IsFinite(s.Width)?Math.Clamp(s.Width,850,4000):1280;
+            s.Height=double.IsFinite(s.Height)?Math.Clamp(s.Height,620,3000):820;
             return s;
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException){return new();}

@@ -54,3 +54,5 @@ GIGA 16: UI-10 channel-specific shared release check with isolated state, UI-13 
 GIGA 17: UI-10 channel-specific download and SHA-256 UI, cancellation and synthetic test coverage. Installer launch remains gated; alpha.1→alpha.2 E2E pending. Five-minute idle resource CI passed 46296675004. No new data.
 
 GIGA 18: UI-14 local cultural and genealogy accessibility/localization, explicit no-catalogue states, filter reset smoke. UI-10 copy verified download path; launch blocked pending upgrade evidence. New CI pending.
+
+GIGA 19: UI-06 explicit legacy private calendar merge and upcoming filter; UI-09 window size/state persistence and migration; UI-01 deduplicated vector templates. Prior GIGA15 WPF and GIGA16/17 plugin gates green. New CI pending; no updater launch or data import.
