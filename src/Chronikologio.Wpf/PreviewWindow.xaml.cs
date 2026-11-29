@@ -222,6 +222,8 @@ public partial class PreviewWindow : Window,IDisposable
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;
         if(_store.Region!="cy"||Loc.Language!="en"||!_model.CountLabel.EndsWith("records"))throw new Exception("Region/language preferences failed.");
         var saved=PreviewSettings.Load(_settingsPath);if(saved.Region!="cy"||saved.Language!="en")throw new Exception("Preferences persistence failed.");
+        var englishSky=ShowAstronomy();if(!englishSky.IsEnglishUi)throw new Exception("English astronomy failed.");ShowDay();
+        var englishPersonal=ShowPersonal();if(!englishPersonal.IsEnglishUi)throw new Exception("English personal calendar failed.");ShowDay();
         LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;
         var sample=_store.AllEvents.SelectMany(e=>e.Images??Array.Empty<ImageRef>()).FirstOrDefault();
         if(sample is null)throw new Exception("No image fixture in real library.");

@@ -38,3 +38,5 @@ All UI IDs initially WPF-pending. Acceptance requires actual Windows screenshots
 | UI-14 | atlas/museum/GEDCOM preview | complete identities, timelines, source approval, extended ICS |
 
 GIGA 10 adds astronomy location preference/migration, two-slot image reuse, Ctrl+Home return and wrapped vector labels. New CI pending. No new data; do not retire WinForms.
+
+GIGA 11: all three CI workflows on 8e23dfb passed (46294279553, 46294279482, 46294279511). Installer E2E and short resource sample passed; artifact 15323129092. Shared Controls.xaml is byte-for-byte identical to upstream candidate c6967f6; upstream CI failed, logs unavailable (BlobNotFound). No merge of uncertified upstream. Astronomy and personal UI bilingual changes pending CI.
