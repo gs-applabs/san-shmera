@@ -384,6 +384,24 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public async Task HeritageLaunchRejectsWrongChannelAndInvalidSignature()
+    {
+        var legacy = await new UpdateInstaller(new HttpClient(Server(Hash(Installer), Installer))).DownloadVerifiedAsync(Info(), _dir);
+        var heritage = await new UpdateInstaller(new HttpClient(Server(Hash(Installer), Installer)), UpdateChecker.HeritageInstallerName).DownloadVerifiedAsync(HeritageInfo(), _dir);
+        var log = Path.Combine(_dir, "heritage-launch.log");
+        var calls = 0;
+        SignatureState Invalid(string _) { calls++; return SignatureState.Invalid; }
+        Assert.False(UpdateInstaller.LaunchVerified(legacy, Invalid, UpdateChecker.HeritageInstallerName, log));
+        Assert.Equal(0, calls);
+        Assert.False(UpdateInstaller.LaunchVerified(heritage, Invalid, UpdateChecker.HeritageInstallerName, log));
+        Assert.Equal(1, calls);
+        File.WriteAllText(heritage.Path, "tampered");
+        Assert.False(UpdateInstaller.LaunchVerified(heritage, Invalid, UpdateChecker.HeritageInstallerName, log));
+        Assert.Equal(1, calls);
+        Assert.Contains("wrong installer channel", File.ReadAllText(log));
+    }
+
+    [Fact]
     public void AnInvalidSignatureStopsTheLaunch()
     {
         var file = Path.Combine(_dir, "ChronikologioSetup.exe");

@@ -317,7 +317,7 @@ public partial class PreviewWindow : Window,IDisposable
         migration.Theme="forest";migration.Save(migrated);
         if(PreviewSettings.LoadOrMigrate(migrated,legacy).Theme!="forest")throw new Exception("Existing settings overwritten.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
-        OpenUpdates(this,new RoutedEventArgs());if(Workspace.Content is not UpdateWorkspace)throw new Exception("Update navigation failed.");
+        OpenUpdates(this,new RoutedEventArgs());if(Workspace.Content is not UpdateWorkspace updates||!updates.InitialActionsSafe)throw new Exception("Update navigation or initial action guard failed.");
         if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-updates.png");}
         ShowDay();
         OpenHelp(this,new RoutedEventArgs());

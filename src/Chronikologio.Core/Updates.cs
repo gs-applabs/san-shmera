@@ -403,25 +403,32 @@ public sealed class UpdateInstaller
         return removed;
     }
 
-    public static bool LaunchVerified(VerifiedDownload download, Func<string, SignatureState>? signatureCheck = null)
+    public static bool LaunchVerified(VerifiedDownload download, Func<string, SignatureState>? signatureCheck = null, string? expectedInstallerName = null, string? logPath = null)
     {
+        if (expectedInstallerName is not null &&
+            (expectedInstallerName is not (UpdateChecker.InstallerName or UpdateChecker.HeritageInstallerName) ||
+             !string.Equals(Path.GetFileName(download.Path), expectedInstallerName, StringComparison.OrdinalIgnoreCase)))
+        {
+            Log("refused: wrong installer channel", logPath);
+            return false;
+        }
         using var stream = new FileStream(download.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length <= 0 || stream.Length > MaxInstallerBytes ||
             !Convert.ToHexString(SHA256.HashData(stream)).Equals(download.Sha256, StringComparison.OrdinalIgnoreCase))
         {
-            Log("refused: installer changed after download");
+            Log("refused: installer changed after download", logPath);
             return false;
         }
-        return Launch(download.Path, signatureCheck);
+        return Launch(download.Path, signatureCheck, logPath);
     }
 
 
     /// <summary>Starts the installer by the shell (it asks for administrator rights by itself when it needs them). No PowerShell, no hidden helper. False when the signature is invalid.</summary>
-    public static bool Launch(string installerPath, Func<string, SignatureState>? signatureCheck = null)
+    public static bool Launch(string installerPath, Func<string, SignatureState>? signatureCheck = null, string? logPath = null)
     {
         var state = (signatureCheck ?? Authenticode.Check)(installerPath);
-        if (state == SignatureState.Invalid) { Log($"refused: the signature of {installerPath} is not valid"); return false; }
-        Log($"starting {installerPath} (signature: {state})");
+        if (state == SignatureState.Invalid) { Log($"refused: the signature of {installerPath} is not valid", logPath); return false; }
+        Log($"starting {installerPath} (signature: {state})", logPath);
         Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true, Arguments = "/CLOSEAPPLICATIONS" });
         return true;
     }
