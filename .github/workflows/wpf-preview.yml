@@ -1,0 +1,30 @@
+name: WPF desktop preview
+on:
+  pull_request:
+    paths: ['src/Chronikologio.Wpf/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Build preview independently of WinForms
+        run: dotnet build src/Chronikologio.Wpf -c Release
+      - name: Run real-library WPF smoke
+        shell: pwsh
+        run: |
+          $env:CHRON_WPF_RENDER_DIR = Join-Path $PWD 'wpf-render'
+          dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
+          if ($LASTEXITCODE -ne 0) { throw 'WPF preview smoke failed' }
+          if (@(Get-ChildItem wpf-render/*.png).Count -ne 21) { throw 'Expected twenty-one WPF preview captures' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: wpf-preview
+          path: wpf-render/*.png
+          if-no-files-found: warn

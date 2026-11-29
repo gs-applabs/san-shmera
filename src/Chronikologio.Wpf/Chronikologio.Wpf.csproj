@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net$(ChronNet)-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <OutputType>WinExe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>Chronikologio.Wpf.Preview</AssemblyName>
+    <Version>2.0.0-alpha.1</Version>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Chronikologio.Core/Chronikologio.Core.csproj"/>
+    <ProjectReference Include="../../vendor/Opsis.UI/src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj"/>
+    <PackageReference Include="SkiaSharp" Version="4.156.1"/>
+  </ItemGroup>
+</Project>

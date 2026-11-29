@@ -1,0 +1,140 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Chronikologio.Core;
+
+/// <summary>Private, read-only UTF-8 GEDCOM 5.5/5.5.1/7 subset. No external files,
+/// network, executable content, identity inference or public feed. Dates remain literal.</summary>
+public static partial class GedcomPreview
+{
+    public const int MaxBytes=8*1024*1024, MaxPeople=10000, MaxFamilies=10000;
+    public sealed record Person(string Id,string Name,string Birth,string Death);
+    public sealed record Family(string Id,IReadOnlyList<string> Parents,IReadOnlyList<string> Children);
+    public sealed record Document(IReadOnlyList<Person> People,IReadOnlyList<Family> Families,int IgnoredLines)
+    {
+        public IReadOnlyList<Person> ParentsOf(string id)=>Resolve(Families.Where(f=>f.Children.Contains(id)).SelectMany(f=>f.Parents));
+        public IReadOnlyList<Person> ChildrenOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Children));
+        public IReadOnlyList<Person> PartnersOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Parents).Where(p=>p!=id));
+        private IReadOnlyList<Person> Resolve(IEnumerable<string> ids)
+        {
+            var set=ids.ToHashSet(StringComparer.Ordinal);return People.Where(p=>set.Contains(p.Id)).ToArray();
+        }
+    }
+    [GeneratedRegex(@"^([0-9]{1,2}) (?:(@[^@\s]{1,64}@) )?([A-Z0-9_]{1,40})(?: (.*))?$",RegexOptions.CultureInvariant)]
+    private static partial Regex LinePattern();
+    [GeneratedRegex(@"^@[^@\s]{1,64}@$",RegexOptions.CultureInvariant)]
+    private static partial Regex PointerPattern();
+
+    public static Document Read(string path)
+    {
+        using var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(s.Length>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
+        var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);
+        if(s.ReadByte()!=-1)throw new InvalidDataException("GEDCOM changed while reading.");
+        try{return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'));}
+        catch(DecoderFallbackException ex){throw new InvalidDataException("Only UTF-8 GEDCOM is supported.",ex);}
+    }
+    public static Document Parse(string text)
+    {
+        if(Encoding.UTF8.GetByteCount(text)>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
+        var people=new List<Person>();var families=new List<Family>();var ids=new HashSet<string>(StringComparer.Ordinal);
+        var parent=new List<string>();var child=new List<string>();
+        string type="",id="",name="",birth="",death="",eventTag="",headerTag="",version="",charset="";
+        bool head=false,trailer=false;int prior=-1,ignored=0;
+        void Flush()
+        {
+            if(type=="INDI")
+            {
+                if(people.Count>=MaxPeople)throw new InvalidDataException("Too many individuals.");
+                people.Add(new(id,name,birth,death));
+            }
+            if(type=="FAM")
+            {
+                if(families.Count>=MaxFamilies)throw new InvalidDataException("Too many families.");
+                if(parent.Count>2||parent.Distinct().Count()!=parent.Count||child.Distinct().Count()!=child.Count||parent.Intersect(child).Any())
+                    throw new InvalidDataException("Invalid family relationships.");
+                families.Add(new(id,Array.AsReadOnly(parent.ToArray()),Array.AsReadOnly(child.ToArray())));
+            }
+            name=birth=death=eventTag="";parent.Clear();child.Clear();
+        }
+        using var reader=new StringReader(text);
+        while(reader.ReadLine() is string line)
+        {
+            if(line.Length==0)continue;
+            if(trailer||line.Length>4096||line.Any(char.IsControl))throw new InvalidDataException("Invalid GEDCOM line.");
+            var m=LinePattern().Match(line);
+            if(!m.Success)throw new InvalidDataException("Malformed GEDCOM line.");
+            var level=int.Parse(m.Groups[1].Value,System.Globalization.CultureInfo.InvariantCulture);
+            var xref=m.Groups[2].Value;var tag=m.Groups[3].Value;var value=m.Groups[4].Value;
+            if(level>32||level>prior+1||level!=0&&xref.Length!=0)throw new InvalidDataException("Invalid GEDCOM nesting.");
+            prior=level;
+            if(level==0)
+            {
+                Flush();type=tag;id=xref;headerTag="";
+                if(!head)
+                {
+                    if(tag!="HEAD"||xref!="")throw new InvalidDataException("Expected GEDCOM HEAD.");
+                    head=true;continue;
+                }
+                if(tag=="HEAD")throw new InvalidDataException("Duplicate GEDCOM HEAD.");
+                if(tag=="TRLR"){if(xref!=""||value!="")throw new InvalidDataException("Invalid trailer.");trailer=true;continue;}
+                if(xref.Length>0&&!ids.Add(xref))throw new InvalidDataException("Duplicate GEDCOM ID.");
+                if(tag is "INDI" or "FAM"&&xref.Length==0)throw new InvalidDataException("Missing GEDCOM ID.");
+                if(tag is not ("INDI" or "FAM"))ignored++;
+                continue;
+            }
+            if(type=="HEAD")
+            {
+                if(level==1){headerTag=tag;if(tag=="CHAR")charset=value;}
+                if(level==2&&headerTag=="GEDC"&&tag=="VERS")version=value;
+                continue;
+            }
+            if(type=="INDI")
+            {
+                if(level==1)
+                {
+                    eventTag=tag;
+                    if(tag=="NAME"&&name.Length==0)name=value.Replace('/',' ').Trim();
+                    else if(tag is not ("BIRT" or "DEAT"))ignored++;
+                }
+                else if(level==2&&tag=="DATE"&&eventTag is "BIRT" or "DEAT")
+                {
+                    if(eventTag=="BIRT"&&birth.Length==0)birth=value;
+                    else if(eventTag=="DEAT"&&death.Length==0)death=value;
+                    else ignored++;
+                }
+                else ignored++;
+            }
+            else if(type=="FAM"&&level==1&&tag is "HUSB" or "WIFE" or "CHIL")
+            {
+                if(!PointerPattern().IsMatch(value))throw new InvalidDataException("Invalid family pointer.");
+                var list=tag=="CHIL"?child:parent;
+                if(list.Count>=MaxPeople)throw new InvalidDataException("Too many family members.");
+                list.Add(value);
+            }
+            else ignored++;
+        }
+        if(!head||!trailer||version is not ("5.5" or "5.5.1" or "7.0" or "7.0.0")||
+            (version.StartsWith("5.")?charset!="UTF-8":charset.Length>0&&charset!="UTF-8"))
+            throw new InvalidDataException("Unsupported or incomplete UTF-8 GEDCOM.");
+        var personIds=people.Select(p=>p.Id).ToHashSet(StringComparer.Ordinal);
+        if(families.SelectMany(f=>f.Parents.Concat(f.Children)).Any(x=>!personIds.Contains(x)))
+            throw new InvalidDataException("Dangling family reference.");
+        // Reject cycles rather than invent a tree or recurse into invalid ancestry.
+        var outgoing=personIds.ToDictionary(x=>x,_=>new HashSet<string>(StringComparer.Ordinal),StringComparer.Ordinal);
+        var incoming=personIds.ToDictionary(x=>x,_=>0,StringComparer.Ordinal);
+        foreach(var f in families)
+            foreach(var p in f.Parents)
+                foreach(var c in f.Children)
+                    if(outgoing[p].Add(c))incoming[c]++;
+        var queue=new Queue<string>(incoming.Where(x=>x.Value==0).Select(x=>x.Key));
+        int visited=0;
+        while(queue.TryDequeue(out var current))
+        {
+            visited++;
+            foreach(var c in outgoing[current])if(--incoming[c]==0)queue.Enqueue(c);
+        }
+        if(visited!=people.Count)throw new InvalidDataException("Cyclic ancestry.");
+        return new(people.AsReadOnly(),families.AsReadOnly(),ignored);
+    }
+}

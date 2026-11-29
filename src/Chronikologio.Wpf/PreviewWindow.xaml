@@ -1,0 +1,85 @@
+<Window x:Class="Chronikologio.Wpf.PreviewWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Title="Χρονικολόγιο 2.0 — WPF Preview" Width="1280" Height="820" MinWidth="850" MinHeight="620"
+ FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource OpsisBackgroundBrush}" Foreground="{DynamicResource OpsisTextBrush}">
+ <Grid Margin="20">
+  <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+  <Border Style="{DynamicResource OpsisCardStyle}">
+   <DockPanel>
+
+    <StackPanel DockPanel.Dock="Bottom">
+     <WrapPanel Margin="0,0,0,8"><ComboBox x:Name="LanguagePicker" Width="92" AutomationProperties.Name="Language" SelectionChanged="PreferencesChanged"><ComboBoxItem Content="Ελληνικά" Tag="el"/><ComboBoxItem Content="English" Tag="en"/></ComboBox><ComboBox x:Name="RegionPicker" Width="92" Margin="4,0,0,0" AutomationProperties.Name="Country" SelectionChanged="PreferencesChanged"><ComboBoxItem Content="Ελλάδα" Tag="gr"/><ComboBoxItem Content="Κύπρος" Tag="cy"/></ComboBox></WrapPanel>
+     <TextBlock Text="Θέμα εμφάνισης" Margin="0,10,0,6"/>
+     <ComboBox x:Name="ThemePicker" Style="{DynamicResource OpsisWpfComboBox}" AutomationProperties.Name="Θέμα εμφάνισης" SelectionChanged="ThemeChanged">
+      <ComboBoxItem Content="Dark" Tag="dark"/><ComboBoxItem Content="Light" Tag="light"/><ComboBoxItem Content="Midnight" Tag="midnight"/><ComboBoxItem Content="Forest" Tag="forest"/><ComboBoxItem Content="Dawn" Tag="dawn"/><ComboBoxItem Content="Contrast" Tag="contrast"/>
+     </ComboBox>
+     <CheckBox x:Name="Motion" Checked="MotionChanged" Unchecked="MotionChanged" Content="Ήπιες μεταβάσεις" Style="{DynamicResource OpsisWpfCheckBox}" Margin="0,8,0,0"/>
+     <TextBlock x:Name="PreferenceStatus" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+     <TextBlock Text="Δημόσια βιβλιοθήκη μόνο ανάγνωσης · ιδιωτικός φάκελος preview" TextWrapping="Wrap" FontSize="11" Margin="0,10,0,0" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+    </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">    <StackPanel>
+     <TextBlock Text="ΧΡΟΝΙΚΟΛΟΓΙΟ" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}"/>
+     <TextBlock Text="2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ" FontSize="11" Margin="0,6,0,24" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+     <Button Content="Καθολική αναζήτηση" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenGlobal" Margin="0,0,0,8"/>
+     <TextBlock Text="ΗΜΕΡΟΛΟΓΙΟ" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,0,0,6"/>
+     <Button Content="Σήμερα / Όλα" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="all"/>
+     <Button Content="Εορτές" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="feast"/>
+     <Button Content="Ονομαστικές εορτές" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="name"/>
+     <Button Content="Αναζήτηση ονομάτων" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenNames"/>
+     <Button Content="Αργίες" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="holiday"/>
+     <Button Content="Μήνας / Έτος" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenCalendarBrowser"/>
+     <Button Content="Εργαλεία ημερολογίου" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenCalendar" Margin="0,8,0,0"/>
+     <Button Content="Αστρονομία" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenAstronomy"/>
+     <Button Content="Αρχαίος άτλας" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenAtlas"/>
+     <Button Content="Ιδιωτική γενεαλογία" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenGenealogy"/>
+     <Button Content="Προσωπικό ημερολόγιο" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenPersonal"/>
+     <TextBlock Text="ΙΣΤΟΡΙΑ" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,20,0,6"/>
+     <Button Content="Γεγονότα" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="event"/>
+     <Button Content="Γεννήσεις" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="birth"/>
+     <Button Content="Ιστορική βιβλιοθήκη / Κουίζ" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenHistory" Margin="0,6,0,0"/>
+     <Button Content="Θάνατοι" Style="{DynamicResource OpsisWpfNavigationButton}" Click="DaySectionClicked" Command="{Binding SelectSection}" CommandParameter="death"/>
+    </StackPanel></ScrollViewer>
+   </DockPanel>
+  </Border>
+  <Grid Grid.Column="2">
+  <Grid x:Name="DayView">
+   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+   <Border Style="{DynamicResource OpsisCardStyle}" Margin="0,0,0,12">
+    <StackPanel>
+     <TextBlock Text="{Binding DateTitle}" FontSize="30" FontWeight="SemiBold" TextWrapping="Wrap"/>
+     <TextBlock Text="{Binding Fasting}" TextWrapping="Wrap" Margin="0,6,0,12" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+     <WrapPanel>
+      <Button Content="←" AutomationProperties.Name="Προηγούμενη ημέρα" Style="{DynamicResource OpsisWpfButton}" Command="{Binding Previous}" Margin="0,0,8,0"/>
+      <Button Content="Σήμερα" Style="{DynamicResource OpsisWpfPrimaryButton}" Command="{Binding Today}" Margin="0,0,8,0"/>
+      <Button Content="→" AutomationProperties.Name="Επόμενη ημέρα" Style="{DynamicResource OpsisWpfButton}" Command="{Binding Next}" Margin="0,0,12,0"/>
+      <DatePicker SelectedDate="{Binding SelectedDate,Mode=TwoWay}" DisplayDateStart="1900-01-01" DisplayDateEnd="2099-12-31" AutomationProperties.Name="Ημερομηνία"/>
+     </WrapPanel>
+    </StackPanel>
+   </Border>
+   <DockPanel Grid.Row="1" Margin="0,0,0,12">
+    <TextBlock DockPanel.Dock="Right" Text="{Binding CountLabel}" VerticalAlignment="Center" Margin="12,0,0,0" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+    <TextBox x:Name="Search" Style="{DynamicResource OpsisWpfTextBox}" Text="{Binding Filter,UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Αναζήτηση τίτλου ημέρας" ToolTip="Αναζήτηση τίτλου στην επιλεγμένη ημέρα" MaxLength="150"/>
+   </DockPanel>
+   <Grid Grid.Row="2">
+    <Grid.ColumnDefinitions><ColumnDefinition Width="3*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="4*"/></Grid.ColumnDefinitions>
+    <ListBox ItemsSource="{Binding Records}" SelectedItem="{Binding Selected,Mode=TwoWay}" Style="{DynamicResource OpsisWpfListBox}" AutomationProperties.Name="Καταχωρίσεις ημέρας">
+     <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding Title}" TextWrapping="Wrap" Margin="8,6" Foreground="{DynamicResource OpsisTextBrush}"/></DataTemplate></ListBox.ItemTemplate>
+    </ListBox>
+    <Border Grid.Column="2" Style="{DynamicResource OpsisCardStyle}">
+     <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel>
+       <TextBlock Text="{Binding Selected.Title}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,14"/>
+       <Button Content="Εικόνες και δικαιώματα" Style="{DynamicResource OpsisWpfButton}" Click="OpenImages" HorizontalAlignment="Left" Margin="0,0,0,12"/>
+       <TextBlock Text="{Binding Selected.Detail}" TextWrapping="Wrap" LineHeight="24"/>
+       <TextBlock Text="ΤΕΚΜΗΡΙΩΣΗ" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}" Margin="0,24,0,8"/>
+       <TextBlock Text="{Binding Selected.Evidence}" TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+      </StackPanel>
+     </ScrollViewer>
+    </Border>
+   </Grid>
+  </Grid>
+  <ContentControl x:Name="Workspace" Visibility="Collapsed"/>
+  </Grid>
+ </Grid>
+</Window>

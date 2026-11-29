@@ -1,0 +1,57 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using Chronikologio.Core;
+using SkiaSharp;
+using static Chronikologio.Wpf.WorkspaceUi;
+
+namespace Chronikologio.Wpf;
+
+// Decode only the selected image on demand; no persistent cache or file extraction.
+internal sealed class SelectedImageWindow : Window
+{
+    private readonly DayStore _store;
+    private readonly IReadOnlyList<ImageRef> _images;
+    private readonly Image _image=new(){Stretch=Stretch.Uniform,MaxHeight=520};
+    private readonly TextBlock _credits=Text(),_status=Text();
+    private int _index;
+    public SelectedImageWindow(Window owner,DayStore store,IReadOnlyList<ImageRef> images)
+    {
+        _store=store;_images=images;Owner=owner;Title=Loc.Language=="en"?"Recorded images":"Καταγεγραμμένες εικόνες";
+        Width=850;Height=740;MinWidth=440;MinHeight=400;WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        Resources.MergedDictionaries.Add(owner.Resources);
+        SetResourceReference(BackgroundProperty,"OpsisBackgroundBrush");SetResourceReference(ForegroundProperty,"OpsisTextBrush");
+        var dock=new DockPanel{Margin=new Thickness(16)};
+        var info=new StackPanel();
+        info.Children.Add(_credits);info.Children.Add(_status);
+        info.Children.Add(Row(Button("←",()=>ShowAt(_index-1)),Button("→",()=>ShowAt(_index+1)),Button(Loc.Language=="en"?"Close":"Κλείσιμο",Close)));
+        DockPanel.SetDock(info,Dock.Bottom);dock.Children.Add(info);dock.Children.Add(_image);Content=dock;
+        Closed+=(_,_)=>{_image.Source=null;Resources.MergedDictionaries.Remove(owner.Resources);};
+        ShowAt(0);
+    }
+    internal static BitmapSource Decode(byte[] encoded)
+    {
+        if(encoded.Length==0||encoded.Length>32*1024*1024)throw new InvalidDataException("Invalid image length.");
+        using var data=SKData.CreateCopy(encoded);
+        using var codec=SKCodec.Create(data)??throw new InvalidDataException("Invalid image codec.");
+        var info=codec.Info;
+        if(info.Width<=0||info.Height<=0||(long)info.Width*info.Height>16_000_000)throw new InvalidDataException("Image dimensions exceed limits.");
+        using var bitmap=SKBitmap.Decode(codec,new SKImageInfo(info.Width,info.Height,SKColorType.Bgra8888,SKAlphaType.Premul))??throw new InvalidDataException("Image decode failed.");
+        var width=bitmap.Width;var height=bitmap.Height;
+        var source=BitmapSource.Create(width,height,96,96,PixelFormats.Pbgra32,null,bitmap.GetPixels(),checked(bitmap.RowBytes*height),bitmap.RowBytes);
+        // BitmapSource.Create copies the pixels before native bitmap disposal.
+        source.Freeze();return source;
+    }
+    private void ShowAt(int index)
+    {
+        if(index<0||index>=_images.Count)return;
+        _index=index;_image.Source=null;var item=_images[index];
+        _credits.Text=item.Caption+"\n"+item.Creator+" · "+item.License+"\n"+item.SourceUrl;
+        _status.Text=$"{index+1}/{_images.Count} · "+(Loc.Language=="en"?"Recorded attribution; rights review pending.":"Καταγεγραμμένη απόδοση· εκκρεμεί έλεγχος δικαιωμάτων.");
+        try{_image.Source=Decode(_store.ReadImageBytes(item));}
+        catch(Exception ex) when(ex is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or NotSupportedException)
+        {_status.Text=ex.Message;}
+    }
+}
