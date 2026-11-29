@@ -3,7 +3,9 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 $setup = (Resolve-Path 'Output/ChronikologioHeritagePreviewSetup.exe').Path
 $hash = ((Get-Content "$setup.sha256" -Raw).Trim() -split '[\s*]+')[0]
 if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $hash) { throw 'Installer SHA256 mismatch' }
-$dir = Join-Path $env:RUNNER_TEMP 'Chron Heritage E2E'
+$dir = Join-Path $env:ProgramFiles 'Chronikologio Heritage Preview'
+if (Test-Path $dir) { throw 'Expected clean Program Files preview directory on the test runner' }
+$uninstallKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{61F68FA2-4CB8-4D47-91C0-84DB6DE4F117}_is1'
 $logs = Join-Path $PWD 'wpf-installer-audit'
 New-Item -ItemType Directory -Force $logs | Out-Null
 $settingsRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Chronikologio/WpfPreview'
@@ -15,9 +17,11 @@ New-Item -ItemType Directory -Force $settingsRoot | Out-Null
 '{"Language":"el","Region":"gr","Theme":"heritage-dark","Motion":false,"ShowImages":true}' | Set-Content $settings -Encoding utf8
 $settingsHash = (Get-FileHash $settings).Hash
 function Invoke-Setup([string]$phase) {
-    $proc = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/DIR=`"$dir`""),("/LOG=`"$logs/$phase.log`"") -PassThru -Wait
+    $proc = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/$phase.log`"") -PassThru -Wait
     if ($proc.ExitCode -ne 0) { throw "Setup $phase failed: $($proc.ExitCode)" }
     if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw "Settings modified by $phase" }
+    $registered = Get-ItemProperty -LiteralPath $uninstallKey -ErrorAction Stop
+    if ($registered.InstallLocation.TrimEnd('\') -ne $dir.TrimEnd('\')) { throw 'Unexpected machine-wide install location' }
 }
 try {
     Invoke-Setup 'install'
@@ -49,11 +53,11 @@ try {
     $uninstaller=Get-ChildItem $dir -Filter 'unins*.exe' | Select-Object -First 1
     if (!$uninstaller) { throw 'Uninstaller missing' }
     $p=Start-Process $uninstaller.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/uninstall.log`"") -PassThru -Wait
-    if ($p.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstall failed' }
+    if ($p.ExitCode -ne 0 -or (Test-Path $exe) -or (Test-Path -LiteralPath $uninstallKey)) { throw 'Uninstall failed' }
     if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw 'Settings lost or modified' }
     $after = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $null }
     if ($after -ne $legacyHash) { throw 'Legacy settings changed' }
-    'PASS: install, installed smoke, normal launch, graceful close, reinstall, uninstall and settings retention' | Set-Content (Join-Path $logs 'result.txt')
+    'PASS: default Program Files install, HKLM registration, installed smoke, normal launch, graceful close, reinstall, uninstall and settings retention' | Set-Content (Join-Path $logs 'result.txt')
 } finally {
     if ($null -ne $backup) { [IO.File]::WriteAllBytes($settings,$backup) } elseif (Test-Path $settings) { Remove-Item $settings }
 }

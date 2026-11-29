@@ -5,16 +5,17 @@ AppId={{61F68FA2-4CB8-4D47-91C0-84DB6DE4F117}
 AppName=Chronikologio Heritage Preview
 AppVersion=2.0.0-alpha.1
 AppPublisher=GS App Labs
-DefaultDirName={localappdata}\Programs\Chronikologio Heritage Preview
+DefaultDirName={autopf64}\Chronikologio Heritage Preview
+UsePreviousAppDir=no
 DefaultGroupName=Chronikologio Heritage Preview
-PrivilegesRequired=lowest
+PrivilegesRequired=admin
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 OutputDir=..\Output
 OutputBaseFilename=ChronikologioHeritagePreviewSetup
 Compression=lzma2
 SolidCompression=yes
-WizardStyle=modern
+WizardStyle=modern dark
 CloseApplications=yes
 RestartApplications=no
 SetupIconFile=..\src\Chronikologio.Windows\chronikologio.ico
@@ -27,7 +28,7 @@ Source: "..\dist-wpf\app\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversi
 [Icons]
 Name: "{group}\Chronikologio Heritage Preview"; Filename: "{app}\{#MyAppExe}"; WorkingDir: "{app}"
 [Run]
-Filename: "{app}\{#MyAppExe}"; Description: "Launch Heritage Preview"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#MyAppExe}"; Description: "Launch Heritage Preview"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 function InitializeSetup: Boolean;
