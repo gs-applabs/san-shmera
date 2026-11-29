@@ -11,3 +11,5 @@ GIGA 3: CI build f496619 succeeded with 0 warnings/errors; smoke produced 26 cap
 GIGA 4: previous WPF CI 46291419894 passed. Added offline historical image previews and attribution, bounded 480px thumbnails, image release when changing workspace, vector icons on seven main navigation buttons, fixed localization preserving bound content, and thumbnail smoke assertion. Existing image rights remain pending review; no data import. New build and runtime certification pending.
 
 GIGA 5: WPF CI 46291724001 passed for 359fa5e. Dedicated settings workspace, persistent opt-out of thumbnail loading, clear image credit tooltips, preserve settings view on locale changes, settings screenshot and smoke assertions. New CI pending; full parity and upstream shared UI still pending. No new data.
+
+GIGA 6: bilingual offline help, F1/Esc navigation, additional subsection icons, visible image status, help screenshot and smoke check. No data changes. GIGA 5 CI was in progress at start; new certification pending. Updates/installer/full parity and upstream UI remain open.

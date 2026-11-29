@@ -38,11 +38,11 @@ public partial class PreviewWindow : Window,IDisposable
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();
         InputBindings.Add(new KeyBinding(_model.Today,Key.Home,ModifierKeys.Control));
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
-        if(e.PropertyName is nameof(DayPreviewModel.FeaturedRecord) or nameof(DayPreviewModel.Selected))RefreshDayImages();
+        if(e.PropertyName is nameof(DayPreviewModel.FeaturedRecord) or nameof(DayPreviewModel.Selected)){DayStatus.Text="";RefreshDayImages();}
     }
     private void RefreshDayImages()
     {
@@ -82,6 +82,7 @@ public partial class PreviewWindow : Window,IDisposable
     {
         OpenHome(sender,e);if(_model.FeaturedRecord is { } record)_model.Selected=record;
     }
+    private void OpenHelp(object sender,RoutedEventArgs e)=>ShowWorkspace(new HelpWorkspace());
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
         ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;
@@ -123,7 +124,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenImages(object sender,RoutedEventArgs e)
     {
         if(_model.Selected?.Images is {Count:>0} images)new SelectedImageWindow(this,_store,images).ShowDialog();
-        else PreferenceStatus.Text=T("Δεν υπάρχουν εικόνες για την επιλεγμένη εγγραφή.","No images for the selected record.");
+        else DayStatus.Text=T("Δεν υπάρχουν εικόνες για την επιλεγμένη εγγραφή.","No images for the selected record.");
     }
     private PersonalWorkspace ShowPersonal()=>ShowWorkspace(new PersonalWorkspace(_privatePath));
     public bool OpenHistoryEntry(string link)=>HistoryLink.TryParse(link,out var id)&&ShowHistory().OpenEntry(id);
@@ -245,6 +246,10 @@ public partial class PreviewWindow : Window,IDisposable
         ImagePreference.IsChecked=true;
         if(!PreviewSettings.Load(_settingsPath).ShowImages)throw new Exception("Image preference restore failed.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
+        OpenHelp(this,new RoutedEventArgs());
+        if(Workspace.Content is not HelpWorkspace)throw new Exception("Help navigation failed.");
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-help.png");}
+        ShowDay();OpenSettings(this,new RoutedEventArgs());
         if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-settings.png");}
         ShowDay();
         for(int i=0;i<ThemePicker.Items.Count;i++)
