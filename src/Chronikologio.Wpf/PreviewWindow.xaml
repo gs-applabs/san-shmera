@@ -31,6 +31,7 @@
      <Button Content="Μήνας / Έτος" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenCalendarBrowser"/>
      <Button Content="Εργαλεία ημερολογίου" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenCalendar" Margin="0,8,0,0"/>
      <Button Content="Αστρονομία" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenAstronomy"/>
+     <Button Content="Αρχαίος άτλας" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenAtlas"/>
      <Button Content="Ιδιωτική γενεαλογία" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenGenealogy"/>
      <Button Content="Προσωπικό ημερολόγιο" Style="{DynamicResource OpsisWpfNavigationButton}" Click="OpenPersonal"/>
      <TextBlock Text="ΙΣΤΟΡΙΑ" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,20,0,6"/>

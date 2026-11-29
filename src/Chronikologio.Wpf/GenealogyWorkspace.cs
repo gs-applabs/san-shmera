@@ -13,6 +13,7 @@ internal sealed class GenealogyWorkspace : UserControl
     private readonly TextBox _search=Input("Name / Όνομα",160,240);
     private readonly ListBox _people=List("People / Πρόσωπα");
     private readonly TextBlock _detail=Text(),_status=Text();
+    private readonly StackPanel _relations=new();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public GenealogyWorkspace()
     {
@@ -20,7 +21,7 @@ internal sealed class GenealogyWorkspace : UserControl
             T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Δεν αποθηκεύονται, δεν δημοσιεύονται και δεν φορτώνονται συνημμένα.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No persistence, public feed or attachment loading."),
             Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear)),_status);
         _people.DisplayMemberPath="Name";_people.SelectionChanged+=(_,_)=>Detail();
-        page.Children.Add(Split(_people,Card(Scroll(_detail))));Content=page;
+        var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
     }
     private void Open()
@@ -42,12 +43,30 @@ internal sealed class GenealogyWorkspace : UserControl
     }
     private void Detail()
     {
+        _relations.Children.Clear();
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person p){_detail.Text="";return;}
         string Names(IEnumerable<GedcomPreview.Person> items)=>string.Join("\n",items.Select(x=>x.Name+" ("+x.Id+")"));
         _detail.Text=p.Name+" ("+p.Id+")\n"+T("Γέννηση: ","Birth: ")+p.Birth+"\n"+T("Θάνατος: ","Death: ")+p.Death+
             "\n\n"+T("Γονείς","Parents")+"\n"+Names(_document.ParentsOf(p.Id))+
             "\n\n"+T("Σύντροφοι / συν-γονείς","Partners / co-parents")+"\n"+Names(_document.PartnersOf(p.Id))+
             "\n\n"+T("Παιδιά","Children")+"\n"+Names(_document.ChildrenOf(p.Id));
+        Group(T("Γονείς","Parents"),_document.ParentsOf(p.Id));
+        Group(T("Επιλεγμένο πρόσωπο","Selected person"),new[]{p});
+        Group(T("Συν-γονείς","Co-parents"),_document.PartnersOf(p.Id));
+        Group(T("Παιδιά","Children"),_document.ChildrenOf(p.Id));
+    }
+    private void Group(string title,IReadOnlyList<GedcomPreview.Person> people)
+    {
+        if(people.Count==0)return;
+        _relations.Children.Add(Text(title,16));var row=new WrapPanel();
+        foreach(var person in people.Take(50))row.Children.Add(Button(person.Name.Length==0?person.Id:person.Name,()=>Navigate(person.Id)));
+        _relations.Children.Add(Card(row));
+        if(people.Count>50)_relations.Children.Add(Text(T("Περισσότερα στη λίστα σχέσεων.","More in relationship list.")));
+    }
+    private void Navigate(string id)
+    {
+        if(_document is null)return;_search.Text="";Refresh();
+        var person=_document.People.FirstOrDefault(x=>x.Id==id);if(person is not null){_people.SelectedItem=person;_people.ScrollIntoView(person);}
     }
     private void Clear(){_document=null;_people.ItemsSource=null;_detail.Text=_status.Text=_search.Text="";}
     internal void RunSmoke()
@@ -56,5 +75,6 @@ internal sealed class GenealogyWorkspace : UserControl
         Refresh();if(_people.Items.Count!=2||!_detail.Text.Contains("Child"))throw new Exception("Genealogy preview failed.");
         _search.Text="Child";Refresh();if(_people.Items.Count!=1||!_detail.Text.Contains("Fictional"))throw new Exception("Genealogy search failed.");
         _search.Text="";Refresh();
+        Navigate("@I2@");if((_people.SelectedItem as GedcomPreview.Person)?.Id!="@I2@")throw new Exception("Relationship navigation failed.");
     }
 }
