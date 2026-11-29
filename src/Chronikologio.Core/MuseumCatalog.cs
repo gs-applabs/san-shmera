@@ -1,0 +1,58 @@
+using System.Text.Json;
+using System.Security.Cryptography;
+
+namespace Chronikologio.Core;
+
+/// <summary>Local Met API object records. Public-domain flag is necessary, not proof of local provenance.
+/// No network or automatic image loading.</summary>
+public sealed class MuseumCatalog
+{
+    public const int MaxBytes=32*1024*1024,MaxObjects=10000;
+    public sealed record Item(int Id,string Title,string Department,string Culture,string Date,string Medium,string Credit,string ObjectUrl,string? ImageUrl);
+    public IReadOnlyList<Item> Items{get;}
+    public int Excluded{get;}
+    public string Sha256{get;}
+    private MuseumCatalog(Item[] items,int excluded,string sha){Items=Array.AsReadOnly(items);Excluded=excluded;Sha256=sha;}
+    public static MuseumCatalog Read(string path)
+    {
+        using var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(s.Length>MaxBytes)throw new InvalidDataException("Museum input too large.");
+        var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);return Parse(bytes);
+    }
+    public static MuseumCatalog Parse(byte[] bytes)
+    {
+        if(bytes.Length==0||bytes.Length>MaxBytes)throw new InvalidDataException("Invalid museum input length.");
+        try
+        {
+            using var doc=JsonDocument.Parse(bytes,new JsonDocumentOptions{MaxDepth=32});
+            var root=doc.RootElement;
+            var rows=root.ValueKind==JsonValueKind.Array?root.EnumerateArray().ToArray():new[]{root};
+            if(rows.Length>MaxObjects)throw new InvalidDataException("Too many museum records.");
+            var list=new List<Item>();var ids=new HashSet<int>();int excluded=0;
+            foreach(var row in rows)
+            {
+                if(row.ValueKind!=JsonValueKind.Object||!row.TryGetProperty("objectID",out var idValue)||!idValue.TryGetInt32(out var id)||id<=0||!ids.Add(id))throw new InvalidDataException("Invalid/duplicate object ID.");
+                if(!row.TryGetProperty("isPublicDomain",out var pd)||pd.ValueKind!=JsonValueKind.True){excluded++;continue;}
+                string S(string key)
+                {
+                    if(!row.TryGetProperty(key,out var v)||v.ValueKind==JsonValueKind.Null)return "";
+                    if(v.ValueKind!=JsonValueKind.String)throw new InvalidDataException("Invalid museum field: "+key);
+                    var s=v.GetString()??"";if(s.Length>4000)throw new InvalidDataException("Museum field too long.");return s;
+                }
+                string title=S("title"),url=S("objectURL"),image=S("primaryImageSmall");
+                if(string.IsNullOrWhiteSpace(title)||!Allowed(url,"www.metmuseum.org")||!new Uri(url).AbsolutePath.StartsWith("/art/collection/search/",StringComparison.Ordinal)||
+                    new Uri(url).AbsolutePath.TrimEnd('/').Split('/').Last()!=id.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                    throw new InvalidDataException("Invalid museum object URL.");
+                if(!Allowed(image,"images.metmuseum.org"))image="";
+                list.Add(new(id,title,S("department"),S("culture"),S("objectDate"),S("medium"),S("creditLine"),url,image.Length==0?null:image));
+            }
+            return new(list.ToArray(),excluded,Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
+        }catch(JsonException e){throw new InvalidDataException("Invalid museum JSON.",e);}
+    }
+    private static bool Allowed(string value,string host)=>Uri.TryCreate(value,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&uri.Host==host&&uri.IsDefaultPort&&uri.UserInfo.Length==0&&uri.Fragment.Length==0&&uri.Query.Length==0;
+    public IReadOnlyList<Item> Search(string query,string department="",int limit=100)
+    {
+        if(limit is <1 or >500)throw new ArgumentOutOfRangeException(nameof(limit));
+        return Items.Where(x=>(department.Length==0||x.Department==department)&&(query.Length==0||new[]{x.Title,x.Culture,x.Date,x.Medium,x.Id.ToString()}.Any(s=>s.Contains(query,StringComparison.OrdinalIgnoreCase)))).Take(limit).ToArray();
+    }
+}
