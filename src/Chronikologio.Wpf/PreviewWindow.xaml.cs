@@ -37,13 +37,28 @@ public partial class PreviewWindow : Window,IDisposable
         LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;
         _ready=true;ApplyShellLanguage();RefreshReminder();
         _model.PropertyChanged+=ModelChanged;
-        RefreshDayImages();
+        RefreshDayImages();RefreshFilterCards();
 
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.Home&&Keyboard.Modifiers==ModifierKeys.Control){_model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();Search.Focus();Search.SelectAll();e.Handled=true;}else if(e.Key==Key.Home&&Keyboard.Modifiers==ModifierKeys.Control){_model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
+        if(e.PropertyName is nameof(DayPreviewModel.ActiveSection) or nameof(DayPreviewModel.EventCount) or nameof(DayPreviewModel.FeastCount) or nameof(DayPreviewModel.PeopleCount))RefreshFilterCards();
         if(e.PropertyName is nameof(DayPreviewModel.FeaturedRecord) or nameof(DayPreviewModel.Selected)){DayStatus.Text="";RefreshDayImages();}
+    }
+    private void RefreshFilterCards()
+    {
+        void Update(Button card,string section,int count,string label)
+        {
+            bool active=_model.ActiveSection==section;
+            card.SetResourceReference(Control.BorderBrushProperty,active?"OpsisAccentBrush":"OpsisBorderBrush");
+            card.BorderThickness=new Thickness(active?2:1);
+            System.Windows.Automation.AutomationProperties.SetName(card,label+": "+count);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(card,active?T("Ενεργό φίλτρο","Active filter"):T("Μη ενεργό φίλτρο","Inactive filter"));
+        }
+        Update(EventCard,"event",_model.EventCount,T("Γεγονότα","Events"));
+        Update(CelebrationCard,"celebrations",_model.FeastCount,T("Εορτές / Αργίες","Feasts / Holidays"));
+        Update(PeopleCard,"people",_model.PeopleCount,T("Πρόσωπα","People"));
     }
     private void RefreshDayImages()
     {
@@ -64,10 +79,12 @@ public partial class PreviewWindow : Window,IDisposable
     private void ReleaseDayImages(){_featureThumbnail=null;_detailThumbnail=null;FeatureMedia.Visibility=Visibility.Collapsed;DetailImage.Visibility=Visibility.Collapsed;FeatureImage.Source=null;DetailImage.Source=null;FeatureCredits.Text="";DetailCredits.Text="";FeatureCredits.ToolTip=null;DetailCredits.ToolTip=null;}
     private void ClearWorkspace()
     {
+        bool personal=Workspace.Content is PersonalWorkspace;
         if(Workspace.Content is IDisposable disposable)disposable.Dispose();
         Workspace.Content=null;
         Workspace.BeginAnimation(OpacityProperty,null);
         Workspace.Opacity=1;
+        if(personal&&_settings.PersonalStartupReminder)RefreshReminder();
     }
     private void ShowDay(){bool changed=DayView.Visibility!=Visibility.Visible;SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshDayImages();if(changed)AnimateOnce(DayView);}
     private void AnimateOnce(UIElement element)
@@ -196,7 +213,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Navigation","Navigation"),("Help","Help"),("Historical image","Historical image"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -210,13 +227,16 @@ public partial class PreviewWindow : Window,IDisposable
         void Walk(DependencyObject node)
         {
             if(node is TextBlock text&&System.Windows.Data.BindingOperations.GetBindingExpression(text,TextBlock.TextProperty) is null)text.Text=Translate(text.Text);
+            var automationName=System.Windows.Automation.AutomationProperties.GetName(node);
+            if(!string.IsNullOrEmpty(automationName))System.Windows.Automation.AutomationProperties.SetName(node,Translate(automationName));
+            if(node is FrameworkElement element&&element.ToolTip is string tip)element.ToolTip=Translate(tip);
             if(node is HeaderedContentControl header&&header.Header is string caption)header.Header=Translate(caption);
             if(node is ContentControl control&&System.Windows.Data.BindingOperations.GetBindingExpression(control,ContentControl.ContentProperty) is null&&control.Content is string value)control.Content=Translate(value);
             foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())Walk(child);
         }
         Walk(this);Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
         Language=System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Language=="en"?"en-GB":"el-GR");
-        System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));
+        System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));RefreshFilterCards();
     }
     public void RunSmoke()
     {
@@ -227,7 +247,7 @@ public partial class PreviewWindow : Window,IDisposable
         _model.SelectSection.Execute("celebrations");if(_model.Records.Count!=_model.FeastCount||_model.Records.Any(r=>r.Kind is not ("feast" or "holiday")))throw new Exception("Celebrations filter failed.");
         _model.SelectSection.Execute("people");if(_model.Records.Count!=_model.PeopleCount||_model.Records.Any(r=>r.Kind is not ("birth" or "death")))throw new Exception("People filter failed.");
         _model.Filter="unlikely-no-match-1";
-        if(_model.Records.Count!=0)throw new Exception("Search filter failed.");
+        if(_model.Records.Count!=0||string.IsNullOrWhiteSpace(_model.EmptyMessage)||_model.HasSelectedImages)throw new Exception("Search filter failed.");
         _model.Filter="";_model.SelectSection.Execute("all");
         _model.Next.Execute(null);_model.Previous.Execute(null);
         if(_model.SelectedDate!=new DateTime(2026,3,25))throw new Exception("Date navigation failed.");
@@ -263,6 +283,9 @@ public partial class PreviewWindow : Window,IDisposable
         if(OpenHistoryEntry("file:///C:/Windows"))throw new Exception("Unsafe history link accepted.");
         if(!OpenHistoryEntry("birth:01-01:1484:8a13fb59"))throw new Exception("Known historical link failed.");ShowDay();
         var personal=ShowPersonal();personal.RunSmoke();ShowDay();
+        _model.SelectSection.Execute("people");UpdateLayout();
+        if(PeopleCard.BorderThickness.Left!=2||System.Windows.Automation.AutomationProperties.GetItemStatus(PeopleCard)!="Ενεργό φίλτρο")throw new Exception("Active filter accessibility failed.");
+        _model.Filter="unlikely-no-match-1";UpdateLayout();if(ImagesButton.IsEnabled)throw new Exception("Empty state image action enabled.");
         OpenFeatured(this,new RoutedEventArgs());
         if(_model.FeaturedRecord is not null && !ReferenceEquals(_model.Selected,_model.FeaturedRecord))throw new Exception("Featured navigation failed.");
         if(_model.EventCount!=_model.Records.Count(r=>r.Kind=="event"))throw new Exception("Dashboard event count failed.");

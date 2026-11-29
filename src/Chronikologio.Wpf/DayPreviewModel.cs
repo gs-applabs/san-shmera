@@ -47,7 +47,9 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public string FeaturedTitle=>FeaturedRecord?.Title ?? (Loc.Language=="en"?"No entries for this date":"Δεν υπάρχουν καταχωρίσεις για την ημέρα");
     public string CountLabel=>Loc.Language=="en"?$"{Records.Count} records":$"{Records.Count} καταχωρίσεις";
     public string Filter{get=>_filter;set{if(_filter==value)return;_filter=value??"";Notify();RefreshFilter();}}
-    public Record? Selected{get=>_selected;set{if(ReferenceEquals(_selected,value))return;_selected=value;Notify();}}
+    public bool HasSelectedImages=>Selected?.Images is {Count:>0};
+    public string EmptyMessage=>Records.Count==0?(Loc.Language=="en"?"No matching daily records. Change the search or category.":"Δεν βρέθηκαν καταχωρίσεις. Αλλάξτε την αναζήτηση ή την κατηγορία."):"";
+    public Record? Selected{get=>_selected;set{if(ReferenceEquals(_selected,value))return;_selected=value;Notify();Notify(nameof(HasSelectedImages));}}
     public void SetDate(DateOnly date)
     {
         if(date<Min||date>Max||date==_date)return;
@@ -76,9 +78,10 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     private void RefreshFilter()
     {
         var compare=Loc.Culture.CompareInfo;
+        var previous=Selected;
         Notify(nameof(ActiveSection));Notify(nameof(SectionTitle));
         Records=_all.Where(r=>(_section=="all"||r.Kind==_section||(_section=="celebrations"&&r.Kind is "feast" or "holiday")||(_section=="people"&&r.Kind is "birth" or "death"))&&(_filter.Length==0||compare.IndexOf(r.Title,_filter,CompareOptions.IgnoreCase|CompareOptions.IgnoreNonSpace)>=0)).ToArray();
-        Notify(nameof(Records));Selected=Records.FirstOrDefault();Notify(nameof(CountLabel));
+        Notify(nameof(Records));Selected=previous is not null&&Records.Any(r=>ReferenceEquals(r,previous))?previous:Records.FirstOrDefault();Notify(nameof(CountLabel));Notify(nameof(EmptyMessage));
     }
     private sealed class Command : ICommand
     {

@@ -46,3 +46,5 @@ GIGA 12: history catalogue and quiz bilingual UI, local startup reminder option 
 GIGA 13: English calendar tools and calculation smoke added (UI-04/09); five-minute installed idle resource regression gate added. Budget thresholds provisional, not measured results. Program Files/dark installer retained. Pending CI.
 
 GIGA 14: UI-01/02/03 dashboard grouped filters, section state and compact layout, bounded thumbnail output; finite transitions. Dark Program Files E2E passed on e5bc758. New CI pending.
+
+GIGA 15: UI-01/02/03 accessible day filters, keyboard day search, empty state and disabled image action; UI-06 refresh reminders on return from personal workspace. UI automation checks assert filter status and disabled action; screen-reader/manual DPI review pending.
