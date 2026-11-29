@@ -23,3 +23,5 @@ GIGA 9: previous installer CI still running at start. Consolidated compiler/publ
 GIGA 10: confirmed WPF/Inno build 46293779407 success. Added persistent astronomy site including legacy migration and region default, reused visible image thumbnails without global cache, Ctrl+Home returns to daily view, wrapped navigation labels, updated parity matrix with CI evidence. New CI pending. No new data.
 
 GIGA 11: previous three CI gates green; installer artifact 15323760383. Compare shared Controls.xaml to upstream c6967f6: identical. Upstream CI fails with unavailable logs; retain proven vendored snapshot and Heritage extensions. Translate astronomy and personal calendar controls/status and add English smoke coverage. No new data.
+
+GIGA 12: WPF/installer and footprint passed on 36ba2cd, Windows tests in progress at start. Localize history catalogue, sources and quiz UI; opt-in startup-only local personal reminder count with setting migration and smoke assertions. No network/background reminder worker, no personal data transfer or new historical data. Full calendar tools localization and long resource certification pending.

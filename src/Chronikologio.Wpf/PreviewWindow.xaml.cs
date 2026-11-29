@@ -34,8 +34,8 @@ public partial class PreviewWindow : Window,IDisposable
         _model=new DayPreviewModel(store);
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
-        LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;
-        _ready=true;ApplyShellLanguage();
+        LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;
+        _ready=true;ApplyShellLanguage();RefreshReminder();
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();
 
@@ -89,6 +89,24 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
         ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;
+    }
+    private void RefreshReminder()
+    {
+        ReminderBanner.Visibility=Visibility.Collapsed;
+        if(!_settings.PersonalStartupReminder)return;
+        try
+        {
+            var today=DateOnly.FromDateTime(DateTime.Today);
+            var due=PersonalCalendar.DueWithin(new PersonalCalendar(_privatePath).Load().Events,today,6);
+            ReminderBanner.Content=T("Προσωπικές υπενθυμίσεις","Personal reminders")+": "+due.Count(x=>x.Date==today)+" / "+due.Count+" · "+T("σήμερα / 7 ημέρες","today / 7 days");
+            ReminderBanner.Visibility=Visibility.Visible;
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
+        {ReminderBanner.Content=T("Οι προσωπικές υπενθυμίσεις δεν φορτώθηκαν","Personal reminders could not load");ReminderBanner.Visibility=Visibility.Visible;}
+    }
+    private void ReminderChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;_settings.PersonalStartupReminder=ReminderPreference.IsChecked==true;RefreshReminder();SaveSettings();
     }
     private void ImagesChanged(object sender,RoutedEventArgs e)
     {
@@ -165,14 +183,14 @@ public partial class PreviewWindow : Window,IDisposable
             var store=region==_store.Region?_store:DayStore.Load(_store.DataRoot,region);
             if(store.Errors.Count>0||store.DayCount==0)throw new IOException("Unable to load regional library.");
             bool settingsOpen=SettingsView.Visibility==Visibility.Visible;ReleaseDayImages();_store=store;Loc.Set(lang);_model.ChangeStore(store);_settings.Region=region;_settings.Language=lang;
-            ApplyShellLanguage();if(!settingsOpen)ShowDay();SaveSettings();
+            ApplyShellLanguage();RefreshReminder();if(!settingsOpen)ShowDay();SaveSettings();
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {LanguagePicker.SelectedIndex=_settings.Language=="en"?1:0;RegionPicker.SelectedIndex=_settings.Region=="cy"?1:0;PreferenceStatus.Text=ex.Message;}
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Ρυθμίσεις","Settings"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -223,6 +241,7 @@ public partial class PreviewWindow : Window,IDisposable
         if(_store.Region!="cy"||Loc.Language!="en"||!_model.CountLabel.EndsWith("records"))throw new Exception("Region/language preferences failed.");
         var saved=PreviewSettings.Load(_settingsPath);if(saved.Region!="cy"||saved.Language!="en")throw new Exception("Preferences persistence failed.");
         var englishSky=ShowAstronomy();if(!englishSky.IsEnglishUi)throw new Exception("English astronomy failed.");ShowDay();
+        var englishHistory=ShowHistory();if(!englishHistory.IsEnglishUi)throw new Exception("English history failed.");ShowDay();
         var englishPersonal=ShowPersonal();if(!englishPersonal.IsEnglishUi)throw new Exception("English personal calendar failed.");ShowDay();
         LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;
         var sample=_store.AllEvents.SelectMany(e=>e.Images??Array.Empty<ImageRef>()).FirstOrDefault();
@@ -246,14 +265,18 @@ public partial class PreviewWindow : Window,IDisposable
         if(_settings.Theme!="heritage-dark")throw new Exception("Heritage quick theme reversal failed.");
         OpenSettings(this,new RoutedEventArgs());
         if(SettingsView.Visibility!=Visibility.Visible||DayView.Visibility==Visibility.Visible)throw new Exception("Settings navigation failed.");
+        ReminderPreference.IsChecked=true;
+        if(!PreviewSettings.Load(_settingsPath).PersonalStartupReminder||ReminderBanner.Visibility!=Visibility.Visible)throw new Exception("Reminder preference failed.");
+        ReminderPreference.IsChecked=false;
+        if(PreviewSettings.Load(_settingsPath).PersonalStartupReminder||ReminderBanner.Visibility!=Visibility.Collapsed)throw new Exception("Reminder opt-out failed.");
         ImagePreference.IsChecked=false;
         if(PreviewSettings.Load(_settingsPath).ShowImages||FeatureImage.Source is not null||DetailImage.Source is not null)throw new Exception("Image preference failed.");
         ImagePreference.IsChecked=true;
         if(!PreviewSettings.Load(_settingsPath).ShowImages)throw new Exception("Image preference restore failed.");
         var legacy=Path.Combine(_smokeRoot!,"legacy.json");var migrated=Path.Combine(_smokeRoot!,"migrated.json");
-        File.WriteAllText(legacy,"{\"Theme\":\"light\",\"Language\":\"en\",\"Region\":\"cy\",\"Animations\":true,\"AstronomySite\":\"nicosia\"}");
+        File.WriteAllText(legacy,"{\"Theme\":\"light\",\"Language\":\"en\",\"Region\":\"cy\",\"Animations\":true,\"AstronomySite\":\"nicosia\",\"PersonalStartupReminder\":true}");
         var migration=PreviewSettings.LoadOrMigrate(migrated,legacy);
-        if(migration.Theme!="heritage-light"||migration.Language!="en"||migration.Region!="cy"||!migration.Motion||migration.AstronomySite!="nicosia"||!File.Exists(legacy))throw new Exception("Legacy settings migration failed.");
+        if(migration.Theme!="heritage-light"||migration.Language!="en"||migration.Region!="cy"||!migration.Motion||!migration.PersonalStartupReminder||migration.AstronomySite!="nicosia"||!File.Exists(legacy))throw new Exception("Legacy settings migration failed.");
         migration.Theme="forest";migration.Save(migrated);
         if(PreviewSettings.LoadOrMigrate(migrated,legacy).Theme!="forest")throw new Exception("Existing settings overwritten.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");

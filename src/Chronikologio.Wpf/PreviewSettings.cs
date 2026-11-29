@@ -12,6 +12,7 @@ internal sealed class PreviewSettings
     public string Theme{get;set;}="heritage-dark";
     public bool Motion{get;set;}
     public bool ShowImages{get;set;}=true;
+    public bool PersonalStartupReminder{get;set;}
     public string AstronomySite{get;set;}="auto";
     public static string DefaultPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview","settings.json");
     public static readonly string[] Themes=["dark","light","midnight","forest","dawn","contrast","heritage-dark","heritage-light"];
@@ -32,6 +33,7 @@ internal sealed class PreviewSettings
             var site=Read("AstronomySite");if(site is not null&&(site=="auto"||SkyCalendar.Sites.Any(x=>x.Id==site)))result.AstronomySite=site;
             var theme=Read("Theme");if(theme is "light" or "dark")result.Theme="heritage-"+theme;else if(theme is not null&&Themes.Contains(theme))result.Theme=theme;
             if(root.TryGetProperty("Animations",out var a)&&a.ValueKind is JsonValueKind.True or JsonValueKind.False)result.Motion=a.GetBoolean();
+            if(root.TryGetProperty("PersonalStartupReminder",out var reminder)&&reminder.ValueKind is JsonValueKind.True or JsonValueKind.False)result.PersonalStartupReminder=reminder.GetBoolean();
             result.Save(path);
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException){}
