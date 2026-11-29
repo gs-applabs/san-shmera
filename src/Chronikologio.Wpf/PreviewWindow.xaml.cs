@@ -35,9 +35,31 @@ public partial class PreviewWindow : Window,IDisposable
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
         LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;
         _ready=true;ApplyShellLanguage();
+        _model.PropertyChanged+=ModelChanged;
+        RefreshDayImages();
         InputBindings.Add(new KeyBinding(_model.Today,Key.Home,ModifierKeys.Control));
         PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}};
     }
+    private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if(e.PropertyName is nameof(DayPreviewModel.FeaturedRecord) or nameof(DayPreviewModel.Selected))RefreshDayImages();
+    }
+    private void RefreshDayImages()
+    {
+        if(DayView.Visibility!=Visibility.Visible)return;
+        SetThumbnail(FeatureImage,FeatureCredits,_model.FeaturedRecord?.Images?.FirstOrDefault());
+        FeatureMedia.Visibility=FeatureImage.Source is null?Visibility.Collapsed:Visibility.Visible;
+        SetThumbnail(DetailImage,DetailCredits,_model.Selected?.Images?.FirstOrDefault());
+        DetailImage.Visibility=DetailImage.Source is null?Visibility.Collapsed:Visibility.Visible;
+    }
+    private void SetThumbnail(Image target,TextBlock credits,ImageRef? item)
+    {
+        target.Source=null;credits.Text="";
+        if(item is null)return;
+        try{target.Source=SelectedImageWindow.Decode(_store.ReadImageBytes(item),480);credits.Text=item.Creator+" · "+item.License;credits.ToolTip=item.Caption+"\n"+item.SourceUrl+"\n"+T("Εκκρεμεί έλεγχος δικαιωμάτων","Rights review pending");}
+        catch(Exception ex) when(ex is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or NotSupportedException){credits.Text=T("Η εικόνα δεν είναι διαθέσιμη","Image unavailable");credits.ToolTip=null;}
+    }
+    private void ReleaseDayImages(){FeatureImage.Source=null;DetailImage.Source=null;FeatureCredits.Text="";DetailCredits.Text="";FeatureCredits.ToolTip=null;DetailCredits.ToolTip=null;}
     private void ClearWorkspace()
     {
         if(Workspace.Content is IDisposable disposable)disposable.Dispose();
@@ -45,7 +67,7 @@ public partial class PreviewWindow : Window,IDisposable
         Workspace.BeginAnimation(OpacityProperty,null);
         Workspace.Opacity=1;
     }
-    private void ShowDay(){ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;}
+    private void ShowDay(){ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshDayImages();}
     private void ToggleNavigation(object sender,RoutedEventArgs e)
     {
         bool open=NavigationPanel.Visibility!=Visibility.Visible;
@@ -65,7 +87,7 @@ public partial class PreviewWindow : Window,IDisposable
     private DateOnly CurrentDate=>DateOnly.FromDateTime(_model.SelectedDate??DateTime.Today);
     private T ShowWorkspace<T>(T page) where T:UserControl
     {
-        ClearWorkspace();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
+        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
         if(Motion.IsChecked==true&&SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast)
         {
             var animation=new DoubleAnimation(0.65,1,TimeSpan.FromMilliseconds(160)){FillBehavior=FillBehavior.Stop};
@@ -153,7 +175,7 @@ public partial class PreviewWindow : Window,IDisposable
         {
             if(node is TextBlock text&&System.Windows.Data.BindingOperations.GetBindingExpression(text,TextBlock.TextProperty) is null)text.Text=Translate(text.Text);
             if(node is HeaderedContentControl header&&header.Header is string caption)header.Header=Translate(caption);
-            if(node is ContentControl control&&control.Content is string value)control.Content=Translate(value);
+            if(node is ContentControl control&&System.Windows.Data.BindingOperations.GetBindingExpression(control,ContentControl.ContentProperty) is null&&control.Content is string value)control.Content=Translate(value);
             foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())Walk(child);
         }
         Walk(this);Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
@@ -191,6 +213,7 @@ public partial class PreviewWindow : Window,IDisposable
         LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;
         var sample=_store.AllEvents.SelectMany(e=>e.Images??Array.Empty<ImageRef>()).FirstOrDefault();
         if(sample is null)throw new Exception("No image fixture in real library.");
+        var thumb=SelectedImageWindow.Decode(_store.ReadImageBytes(sample),480);if(Math.Max(thumb.PixelWidth,thumb.PixelHeight)>480||!thumb.IsFrozen)throw new Exception("Thumbnail limit failed.");
         var decoded=SelectedImageWindow.Decode(_store.ReadImageBytes(sample));if(decoded.PixelWidth<=0||!decoded.IsFrozen)throw new Exception("Image decode failed.");
         var calendar=ShowCalendar();calendar.RunSmoke();UpdateLayout();ShowDay();
         var astronomy=ShowAstronomy();astronomy.RunSmoke();ShowDay();
@@ -239,5 +262,5 @@ public partial class PreviewWindow : Window,IDisposable
         bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream=File.Create(Path.Combine(dir,name));encoder.Save(stream);
     }
-    public void Dispose(){ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
+    public void Dispose(){_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
 }

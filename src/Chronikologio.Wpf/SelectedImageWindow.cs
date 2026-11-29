@@ -31,7 +31,7 @@ internal sealed class SelectedImageWindow : Window
         Closed+=(_,_)=>{_image.Source=null;Resources.MergedDictionaries.Remove(owner.Resources);};
         ShowAt(0);
     }
-    internal static BitmapSource Decode(byte[] encoded)
+    internal static BitmapSource Decode(byte[] encoded,int maxEdge=0)
     {
         if(encoded.Length==0||encoded.Length>32*1024*1024)throw new InvalidDataException("Invalid image length.");
         using var data=SKData.CreateCopy(encoded);
@@ -39,8 +39,10 @@ internal sealed class SelectedImageWindow : Window
         var info=codec.Info;
         if(info.Width<=0||info.Height<=0||(long)info.Width*info.Height>16_000_000)throw new InvalidDataException("Image dimensions exceed limits.");
         using var bitmap=SKBitmap.Decode(codec,new SKImageInfo(info.Width,info.Height,SKColorType.Bgra8888,SKAlphaType.Premul))??throw new InvalidDataException("Image decode failed.");
-        var width=bitmap.Width;var height=bitmap.Height;
-        var source=BitmapSource.Create(width,height,96,96,PixelFormats.Pbgra32,null,bitmap.GetPixels(),checked(bitmap.RowBytes*height),bitmap.RowBytes);
+        using var thumbnail=maxEdge>0&&Math.Max(bitmap.Width,bitmap.Height)>maxEdge?bitmap.Resize(new SKImageInfo(Math.Max(1,(int)((long)bitmap.Width*maxEdge/Math.Max(bitmap.Width,bitmap.Height))),Math.Max(1,(int)((long)bitmap.Height*maxEdge/Math.Max(bitmap.Width,bitmap.Height))),SKColorType.Bgra8888,SKAlphaType.Premul),new SKSamplingOptions(SKFilterMode.Linear)):null;
+        var pixels=thumbnail??bitmap;
+        var width=pixels.Width;var height=pixels.Height;
+        var source=BitmapSource.Create(width,height,96,96,PixelFormats.Pbgra32,null,pixels.GetPixels(),checked(pixels.RowBytes*height),pixels.RowBytes);
         // BitmapSource.Create copies the pixels before native bitmap disposal.
         source.Freeze();return source;
     }

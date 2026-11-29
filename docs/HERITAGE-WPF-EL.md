@@ -7,3 +7,5 @@
 Pass 2: δύο Heritage palettes στο vendored shared WPF assembly, default για νέες ρυθμίσεις, εναλλαγή ζεύγους, πραγματικός τίτλος ημέρας και τέσσερις συντομεύσεις. Προστέθηκαν smoke assertions. Εκκρεμεί upstream Opsis.UI συγχρονισμός και Windows CI. Δεν εισήχθησαν δεδομένα.
 
 GIGA 3: CI build f496619 succeeded with 0 warnings/errors; smoke produced 26 captures but old assertion expected 22. Replace with explicit expected filenames for all eight themes plus compact view. Add live daily counters, featured entry navigation, reset-to-home and collapsible navigation. Pending new Windows CI and upstream UI synchronization. No data changes.
+
+GIGA 4: previous WPF CI 46291419894 passed. Added offline historical image previews and attribution, bounded 480px thumbnails, image release when changing workspace, vector icons on seven main navigation buttons, fixed localization preserving bound content, and thumbnail smoke assertion. Existing image rights remain pending review; no data import. New build and runtime certification pending.

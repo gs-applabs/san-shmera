@@ -41,7 +41,7 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public int EventCount=>_all.Count(r=>r.Kind=="event");
     public int FeastCount=>_all.Count(r=>r.Kind=="feast"||r.Kind=="holiday");
     public int PeopleCount=>_all.Count(r=>r.Kind=="birth"||r.Kind=="death");
-    public Record? FeaturedRecord=>_all.FirstOrDefault(r=>r.Kind=="event")??_all.FirstOrDefault();
+    public Record? FeaturedRecord=>_all.FirstOrDefault(r=>r.Kind=="event"&&r.Images is {Count:>0})??_all.FirstOrDefault(r=>r.Kind=="event")??_all.FirstOrDefault();
     public string FeaturedTitle=>FeaturedRecord?.Title ?? (Loc.Language=="en"?"No entries for this date":"Δεν υπάρχουν καταχωρίσεις για την ημέρα");
     public string CountLabel=>Loc.Language=="en"?$"{Records.Count} records":$"{Records.Count} καταχωρίσεις";
     public string Filter{get=>_filter;set{if(_filter==value)return;_filter=value??"";Notify();RefreshFilter();}}
