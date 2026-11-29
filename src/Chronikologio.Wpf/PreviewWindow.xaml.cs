@@ -19,6 +19,7 @@ public partial class PreviewWindow : Window,IDisposable
     private readonly string _settingsPath;
     private bool _ready;
     private bool _changing;
+    private ImageRef? _featureThumbnail,_detailThumbnail;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly string _privatePath;
     private readonly string? _smokeRoot;
@@ -37,8 +38,8 @@ public partial class PreviewWindow : Window,IDisposable
         _ready=true;ApplyShellLanguage();
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();
-        InputBindings.Add(new KeyBinding(_model.Today,Key.Home,ModifierKeys.Control));
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
+
+        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.Home&&Keyboard.Modifiers==ModifierKeys.Control){_model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -47,19 +48,20 @@ public partial class PreviewWindow : Window,IDisposable
     private void RefreshDayImages()
     {
         if(DayView.Visibility!=Visibility.Visible||!_settings.ShowImages){ReleaseDayImages();return;}
-        SetThumbnail(FeatureImage,FeatureCredits,_model.FeaturedRecord?.Images?.FirstOrDefault());
+        SetThumbnail(FeatureImage,FeatureCredits,_model.FeaturedRecord?.Images?.FirstOrDefault(),ref _featureThumbnail);
         FeatureMedia.Visibility=FeatureImage.Source is null?Visibility.Collapsed:Visibility.Visible;
-        SetThumbnail(DetailImage,DetailCredits,_model.Selected?.Images?.FirstOrDefault());
+        SetThumbnail(DetailImage,DetailCredits,_model.Selected?.Images?.FirstOrDefault(),ref _detailThumbnail);
         DetailImage.Visibility=DetailImage.Source is null?Visibility.Collapsed:Visibility.Visible;
     }
-    private void SetThumbnail(Image target,TextBlock credits,ImageRef? item)
+    private void SetThumbnail(Image target,TextBlock credits,ImageRef? item,ref ImageRef? loaded)
     {
-        target.Source=null;credits.Text="";credits.ToolTip=null;
+        if(item is not null&&Equals(loaded,item)&&target.Source is not null)return;
+        loaded=null;target.Source=null;credits.Text="";credits.ToolTip=null;
         if(item is null)return;
-        try{target.Source=SelectedImageWindow.Decode(_store.ReadImageBytes(item),480);credits.Text=item.Creator+" · "+item.License;credits.ToolTip=item.Caption+"\n"+item.SourceUrl+"\n"+T("Εκκρεμεί έλεγχος δικαιωμάτων","Rights review pending");}
+        try{target.Source=ReferenceEquals(target,DetailImage)&&Equals(_featureThumbnail,item)&&FeatureImage.Source is not null?FeatureImage.Source:SelectedImageWindow.Decode(_store.ReadImageBytes(item),480);loaded=item;credits.Text=item.Creator+" · "+item.License;credits.ToolTip=item.Caption+"\n"+item.SourceUrl+"\n"+T("Εκκρεμεί έλεγχος δικαιωμάτων","Rights review pending");}
         catch(Exception ex) when(ex is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or NotSupportedException){credits.Text=T("Η εικόνα δεν είναι διαθέσιμη","Image unavailable");credits.ToolTip=null;}
     }
-    private void ReleaseDayImages(){FeatureMedia.Visibility=Visibility.Collapsed;DetailImage.Visibility=Visibility.Collapsed;FeatureImage.Source=null;DetailImage.Source=null;FeatureCredits.Text="";DetailCredits.Text="";FeatureCredits.ToolTip=null;DetailCredits.ToolTip=null;}
+    private void ReleaseDayImages(){_featureThumbnail=null;_detailThumbnail=null;FeatureMedia.Visibility=Visibility.Collapsed;DetailImage.Visibility=Visibility.Collapsed;FeatureImage.Source=null;DetailImage.Source=null;FeatureCredits.Text="";DetailCredits.Text="";FeatureCredits.ToolTip=null;DetailCredits.ToolTip=null;}
     private void ClearWorkspace()
     {
         if(Workspace.Content is IDisposable disposable)disposable.Dispose();
@@ -106,7 +108,7 @@ public partial class PreviewWindow : Window,IDisposable
         return page;
     }
     private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate,_store.Region));
-    private AstronomyWorkspace ShowAstronomy()=>ShowWorkspace(new AstronomyWorkspace(CurrentDate));
+    private AstronomyWorkspace ShowAstronomy()=>ShowWorkspace(new AstronomyWorkspace(CurrentDate,_settings.AstronomySite=="auto"?(_store.Region=="cy"?"nicosia":"athens"):_settings.AstronomySite,site=>{_settings.AstronomySite=site;SaveSettings();}));
     private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store));
     private void NavigateDate(DateOnly d){_model.SetDate(d);_model.SelectSection.Execute("all");_model.Filter="";ShowDay();}
     private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
@@ -247,9 +249,9 @@ public partial class PreviewWindow : Window,IDisposable
         ImagePreference.IsChecked=true;
         if(!PreviewSettings.Load(_settingsPath).ShowImages)throw new Exception("Image preference restore failed.");
         var legacy=Path.Combine(_smokeRoot!,"legacy.json");var migrated=Path.Combine(_smokeRoot!,"migrated.json");
-        File.WriteAllText(legacy,"{\"Theme\":\"light\",\"Language\":\"en\",\"Region\":\"cy\",\"Animations\":true}");
+        File.WriteAllText(legacy,"{\"Theme\":\"light\",\"Language\":\"en\",\"Region\":\"cy\",\"Animations\":true,\"AstronomySite\":\"nicosia\"}");
         var migration=PreviewSettings.LoadOrMigrate(migrated,legacy);
-        if(migration.Theme!="heritage-light"||migration.Language!="en"||migration.Region!="cy"||!migration.Motion||!File.Exists(legacy))throw new Exception("Legacy settings migration failed.");
+        if(migration.Theme!="heritage-light"||migration.Language!="en"||migration.Region!="cy"||!migration.Motion||migration.AstronomySite!="nicosia"||!File.Exists(legacy))throw new Exception("Legacy settings migration failed.");
         migration.Theme="forest";migration.Save(migrated);
         if(PreviewSettings.LoadOrMigrate(migrated,legacy).Theme!="forest")throw new Exception("Existing settings overwritten.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");

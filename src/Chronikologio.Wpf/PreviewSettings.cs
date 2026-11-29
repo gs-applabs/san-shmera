@@ -12,6 +12,7 @@ internal sealed class PreviewSettings
     public string Theme{get;set;}="heritage-dark";
     public bool Motion{get;set;}
     public bool ShowImages{get;set;}=true;
+    public string AstronomySite{get;set;}="auto";
     public static string DefaultPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview","settings.json");
     public static readonly string[] Themes=["dark","light","midnight","forest","dawn","contrast","heritage-dark","heritage-light"];
     public static PreviewSettings LoadOrMigrate(string path,string legacyPath)
@@ -28,6 +29,7 @@ internal sealed class PreviewSettings
             string? Read(string key)=>root.TryGetProperty(key,out var v)&&v.ValueKind==JsonValueKind.String?v.GetString():null;
             var region=Read("Region");if(region is "gr" or "cy")result.Region=region;
             var lang=Read("Language");if(lang is "el" or "en")result.Language=lang;
+            var site=Read("AstronomySite");if(site is not null&&(site=="auto"||SkyCalendar.Sites.Any(x=>x.Id==site)))result.AstronomySite=site;
             var theme=Read("Theme");if(theme is "light" or "dark")result.Theme="heritage-"+theme;else if(theme is not null&&Themes.Contains(theme))result.Theme=theme;
             if(root.TryGetProperty("Animations",out var a)&&a.ValueKind is JsonValueKind.True or JsonValueKind.False)result.Motion=a.GetBoolean();
             result.Save(path);
@@ -44,7 +46,8 @@ internal sealed class PreviewSettings
             var s=JsonSerializer.Deserialize<PreviewSettings>(stream)??new();
             if(s.Language is not ("el" or "en"))s.Language="el";
             if(!DayStore.Regions.Contains(s.Region))s.Region="gr";
-            if(!Themes.Contains(s.Theme))s.Theme="dark";
+            if(!Themes.Contains(s.Theme))s.Theme="heritage-dark";
+            if(s.AstronomySite!="auto"&&!SkyCalendar.Sites.Any(x=>x.Id==s.AstronomySite))s.AstronomySite="auto";
             return s;
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException){return new();}

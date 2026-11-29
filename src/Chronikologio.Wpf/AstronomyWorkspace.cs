@@ -14,13 +14,15 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
     private readonly ListBox _annual=List("Ετήσια αστρονομικά φαινόμενα");
     private CancellationTokenSource? _work;
     private bool _disposed;
-    public AstronomyWorkspace(DateOnly date)
+    private readonly Action<string>? _siteChanged;
+    public AstronomyWorkspace(DateOnly date,string siteId="athens",Action<string>? siteChanged=null)
     {
-        _date.Text=Civil(date);
+        _siteChanged=siteChanged;_date.Text=Civil(date);
+        _site.SelectedIndex=Math.Max(0,Array.FindIndex(SkyCalendar.Sites.ToArray(),s=>s.Id==siteId));
         var page=Page("Αστρονομικό ημερολόγιο","Τοπικοί υπολογισμοί 1800–2100 · ενδεικτικές θέσεις στο επίπεδο της θάλασσας. Όχι πρόγνωση καιρού ή βοήθημα ναυσιπλοΐας.",
             Row(_date,_site,Button("Ημέρα",Refresh,true),Button("Έτος",()=>_ = CalculateYearAsync()),Button("Ακύρωση",Cancel)),_status);
         page.Children.Add(Split(Card(Scroll(_daily)),_annual));Content=page;
-        _date.TextChanged+=(_,_)=>Reset();_site.SelectionChanged+=(_,_)=>Reset();Refresh();
+        _date.TextChanged+=(_,_)=>Reset();_site.SelectionChanged+=(_,_)=>{Reset();if(_site.SelectedIndex>=0)_siteChanged?.Invoke(SkyCalendar.Sites[_site.SelectedIndex].Id);};Refresh();
     }
     private bool Inputs(out DateOnly date,out SkyCalendar.Site site)
     {

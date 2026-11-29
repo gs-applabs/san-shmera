@@ -23,3 +23,18 @@ Current host evidence: ChronikologioPlugin.CreateCalendar returns WinForms Contr
 Shared design evidence: Opsis.UI master b2a4f8cd already exports six WPF ResourceDictionaries from canonical palettes (design/wpf, tools/export-ui6-tokens.py). New Opsis.UI.Wpf branch feat/wpf-shared-controls, candidate SHA 84d4913021def8b63effd71535c2c0a71b6f38d9, PR #4. Use this shared assembly after green CI; do not copy styles into Chronikologio independently. At this pass WPF smoke not certified; initial workflow failures lack logs and retries requested.
 
 All UI IDs initially WPF-pending. Acceptance requires actual Windows screenshots, behavior, DPI, keyboard/accessibility, localization, performance and upgrade tests. Keep current WinForms standalone and host adapter until parity; no release or legacy deletion based on this document alone.
+
+## Heritage — διασταύρωση 29/11/2026
+
+| ID | Κατάσταση με αποδεικτικά | Υπόλοιπο |
+|---|---|---|
+| UI-01–03 | WPF smoke 46292185108: shell, day, image decode, eight themes | visual review, DPI, keyboard automation, rights |
+| UI-04–08 | existing workspaces included in smoke; shared Core | full comparison against legacy, localization, startup reminders |
+| UI-09 | settings/help smoke 46292185108; migration added later | all settings, full EL/EN, release history |
+| UI-10 | manual update check; no install | verified WPF release asset, diagnostics/feed |
+| UI-11 | unchanged host ABI | coordinated native host verification |
+| UI-12 | packed and loose preview CI 46293779407 passed | distribution clearance for cultural pack |
+| UI-13 | preview Inno build 46293779407 passed | installed E2E pending, true version upgrade, stable replacement |
+| UI-14 | atlas/museum/GEDCOM preview | complete identities, timelines, source approval, extended ICS |
+
+GIGA 10 adds astronomy location preference/migration, two-slot image reuse, Ctrl+Home return and wrapped vector labels. New CI pending. No new data; do not retire WinForms.
