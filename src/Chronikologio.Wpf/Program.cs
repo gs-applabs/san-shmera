@@ -10,6 +10,7 @@ internal static class Program
     {
         root=Path.Combine(baseDir,"data");smoke=false;entry=null;
         if(args.Length==0)return true;
+        if(args.Length==1&&args[0]=="--smoke-installed"){smoke=true;return true;}
         if(HistoryLink.TryParseLaunchArguments(args,out var id)){entry=id;return true;}
         if(args.Length is not (2 or 4)||args[0] is not ("--data" or "--smoke"))return false;
         smoke=args[0]=="--smoke";root=args[1];

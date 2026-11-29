@@ -15,11 +15,26 @@ OutputBaseFilename=ChronikologioHeritagePreviewSetup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+CloseApplications=yes
+RestartApplications=no
 SetupIconFile=..\src\Chronikologio.Windows\chronikologio.ico
 UninstallDisplayIcon={app}\{#MyAppExe}
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "greek"; MessagesFile: "Greek.isl"
 [Files]
 Source: "..\dist-wpf\app\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 [Icons]
 Name: "{group}\Chronikologio Heritage Preview"; Filename: "{app}\{#MyAppExe}"; WorkingDir: "{app}"
 [Run]
 Filename: "{app}\{#MyAppExe}"; Description: "Launch Heritage Preview"; Flags: nowait postinstall skipifsilent
+
+[Code]
+function InitializeSetup: Boolean;
+var
+  FindRec: TFindRec;
+begin
+  Result := FindFirst(ExpandConstant('{commonpf64}\dotnet\shared\Microsoft.WindowsDesktop.App\11.*'), FindRec);
+  if Result then FindClose(FindRec)
+  else SuppressibleMsgBox('Απαιτείται .NET 11 Desktop Runtime x64. / .NET 11 Desktop Runtime x64 is required. https://dotnet.microsoft.com/download/dotnet/11.0', mbError, MB_OK, IDOK);
+end;

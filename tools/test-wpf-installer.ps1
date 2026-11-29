@@ -1,0 +1,59 @@
+$ErrorActionPreference = 'Stop'
+Set-Location (Split-Path -Parent $PSScriptRoot)
+$setup = (Resolve-Path 'Output/ChronikologioHeritagePreviewSetup.exe').Path
+$hash = ((Get-Content "$setup.sha256" -Raw).Trim() -split '[\s*]+')[0]
+if ((Get-FileHash $setup -Algorithm SHA256).Hash -ne $hash) { throw 'Installer SHA256 mismatch' }
+$dir = Join-Path $env:RUNNER_TEMP 'Chron Heritage E2E'
+$logs = Join-Path $PWD 'wpf-installer-audit'
+New-Item -ItemType Directory -Force $logs | Out-Null
+$settingsRoot = Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Chronikologio/WpfPreview'
+$settings = Join-Path $settingsRoot 'settings.json'
+$backup = if (Test-Path $settings) { [IO.File]::ReadAllBytes($settings) } else { $null }
+$legacy = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Chronikologio/settings.json'
+$legacyHash = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $null }
+New-Item -ItemType Directory -Force $settingsRoot | Out-Null
+'{"Language":"el","Region":"gr","Theme":"heritage-dark","Motion":false,"ShowImages":true}' | Set-Content $settings -Encoding utf8
+$settingsHash = (Get-FileHash $settings).Hash
+function Invoke-Setup([string]$phase) {
+    $proc = Start-Process $setup -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/DIR=`"$dir`""),("/LOG=`"$logs/$phase.log`"") -PassThru -Wait
+    if ($proc.ExitCode -ne 0) { throw "Setup $phase failed: $($proc.ExitCode)" }
+    if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw "Settings modified by $phase" }
+}
+try {
+    Invoke-Setup 'install'
+    $exe = Join-Path $dir 'Chronikologio.Wpf.Preview.exe'
+    if (!(Test-Path $exe) -or !(Test-Path (Join-Path $dir 'data/media.pack'))) { throw 'Installed app or packed media missing' }
+    $p = Start-Process $exe -ArgumentList '--smoke-installed' -PassThru
+    try {
+        if (!$p.WaitForExit(120000)) { throw 'Installed smoke timeout' }
+        if ($p.ExitCode -ne 0) { throw "Installed smoke failed: $($p.ExitCode)" }
+    } finally { if (!$p.HasExited) { $p.Kill() }; $p.Dispose() }
+    $timer=[Diagnostics.Stopwatch]::StartNew()
+    $p = Start-Process $exe -PassThru
+    try {
+        do { Start-Sleep -Milliseconds 200; $p.Refresh(); if ($p.HasExited) { throw 'Normal app exited' } } until ($p.MainWindowHandle -ne 0 -or $timer.Elapsed.TotalSeconds -ge 30)
+        if (!$p.MainWindowHandle -or $p.MainWindowTitle -notmatch 'Χρονικολόγιο 2.0|Chronikologio 2.0') { throw 'Main window not detected' }
+        $startup=$timer.ElapsedMilliseconds
+        $samples=@()
+        for ($i=0;$i -lt 3;$i++) {
+            $p.Refresh();$cpu=$p.TotalProcessorTime.TotalMilliseconds;$clock=[Diagnostics.Stopwatch]::StartNew()
+            Start-Sleep -Seconds 10
+            $p.Refresh();if($p.HasExited -or !$p.Responding){throw 'Idle app not responsive'}
+            $samples += [ordered]@{cpuPercentOneCore=100*($p.TotalProcessorTime.TotalMilliseconds-$cpu)/$clock.ElapsedMilliseconds;privateBytes=$p.PrivateMemorySize64;workingSetBytes=$p.WorkingSet64;handles=$p.HandleCount;threads=$p.Threads.Count}
+        }
+        @{startupMs=$startup;samples=$samples} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $logs 'resources.json')
+        [void]$p.CloseMainWindow()
+        if (!$p.WaitForExit(10000)) { throw 'Graceful shutdown timeout' }
+    } finally { if (!$p.HasExited) { $p.Kill() }; $p.Dispose() }
+    Invoke-Setup 'reinstall'
+    $uninstaller=Get-ChildItem $dir -Filter 'unins*.exe' | Select-Object -First 1
+    if (!$uninstaller) { throw 'Uninstaller missing' }
+    $p=Start-Process $uninstaller.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/uninstall.log`"") -PassThru -Wait
+    if ($p.ExitCode -ne 0 -or (Test-Path $exe)) { throw 'Uninstall failed' }
+    if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw 'Settings lost or modified' }
+    $after = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $null }
+    if ($after -ne $legacyHash) { throw 'Legacy settings changed' }
+    'PASS: install, installed smoke, normal launch, graceful close, reinstall, uninstall and settings retention' | Set-Content (Join-Path $logs 'result.txt')
+} finally {
+    if ($null -ne $backup) { [IO.File]::WriteAllBytes($settings,$backup) } elseif (Test-Path $settings) { Remove-Item $settings }
+}
