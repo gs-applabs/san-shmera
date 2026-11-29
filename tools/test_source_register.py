@@ -18,7 +18,7 @@ class SourceRegisterTests(unittest.TestCase):
         with self.assertRaises(ValueError): validate(self.data)
     def test_approval_requires_archive_and_reviewer(self):
         item=self.data["sources"][0]
-        item.update(status="approved", datasetVersion="fixture", reviewedOn="2026-11-29",
+        item.update(status="approved", accessBlocker=None, datasetVersion="fixture", reviewedOn="2026-11-29",
                     termsUrl="https://example.invalid/terms", licenseEvidence="fixture")
         with self.assertRaises(ValueError): validate(self.data)
         item.update(archiveSha256="a"*64, reviewer="Synthetic fixture", attribution="fixture", artifactName="fixture.csv")
@@ -33,6 +33,7 @@ class SourceRegisterTests(unittest.TestCase):
         with self.assertRaises(ValueError): validate(self.data)
     def test_blocker_must_have_reason(self):
         self.data["sources"][0]["status"]="blocked"
+        self.data["sources"][0]["accessBlocker"]=None
         with self.assertRaises(ValueError): validate(self.data)
 
 if __name__=="__main__":

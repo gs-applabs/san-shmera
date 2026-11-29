@@ -48,4 +48,5 @@ jobs:
             cultural-data/
             source-staging/report.json
             source-staging/validation.json
+            source-staging/pleiades-schema.json
           if-no-files-found: warn
