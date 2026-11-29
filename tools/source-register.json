@@ -68,13 +68,13 @@
       "area": "museum",
       "url": "https://metmuseum.github.io/",
       "access": "official-api-or-bulk",
-      "status": "candidate",
+      "status": "pending",
       "accessBlocker": null,
-      "reviewedOn": null,
+      "reviewedOn": "2026-11-29",
       "datasetVersion": null,
-      "termsUrl": null,
-      "licenseEvidence": null,
-      "nextAction": "Object ID, eligible media and separate rights"
+      "termsUrl": "https://www.metmuseum.org/policies/image-resources",
+      "licenseEvidence": "Official Met Open Access policy and API docs identify CC0 metadata and public-domain images; only explicit isPublicDomain records in local preview, no image download. API docs announce v1 search retirement October 1 2026; use v1.1 paginated search.",
+      "nextAction": "Review bounded staging results, exact hashes, item identities and media rights; bulk CSV preferred for full collection."
     },
     {
       "id": "EXT-06",

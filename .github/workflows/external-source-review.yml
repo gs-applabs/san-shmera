@@ -1,0 +1,32 @@
+name: External source staging (review only)
+on:
+  pull_request:
+    paths: ['tools/stage_public_sources.py', '.github/workflows/external-source-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  source-review:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Fetch bounded public sources
+        run: python tools/stage_public_sources.py
+      - name: Validate actual staged datasets with Core
+        shell: pwsh
+        run: |
+          $env:CHRON_SOURCE_STAGING = (Resolve-Path source-staging).Path
+          dotnet test tests/Chronikologio.Core.Tests -c Release --filter FullyQualifiedName~ExternalSourceStagingTests --logger "console;verbosity=detailed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: source-review-report
+          path: source-staging/report.json
+          if-no-files-found: warn

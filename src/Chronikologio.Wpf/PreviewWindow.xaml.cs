@@ -66,6 +66,8 @@ public partial class PreviewWindow : Window,IDisposable
     private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
     private NameSearchWorkspace ShowNames()=>ShowWorkspace(new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
     private GlobalSearchWorkspace ShowGlobal()=>ShowWorkspace(new GlobalSearchWorkspace(_store,CurrentDate.Year,NavigateDate,OpenHistoryEntry));
+    private MuseumWorkspace ShowMuseum()=>ShowWorkspace(new MuseumWorkspace());
+    private void OpenMuseum(object sender,RoutedEventArgs e)=>ShowMuseum();
     private AtlasWorkspace ShowAtlas()=>ShowWorkspace(new AtlasWorkspace());
     private void OpenAtlas(object sender,RoutedEventArgs e)=>ShowAtlas();
     private GenealogyWorkspace ShowGenealogy()=>ShowWorkspace(new GenealogyWorkspace());
@@ -122,7 +124,7 @@ public partial class PreviewWindow : Window,IDisposable
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
         ("Θέμα εμφάνισης","Theme"),("Ήπιες μεταβάσεις","Subtle transitions"),("Σήμερα","Today"),("ΤΕΚΜΗΡΙΩΣΗ","EVIDENCE"),
         ("Εικόνες και δικαιώματα","Images and rights"),("Δημόσια βιβλιοθήκη μόνο ανάγνωσης · ιδιωτικός φάκελος preview","Public library read-only · separate private preview folder"),
-        ("Ελλάδα","Greece"),("Κύπρος","Cyprus"),("Αναζήτηση ονομάτων","Name search"),("Καθολική αναζήτηση","Global search"),("Ιδιωτική γενεαλογία","Private genealogy"),("Αρχαίος άτλας","Ancient atlas")];
+        ("Ελλάδα","Greece"),("Κύπρος","Cyprus"),("Αναζήτηση ονομάτων","Name search"),("Καθολική αναζήτηση","Global search"),("Ιδιωτική γενεαλογία","Private genealogy"),("Αρχαίος άτλας","Ancient atlas"),("Μουσειακή συλλογή","Museum collection")];
     private void ApplyShellLanguage()
     {
         string Translate(string value)
@@ -155,6 +157,7 @@ public partial class PreviewWindow : Window,IDisposable
         ShowGlobal().RunSmoke();ShowDay();
         ShowGenealogy().RunSmoke();ShowDay();
         ShowAtlas().RunSmoke();ShowDay();
+        ShowMuseum().RunSmoke();ShowDay();
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;
         if(_store.Region!="cy"||Loc.Language!="en"||!_model.CountLabel.EndsWith("records"))throw new Exception("Region/language preferences failed.");
         var saved=PreviewSettings.Load(_settingsPath);if(saved.Region!="cy"||saved.Language!="en")throw new Exception("Preferences persistence failed.");
@@ -187,6 +190,7 @@ public partial class PreviewWindow : Window,IDisposable
                 ShowGlobal().RunSmoke();Capture(dir,"wpf-global.png");
                 ShowGenealogy().RunSmoke();Capture(dir,"wpf-genealogy.png");
                 ShowAtlas().RunSmoke();Capture(dir,"wpf-atlas-fixture.png");
+                ShowMuseum().RunSmoke();Capture(dir,"wpf-museum-fixture.png");
             }
             ShowDay();
         }

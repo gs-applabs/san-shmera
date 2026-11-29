@@ -1,0 +1,59 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Controls;
+using Chronikologio.Core;
+using Microsoft.Win32;
+using static Chronikologio.Wpf.WorkspaceUi;
+
+namespace Chronikologio.Wpf;
+internal sealed class MuseumWorkspace:UserControl
+{
+    private MuseumCatalog? _catalog;
+    private readonly TextBox _query=Input("Search / Αναζήτηση",150,240);
+    private readonly ComboBox _department=Combo("Department / Συλλογή",new[]{"All / Όλες"},190);
+    private readonly ListBox _list=List("Objects / Αντικείμενα");
+    private readonly TextBlock _detail=Text(),_status=Text();
+    private static string T(string el,string en)=>Loc.Language=="en"?en:el;
+    public MuseumWorkspace()
+    {
+        var page=Page(T("Μουσειακή συλλογή","Museum collection"),
+            T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Δεν γίνεται αυτόματη λήψη εικόνων· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. No automatic image download; local JSON provenance requires review."),
+            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Αντιγραφή πηγής","Copy source"),Copy)),_status);
+        _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
+        page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
+        _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
+    }
+    private void Open()
+    {
+        var picker=new OpenFileDialog{Filter="Met JSON (*.json)|*.json",CheckFileExists=true};
+        if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
+        try{Set(MuseumCatalog.Read(picker.FileName));}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){_status.Text=ex.Message;}
+    }
+    private void Set(MuseumCatalog c)
+    {
+        _catalog=c;_department.ItemsSource=new[]{T("Όλες","All")}.Concat(c.Items.Select(x=>x.Department).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_department.SelectedIndex=0;Refresh();
+    }
+    private void Refresh()
+    {
+        if(_catalog is null)return;
+        var rows=_catalog.Search(_query.Text.Trim(),_department.SelectedIndex>0?_department.SelectedItem as string??"":"");
+        _list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;
+        _status.Text=$"{rows.Count}/{_catalog.Items.Count} · max 100 · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}\nSHA256: {_catalog.Sha256}";
+    }
+    private void Detail()
+    {
+        _detail.Text=_list.SelectedItem is MuseumCatalog.Item p?$"{p.Title}\n{p.Department} · {p.Culture}\n{p.Date}\n{p.Medium}\n\n{p.Credit}\n{p.ObjectUrl}\n\nMet ID: {p.Id}\n{T("Δηλωμένο public domain · η προέλευση του τοπικού αρχείου δεν έχει επαληθευτεί.","Declared public domain · local file provenance not verified.")}":"";
+    }
+    private void Copy()
+    {
+        if(_list.SelectedItem is not MuseumCatalog.Item p)return;
+        try{Clipboard.SetText(p.ObjectUrl);}catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}
+    }
+    internal void RunSmoke()
+    {
+        Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));
+        if(_list.Items.Count!=1||!_detail.Text.Contains("SYNTHETIC"))throw new Exception("Museum display failed.");
+        _query.Text="nonexistent";Refresh();if(_list.Items.Count!=0)throw new Exception("Museum filter failed.");_query.Text="";Refresh();
+    }
+}

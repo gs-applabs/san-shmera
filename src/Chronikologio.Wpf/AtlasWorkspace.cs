@@ -13,13 +13,24 @@ internal sealed class AtlasWorkspace:UserControl
     private readonly TextBox _query=Input("Place / Τόπος",150,220),_year=Input("Year / Έτος",7,90);
     private readonly ListBox _list=List("Places / Τόποι");
     private readonly TextBlock _detail=Text(),_status=Text();
+    private readonly AtlasMap _map=new(){MinHeight=240};
+    private readonly TextBlock _mapStatus=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public AtlasWorkspace()
     {
-        var page=Page(T("Αρχαίος άτλας — προεπισκόπηση","Ancient atlas — preview"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Δεν περιλαμβάνονται ακόμη εγκεκριμένα δεδομένα ή χάρτης.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Approved data and map not bundled yet."),
+        var page=Page(T("Αρχαίος άτλας — προεπισκόπηση","Ancient atlas — preview"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Δεν περιλαμβάνονται ακόμη εγκεκριμένα δεδομένα. Προαιρετική ακτογραμμή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Approved data not bundled. Optional WGS84 coastline."),
             Row(Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh)),_status);
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
-        page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
+        var right=new Grid();
+        right.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
+        right.RowDefinitions.Add(new RowDefinition{Height=new GridLength(3,GridUnitType.Star)});
+        right.RowDefinitions.Add(new RowDefinition{Height=new GridLength(2,GridUnitType.Star)});
+        var toolbar=new StackPanel();
+        toolbar.Children.Add(Row(Button(T("Ακτογραμμή","Coastline"),OpenCoast),Button("+",()=>_map.Zoom(2)),Button("−",()=>_map.Zoom(0.5)),Button(T("Εστίαση","Center"),_map.CenterSelected),Button(T("Επαναφορά","Reset"),_map.Reset)));
+        _mapStatus.Text=T("Χωρίς ακτογραμμή · κύκλοι: αβέβαιη θέση","No coastline · hollow points: uncertain location");toolbar.Children.Add(_mapStatus);
+        right.Children.Add(toolbar);Grid.SetRow(_map,1);right.Children.Add(_map);
+        var detail=Card(Scroll(_detail));Grid.SetRow(detail,2);right.Children.Add(detail);
+        page.Children.Add(Split(_list,right));Content=page;
     }
     private void Open()
     {
@@ -28,15 +39,24 @@ internal sealed class AtlasWorkspace:UserControl
         try{_catalog=AtlasCatalog.Read(picker.FileName);Refresh();}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){_status.Text=ex.Message;}
     }
+    private void OpenCoast()
+    {
+        var picker=new OpenFileDialog{Filter="WGS84 PolyLine (*.shp)|*.shp",CheckFileExists=true};
+        if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
+        if(MessageBox.Show(T("Επιβεβαιώνετε ότι το αρχείο είναι ακτογραμμή WGS84 σε μοίρες;","Confirm this is a WGS84 coastline in degrees?"),"Atlas",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+        try{var lines=Coastline.Read(picker.FileName);_map.SetCoast(lines);_mapStatus.Text=T("Τοπική σύγχρονη ακτογραμμή — όχι αρχαία σύνορα.","Local modern coastline — not ancient borders.");}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException){_status.Text=ex.Message;}
+    }
     private void Refresh()
     {
         if(_catalog is null)return;int? year=null;
-        if(_year.Text.Trim().Length>0){if(!int.TryParse(_year.Text,NumberStyles.Integer,CultureInfo.InvariantCulture,out var y)||y==0){_list.ItemsSource=null;_detail.Text="";_status.Text=T("Μη έγκυρο έτος.","Invalid year.");return;}year=y;}
-        var rows=_catalog.Search(_query.Text.Trim(),year);_list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;
+        if(_year.Text.Trim().Length>0){if(!int.TryParse(_year.Text,NumberStyles.Integer,CultureInfo.InvariantCulture,out var y)||y==0){_list.ItemsSource=null;_map.SetPlaces([]);_detail.Text="";_status.Text=T("Μη έγκυρο έτος.","Invalid year.");return;}year=y;}
+        var rows=_catalog.Search(_query.Text.Trim(),year);_map.SetPlaces(rows);_list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;
         _status.Text=$"{rows.Count}/{_catalog.Places.Count} · max 100 · SHA256: "+_catalog.Sha256;
     }
     private void Detail()
     {
+        _map.Select(_list.SelectedItem as AtlasCatalog.Place);
         _detail.Text=_list.SelectedItem is AtlasCatalog.Place p?$"{p.Title}\n{p.Uri}\n\n{p.Provenance}\n\n{T("Ακρίβεια","Precision")}: {p.Precision}\nWGS84: {p.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {p.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{p.After?.ToString()??"—"} — {p.Before?.ToString()??"—"}\n\nPleiades · CC BY 3.0 (official dataset terms; local file provenance not verified).":"";
     }
     internal void RunSmoke()
@@ -44,6 +64,6 @@ internal sealed class AtlasWorkspace:UserControl
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude,year_after_which,year_before_which\n123,TEST FIXTURE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23,-500,100\n"));
         _year.Text="-100";Refresh();if(_list.Items.Count!=1||!_detail.Text.Contains("rough"))throw new Exception("Atlas preview smoke failed.");
         _year.Text="101";Refresh();if(_list.Items.Count!=0)throw new Exception("Atlas year filter failed.");
-        _year.Text="";Refresh();
+        _year.Text="";Refresh();_map.CenterSelected();
     }
 }
