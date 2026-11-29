@@ -1,6 +1,7 @@
 """One bounded review run, separate from runtime and releases. No redirects,
 no authentication bypass, no automatic retries. Report failures as blockers."""
 import hashlib
+import csv
 import json
 import pathlib
 import time
@@ -43,6 +44,11 @@ def pleiades():
     archive=download(PLEIADES,128*1024*1024)
     places=member(archive,"places.csv",128*1024*1024)
     (OUT/"places.csv").write_bytes(places)
+    with io.TextIOWrapper(io.BytesIO(places),encoding="utf-8-sig",newline="") as stream:
+        header=next(csv.reader(stream))
+    if len(header)>256 or any(len(x)>128 for x in header): raise ValueError("Invalid CSV header")
+    (OUT/"pleiades-schema.json").write_text(json.dumps({"header":header,"archiveSha256":sha(archive),"memberSha256":sha(places)},indent=2),encoding="utf-8")
+    print("Pleiades actual header: "+json.dumps(header,ensure_ascii=True))
     return {"url":PLEIADES,"archiveSha256":sha(archive),"memberSha256":sha(places),"bytes":len(places),"version":"GIS rolling snapshot; not archival v4.1","status":"staged-unreviewed"}
 def coast():
     archive=download(COAST,4*1024*1024)

@@ -9,16 +9,17 @@
       "url": "https://pleiades.stoa.org/downloads",
       "access": "official-bulk",
       "status": "pending",
-      "accessBlocker": "Previous guessed raw GitHub archive URL returned HTTP 404 (46228717660). Correct publisher GIS download selected.",
+      "accessBlocker": "Rolling GIS archive downloaded; AtlasActual rejected schema (46230967404). Actual header capture pending.",
       "reviewedOn": "2026-11-28",
       "datasetVersion": "Rolling GIS snapshot candidate; v4.1 archival release remains separate",
       "termsUrl": "https://pleiades.stoa.org/downloads",
       "licenseEvidence": "Official download page declares CC BY 3.0 and recommends numbered archival releases. Specific archive, item credits, checksum and coverage still require review.",
-      "nextAction": "Validate official rolling snapshot from https://atlantides.org/downloads/pleiades/gis/pleiades_gis_data.zip and preserve actual archive SHA/date; do not identify it as v4.1.",
-      "archiveSha256": null,
+      "nextAction": "Inspect actual header via diagnostic output; update parser only against real schema, independently validate and preserve provenance.",
+      "archiveSha256": "2f5fb39157446baae68ab67dff41b855a3cdd0e0c3395362b4673692251fb7f8",
       "artifactName": null,
       "reviewer": null,
-      "attribution": null
+      "attribution": null,
+      "memberSha256": "6fff6c7643fa3e0fd5ec24ae6d9755150f154bea9610d343a04ad21bdf7e5474"
     },
     {
       "id": "EXT-02",
@@ -32,7 +33,7 @@
       "datasetVersion": "1:50m coastline 4.0.0 / land 4.0.0 (candidate)",
       "termsUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
       "licenseEvidence": "Official About page declares site raster/vector map data public domain; terms and specific archive still require version and checksum review.",
-      "nextAction": "Actual download succeeded in 46228717660; parser was skipped after other source failure. Independently validate and retain bytes.",
+      "nextAction": "1429 coastline lines parsed and actual WPF view verified in run 46230967404. Exact bytes in artifact 15297119473. Retain in development branch via one-time hash-pinned import; no public release approval.",
       "archiveSha256": "640f805509b822f57f4840a2e18d9ff2412cf1cf6976124701c2789436166fde",
       "memberSha256": "797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26"
     },
@@ -76,7 +77,7 @@
       "datasetVersion": null,
       "termsUrl": "https://www.metmuseum.org/policies/image-resources",
       "licenseEvidence": "Official Met Open Access policy and API docs identify CC0 metadata and public-domain images; only explicit isPublicDomain records in local preview, no image download. API docs announce v1 search retirement October 1 2026; use v1.1 paginated search.",
-      "nextAction": "Eight actual explicit public-domain object records fetched in 46228717660; re-fetch, validate independently, retain exact snapshot and credits. No images.",
+      "nextAction": "8 actual objects parsed and WPF view verified in run 46230967404; exact met.json committed (Git blob fb9a75214cd154a0e58014ab55d7ab300c2f1357). No images; expand only after source review.",
       "sampleSha256": "e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e"
     },
     {
