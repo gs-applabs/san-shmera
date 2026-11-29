@@ -33,7 +33,7 @@ public partial class PreviewWindow : Window,IDisposable
         _model=new DayPreviewModel(store);
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
-        LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;
+        LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;
         _ready=true;ApplyShellLanguage();
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();
@@ -46,7 +46,7 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private void RefreshDayImages()
     {
-        if(DayView.Visibility!=Visibility.Visible)return;
+        if(DayView.Visibility!=Visibility.Visible||!_settings.ShowImages){ReleaseDayImages();return;}
         SetThumbnail(FeatureImage,FeatureCredits,_model.FeaturedRecord?.Images?.FirstOrDefault());
         FeatureMedia.Visibility=FeatureImage.Source is null?Visibility.Collapsed:Visibility.Visible;
         SetThumbnail(DetailImage,DetailCredits,_model.Selected?.Images?.FirstOrDefault());
@@ -54,12 +54,12 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private void SetThumbnail(Image target,TextBlock credits,ImageRef? item)
     {
-        target.Source=null;credits.Text="";
+        target.Source=null;credits.Text="";credits.ToolTip=null;
         if(item is null)return;
         try{target.Source=SelectedImageWindow.Decode(_store.ReadImageBytes(item),480);credits.Text=item.Creator+" · "+item.License;credits.ToolTip=item.Caption+"\n"+item.SourceUrl+"\n"+T("Εκκρεμεί έλεγχος δικαιωμάτων","Rights review pending");}
         catch(Exception ex) when(ex is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or NotSupportedException){credits.Text=T("Η εικόνα δεν είναι διαθέσιμη","Image unavailable");credits.ToolTip=null;}
     }
-    private void ReleaseDayImages(){FeatureImage.Source=null;DetailImage.Source=null;FeatureCredits.Text="";DetailCredits.Text="";FeatureCredits.ToolTip=null;DetailCredits.ToolTip=null;}
+    private void ReleaseDayImages(){FeatureMedia.Visibility=Visibility.Collapsed;DetailImage.Visibility=Visibility.Collapsed;FeatureImage.Source=null;DetailImage.Source=null;FeatureCredits.Text="";DetailCredits.Text="";FeatureCredits.ToolTip=null;DetailCredits.ToolTip=null;}
     private void ClearWorkspace()
     {
         if(Workspace.Content is IDisposable disposable)disposable.Dispose();
@@ -67,7 +67,7 @@ public partial class PreviewWindow : Window,IDisposable
         Workspace.BeginAnimation(OpacityProperty,null);
         Workspace.Opacity=1;
     }
-    private void ShowDay(){ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshDayImages();}
+    private void ShowDay(){SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshDayImages();}
     private void ToggleNavigation(object sender,RoutedEventArgs e)
     {
         bool open=NavigationPanel.Visibility!=Visibility.Visible;
@@ -82,12 +82,20 @@ public partial class PreviewWindow : Window,IDisposable
     {
         OpenHome(sender,e);if(_model.FeaturedRecord is { } record)_model.Selected=record;
     }
+    private void OpenSettings(object sender,RoutedEventArgs e)
+    {
+        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;
+    }
+    private void ImagesChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;_settings.ShowImages=ImagePreference.IsChecked==true;RefreshDayImages();SaveSettings();
+    }
     private void OpenDay(object sender,RoutedEventArgs e)=>ShowDay();
     private void DaySectionClicked(object sender,RoutedEventArgs e)=>ShowDay();
     private DateOnly CurrentDate=>DateOnly.FromDateTime(_model.SelectedDate??DateTime.Today);
     private T ShowWorkspace<T>(T page) where T:UserControl
     {
-        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
+        SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
         if(Motion.IsChecked==true&&SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast)
         {
             var animation=new DoubleAnimation(0.65,1,TimeSpan.FromMilliseconds(160)){FillBehavior=FillBehavior.Stop};
@@ -152,15 +160,15 @@ public partial class PreviewWindow : Window,IDisposable
             _changing=true;
             var store=region==_store.Region?_store:DayStore.Load(_store.DataRoot,region);
             if(store.Errors.Count>0||store.DayCount==0)throw new IOException("Unable to load regional library.");
-            ShowDay();_store=store;Loc.Set(lang);_model.ChangeStore(store);_settings.Region=region;_settings.Language=lang;
-            ApplyShellLanguage();SaveSettings();
+            bool settingsOpen=SettingsView.Visibility==Visibility.Visible;ReleaseDayImages();_store=store;Loc.Set(lang);_model.ChangeStore(store);_settings.Region=region;_settings.Language=lang;
+            ApplyShellLanguage();if(!settingsOpen)ShowDay();SaveSettings();
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {LanguagePicker.SelectedIndex=_settings.Language=="en"?1:0;RegionPicker.SelectedIndex=_settings.Region=="cy"?1:0;PreferenceStatus.Text=ex.Message;}
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Ρυθμίσεις","Settings"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -230,7 +238,15 @@ public partial class PreviewWindow : Window,IDisposable
         if(_settings.Theme!="heritage-light")throw new Exception("Heritage quick theme failed.");
         QuickThemeClicked(this,new RoutedEventArgs());
         if(_settings.Theme!="heritage-dark")throw new Exception("Heritage quick theme reversal failed.");
+        OpenSettings(this,new RoutedEventArgs());
+        if(SettingsView.Visibility!=Visibility.Visible||DayView.Visibility==Visibility.Visible)throw new Exception("Settings navigation failed.");
+        ImagePreference.IsChecked=false;
+        if(PreviewSettings.Load(_settingsPath).ShowImages||FeatureImage.Source is not null||DetailImage.Source is not null)throw new Exception("Image preference failed.");
+        ImagePreference.IsChecked=true;
+        if(!PreviewSettings.Load(_settingsPath).ShowImages)throw new Exception("Image preference restore failed.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-settings.png");}
+        ShowDay();
         for(int i=0;i<ThemePicker.Items.Count;i++)
         {
             ThemePicker.SelectedIndex=i;

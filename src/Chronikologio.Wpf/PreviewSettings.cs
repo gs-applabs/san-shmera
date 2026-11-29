@@ -11,6 +11,7 @@ internal sealed class PreviewSettings
     public string Region{get;set;}="gr";
     public string Theme{get;set;}="heritage-dark";
     public bool Motion{get;set;}
+    public bool ShowImages{get;set;}=true;
     public static string DefaultPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview","settings.json");
     public static readonly string[] Themes=["dark","light","midnight","forest","dawn","contrast","heritage-dark","heritage-light"];
     public static PreviewSettings Load(string path)
