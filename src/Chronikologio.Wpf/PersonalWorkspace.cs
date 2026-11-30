@@ -19,6 +19,7 @@ internal sealed class PersonalWorkspace : UserControl
     private readonly ListBox _list=List(T("Προσωπικές εγγραφές","Personal entries"));
     private readonly TextBlock _status=Text(),_due=Text();
     private readonly CheckBox _simpleYearly=Check(T("Απλές ετήσιες επαναλήψεις ICS","Simple yearly ICS recurrence"));
+    private readonly CheckBox _icsNotes=Check(T("Σημειώσεις σε εισαγωγή / πλήρη εξαγωγή ICS","Notes in ICS import / full export"));
     private Guid? _editing;
     internal sealed record EditorState(Guid? Id,string Title,string Date,string Notes,int Kind,bool Yearly);
     internal sealed record Draft(EditorState Current,EditorState Baseline,string Revision);
@@ -58,7 +59,7 @@ internal sealed class PersonalWorkspace : UserControl
             Row(Button(T("Επαναφόρτωση","Reload"),Reload),_upcoming,_week),_due,_status);
         var editor=new StackPanel();
         foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,_kind,_yearly,Text(T("Σημειώσεις","Notes")),_notes,
-            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,Row(Button(T("Εξαγωγή ICS","Export ICS"),Export),Button(T("Εισαγωγή ICS","Import ICS"),Import))})editor.Children.Add(e);
+            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,_icsNotes,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import))})editor.Children.Add(e);
         if(_legacyPath is not null&&File.Exists(_legacyPath))editor.Children.Add(Button(T("Εισαγωγή παλαιού ημερολογίου","Import previous calendar"),ImportLegacy));
         page.Children.Add(Split(_list,Card(Scroll(editor))));Content=page;Reload();
     }
@@ -110,9 +111,19 @@ internal sealed class PersonalWorkspace : UserControl
     }
     private void Backup()=>Guard(()=>{if(_snapshot is null)return;if(MessageBox.Show(T("Το backup περιέχει σημειώσεις χωρίς κρυπτογράφηση. Συνέχεια;","The backup includes unencrypted notes. Continue?"),"Backup",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;if(Pick(true,"JSON (*.json)|*.json") is string p){_store.WriteBackup(p);_status.Text=T("Backup αποθηκεύτηκε.","Backup saved."); }});
     private void Export()=>Guard(()=>{if(_snapshot is null)return;if(Pick(true,"ICS (*.ics)|*.ics") is string p){_store.WriteUpcomingIcs(p,DateOnly.FromDateTime(DateTime.Today),DateTime.UtcNow);_status.Text=T("ICS χωρίς σημειώσεις αποθηκεύτηκε.","ICS saved without notes."); }});
+    private void ExportFull()=>Guard(()=>{
+        if(_snapshot is null)return;
+        var notes=_icsNotes.IsChecked==true;
+        if(notes&&MessageBox.Show(Window.GetWindow(this),T("Το ICS θα περιέχει ιδιωτικές σημειώσεις χωρίς κρυπτογράφηση. Συνέχεια;","The ICS will contain unencrypted private notes. Continue?"),"ICS",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(Pick(true,"ICS (*.ics)|*.ics") is string p)
+        {
+            _store.WriteFullIcs(p,DateTime.UtcNow,notes);
+            _status.Text=notes?T("Πλήρες ICS με σημειώσεις αποθηκεύτηκε.","Full ICS with notes saved."):T("Πλήρες ICS χωρίς σημειώσεις αποθηκεύτηκε.","Full ICS without notes saved.");
+        }
+    });
     private void Apply(PersonalCalendar.ImportResult r){_snapshot=r.Snapshot;Clear();Refresh();_status.Text=$"{T("Προστέθηκαν","Added")} {r.Added} · {T("ίδια","Identical")} {r.Identical} · {T("συγκρούσεις","Conflicts")} {r.Conflicts}";}
     private void Merge()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"JSON (*.json)|*.json") is string p&&MessageBox.Show(T("Συγχώνευση χωρίς αντικατάσταση;","Merge without overwriting?"),"JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
-    private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision));});
+    private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true,_icsNotes.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision));});
     private void ImportLegacy()=>Guard(()=>{
         if(_snapshot is null||_legacyPath is null||!File.Exists(_legacyPath)||!ConfirmDiscard())return;
         if(MessageBox.Show(Window.GetWindow(this),T("Αντιγραφή προσωπικών εγγραφών από την προηγούμενη εφαρμογή; Οι υπάρχουσες εγγραφές WPF και το αρχικό αρχείο διατηρούνται.","Copy private records from the previous application? Existing WPF records and the original file are preserved."),T("Μεταφορά ημερολογίου","Calendar migration"),MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
@@ -147,6 +158,9 @@ internal sealed class PersonalWorkspace : UserControl
             var ics=Path.Combine(testDir,"test.ics");_store.WriteUpcomingIcs(ics,new DateOnly(2026,1,1),DateTime.UtcNow);
             var preview=PersonalIcsImport.Read(ics);
             if(preview.Events.Count!=1||preview.Events[0].Title!="WPF edited fixture")throw new Exception("ICS roundtrip failed.");
+            var full=Path.Combine(testDir,"full.ics");_store.WriteFullIcs(full,DateTime.UtcNow);
+            var fullPreview=PersonalIcsImport.Read(full,true);if(fullPreview.Events.Count!=1||fullPreview.Events[0].Id!=originalId)throw new Exception("Full ICS roundtrip failed.");
+            if(_icsNotes.IsChecked==true)throw new Exception("ICS notes must be opt-in.");
             var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview);try{if(!dialog.CanImport)throw new Exception("ICS preview disabled valid entries.");}finally{dialog.Close();}
             var empty=new IcsPreviewWindow(Window.GetWindow(this),new PersonalIcsImport.Preview(Array.Empty<PersonalEvent>(),1));try{if(empty.CanImport)throw new Exception("Empty ICS preview enabled import.");}finally{empty.Close();}
         }

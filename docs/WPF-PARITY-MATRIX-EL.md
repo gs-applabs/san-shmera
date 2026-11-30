@@ -148,3 +148,5 @@ GIGA 63: history context same year and exact recorded-name candidate references,
 GIGA 64: atlas/history cross-catalogue text-search navigation in both directions, no inferred links, missing catalogue handling, shared pager and shell smoke. Full relationship graph and temporal/geographic evidence remain pending. New CI pending.
 
 FINAL GIGA 1 batch A/B: UI-07 numeric timeline range presets; UI-14 private ancestor/descendant navigation and combined recorded museum facets; Core and WPF tests. Remaining functional parity and release gates are not closed. New CI pending.
+
+FINAL GIGA 1C/D: UI-06 supported full ICS export, opt-in private notes, equivalent P1D import, preserved IDs and conservative leap-date policy; WPF actions and preview. Timed/multi-day/complex recurrence and closed-app notifications remain open. New CI pending.
