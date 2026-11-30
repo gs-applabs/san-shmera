@@ -20,6 +20,9 @@ public partial class PreviewWindow : Window,IDisposable
     private bool _ready;
     private bool _changing;
     private bool _reading;
+    private CancellationTokenSource? _startupUpdate;
+    private UpdateInfo? _startupOffer;
+    private bool _disposed;
     private FeedPublication? _feedOwner;
     private System.Windows.Threading.DispatcherTimer? _feedTimer;
     private (DateOnly Date,string Region,string Language)? _lastFeed;
@@ -40,9 +43,10 @@ public partial class PreviewWindow : Window,IDisposable
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
         LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;
         if(!smoke){Width=Math.Min(settings.Width,Math.Max(MinWidth,SystemParameters.WorkArea.Width));Height=Math.Min(settings.Height,Math.Max(MinHeight,SystemParameters.WorkArea.Height));WindowStartupLocation=WindowStartupLocation.CenterScreen;if(settings.Maximized)WindowState=WindowState.Maximized;}
-        FeedPreference.IsChecked=settings.AutomaticPublicFeed;
+        FeedPreference.IsChecked=settings.AutomaticPublicFeed;StartupUpdatePreference.IsChecked=settings.StartupUpdateCheck;
         _reading=settings.ReadingMode;SetNavigation(settings.NavigationVisible);ReadingSizePicker.SelectedIndex=settings.ReadingFontSize switch{17=>1,20=>2,_=>0};ApplyReadingSize();
         _ready=true;ApplyShellLanguage();RefreshReminder();ConfigureFeed();
+        Loaded+=StartStartupCheck;
         Closing+=(_,_)=>{if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();RefreshFilterCards();
@@ -197,7 +201,51 @@ public partial class PreviewWindow : Window,IDisposable
     {
         OpenHome(sender,e);if(_model.FeaturedRecord is { } record)_model.Selected=record;
     }
-    private void OpenUpdates(object sender,RoutedEventArgs e)=>ShowWorkspace(new UpdateWorkspace());
+    private void OpenUpdates(object sender,RoutedEventArgs e)=>ShowWorkspace(new UpdateWorkspace(_startupOffer));
+    private void StartupUpdateChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;
+        _settings.StartupUpdateCheck=StartupUpdatePreference.IsChecked==true;
+        if(!_settings.StartupUpdateCheck){_startupUpdate?.Cancel();_startupOffer=null;RefreshUpdateBanner();}
+        SaveSettings();
+    }
+    private async void StartStartupCheck(object sender,RoutedEventArgs e)
+    {
+        Loaded-=StartStartupCheck;
+        if(_smokeRoot is not null||_disposed||!_settings.StartupUpdateCheck)return;
+        var cts=new CancellationTokenSource();_startupUpdate=cts;
+        try
+        {
+            var result=await new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).CheckHeritageAsync(UpdateWorkspace.CurrentTag,ct:cts.Token);
+            if(!_disposed&&!cts.IsCancellationRequested&&_settings.StartupUpdateCheck&&result.Outcome==UpdateOutcome.Available)
+            {_startupOffer=result.Update;RefreshUpdateBanner();}
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.Net.Http.HttpRequestException or OperationCanceledException){}
+        finally{if(ReferenceEquals(_startupUpdate,cts))_startupUpdate=null;cts.Dispose();}
+    }
+    private void RefreshUpdateBanner()
+    {
+        UpdateBanner.Visibility=_startupOffer is null?Visibility.Collapsed:Visibility.Visible;
+        if(_startupOffer is { } offer)UpdateBanner.Content=T("Διαθέσιμη έκδοση: ","Available release: ")+offer.Tag;
+    }
+    private void ResetAppearanceClicked(object sender,RoutedEventArgs e)
+    {
+        if(MessageBox.Show(this,T("Επαναφορά μόνο των ρυθμίσεων εμφάνισης; Τα προσωπικά δεδομένα και οι επιλογές δημοσίευσης διατηρούνται.","Reset appearance only? Private data and publication preferences are retained."),T("Επαναφορά εμφάνισης","Reset appearance"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)ResetAppearance();
+    }
+    private void ResetAppearance()
+    {
+        var defaults=new PreviewSettings();_ready=false;
+        try
+        {
+            _settings.Theme=defaults.Theme;_settings.Motion=defaults.Motion;_settings.ShowImages=defaults.ShowImages;
+            _settings.ReadingMode=defaults.ReadingMode;_settings.ReadingFontSize=defaults.ReadingFontSize;_settings.NavigationVisible=defaults.NavigationVisible;
+            ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,_settings.Theme);_theme?.Apply(_settings.Theme);
+            Motion.IsChecked=_settings.Motion;ImagePreference.IsChecked=_settings.ShowImages;ReadingSizePicker.SelectedIndex=0;
+            _reading=_settings.ReadingMode;SetNavigation(_settings.NavigationVisible);ApplyReadingSize();ApplyReadingMode();RefreshDayImages();
+        }
+        finally{_ready=true;}
+        SaveSettings();
+    }
     private void OpenHelp(object sender,RoutedEventArgs e)=>ShowWorkspace(new HelpWorkspace());
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
@@ -304,7 +352,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -327,7 +375,7 @@ public partial class PreviewWindow : Window,IDisposable
         }
         Walk(this);Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
         Language=System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Language=="en"?"en-GB":"el-GR");
-        System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));RefreshFilterCards();ApplyReadingMode();
+        System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));RefreshFilterCards();ApplyReadingMode();RefreshUpdateBanner();
     }
     public void RunSmoke()
     {
@@ -398,6 +446,11 @@ public partial class PreviewWindow : Window,IDisposable
         if(SettingsView.Visibility!=Visibility.Visible||DayView.Visibility==Visibility.Visible)throw new Exception("Settings navigation failed.");
         ReadingSizePicker.SelectedIndex=2;if(ReadingDetail.FontSize!=20||ReadingEvidence.FontSize!=20||PreviewSettings.Load(_settingsPath).ReadingFontSize!=20)throw new Exception("Reading size preference failed.");
         ReadingSizePicker.SelectedIndex=0;if(ReadingDetail.FontSize!=14)throw new Exception("Reading size restore failed.");
+        StartupUpdatePreference.IsChecked=true;if(!PreviewSettings.Load(_settingsPath).StartupUpdateCheck||_startupUpdate is not null)throw new Exception("Startup update opt-in failed.");
+        ThemePicker.SelectedIndex=0;Motion.IsChecked=true;ImagePreference.IsChecked=false;ReadingSizePicker.SelectedIndex=2;
+        ResetAppearance();var restored=PreviewSettings.Load(_settingsPath);
+        if(restored.Theme!="heritage-dark"||restored.Motion||!restored.ShowImages||restored.ReadingFontSize!=14||!restored.StartupUpdateCheck||restored.Region!="gr"||restored.Language!="el")throw new Exception("Appearance reset modified unrelated preferences.");
+        StartupUpdatePreference.IsChecked=false;if(PreviewSettings.Load(_settingsPath).StartupUpdateCheck)throw new Exception("Startup update opt-out failed.");
         FeedPreference.IsChecked=true;
         if(!PreviewSettings.Load(_settingsPath).AutomaticPublicFeed||_feedOwner?.HasOwnership!=true||!File.Exists(Path.Combine(FeedFolder!,FeedExchange.FileName)))throw new Exception("Opt-in feed failed.");
         FeedPreference.IsChecked=false;if(_feedOwner is not null||_feedTimer is not null||PreviewSettings.Load(_settingsPath).AutomaticPublicFeed)throw new Exception("Feed opt-out failed.");
@@ -499,5 +552,5 @@ public partial class PreviewWindow : Window,IDisposable
         bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream=File.Create(Path.Combine(dir,name));encoder.Save(stream);
     }
-    public void Dispose(){StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
+    public void Dispose(){if(_disposed)return;_disposed=true;Loaded-=StartStartupCheck;_startupUpdate?.Cancel();StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
 }

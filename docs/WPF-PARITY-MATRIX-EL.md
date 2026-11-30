@@ -96,3 +96,5 @@ GIGA 37: UI-14 complete catalogue traversal with bounded page UI/map, shared pag
 GIGA 38: repair CS0119 pager build failure and installer version validation failure; explicit version resources and numeric comparison. UI-14 sibling membership and bounded private back navigation. Alpha.3 not yet certified; new CI pending.
 
 GIGA 39: UI-07 shared pagination and stable submitted filters, chronological list mode, reuse evidence view with citations; UI-14 sibling membership unit tests. GIGA38 compiled and reached installed gate; final CI pending. No new data.
+
+GIGA 40: UI-09 appearance reset preserving unrelated preferences; UI-10 opt-in one-shot startup update check, isolated cache, notification and explicit download handoff; smoke opt-in without network, real release pending. GIGA33 full WPF CI green. New CI pending.

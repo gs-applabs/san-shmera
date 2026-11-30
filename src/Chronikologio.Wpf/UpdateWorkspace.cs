@@ -20,7 +20,8 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
     private bool _disposed;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private static string Folder=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview","update");
-    public UpdateWorkspace()
+    internal static string CurrentTag=>System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(UpdateWorkspace).Assembly)?.InformationalVersion??"";
+    public UpdateWorkspace(UpdateInfo? initialOffer=null)
     {
         var panel=new StackPanel{Margin=new Thickness(20),MaxWidth=800,HorizontalAlignment=HorizontalAlignment.Left};
         panel.Children.Add(new TextBlock{Text=T("Ενημερώσεις","Updates"),FontSize=28,FontWeight=FontWeights.SemiBold});
@@ -34,6 +35,7 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
         System.Windows.Automation.AutomationProperties.SetName(_progress,T("Πρόοδος λήψης","Download progress"));
         panel.Children.Add(row);panel.Children.Add(_progress);panel.Children.Add(_status);panel.Children.Add(_verifiedPath);panel.Children.Add(_notes);
         Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        if(initialOffer is not null){_offer=initialOffer;_download.IsEnabled=true;_status.Text=T("Διαθέσιμη έκδοση: ","Available release: ")+initialOffer.Tag;_notes.Text=initialOffer.Notes.Length>12000?initialOffer.Notes[..12000]:initialOffer.Notes;}
     }
     private CancellationTokenSource Begin()
     {
@@ -79,9 +81,7 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
         var cts=Begin();_status.Text=T("Έλεγχος…","Checking…");
         try
         {
-            var assembly=typeof(UpdateWorkspace).Assembly;
-            var current=System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(assembly)?.InformationalVersion??"";
-            var result=await new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).CheckHeritageAsync(current,manual:true,ct:cts.Token);
+            var result=await new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).CheckHeritageAsync(CurrentTag,manual:true,ct:cts.Token);
             if(_disposed)return;
             cts.Token.ThrowIfCancellationRequested();
             _offer=result.Outcome==UpdateOutcome.Available?result.Update:null;
