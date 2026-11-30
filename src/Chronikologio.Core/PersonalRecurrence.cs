@@ -5,7 +5,7 @@ namespace Chronikologio.Core;
 // RFC 5545 single all-day DTSTART cadence, without BYxxx or detached exceptions; explicit date sets supported.
 // Invalid dates are skipped, not clamped. COUNT counts actual occurrences.
 public enum PersonalFrequency { Daily, Weekly, Monthly, Yearly }
-public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval=1,int? Count=null,DateOnly? Until=null,string ExcludedDates="",string AdditionalDates="",string ByDay="",string ByMonthDay="",string ByMonth="",string BySetPos="",string WeekStart="MO")
+public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval=1,int? Count=null,DateOnly? Until=null,string ExcludedDates="",string AdditionalDates="",string ByDay="",string ByMonthDay="",string ByMonth="",string BySetPos="",string WeekStart="MO",string ByYearDay="",string ByWeekNo="")
 {
     public const int MaxCount=1000,MaxInterval=366,MaxDateSet=366;
     public bool IsValid(DateOnly start)=>Enum.IsDefined(Frequency)&&Interval is >=1 and <=MaxInterval&&
@@ -18,7 +18,8 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
         (Count.HasValue?";COUNT="+Count.Value.ToString(CultureInfo.InvariantCulture):"")+
         (Until.HasValue?";UNTIL="+Until.Value.ToString("yyyyMMdd",CultureInfo.InvariantCulture):"")+
         (ByDay.Length==0?"":";BYDAY="+ByDay)+(ByMonthDay.Length==0?"":";BYMONTHDAY="+ByMonthDay)+
-        (ByMonth.Length==0?"":";BYMONTH="+ByMonth)+(BySetPos.Length==0?"":";BYSETPOS="+BySetPos)+(WeekStart=="MO"?"":";WKST="+WeekStart);
+        (ByMonth.Length==0?"":";BYMONTH="+ByMonth)+(BySetPos.Length==0?"":";BYSETPOS="+BySetPos)+(WeekStart=="MO"?"":";WKST="+WeekStart)+
+        (ByYearDay.Length==0?"":";BYYEARDAY="+ByYearDay)+(ByWeekNo.Length==0?"":";BYWEEKNO="+ByWeekNo);
 
     public static bool TryParse(string text,DateOnly start,out PersonalRecurrence? rule)
     {
@@ -28,7 +29,7 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
         {
             var pair=part.Split('=',2);
             if(pair.Length!=2||!fields.TryAdd(pair[0],pair[1])||
-                pair[0] is not ("FREQ" or "INTERVAL" or "COUNT" or "UNTIL" or "BYDAY" or "BYMONTHDAY" or "BYMONTH" or "BYSETPOS" or "WKST"))return false;
+                pair[0] is not ("FREQ" or "INTERVAL" or "COUNT" or "UNTIL" or "BYDAY" or "BYMONTHDAY" or "BYMONTH" or "BYSETPOS" or "WKST" or "BYYEARDAY" or "BYWEEKNO"))return false;
         }
         if(!fields.TryGetValue("FREQ",out var freq))return false;
         var frequency=freq switch{"DAILY"=>PersonalFrequency.Daily,"WEEKLY"=>PersonalFrequency.Weekly,
@@ -45,7 +46,7 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
             if(!DateOnly.TryParseExact(uv,"yyyyMMdd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date))return false;
             until=date;
         }
-        var result=new PersonalRecurrence(frequency,interval,count,until,ByDay:fields.GetValueOrDefault("BYDAY",""),ByMonthDay:fields.GetValueOrDefault("BYMONTHDAY",""),ByMonth:fields.GetValueOrDefault("BYMONTH",""),BySetPos:fields.GetValueOrDefault("BYSETPOS",""),WeekStart:fields.GetValueOrDefault("WKST","MO"));
+        var result=new PersonalRecurrence(frequency,interval,count,until,ByDay:fields.GetValueOrDefault("BYDAY",""),ByMonthDay:fields.GetValueOrDefault("BYMONTHDAY",""),ByMonth:fields.GetValueOrDefault("BYMONTH",""),BySetPos:fields.GetValueOrDefault("BYSETPOS",""),WeekStart:fields.GetValueOrDefault("WKST","MO"),ByYearDay:fields.GetValueOrDefault("BYYEARDAY",""),ByWeekNo:fields.GetValueOrDefault("BYWEEKNO",""));
         if(fields.Any(kv=>kv.Value.Length==0))return false;
         if(!result.IsValid(start))return false;
         rule=result;return true;
@@ -62,15 +63,17 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
             if(!int.TryParse(token,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int n)||n<minimum||n>maximum||nonzero&&n==0||!list.Add(n))return false;
         values=list.Order().ToArray();return true;
     }
-    private sealed record Selector(int[] Months,int[] MonthDays,(int Day,int Ordinal)[] Weekdays,int[] Positions,int WeekStart);
+    private sealed record Selector(int[] Months,int[] MonthDays,(int Day,int Ordinal)[] Weekdays,int[] Positions,int WeekStart,int[] YearDays,int[] WeekNumbers);
     private bool ParseSelectors(out Selector selector)
     {
         selector=null!;
         if(!IntList(ByMonth,1,12,false,out var months)||!IntList(ByMonthDay,-31,31,true,out var monthDays)||
-           !IntList(BySetPos,-366,366,true,out var positions)||ByDay is null||ByDay.Length>200)return false;
+           !IntList(BySetPos,-366,366,true,out var positions)||!IntList(ByYearDay,-366,366,true,out var yearDays)||!IntList(ByWeekNo,-53,53,true,out var weekNumbers)||ByDay is null||ByDay.Length>200)return false;
         int weekStart=Array.IndexOf(DayNames,WeekStart);
-        if(weekStart<0||WeekStart!="MO"&&Frequency!=PersonalFrequency.Weekly||
-           monthDays.Length>0&&Frequency==PersonalFrequency.Weekly)return false;
+        if(weekStart<0||WeekStart!="MO"&&Frequency!=PersonalFrequency.Weekly&&weekNumbers.Length==0||
+           monthDays.Length>0&&Frequency==PersonalFrequency.Weekly||
+           yearDays.Length>0&&Frequency!=PersonalFrequency.Yearly||weekNumbers.Length>0&&Frequency!=PersonalFrequency.Yearly||
+           yearDays.Length>0&&weekNumbers.Length>0)return false;
         var weekdays=new HashSet<(int Day,int Ordinal)>();
         if(ByDay.Length>0)
             foreach(var token in ByDay.Split(','))
@@ -79,15 +82,17 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
                 int day=Array.IndexOf(DayNames,token[^2..]),ordinal=0;
                 if(day<0)return false;
                 if(token.Length>2&&(!int.TryParse(token[..^2],NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out ordinal)||
-                    ordinal is < -53 or >53 or 0||Frequency is PersonalFrequency.Daily or PersonalFrequency.Weekly||
+                    ordinal is < -53 or >53 or 0||weekNumbers.Length>0||Frequency is PersonalFrequency.Daily or PersonalFrequency.Weekly||
                     (Frequency==PersonalFrequency.Monthly||months.Length>0)&&Math.Abs(ordinal)>5))return false;
                 if(!weekdays.Add((day,ordinal)))return false;
             }
-        if(positions.Length>0&&months.Length==0&&monthDays.Length==0&&weekdays.Count==0)return false;
-        selector=new(months,monthDays,weekdays.ToArray(),positions,weekStart);return true;
+        if(positions.Length>0&&months.Length==0&&monthDays.Length==0&&weekdays.Count==0&&yearDays.Length==0&&weekNumbers.Length==0)return false;
+        selector=new(months,monthDays,weekdays.ToArray(),positions,weekStart,yearDays,weekNumbers);return true;
     }
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool HasSelectors=>!string.IsNullOrEmpty(ByDay)||!string.IsNullOrEmpty(ByMonthDay)||!string.IsNullOrEmpty(ByMonth)||!string.IsNullOrEmpty(BySetPos)||WeekStart!="MO";
+    public bool HasSelectors=>!string.IsNullOrEmpty(ByDay)||!string.IsNullOrEmpty(ByMonthDay)||!string.IsNullOrEmpty(ByMonth)||!string.IsNullOrEmpty(BySetPos)||WeekStart!="MO"||HasYearWeekSelectors;
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasYearWeekSelectors=>!string.IsNullOrEmpty(ByYearDay)||!string.IsNullOrEmpty(ByWeekNo);
     [System.Text.Json.Serialization.JsonIgnore]
     public bool HasAdvancedSelectors=>!string.IsNullOrEmpty(ByMonth)||!string.IsNullOrEmpty(BySetPos)||WeekStart!="MO"||
         !string.IsNullOrEmpty(ByDay)&&Frequency!=PersonalFrequency.Weekly||!string.IsNullOrEmpty(ByMonthDay)&&Frequency!=PersonalFrequency.Monthly;
@@ -101,8 +106,22 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
         PersonalFrequency.Daily=>d.DayNumber,
         PersonalFrequency.Weekly=>d.DayNumber-(MondayIndex(d)-s.WeekStart+7)%7,
         PersonalFrequency.Monthly=>(d.Year-1)*12L+d.Month-1,
-        _=>d.Year-1
+        _=>s.WeekNumbers.Length>0?WeekYear(d,s.WeekStart)-1:d.Year-1
     };
+    // Week one contains January 4; week-year can differ from civil year.
+    // Use day-number arithmetic for week 1 of year 10000 without constructing DateOnly(10000,...).
+    private static long WeekOne(int year,int weekStart)
+    {
+        long jan4=year==10000?(long)DateOnly.MaxValue.DayNumber+4:new DateOnly(year,1,4).DayNumber;
+        return jan4-((jan4-weekStart)%7+7)%7;
+    }
+    private static int WeekYear(DateOnly day,int weekStart)
+    {
+        int y=day.Year;
+        if(day.DayNumber<WeekOne(y,weekStart))return Math.Max(1,y-1);
+        if(day.DayNumber>=WeekOne(y+1,weekStart))return Math.Min(9999,y+1);
+        return y;
+    }
     private IReadOnlyList<DateOnly> PeriodCandidates(DateOnly start,long period,Selector s)
     {
         long low,high;
@@ -115,7 +134,8 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
                 low=new DateOnly(y,m,1).DayNumber;high=low+DateTime.DaysInMonth(y,m)-1;break;
             default:
                 int year=(int)period+1;
-                low=new DateOnly(year,1,1).DayNumber;high=low+(DateTime.IsLeapYear(year)?365:364);break;
+                if(s.WeekNumbers.Length>0){low=WeekOne(year,s.WeekStart);high=WeekOne(year+1,s.WeekStart)-1;}
+                else{low=new DateOnly(year,1,1).DayNumber;high=low+(DateTime.IsLeapYear(year)?365:364);}break;
         }
         var dates=new List<DateOnly>();
         for(long n=Math.Max(0,low);n<=Math.Min(high,DateOnly.MaxValue.DayNumber);n++)
@@ -123,7 +143,13 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
             var d=DateOnly.FromDayNumber((int)n);
             int length=DateTime.DaysInMonth(d.Year,d.Month);
             if(s.Months.Length>0&&!s.Months.Contains(d.Month))continue;
-            if(Frequency==PersonalFrequency.Yearly&&s.Months.Length==0&&s.MonthDays.Length==0&&s.Weekdays.Length==0&&d.Month!=start.Month)continue;
+            if(s.YearDays.Length>0&&!s.YearDays.Any(x=>(x>0?x:(DateTime.IsLeapYear(d.Year)?367:366)+x)==d.DayOfYear))continue;
+            if(s.WeekNumbers.Length>0)
+            {
+                int week=(int)((n-low)/7)+1,weeks=(int)((high-low+1)/7);
+                if(!s.WeekNumbers.Any(x=>(x>0?x:weeks+1+x)==week))continue;
+            }
+            if(Frequency==PersonalFrequency.Yearly&&s.Months.Length==0&&s.MonthDays.Length==0&&s.Weekdays.Length==0&&s.YearDays.Length==0&&s.WeekNumbers.Length==0&&d.Month!=start.Month)continue;
             if(s.MonthDays.Length>0&&!s.MonthDays.Any(x=>(x>0?x:length+1+x)==d.Day))continue;
             if(s.Weekdays.Length>0)
             {
@@ -133,7 +159,7 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
                 if(!s.Weekdays.Any(x=>x.Day==index&&(x.Ordinal==0||x.Ordinal==(ordinalDay-1)/7+1||x.Ordinal==-((ordinalLength-ordinalDay)/7+1))))continue;
             }
             else if(Frequency==PersonalFrequency.Weekly&&MondayIndex(d)!=MondayIndex(start))continue;
-            else if(Frequency is PersonalFrequency.Monthly or PersonalFrequency.Yearly&&s.MonthDays.Length==0&&d.Day!=start.Day)continue;
+            else if(Frequency is PersonalFrequency.Monthly or PersonalFrequency.Yearly&&s.MonthDays.Length==0&&s.YearDays.Length==0&&s.WeekNumbers.Length==0&&d.Day!=start.Day)continue;
             dates.Add(d);
         }
         if(s.Positions.Length==0)return dates;
@@ -142,7 +168,7 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
     private DateOnly? NextSelected(DateOnly start,DateOnly reference,HashSet<DateOnly> excluded)
     {
         if(!ParseSelectors(out var s))throw new InvalidDataException("Invalid selectors.");
-        long origin=Period(start,s),target=Period(reference,s),limit=Period(DateOnly.MaxValue,s);
+        long origin=Period(start,s),target=Period(reference,s),limit=Frequency==PersonalFrequency.Yearly?9998:Period(DateOnly.MaxValue,s);
         long step=Interval*(Frequency==PersonalFrequency.Weekly?7L:1L);
         long first=Count.HasValue?0:Math.Max(0,(target-origin)/step);
         int valid=0;

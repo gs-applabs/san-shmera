@@ -247,6 +247,34 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void YearDaysAndWeekNumbersHandleLeapAndWeekYearBoundaries()
+    {
+        var input=Calendar(
+            Event("yearday","DTSTART;VALUE=DATE:20240229","RRULE:FREQ=YEARLY;BYYEARDAY=60,-1;COUNT=4\r\n"),
+            Event("weekyear","DTSTART;VALUE=DATE:20241230","RRULE:FREQ=YEARLY;BYWEEKNO=1;BYDAY=MO;COUNT=3\r\n"),
+            Event("lastweek","DTSTART;VALUE=DATE:20261228","RRULE:FREQ=YEARLY;BYWEEKNO=-1;BYDAY=MO;COUNT=2\r\n"));
+        Assert.Empty(PersonalIcsImport.Parse(input,true).Events);
+        var preview=PersonalIcsImport.Parse(input,true,allowExtended:true);
+        Assert.Equal(0,preview.Skipped);Assert.Equal(3,preview.Events.Count);
+        DateOnly? Next(int i,DateOnly date)=>preview.Events[i].Recurrence!.Next(preview.Events[i].Date,date);
+        Assert.Equal(new DateOnly(2024,12,31),Next(0,new(2024,3,1)));
+        Assert.Equal(new DateOnly(2025,3,1),Next(0,new(2025,1,1)));
+        Assert.Equal(new DateOnly(2025,12,31),Next(0,new(2025,3,2)));
+        Assert.Null(Next(0,new(2026,1,1)));
+        Assert.Equal(new DateOnly(2025,12,29),Next(1,new(2025,1,1)));
+        Assert.Equal(new DateOnly(2027,1,4),Next(1,new(2026,1,1)));
+        Assert.Equal(new DateOnly(2027,12,27),Next(2,new(2027,1,1)));
+        Assert.False(PersonalRecurrence.TryParse("FREQ=MONTHLY;BYYEARDAY=60",new(2024,2,29),out _));
+        Assert.False(PersonalRecurrence.TryParse("FREQ=YEARLY;BYWEEKNO=1;BYDAY=1MO",new(2024,12,30),out _));
+        var store=new PersonalCalendar(Path.Combine(_root,"personal.json"),true);
+        var saved=store.MergeIcs(preview,"");var full=Path.Combine(_root,"full.ics");
+        store.WriteFullIcs(full,DateTime.UtcNow);
+        Assert.Equal(saved.Snapshot.Events,PersonalIcsImport.Read(full,true,allowExtended:true).Events);
+        using var doc=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(_root,"personal.json")));
+        Assert.Equal(7,doc.RootElement.GetProperty("Version").GetInt32());
+    }
+
+    [Fact]
     public void NotesAreOptInAndOneDayDurationIsEquivalent()
     {
         var input=Calendar(
