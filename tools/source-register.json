@@ -9,17 +9,18 @@
       "url": "https://pleiades.stoa.org/downloads",
       "access": "official-bulk",
       "status": "pending",
-      "accessBlocker": "Rolling GIS archive downloaded; AtlasActual rejected schema (46230967404). Actual header capture pending.",
+      "accessBlocker": "Previous rolling GIS archive rejected schema (46230967404); documented real-world places.csv example omits the temporal columns. Parser now supports both forms; exact fresh archive validation pending.",
       "reviewedOn": "2026-11-28",
       "datasetVersion": "Rolling GIS snapshot candidate; v4.1 archival release remains separate",
       "termsUrl": "https://pleiades.stoa.org/downloads",
       "licenseEvidence": "Official download page declares CC BY 3.0 and recommends numbered archival releases. Specific archive, item credits, checksum and coverage still require review.",
-      "nextAction": "Inspect actual header via diagnostic output; update parser only against real schema, independently validate and preserve provenance.",
+      "nextAction": "Run bounded source review on Heritage; capture actual CSV header and hash, test parser and preserve exact bytes only if validation passes. Missing dates remain unknown; full contributor/rights review still pending.",
       "archiveSha256": "2f5fb39157446baae68ab67dff41b855a3cdd0e0c3395362b4673692251fb7f8",
       "artifactName": null,
       "reviewer": null,
       "attribution": null,
-      "memberSha256": "6fff6c7643fa3e0fd5ec24ae6d9755150f154bea9610d343a04ad21bdf7e5474"
+      "memberSha256": "6fff6c7643fa3e0fd5ec24ae6d9755150f154bea9610d343a04ad21bdf7e5474",
+      "schemaEvidenceUrl": "https://docs.geoparser.app/en/stable/guides/custom-gazetteers.html"
     },
     {
       "id": "EXT-02",

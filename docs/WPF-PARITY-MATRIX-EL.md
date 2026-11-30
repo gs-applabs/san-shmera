@@ -130,3 +130,5 @@ GIGA 54: UI-14 reduce repeated relationship projection and cap inline presentati
 GIGA 55: UI-14 local cultural catalogue validation hardening (malformed CSV header, invalid JSON IDs, duplicate rights fields, array size and file stability), regression tests. No new rights certification or data; new CI pending.
 
 GIGA 56: UI-14 cultural pack integrity (bounded manifest, unique keys/names, length and SHA-256 independently verified, stable coastline read), unit tests. GIGA55 all seven CI passed; no new data or release approval. New CI pending.
+
+GIGA 57: UI-14 Pleiades GIS compatibility for date-less place exports, honest unknown temporal ranges and disabled year filter, regression/smoke, existing external-source CI trigger. Exact rolling archive and contributor review remain pending. No new historical data committed.

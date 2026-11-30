@@ -84,6 +84,9 @@ internal sealed class AtlasWorkspace:UserControl
     private void Refresh()
     {
         if(_catalog is null)return;UpdateSource();int? year=null;
+        _year.IsEnabled=_catalog.HasTemporalBounds;
+        _year.ToolTip=_catalog.HasTemporalBounds?null:T("Δεν υπάρχουν τεκμηριωμένα χρονολογικά διαστήματα στον κατάλογο.","The catalogue contains no documented date ranges.");
+        if(!_year.IsEnabled)_year.Text="";
         if(_year.Text.Trim().Length>0){if(!int.TryParse(_year.Text,NumberStyles.Integer,CultureInfo.InvariantCulture,out var y)||y==0){_pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;_map.SetPlaces([]);Detail();_status.Text=T("Μη έγκυρο έτος.","Invalid year.");return;}year=y;}
         _activeQuery=_query.Text.Trim();_activeYear=year;_pager.Reset();RenderPage();
     }
@@ -92,7 +95,7 @@ internal sealed class AtlasWorkspace:UserControl
         if(_catalog is null)return;
         var (rows,total)=_catalog.SearchPage(_activeQuery,_activeYear,_pager.Offset);
         _map.SetPlaces(rows);_list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();_pager.Update(total,rows.Count);
-        _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Places.Count}";
+        _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Places.Count}"+(_catalog.HasTemporalBounds?"":" · "+T("Χωρίς διαθέσιμα χρονολογικά διαστήματα","No available date ranges"));
     }
     private void UpdateSource(){_source.Text=_catalog is null?"":_attribution+" · SHA256: "+_catalog.Sha256;}
     private void OpenEvidence(){if(_list.SelectedItem is AtlasCatalog.Place p&&HistoryLink.SourceUri(p.Uri) is not null)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("atlas",p.Title+" · "+_attribution,p.Uri)});}
@@ -124,5 +127,8 @@ internal sealed class AtlasWorkspace:UserControl
         ClearFilters();if(_pager.Total!=205||_list.Items.Count!=100)throw new Exception("Atlas first page failed.");
         _pager.NextForSmoke();_pager.NextForSmoke();if(_list.Items.Count!=5||((AtlasCatalog.Place)_list.Items[0]).Id!="201")throw new Exception("Atlas last page failed.");
         _pager.PreviousForSmoke();if(_list.Items.Count!=100||_pager.Offset!=100)throw new Exception("Atlas previous page failed.");ClearFilters();
+        _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude\n123,SYNTHETIC UNKNOWN DATE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23\n"));
+        _year.Text="-100";Refresh();
+        if(_year.IsEnabled||_year.Text.Length!=0||_list.Items.Count!=1||_catalog.HasTemporalBounds)throw new Exception("Atlas unknown temporal range failed.");
     }
 }

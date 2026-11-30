@@ -2,6 +2,9 @@ name: External source staging (review only)
 on:
   pull_request:
     paths: ['tools/stage_public_sources.py', 'tools/prepare_cultural_pack.py', '.github/workflows/external-source-review.yml']
+  push:
+    branches: ['feat/wpf-heritage-shell']
+    paths: ['src/Chronikologio.Core/AtlasCatalog.cs']
   workflow_dispatch:
 permissions:
   contents: read
