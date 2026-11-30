@@ -13,6 +13,8 @@ namespace Chronikologio.Wpf;
 public partial class PreviewWindow : Window,IDisposable
 {
     private ThemeScope? _theme;
+    private string? _appliedPalette;
+    private bool _appliedHighContrast;
     private readonly DayPreviewModel _model;
     private DayStore _store;
     private readonly PreviewSettings _settings;
@@ -37,7 +39,9 @@ public partial class PreviewWindow : Window,IDisposable
         _privatePath=Path.Combine(_smokeRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview"),"personal-calendar.json");
         _settingsPath=_smokeRoot is null?PreviewSettings.DefaultPath:Path.Combine(_smokeRoot,"settings.json");
         InitializeComponent();
-        _theme=new ThemeScope(this,settings.Theme);
+        _appliedPalette=SystemAppearance.Resolve(settings.Theme);_appliedHighContrast=SystemParameters.HighContrast;
+        _theme=new ThemeScope(this,_appliedPalette);
+        Activated+=RefreshWindowsAppearance;
         _model=new DayPreviewModel(store);
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
@@ -51,7 +55,7 @@ public partial class PreviewWindow : Window,IDisposable
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();RefreshFilterCards();
 
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();Search.Focus();Search.SelectAll();e.Handled=true;}else if(e.Key==Key.R&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();ToggleReading(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.M&&Keyboard.Modifiers==ModifierKeys.Control){ToggleNavigation(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Home&&Keyboard.Modifiers==ModifierKeys.Control){_model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();Search.Focus();Search.SelectAll();e.Handled=true;}else if(e.Key==Key.R&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();ToggleReading(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.T&&Keyboard.Modifiers==ModifierKeys.Control){CycleTheme();e.Handled=true;}else if(e.Key==Key.M&&Keyboard.Modifiers==ModifierKeys.Control){ToggleNavigation(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Home&&Keyboard.Modifiers==ModifierKeys.Control){_model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -248,7 +252,7 @@ public partial class PreviewWindow : Window,IDisposable
         {
             _settings.Theme=defaults.Theme;_settings.Motion=defaults.Motion;_settings.ShowImages=defaults.ShowImages;
             _settings.ReadingMode=defaults.ReadingMode;_settings.ReadingFontSize=defaults.ReadingFontSize;_settings.NavigationVisible=defaults.NavigationVisible;
-            ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,_settings.Theme);_theme?.Apply(_settings.Theme);
+            ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,_settings.Theme);ApplyAppearance(_settings.Theme);
             Motion.IsChecked=_settings.Motion;ImagePreference.IsChecked=_settings.ShowImages;ReadingSizePicker.SelectedIndex=0;
             _reading=_settings.ReadingMode;SetNavigation(_settings.NavigationVisible);ApplyReadingSize();ApplyReadingMode();RefreshDayImages();
         }
@@ -321,13 +325,26 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenPersonal(object sender,RoutedEventArgs e)=>ShowPersonal();
     private void QuickThemeClicked(object sender,RoutedEventArgs e)
     {
-        var next=_settings.Theme switch { "heritage-light"=>"heritage-dark", "heritage-dark"=>"heritage-light", "light"=>"dark", _=>"light" };
+        var next=SystemAppearance.Resolve(_settings.Theme) switch { "heritage-light"=>"heritage-dark", "heritage-dark"=>"heritage-light", "light"=>"dark", _=>"light" };
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,next);
+    }
+    private void CycleTheme()
+    {
+        int index=Array.IndexOf(PreviewSettings.Themes,_settings.Theme);
+        ThemePicker.SelectedIndex=(index+1)%PreviewSettings.Themes.Length;
+    }
+    private void RefreshWindowsAppearance(object? sender,EventArgs e){if(!_disposed&&_ready)ApplyAppearance(_settings.Theme);}
+    private void ApplyAppearance(string preference)
+    {
+        if(_theme is null)return;
+        var effective=SystemAppearance.Resolve(preference);bool contrast=SystemParameters.HighContrast;
+        if(effective==_appliedPalette&&contrast==_appliedHighContrast)return;
+        _theme.Apply(effective);_appliedPalette=effective;_appliedHighContrast=contrast;
     }
     private void ThemeChanged(object sender,SelectionChangedEventArgs e)
     {
         if(_theme is not null&&ThemePicker.SelectedItem is ComboBoxItem {Tag:string name})
-        {_theme.Apply(name);if(_ready){_settings.Theme=name;SaveSettings();}}
+        {ApplyAppearance(name);if(_ready){_settings.Theme=name;SaveSettings();}}
     }
     private void SaveSettings()
     {
@@ -361,7 +378,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -460,6 +477,11 @@ public partial class PreviewWindow : Window,IDisposable
         if(_settings.Theme!="heritage-light")throw new Exception("Heritage quick theme failed.");
         QuickThemeClicked(this,new RoutedEventArgs());
         if(_settings.Theme!="heritage-dark")throw new Exception("Heritage quick theme reversal failed.");
+        if(SystemAppearance.Resolve("system",()=>true)!="dark"||SystemAppearance.Resolve("system",()=>false)!="light"||SystemAppearance.Resolve("forest",()=>false)!="forest")throw new Exception("System theme resolution failed.");
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"system");
+        if(PreviewSettings.Load(_settingsPath).Theme!="system"||_appliedPalette is not ("dark" or "light"))throw new Exception("System theme persistence failed.");
+        CycleTheme();if(_settings.Theme!="dark")throw new Exception("Theme cycle wrap failed.");
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         OpenSettings(this,new RoutedEventArgs());
         if(SettingsView.Visibility!=Visibility.Visible||DayView.Visibility==Visibility.Visible)throw new Exception("Settings navigation failed.");
         ReadingSizePicker.SelectedIndex=2;if(ReadingDetail.FontSize!=20||ReadingEvidence.FontSize!=20||PreviewSettings.Load(_settingsPath).ReadingFontSize!=20)throw new Exception("Reading size preference failed.");
@@ -531,6 +553,7 @@ public partial class PreviewWindow : Window,IDisposable
             }
             ShowDay();
         }
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(ShortcutGrid.Columns!=2)throw new Exception("Compact shortcut layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);}
         AssertHeaderLayout();
     }
@@ -570,5 +593,5 @@ public partial class PreviewWindow : Window,IDisposable
         bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream=File.Create(Path.Combine(dir,name));encoder.Save(stream);
     }
-    public void Dispose(){if(_disposed)return;_disposed=true;Loaded-=StartStartupCheck;_startupUpdate?.Cancel();StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
+    public void Dispose(){if(_disposed)return;_disposed=true;Activated-=RefreshWindowsAppearance;Loaded-=StartStartupCheck;_startupUpdate?.Cancel();StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
 }

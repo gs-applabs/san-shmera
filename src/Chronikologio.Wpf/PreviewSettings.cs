@@ -23,7 +23,7 @@ internal sealed class PreviewSettings
     public bool Maximized{get;set;}
     public string AstronomySite{get;set;}="auto";
     public static string DefaultPath=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview","settings.json");
-    public static readonly string[] Themes=["dark","light","midnight","forest","dawn","contrast","heritage-dark","heritage-light"];
+    public static readonly string[] Themes=["dark","light","midnight","forest","dawn","contrast","heritage-dark","heritage-light","system"];
     public static PreviewSettings LoadOrMigrate(string path,string legacyPath)
     {
         if(File.Exists(path))return Load(path);

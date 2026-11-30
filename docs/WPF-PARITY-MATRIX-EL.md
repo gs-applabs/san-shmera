@@ -102,3 +102,5 @@ GIGA 40: UI-09 appearance reset preserving unrelated preferences; UI-10 opt-in o
 GIGA 41: UI-02 restore domestic/world classification using shared Core Countries, localized counters/filters and expandable daily names/variants; reading mode respects visibility; real-library assertions. GIGA40 CI queued at initial check. New CI pending.
 
 GIGA 42: UI-02 restore interactive daily historical year sequence, source numeric years, filtered virtualized list and keyboard selection, reading mode; UI-01 align new sidebar items. GIGA38 full alpha.3 WPF installer CI 46355397192 green. New CI pending.
+
+GIGA 43: UI-09 system appearance preference, focus-return refresh, high-contrast refresh and Ctrl+T parity; preserve existing Opsis palette scope and no polling; 44 capture expectations. New CI pending.
