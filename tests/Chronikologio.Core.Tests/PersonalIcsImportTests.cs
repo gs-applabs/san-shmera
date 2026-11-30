@@ -128,6 +128,31 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void KnownIanaZonesRequireOptInAndRejectAmbiguousOrEmbeddedDefinitions()
+    {
+        var input=Calendar(
+            Event("spring","DTSTART;TZID=Europe/Athens:20260325T080000","DTEND;TZID=Europe/Athens:20260325T090000\r\n"),
+            Event("summer","DTSTART;TZID=Europe/Athens:20260701T010000","DTEND;TZID=Europe/Athens:20260701T020000\r\n"),
+            Event("gap","DTSTART;TZID=Europe/Athens:20260329T033000"),
+            Event("fold","DTSTART;TZID=Europe/Athens:20261025T033000"),
+            Event("unknown","DTSTART;TZID=Custom/Unknown:20260325T080000"),
+            Event("mismatch","DTSTART;TZID=Europe/Athens:20260325T080000","DTEND:20260325T090000Z\r\n"));
+        Assert.Empty(PersonalIcsImport.Parse(input,allowExtended:true).Events);
+        var preview=PersonalIcsImport.Parse(input,allowExtended:true,allowKnownZones:true);
+        Assert.Equal(4,preview.Skipped);Assert.Equal(2,preview.Events.Count);
+        Assert.Equal(new TimeOnly(6,0),preview.Events[0].Span!.StartTime);
+        Assert.Equal(new DateOnly(2026,6,30),preview.Events[1].Date);
+        Assert.Equal(new TimeOnly(22,0),preview.Events[1].Span!.StartTime);
+        Assert.All(preview.Events,e=>Assert.True(e.Span!.Utc));
+        var embedded=input.Replace("VERSION:2.0\r\n","VERSION:2.0\r\nBEGIN:VTIMEZONE\r\nTZID:Europe/Athens\r\nEND:VTIMEZONE\r\n");
+        Assert.Empty(PersonalIcsImport.Parse(embedded,allowExtended:true,allowKnownZones:true).Events);
+        var path=Path.Combine(_root,"personal.json");var store=new PersonalCalendar(path,true);
+        var saved=store.MergeIcs(preview,"");var full=Path.Combine(_root,"full.ics");
+        store.WriteFullIcs(full,DateTime.UtcNow);
+        Assert.Equal(saved.Snapshot.Events,PersonalIcsImport.Read(full,allowExtended:true).Events);
+    }
+
+    [Fact]
     public void NotesAreOptInAndOneDayDurationIsEquivalent()
     {
         var input=Calendar(

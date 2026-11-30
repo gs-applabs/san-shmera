@@ -5,7 +5,7 @@ using System.Text;
 namespace Chronikologio.Core;
 
 /// <summary>Conservative subset of iCalendar; optional one-off all-day spans and UTC/floating timestamps.
-/// Never follows URLs, attachments, alarms or time zones. Explicit opt-in permits only simple yearly recurrence with matching date semantics.
+/// Never follows URLs, attachments or alarms. Explicit opt-in permits bounded recurrence and conversion of known IANA zones without embedded zone definitions.
 /// Optional local notes import and equivalent one-day duration. Unsupported events are counted, not converted into misleading dates.</summary>
 public static class PersonalIcsImport
 {
@@ -13,20 +13,22 @@ public static class PersonalIcsImport
     private const int MaxLineLength = 8192;
     public sealed record Preview(IReadOnlyList<PersonalEvent> Events, int Skipped);
 
-    public static Preview Read(string path,bool allowSimpleYearly=false,bool includeNotes=false,bool allowExtended=false)
+    public static Preview Read(string path,bool allowSimpleYearly=false,bool includeNotes=false,bool allowExtended=false,bool allowKnownZones=false)
     {
         using var stream = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if (stream.Length>MaxInputBytes) throw new InvalidDataException("ICS exceeds its size limit.");
         var bytes=new byte[(int)stream.Length];
         stream.ReadExactly(bytes);
         if(stream.ReadByte()!=-1)throw new InvalidDataException("ICS changed while reading.");
-        try { return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'),allowSimpleYearly,includeNotes,allowExtended); }
+        try { return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'),allowSimpleYearly,includeNotes,allowExtended,allowKnownZones); }
         catch(DecoderFallbackException ex){throw new InvalidDataException("ICS is not valid UTF-8.",ex);}
     }
 
-    public static Preview Parse(string text,bool allowSimpleYearly=false,bool includeNotes=false,bool allowExtended=false)
+    public static Preview Parse(string text,bool allowSimpleYearly=false,bool includeNotes=false,bool allowExtended=false,bool allowKnownZones=false)
     {
         if(Encoding.UTF8.GetByteCount(text)>MaxInputBytes)throw new InvalidDataException("ICS exceeds its size limit.");
+        // Embedded definitions can override even familiar IANA names. Do not ignore them.
+        allowKnownZones=allowKnownZones&&allowExtended&&!Unfold(text).Any(line=>line.Equals("BEGIN:VTIMEZONE",StringComparison.OrdinalIgnoreCase));
         var candidates=new List<(string Uid,PersonalEvent Entry)>();
         var blockedUids=new HashSet<string>(StringComparer.Ordinal);
         var uids=new HashSet<string>(StringComparer.Ordinal);
@@ -68,7 +70,7 @@ public static class PersonalIcsImport
                     components.Pop()!=value.ToUpperInvariant())throw new InvalidDataException("Mismatched ICS component.");
                 if(value.Equals("VEVENT",StringComparison.OrdinalIgnoreCase))
                 {
-                    if(unsupported||!TryEvent(properties,allowSimpleYearly,includeNotes,allowExtended,out var entry,out var uid))
+                    if(unsupported||!TryEvent(properties,allowSimpleYearly,includeNotes,allowExtended,allowKnownZones,out var entry,out var uid))
                     {
                         // A detached exception, cancellation or unsupported component
                         // sharing a UID makes its otherwise supported master ambiguous.
@@ -138,7 +140,7 @@ public static class PersonalIcsImport
         if(hasLine)yield return current.ToString();
     }
 
-    private static bool TryEvent(Dictionary<string,(string Header,string Value)> p,bool allowSimpleYearly,bool includeNotes,bool allowExtended,out PersonalEvent entry,out string uid)
+    private static bool TryEvent(Dictionary<string,(string Header,string Value)> p,bool allowSimpleYearly,bool includeNotes,bool allowExtended,bool allowKnownZones,out PersonalEvent entry,out string uid)
     {
         entry=null!;uid="";
         if(!p.TryGetValue("UID",out var id)||!id.Header.Equals("UID",StringComparison.OrdinalIgnoreCase)||
@@ -166,9 +168,9 @@ public static class PersonalIcsImport
         }
         else
         {
-            if(!allowExtended||p.ContainsKey("DURATION")||!Stamp(start,"DTSTART",out date,out var begin,out var utc))return false;
+            if(!allowExtended||p.ContainsKey("DURATION")||!Stamp(start,"DTSTART",allowKnownZones,out date,out var begin,out var utc,out var zone))return false;
             var last=date;var finish=begin;
-            if(p.TryGetValue("DTEND",out var end)&&(!Stamp(end,"DTEND",out last,out finish,out var endUtc)||endUtc!=utc))return false;
+            if(p.TryGetValue("DTEND",out var end)&&(!Stamp(end,"DTEND",allowKnownZones,out last,out finish,out var endUtc,out var endZone)||endUtc!=utc||endZone!=zone))return false;
             if(last<date||last==date&&finish<begin)return false;
             span=new(last,begin,finish,utc);
         }
@@ -216,12 +218,29 @@ public static class PersonalIcsImport
         return true;
     }
 
-    private static bool Stamp((string Header,string Value) p,string name,out DateOnly date,out TimeOnly time,out bool utc)
+    private static bool Stamp((string Header,string Value) p,string name,bool allowKnownZones,out DateOnly date,out TimeOnly time,out bool utc,out string? zone)
     {
-        date=default;time=default;utc=p.Value.EndsWith("Z",StringComparison.Ordinal);
-        if(!p.Header.Equals(name,StringComparison.OrdinalIgnoreCase)&&!p.Header.Equals(name+";VALUE=DATE-TIME",StringComparison.OrdinalIgnoreCase))return false;
+        date=default;time=default;zone=null;utc=p.Value.EndsWith("Z",StringComparison.Ordinal);
+        if(!p.Header.Equals(name,StringComparison.OrdinalIgnoreCase)&&!p.Header.Equals(name+";VALUE=DATE-TIME",StringComparison.OrdinalIgnoreCase))
+        {
+            if(!allowKnownZones||utc||!p.Header.StartsWith(name+";TZID=",StringComparison.OrdinalIgnoreCase))return false;
+            var id=p.Header[(name.Length+6)..];
+            if(id.Length is <3 or >128||!id.Contains('/')||id.Any(c=>!char.IsAsciiLetterOrDigit(c)&&c is not ('/' or '_' or '-' or '+')))return false;
+            if(!TimeZoneInfo.TryConvertIanaIdToWindowsId(id,out _))return false;
+            zone=id;
+        }
         var raw=utc?p.Value[..^1]:p.Value;
         if(!DateTime.TryParseExact(raw,"yyyyMMdd'T'HHmmss",CultureInfo.InvariantCulture,DateTimeStyles.None,out var value))return false;
+        if(zone is not null)
+        {
+            try
+            {
+                var tz=TimeZoneInfo.FindSystemTimeZoneById(zone);
+                if(tz.IsInvalidTime(value)||tz.IsAmbiguousTime(value))return false;
+                value=new DateTimeOffset(value,tz.GetUtcOffset(value)).UtcDateTime;utc=true;
+            }
+            catch(Exception ex) when(ex is TimeZoneNotFoundException or InvalidTimeZoneException or ArgumentException or System.Security.SecurityException){return false;}
+        }
         date=DateOnly.FromDateTime(value);time=TimeOnly.FromDateTime(value);return true;
     }
     private static bool Date((string Header,string Value) p,string name,out DateOnly date)
