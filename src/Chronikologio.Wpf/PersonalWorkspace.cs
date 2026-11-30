@@ -230,6 +230,20 @@ internal sealed class PersonalWorkspace : UserControl
             var existingPreview=new PersonalIcsImport.Preview(new[]{fullPreview.Events[0],fullPreview.Events[0] with {Id=Guid.NewGuid(),Title="New ICS fixture"}},0);
             var selective=new IcsPreviewWindow(Window.GetWindow(this),existingPreview,_snapshot);
             try{if(selective.SelectedIds.Count!=1||selective.SelectedIds.Contains(fullPreview.Events[0].Id))throw new Exception("Existing ICS entry selectable.");selective.RunSelectionSmoke();}finally{selective.Close();}
+            var advancedFile=Path.Combine(testDir,"advanced.ics");
+            File.WriteAllText(advancedFile,"BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Synthetic//EN\r\nBEGIN:VEVENT\r\nUID:advanced-smoke\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260325T090000Z\r\nDTEND:20260325T091500Z\r\nRRULE:FREQ=HOURLY;COUNT=3\r\nSUMMARY:Advanced fixture\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n");
+            var advanced=Chronikologio.Ics.AdvancedIcsImport.Read(advancedFile,new(2026,3,25),new(2026,3,25));
+            if(advanced.Events.Count!=3||advanced.Events[2].Span?.StartTime!=new TimeOnly(11,0))throw new Exception("Advanced ICS expansion failed.");
+            var advancedDialog=new IcsPreviewWindow(Window.GetWindow(this),advanced,_snapshot,true);
+            try
+            {
+                if(!advancedDialog.CanImport||advancedDialog.SelectedIds.Count!=3)throw new Exception("Advanced ICS selection failed.");
+                var isolated=new PersonalCalendar(Path.Combine(testDir,"advanced-calendar.json"),true);
+                var added=isolated.MergeIcs(advanced,"",advancedDialog.SelectedIds);
+                if(added.Added!=3||isolated.MergeIcs(advanced,added.Snapshot.Revision).Identical!=3)throw new Exception("Advanced ICS repeated merge failed.");
+                advancedDialog.RunSelectionSmoke();
+            }
+            finally{advancedDialog.Close();}
         }
         finally{Directory.Delete(testDir,true);}
         _title.Text="Extended fixture";_date.Text="25/03/2026";_endDate.Text="27/03/2026";_startTime.Text="09:00";_endTime.Text="10:30";_utc.IsChecked=true;Save();

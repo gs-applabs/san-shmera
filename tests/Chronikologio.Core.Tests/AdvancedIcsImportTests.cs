@@ -48,6 +48,18 @@ public sealed class AdvancedIcsImportTests
         Assert.Throws<ArgumentException>(()=>AdvancedIcsImport.Parse(ics,from,from.AddDays(366)));
     }
     [Fact]
+    public void HourlyFrequencyAndDifferentClockExceptionsAreExpanded()
+    {
+        var input=Calendar(Event("hourly","DTSTART:20260325T090000Z","Hourly",
+            "DTEND:20260325T091500Z\r\nRRULE:FREQ=HOURLY;COUNT=4\r\nEXDATE:20260325T100000Z\r\nRDATE:20260325T141500Z\r\n"));
+        var day=new DateOnly(2026,3,25);
+        var rows=AdvancedIcsImport.Parse(input,day,day).Events;
+        Assert.Equal(new[]{new TimeOnly(9,0),new TimeOnly(11,0),new TimeOnly(12,0),new TimeOnly(14,15)},rows.Select(e=>e.Span!.StartTime!.Value));
+        Assert.All(rows,e=>Assert.Equal(15,(e.Span!.EndTime!.Value-e.Span.StartTime!.Value).TotalMinutes));
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(input.Replace("UID:hourly","UID:"),day,day));
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(input.Replace("FREQ=HOURLY;COUNT=4","FREQ=HOURLY;INTERVAL=0;COUNT=4"),day,day));
+    }
+    [Fact]
     public void RejectsRangedOverridesAndOversizedRulesWithoutPartialResult()
     {
         var from=new DateOnly(2026,3,25);

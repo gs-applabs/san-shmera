@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Chronikologio.Core;
-using Ical.Net;
+using IcalCalendar = Ical.Net.Calendar;
 using Ical.Net.CalendarComponents;
 using Ical.Net.DataTypes;
 using Ical.Net.Evaluation;
@@ -70,9 +70,13 @@ public static class AdvancedIcsImport
             if(depth==1)
             {
                 if(key=="METHOD"&&!value.Equals("PUBLISH",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Scheduling messages are unsupported.");
+                if(key=="CALSCALE"&&!value.Equals("GREGORIAN",StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Only the Gregorian calendar is supported.");
+                if(key=="VERSION"&&value!="2.0")throw new InvalidDataException("Only ICS version 2.0 is supported.");
                 continue;
             }
             if(key is "ATTACH" or "EXRULE"||header.Contains(";RANGE=",StringComparison.Ordinal))throw new InvalidDataException("Attachments, EXRULE and ranged overrides are unsupported.");
+            if(key=="UID"&&(header!="UID"||string.IsNullOrWhiteSpace(value)||value.Length>512||value.Any(char.IsControl)))throw new InvalidDataException("Invalid UID.");
+            if(key=="STATUS"&&value.ToUpperInvariant() is not ("CONFIRMED" or "TENTATIVE" or "CANCELLED"))throw new InvalidDataException("Unknown event status.");
             if(key is "UID" or "DTSTART" or "DTEND" or "DURATION" or "SUMMARY" or "DESCRIPTION" or "RECURRENCE-ID" or "STATUS")
                 if(!seen.Add(key))throw new InvalidDataException("Repeated ICS property: "+key);
             if(key=="RRULE")
@@ -86,6 +90,9 @@ public static class AdvancedIcsImport
                     if(pair.Length!=2||pair[1].Length==0||!fields.Add(pair[0])||pair[0] is not
                         ("FREQ" or "COUNT" or "UNTIL" or "INTERVAL" or "WKST" or "BYDAY" or "BYMONTH" or "BYMONTHDAY" or "BYYEARDAY" or "BYWEEKNO" or "BYSETPOS" or "BYHOUR" or "BYMINUTE" or "BYSECOND"))
                         throw new InvalidDataException("Unsupported recurrence field.");
+                    if(pair[0]=="FREQ"&&pair[1] is not ("SECONDLY" or "MINUTELY" or "HOURLY" or "DAILY" or "WEEKLY" or "MONTHLY" or "YEARLY"))throw new InvalidDataException("Unsupported recurrence frequency.");
+                    if(pair[0]=="INTERVAL"&&(!int.TryParse(pair[1],NumberStyles.None,CultureInfo.InvariantCulture,out var interval)||interval<1||interval>10000))throw new InvalidDataException("Invalid recurrence interval.");
+                    if(pair[0]=="BYSECOND"&&pair[1].Split(',').Any(x=>!int.TryParse(x,NumberStyles.None,CultureInfo.InvariantCulture,out var second)||second>59))throw new InvalidDataException("Unsupported second selector.");
                     if(pair[0]=="COUNT"&&(!int.TryParse(pair[1],NumberStyles.None,CultureInfo.InvariantCulture,out var count)||count<1||count>MaxScan))
                         throw new InvalidDataException("Recurrence count exceeds review limit.");
                     if(pair[0].StartsWith("BY",StringComparison.Ordinal))
@@ -123,7 +130,7 @@ public static class AdvancedIcsImport
         int components=Preflight(text);
         try
         {
-            var calendar=Calendar.Load(text)??throw new InvalidDataException("Invalid calendar.");
+            var calendar=IcalCalendar.Load(text)??throw new InvalidDataException("Invalid calendar.");
             var events=calendar.Events.ToArray();
             if(events.Length!=components)throw new InvalidDataException("Calendar parser did not retain every component.");
             var result=new List<PersonalEvent>();var ids=new HashSet<Guid>();int scanned=0,cancelled=0;
