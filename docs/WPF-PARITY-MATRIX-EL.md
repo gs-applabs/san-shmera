@@ -104,3 +104,5 @@ GIGA 41: UI-02 restore domestic/world classification using shared Core Countries
 GIGA 42: UI-02 restore interactive daily historical year sequence, source numeric years, filtered virtualized list and keyboard selection, reading mode; UI-01 align new sidebar items. GIGA38 full alpha.3 WPF installer CI 46355397192 green. New CI pending.
 
 GIGA 43: UI-09 system appearance preference, focus-return refresh, high-contrast refresh and Ctrl+T parity; preserve existing Opsis palette scope and no polling; 44 capture expectations. New CI pending.
+
+GIGA 44: UI-01/09 common list item selected/focus states, existing native list semantics retained, actual container visual-state smoke and 45 capture matrix. GIGA39/40 full WPF passed, GIGA43 Windows/footprint passed. Upstream shared controls still blocked by failed CI; local vendor change only. New CI pending.

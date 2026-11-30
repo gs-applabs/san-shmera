@@ -534,7 +534,7 @@ public partial class PreviewWindow : Window,IDisposable
         for(int i=0;i<ThemePicker.Items.Count;i++)
         {
             ThemePicker.SelectedIndex=i;
-            UpdateLayout();
+            UpdateLayout();AssertListSelection();
             if(string.IsNullOrEmpty(dir))continue;
             Directory.CreateDirectory(dir);
             Capture(dir,$"wpf-theme-{i}.png");
@@ -554,8 +554,25 @@ public partial class PreviewWindow : Window,IDisposable
             ShowDay();
         }
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
+        if(!string.IsNullOrEmpty(dir)){DailyRecords.ScrollIntoView(DailyRecords.SelectedItem);UpdateLayout();Capture(dir,"wpf-list-selection.png");}
         if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(ShortcutGrid.Columns!=2)throw new Exception("Compact shortcut layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);}
         AssertHeaderLayout();
+    }
+    private void AssertListSelection()
+    {
+        if(DailyRecords.Items.Count==0)return;
+        DailyRecords.SelectedIndex=0;
+        DailyRecords.ScrollIntoView(DailyRecords.Items[0]);UpdateLayout();
+        if(DailyRecords.ItemContainerGenerator.ContainerFromIndex(0) is not ListBoxItem item)throw new Exception("Daily list container unavailable.");
+        item.ApplyTemplate();
+        if(item.Template.FindName("SelectionStripe",item) is not Border stripe||stripe.Visibility!=Visibility.Visible||
+            item.Template.FindName("ItemChrome",item) is not Border chrome||chrome.BorderBrush is not SolidColorBrush border||
+            TryFindResource("OpsisAccentBrush") is not SolidColorBrush accent||border.Color!=accent.Color)
+            throw new Exception("Shared list selection indicators failed.");
+        if(item.Template.FindName("ItemFocus",item) is not Border focus||focus.IsHitTestVisible)throw new Exception("List keyboard focus overlay missing.");
+        DailyRecords.SelectedIndex=-1;UpdateLayout();
+        if(stripe.Visibility!=Visibility.Hidden)throw new Exception("List selection stripe remained after deselect.");
+        DailyRecords.SelectedIndex=0;
     }
     private void AssertHeaderLayout()
     {

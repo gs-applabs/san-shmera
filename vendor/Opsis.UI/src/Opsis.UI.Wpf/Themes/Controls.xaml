@@ -105,7 +105,42 @@
     <Setter Property="Padding" Value="8,4"/>
     <!-- Keep system combo foreground and background together until the complete popup template is certified. -->
   </Style>
+  <!-- Selection uses an accent outline and stripe rather than a system-colored fill:
+       data templates with explicit OpsisTextBrush retain their contrast. -->
+  <Style x:Key="OpsisWpfListItem" TargetType="ListBoxItem">
+    <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
+    <Setter Property="Background" Value="Transparent"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
+    <Setter Property="MinHeight" Value="30"/>
+    <Setter Property="Padding" Value="6,4"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="ListBoxItem">
+          <Grid Margin="2,1">
+            <Border x:Name="ItemChrome" Background="{TemplateBinding Background}" BorderBrush="Transparent" BorderThickness="1" CornerRadius="5">
+              <DockPanel>
+                <Border x:Name="SelectionStripe" Width="3" DockPanel.Dock="Left" Background="{DynamicResource OpsisAccentBrush}" Visibility="Hidden" Margin="0,3"/>
+                <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}" SnapsToDevicePixels="True"/>
+              </DockPanel>
+            </Border>
+            <Border x:Name="ItemFocus" BorderBrush="{DynamicResource OpsisTextBrush}" BorderThickness="2" CornerRadius="5" Margin="2" Visibility="Collapsed" IsHitTestVisible="False"/>
+          </Grid>
+          <ControlTemplate.Triggers>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="ItemChrome" Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/></Trigger>
+            <Trigger Property="IsSelected" Value="True">
+              <Setter TargetName="ItemChrome" Property="BorderBrush" Value="{DynamicResource OpsisAccentBrush}"/>
+              <Setter TargetName="SelectionStripe" Property="Visibility" Value="Visible"/>
+            </Trigger>
+            <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="ItemFocus" Property="Visibility" Value="Visible"/></Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.55"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
   <Style x:Key="OpsisWpfListBox" TargetType="ListBox">
+    <Setter Property="ItemContainerStyle" Value="{StaticResource OpsisWpfListItem}"/>
     <Setter Property="Background" Value="{DynamicResource OpsisSurfaceBrush}"/>
     <Setter Property="Foreground" Value="{DynamicResource OpsisTextBrush}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
