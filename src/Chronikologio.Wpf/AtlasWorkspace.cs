@@ -148,7 +148,13 @@ internal sealed class AtlasWorkspace:UserControl
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes(header+string.Join("\n",Enumerable.Range(1,205).Select(i=>$"{i},SYNTHETIC {i},https://pleiades.stoa.org/places/{i},synthetic,rough,37,23,-500,100"))));
         ClearFilters();if(_pager.Total!=205||_list.Items.Count!=100)throw new Exception("Atlas first page failed.");
         _pager.NextForSmoke();_pager.NextForSmoke();if(_list.Items.Count!=5||((AtlasCatalog.Place)_list.Items[0]).Id!="201")throw new Exception("Atlas last page failed.");
-        _pager.PreviousForSmoke();if(_list.Items.Count!=100||_pager.Offset!=100)throw new Exception("Atlas previous page failed.");ClearFilters();
+        _pager.PreviousForSmoke();if(_list.Items.Count!=100||_pager.Offset!=100)throw new Exception("Atlas previous page failed.");
+        _pager.FirstForSmoke();if(_pager.Offset!=0||_list.Items.Count!=100)throw new Exception("Atlas first-page shortcut failed.");
+        _pager.LastForSmoke();if(_pager.Offset!=200||_list.Items.Count!=5)throw new Exception("Atlas last-page shortcut failed.");
+        if(!_pager.JumpForSmoke("2")||_pager.Offset!=100||_list.Items.Count!=100)throw new Exception("Atlas direct page jump failed.");
+        if(_pager.JumpForSmoke("4")||_pager.Offset!=100||_list.Items.Count!=100)throw new Exception("Atlas out-of-range jump changed page.");
+        if(_pager.JumpForSmoke("-1")||_pager.JumpForSmoke("9999999999"))throw new Exception("Atlas invalid page accepted.");
+        ClearFilters();if(_pager.Offset!=0||_pager.PageCount!=3)throw new Exception("Atlas page reset failed.");
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude\n123,SYNTHETIC UNKNOWN DATE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23\n"));
         _year.Text="-100";Refresh();
         if(_year.IsEnabled||_year.Text.Length!=0||_list.Items.Count!=1||_catalog.HasTemporalBounds)throw new Exception("Atlas unknown temporal range failed.");

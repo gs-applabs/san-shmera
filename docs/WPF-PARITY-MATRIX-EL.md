@@ -158,3 +158,5 @@ FINAL GIGA 1G/H: UI-06/13 actual scheduler registration gate green; exact-action
 FINAL GIGA 1I: UI-05 independent 2026 USNO/NASA time fixtures, DST civil-day bounds, bilingual annual event labels and local/UTC display. Certification pending new CI; no claim of full astronomical accuracy.
 
 FINAL GIGA 1J/K: UI-07/14 transparent keyword topic timelines and shared exact HTTPS source navigation; existing index/pager/dialog reused, matched terms/URLs visible. Verified taxonomy and identity assignments remain pending source work; astronomical sample reference tests passed in Windows CI 46399662060. New CI pending.
+
+FINAL GIGA 1L: UI-07/14 single shared pager upgraded with first/last/direct jump, validation and accessible page number; applies to history, atlas, museum, name/global search and genealogy reference dialogs. Atlas WPF regression added. New CI pending.
