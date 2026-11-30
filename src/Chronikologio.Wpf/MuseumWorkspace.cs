@@ -12,11 +12,13 @@ internal sealed class MuseumWorkspace:UserControl
     private string _attribution="";
     private bool _verifiedPack;
     private readonly CataloguePager _pager;
-    private string _activeQuery="",_activeDepartment="";
+    private string _activeQuery="",_activeDepartment="",_activeCulture="",_activeMedium="";
     private bool _changing;
     private readonly Button _copy=new(),_evidence;
     private readonly TextBox _query=Input(T("Αναζήτηση","Search"),150,240);
     private readonly ComboBox _department=Combo(T("Συλλογή","Department"),new[]{T("Όλες","All")},190);
+    private readonly ComboBox _culture=Combo(T("Πολιτισμός","Culture"),new[]{T("Όλοι","All")},160),
+        _medium=Combo(T("Υλικό","Medium"),new[]{T("Όλα","All")},160);
     private readonly ListBox _list=List(T("Αντικείμενα","Objects"));
     private readonly TextBlock _detail=Text(),_status=Text(),_source=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
@@ -26,11 +28,13 @@ internal sealed class MuseumWorkspace:UserControl
         _copy.Content=T("Αντιγραφή πηγής","Copy source");_copy.IsEnabled=false;_copy.SetResourceReference(StyleProperty,"OpsisWpfButton");_copy.Click+=(_,_)=>Copy();
         var page=Page(T("Μουσειακή συλλογή","Museum collection"),
             T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Δεν γίνεται αυτόματη λήψη εικόνων· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. No automatic image download; local JSON provenance requires review."),
-            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),_pager.View,_source,_status);
+            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_culture,_medium),_pager.View,_source,_status);
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _department.SelectionChanged+=(_,_)=>{if(!_changing)Refresh();};
+        _culture.SelectionChanged+=(_,_)=>{if(!_changing)Refresh();};
+        _medium.SelectionChanged+=(_,_)=>{if(!_changing)Refresh();};
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         _status.Text=T("Δεν έχει φορτωθεί συλλογή. Ανοίξτε αρχείο JSON.","No collection loaded. Open a JSON file.");
         if(root is not null)LoadPack(root);
@@ -53,20 +57,22 @@ internal sealed class MuseumWorkspace:UserControl
     }
     private void Set(MuseumCatalog c)
     {
-        _changing=true;try{_catalog=c;_department.ItemsSource=new[]{T("Όλες","All")}.Concat(c.Items.Select(x=>x.Department).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_department.SelectedIndex=0;}finally{_changing=false;}Refresh();
+        _changing=true;try{_catalog=c;_department.ItemsSource=new[]{T("Όλες","All")}.Concat(c.Items.Select(x=>x.Department).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_department.SelectedIndex=0;_culture.ItemsSource=new[]{T("Όλοι","All")}.Concat(c.Items.Select(x=>x.Culture).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_medium.ItemsSource=new[]{T("Όλα","All")}.Concat(c.Items.Select(x=>x.Medium).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_culture.SelectedIndex=_medium.SelectedIndex=0;}finally{_changing=false;}Refresh();
     }
-    private void ClearFilters(){_changing=true;try{_query.Text="";_department.SelectedIndex=0;}finally{_changing=false;}Refresh();}
+    private void ClearFilters(){_changing=true;try{_query.Text="";_department.SelectedIndex=_culture.SelectedIndex=_medium.SelectedIndex=0;}finally{_changing=false;}Refresh();}
     private void Refresh()
     {
         if(_catalog is null)return;
         _source.Text=_attribution+" · SHA256: "+_catalog.Sha256;
         _activeQuery=_query.Text.Trim();_activeDepartment=_department.SelectedIndex>0?_department.SelectedItem as string??"":"";
+        _activeCulture=_culture.SelectedIndex>0?_culture.SelectedItem as string??"":"";
+        _activeMedium=_medium.SelectedIndex>0?_medium.SelectedItem as string??"":"";
         _pager.Reset();RenderPage();
     }
     private void RenderPage()
     {
         if(_catalog is null)return;
-        var (rows,total)=_catalog.SearchPage(_activeQuery,_activeDepartment,_pager.Offset);
+        var (rows,total)=_catalog.SearchPage(_activeQuery,_activeDepartment,_pager.Offset,CataloguePager.Size,_activeCulture,_activeMedium);
         _list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();_pager.Update(total,rows.Count);
         _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Items.Count} · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}";
     }
@@ -94,10 +100,13 @@ internal sealed class MuseumWorkspace:UserControl
         if(_list.Items.Count!=1||!_detail.Text.Contains("SYNTHETIC")||!_copy.IsEnabled||!_evidence.IsEnabled)throw new Exception("Museum display failed.");
         var source=_source.Text;_status.Text="SYNTHETIC ACTION STATUS";if(_source.Text!=source||!source.Contains("SYNTHETIC PROVENANCE"))throw new Exception("Museum provenance lost on action.");
         _query.Text="nonexistent";Refresh();if(_source.Text!=source)throw new Exception("Museum provenance lost on empty filter.");if(_list.Items.Count!=0||_copy.IsEnabled||_evidence.IsEnabled)throw new Exception("Museum filter failed.");ClearFilters();if(_list.Items.Count!=1)throw new Exception("Museum reset failed.");
-        Set(MuseumCatalog.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(Enumerable.Range(1,205).Select(i=>new{objectID=i,isPublicDomain=true,title="SYNTHETIC "+i,department=i<=105?"A":"B",objectURL="https://www.metmuseum.org/art/collection/search/"+i}))));
+        Set(MuseumCatalog.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(Enumerable.Range(1,205).Select(i=>new{objectID=i,isPublicDomain=true,title="SYNTHETIC "+i,department=i<=105?"A":"B",culture=i%2==0?"Greek":"Roman",medium=i%3==0?"Marble":"Bronze",objectURL="https://www.metmuseum.org/art/collection/search/"+i}))));
         if(_pager.Total!=205||_list.Items.Count!=100)throw new Exception("Museum first page failed.");
         _pager.NextForSmoke();_pager.NextForSmoke();if(_list.Items.Count!=5||((MuseumCatalog.Item)_list.Items[0]).Id!=201)throw new Exception("Museum last page failed.");
         _department.SelectedIndex=1;if(_pager.Offset!=0||_pager.Total!=105||_list.Items.Count!=100)throw new Exception("Museum filtered paging failed.");
         _pager.NextForSmoke();if(_list.Items.Count!=5)throw new Exception("Museum filtered last page failed.");ClearFilters();
+        _culture.SelectedItem="Greek";_medium.SelectedItem="Marble";
+        if(_pager.Total!=34||_list.Items.Cast<MuseumCatalog.Item>().Any(x=>x.Culture!="Greek"||x.Medium!="Marble"))throw new Exception("Museum combined facets failed.");
+        _department.SelectedItem="A";if(_pager.Total!=17)throw new Exception("Museum department facet failed.");ClearFilters();
     }
 }

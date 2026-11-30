@@ -146,3 +146,5 @@ GIGA 62: name search partial/exact, variants, full shared pagination, stable sub
 GIGA 63: history context same year and exact recorded-name candidate references, bilingual WPF actions, existing pagination, no identity inference, Core and WPF smoke. New CI pending.
 
 GIGA 64: atlas/history cross-catalogue text-search navigation in both directions, no inferred links, missing catalogue handling, shared pager and shell smoke. Full relationship graph and temporal/geographic evidence remain pending. New CI pending.
+
+FINAL GIGA 1 batch A/B: UI-07 numeric timeline range presets; UI-14 private ancestor/descendant navigation and combined recorded museum facets; Core and WPF tests. Remaining functional parity and release gates are not closed. New CI pending.

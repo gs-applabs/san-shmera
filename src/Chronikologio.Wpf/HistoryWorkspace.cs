@@ -19,6 +19,8 @@ internal sealed class HistoryWorkspace : UserControl
     private readonly Button _copy,_sources,_sameYear,_sameName,_atlas;
     private readonly Action<string>? _searchAtlas;
     private readonly CataloguePager _pager;
+    private readonly ComboBox _period=Combo(T("Χρονολογικό διάστημα","Date range"),new[]{T("Επιλέξτε διάστημα","Choose range"),T("Προ Χριστού","BCE"),"1–499","500–1499","1500–1799","1800–1899","1900–1999","2000–9999"},160);
+    private static readonly (int From,int To)[] Periods=[(-99999,-1),(1,499),(500,1499),(1500,1799),(1800,1899),(1900,1999),(2000,9999)];
     private readonly CheckBox _timeline=Check(T("Χρονολόγιο","Timeline"));
     private sealed record Filters(string Query,string Kind,int? From,int? To,bool Verified,string Region);
     private Filters? _active;
@@ -39,12 +41,21 @@ internal sealed class HistoryWorkspace : UserControl
         _sameName=Button(T("Ίδιο όνομα","Same recorded name"),SameName);
         var page=Page(T("Ιστορική βιβλιοθήκη","History library"),T("Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.","Dated records from the existing DayStore · negative years for BCE · verification as recorded."),
             Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(),true)),
-            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_atlas),_pager.View,_status);
+            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_atlas),Row(_period,Button(T("Εφαρμογή διαστήματος","Apply range"),ApplyPeriod)),_pager.View,_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         Refresh();
     }
-    private void Reset(){_query.Text=_from.Text=_to.Text="";_kind.SelectedIndex=_region.SelectedIndex=0;_verified.IsChecked=false;Refresh();}
+    private void Reset(){_query.Text=_from.Text=_to.Text="";_kind.SelectedIndex=_region.SelectedIndex=_period.SelectedIndex=0;_verified.IsChecked=false;Refresh();}
+    private void ApplyPeriod()
+    {
+        if(_period.SelectedIndex<1||_period.SelectedIndex>Periods.Length)return;
+        var (from,to)=Periods[_period.SelectedIndex-1];
+        // Numeric date ranges, not inferred cultural classifications.
+        if(HistoryLink.TryParse(_query.Text,out _))_query.Text="";
+        _from.Text=from.ToString(CultureInfo.InvariantCulture);_to.Text=to.ToString(CultureInfo.InvariantCulture);
+        _timeline.IsChecked=true;Refresh();
+    }
     private bool Bounds(out int? a,out int? b)
     {
         static bool Year(string s,out int? n){n=null;if(string.IsNullOrWhiteSpace(s))return true;if(!int.TryParse(s,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var y)||y==0||y< -99999||y>9999)return false;n=y;return true;}
@@ -176,6 +187,10 @@ internal sealed class HistoryWorkspace : UserControl
                 throw new Exception("Same-year historical context failed.");
             _timeline.IsChecked=false;Reset();
         }
+        _period.SelectedIndex=6;ApplyPeriod();
+        if(_active is not {From:1900,To:1999}||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Year is null||x.Year<1900||x.Year>1999))
+            throw new Exception("History date range preset failed.");
+        _timeline.IsChecked=false;Reset();
         var person=_catalog.Search("","birth",null,null,false).Entries.FirstOrDefault();
         if(person is not null)
         {

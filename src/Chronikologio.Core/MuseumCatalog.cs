@@ -60,14 +60,14 @@ public sealed class MuseumCatalog
     }
     private static bool Allowed(string value,string host)=>Uri.TryCreate(value,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&uri.Host==host&&uri.IsDefaultPort&&uri.UserInfo.Length==0&&uri.Fragment.Length==0&&uri.Query.Length==0;
     public IReadOnlyList<Item> Search(string query,string department="",int limit=100)=>SearchPage(query,department,0,limit).Rows;
-    public (IReadOnlyList<Item> Rows,int Total) SearchPage(string query,string department,int offset,int limit=100)
+    public (IReadOnlyList<Item> Rows,int Total) SearchPage(string query,string department,int offset,int limit=100,string culture="",string medium="")
     {
         if(limit is <1 or >500)throw new ArgumentOutOfRangeException(nameof(limit));
         if(offset<0)throw new ArgumentOutOfRangeException(nameof(offset));
         var rows=new List<Item>(limit);int total=0;
         foreach(var x in Items)
         {
-            if(department.Length>0&&x.Department!=department)continue;
+            if(department.Length>0&&x.Department!=department||culture.Length>0&&x.Culture!=culture||medium.Length>0&&x.Medium!=medium)continue;
             if(query.Length>0&&!x.Title.Contains(query,StringComparison.OrdinalIgnoreCase)&&!x.Culture.Contains(query,StringComparison.OrdinalIgnoreCase)&&
                 !x.Date.Contains(query,StringComparison.OrdinalIgnoreCase)&&!x.Medium.Contains(query,StringComparison.OrdinalIgnoreCase)&&!x.Id.ToString().Contains(query,StringComparison.OrdinalIgnoreCase))continue;
             if(total++>=offset&&rows.Count<limit)rows.Add(x);
