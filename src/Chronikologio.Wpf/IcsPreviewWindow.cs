@@ -19,7 +19,7 @@ internal sealed class IcsPreviewWindow : Window
         _accept.IsEnabled=preview.Events.Count>0;
         var cancel=Button(T("Ακύρωση","Cancel"),()=>DialogResult=false);cancel.IsCancel=true;
         var page=Page(Title,$"{T("Εγγραφές","Entries")}: {preview.Events.Count} · {T("Ετήσιες","Yearly")}: {preview.Events.Count(e=>e.Yearly)} · {T("Παραλείφθηκαν","Skipped")}: {preview.Skipped}",
-            Text(T("Δεν εισάγονται σημειώσεις, ώρες, σύνθετες επαναλήψεις ή εξαιρέσεις. Οι υπάρχουσες εγγραφές διατηρούνται.","Notes, times, complex recurrences and exceptions are not imported. Existing entries are retained.")),Row(_accept,cancel));
+            Text(T("Δεν εισάγονται σημειώσεις, ώρες ή σύνθετες επαναλήψεις. Σειρές με εξαιρέσεις ή ακυρώσεις παραλείπονται ολόκληρες. Οι υπάρχουσες εγγραφές διατηρούνται.","Notes, times and complex recurrences are not imported. Series with exceptions or cancellations are skipped entirely. Existing entries are retained.")),Row(_accept,cancel));
         page.Children.Add(list);Content=new Border{Padding=new Thickness(16),Child=page};
     }
 }

@@ -27,7 +27,8 @@ public static class PersonalIcsImport
     public static Preview Parse(string text,bool allowSimpleYearly=false)
     {
         if(Encoding.UTF8.GetByteCount(text)>MaxInputBytes)throw new InvalidDataException("ICS exceeds its size limit.");
-        var events=new List<PersonalEvent>();
+        var candidates=new List<(string Uid,PersonalEvent Entry)>();
+        var blockedUids=new HashSet<string>(StringComparer.Ordinal);
         var uids=new HashSet<string>(StringComparer.Ordinal);
         var components=new Stack<string>();
         var properties=new Dictionary<string,(string Header,string Value)>(StringComparer.OrdinalIgnoreCase);
@@ -67,9 +68,16 @@ public static class PersonalIcsImport
                     components.Pop()!=value.ToUpperInvariant())throw new InvalidDataException("Mismatched ICS component.");
                 if(value.Equals("VEVENT",StringComparison.OrdinalIgnoreCase))
                 {
-                    if(unsupported||!TryEvent(properties,allowSimpleYearly,out var entry,out var uid)){skipped++;continue;}
+                    if(unsupported||!TryEvent(properties,allowSimpleYearly,out var entry,out var uid))
+                    {
+                        // A detached exception, cancellation or unsupported component
+                        // sharing a UID makes its otherwise supported master ambiguous.
+                        if(properties.TryGetValue("UID",out var blocked)&&blocked.Value.Length<=512&&!string.IsNullOrWhiteSpace(blocked.Value))
+                            blockedUids.Add(blocked.Value);
+                        skipped++;continue;
+                    }
                     if(!uids.Add(uid))throw new InvalidDataException("Repeated supported ICS UID.");
-                    events.Add(entry);
+                    candidates.Add((uid,entry));
                 }
                 else if(components.Count==0)calendarClosed=true;
                 continue;
@@ -86,6 +94,16 @@ public static class PersonalIcsImport
                 if(!properties.TryAdd(key,(header,value)))throw new InvalidDataException("Repeated ICS property: "+key);
         }
         if(!calendarSeen||!calendarClosed||components.Count!=0)throw new InvalidDataException("Incomplete ICS calendar.");
+        var events=new List<PersonalEvent>(candidates.Count);
+        foreach(var candidate in candidates)
+        {
+            if(blockedUids.Contains(candidate.Uid)){skipped++;continue;}
+            events.Add(candidate.Entry);
+        }
+        // Own exported occurrence IDs may resolve to the same local event ID.
+        // Never allow an ambiguous preview to reach the merge step.
+        if(events.Select(e=>e.Id).Distinct().Count()!=events.Count)
+            throw new InvalidDataException("Repeated local event identity in ICS.");
         return new(events.AsReadOnly(),skipped);
     }
 

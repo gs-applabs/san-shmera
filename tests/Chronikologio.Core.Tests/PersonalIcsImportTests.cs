@@ -56,6 +56,31 @@ public sealed class PersonalIcsImportTests : IDisposable
         Assert.Equal(0,again.Added);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void DetachedExceptionBlocksEntireSeriesRegardlessOfOrder(bool reverse)
+    {
+        var master=Event("series","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=YEARLY\r\n");
+        var exception=Event("series","DTSTART;VALUE=DATE:20270326","RECURRENCE-ID;VALUE=DATE:20270325\r\n");
+        var independent=Event("independent","DTSTART;VALUE=DATE:20260327");
+        var preview=PersonalIcsImport.Parse(reverse?Calendar(exception,master,independent):Calendar(master,exception,independent),true);
+        Assert.Equal(2,preview.Skipped);
+        Assert.Equal(new DateOnly(2026,3,27),Assert.Single(preview.Events).Date);
+    }
+
+    [Fact]
+    public void CancelledComponentBlocksSharedUidAndDuplicateLocalIdentityIsRejected()
+    {
+        var input=Calendar(Event("same","DTSTART;VALUE=DATE:20260325"),Event("same","DTSTART;VALUE=DATE:20260325","STATUS:CANCELLED\r\n"));
+        var result=PersonalIcsImport.Parse(input);
+        Assert.Empty(result.Events);Assert.Equal(2,result.Skipped);
+        var id=Guid.NewGuid().ToString("N");
+        Assert.Throws<InvalidDataException>(()=>PersonalIcsImport.Parse(Calendar(
+            Event(id+"-20260325@chronikologio.local","DTSTART;VALUE=DATE:20260325"),
+            Event(id+"-20270325@chronikologio.local","DTSTART;VALUE=DATE:20270325"))));
+    }
+
     [Fact]
     public void OwnExportRoundTripsWithoutDuplicatingOrReplacingExistingEntry()
     {
