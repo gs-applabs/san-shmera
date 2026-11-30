@@ -122,3 +122,5 @@ GIGA 50: UI-01/04/09 shared static chrome localization, bound data protection, l
 GIGA 51: UI-09 repair failing GIGA50 bilingual smoke with explicit local labels, preserved bindings and separate diagnostics; UI-14 distinguish pack manifest consistency from independent provenance and preserve coastline attribution. GIGA50 smoke failed, new CI pending; no claim of corrected runtime until green.
 
 GIGA 52: UI-10/11 integrate candidate plugin ZIP ABI gate and harden shared-feed producer size, bounded equality check and invariant wire-date contract. Regression tests added; exact-head CI pending. No new source approvals or release.
+
+GIGA 53: UI-10/11 repair shared Core compile regression (CS1739) with portable bounded read loop; retain canonical byte comparison, EOF, invariant dates and size checks. Prior independent plugin/host/Crawler gates green on f31f808, GIGA52 failed. New CI pending.

@@ -67,8 +67,14 @@ public static class FeedExchange
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             if (stream.Length != expected.Length) return false;
             var actual = new byte[expected.Length];
-            return stream.ReadAtLeast(actual, actual.Length, throwIfEndOfStream: false) == actual.Length
-                && stream.ReadByte() == -1 && actual.AsSpan().SequenceEqual(expected);
+            var offset = 0;
+            while (offset < actual.Length)
+            {
+                var count = stream.Read(actual, offset, actual.Length - offset);
+                if (count == 0) return false;
+                offset += count;
+            }
+            return stream.ReadByte() == -1 && actual.AsSpan().SequenceEqual(expected);
         }
         catch (FileNotFoundException) { return false; }
         catch (DirectoryNotFoundException) { return false; }
@@ -89,7 +95,7 @@ public static class FeedExchange
             Directory.CreateDirectory(dir);
             temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                            stream.Write(bytes);
+                stream.Write(bytes);
             File.Move(temp, path, overwrite: true);
             return FeedWriteResult.Written;
         }
