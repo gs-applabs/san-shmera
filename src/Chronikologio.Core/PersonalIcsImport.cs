@@ -104,11 +104,17 @@ public static class PersonalIcsImport
                 unsupported=true;
             if(key is "RDATE" or "EXDATE")
             {
-                if(!allowExtended||!allowSimpleYearly||!header.Equals(key+";VALUE=DATE",StringComparison.OrdinalIgnoreCase)||value.Length==0)
+                if(!allowExtended||!allowSimpleYearly||value.Length==0||
+                   !(header.Equals(key+";VALUE=DATE",StringComparison.OrdinalIgnoreCase)||header.Equals(key,StringComparison.OrdinalIgnoreCase)||header.Equals(key+";VALUE=DATE-TIME",StringComparison.OrdinalIgnoreCase)))
                 {unsupported=true;continue;}
-                var combined=properties.TryGetValue(key,out var previous)?previous.Value+","+value:value;
-                if(!PersonalRecurrence.TryDateSet(combined,out var canonical)){unsupported=true;continue;}
-                properties[key]=(header,canonical);
+                var combined=value;
+                if(properties.TryGetValue(key,out var previous))
+                {
+                    if(!previous.Header.Equals(header,StringComparison.OrdinalIgnoreCase)){unsupported=true;continue;}
+                    combined=previous.Value+","+value;
+                }
+                if(combined.Length>PersonalRecurrence.MaxDateSet*17){unsupported=true;continue;}
+                properties[key]=(header,combined);
                 continue;
             }
             if(key=="STATUS"&&!value.Equals("CONFIRMED",StringComparison.OrdinalIgnoreCase)&&!value.Equals("CANCELLED",StringComparison.OrdinalIgnoreCase))unsupported=true;
@@ -278,12 +284,11 @@ public static class PersonalIcsImport
         if(p.TryGetValue("RRULE",out var rule))
         {
             if((span is not null&&!allowExtended)||sourceZone is not null||!allowSimpleYearly||!rule.Header.Equals("RRULE",StringComparison.OrdinalIgnoreCase)||
-                !PersonalRecurrence.TryParse(rule.Value,date,out var parsed))return false;
-            var excluded=p.TryGetValue("EXDATE",out var ex)?ex.Value:"";
-            var added=p.TryGetValue("RDATE",out var add)?add.Value:"";
+                !PersonalRecurrence.TryParse(rule.Value,date,out var parsed,span))return false;
+            if(!TrySeriesDates(p,"EXDATE",span,out var excluded)||!TrySeriesDates(p,"RDATE",span,out var added))return false;
             if(span is null&&parsed is {Frequency:PersonalFrequency.Yearly,Interval:1,Count:null,Until:null,HasSelectors:false}&&!(date.Month==2&&date.Day==29)&&excluded.Length==0&&added.Length==0)
                 yearly=true; // existing equivalent v1 representation
-            else if(allowExtended&&parsed is not null&&!(span?.StartTime is not null&&(parsed.Until.HasValue||excluded.Length>0||added.Length>0)))recurrence=parsed with {ExcludedDates=excluded,AdditionalDates=added};
+            else if(allowExtended&&parsed is not null)recurrence=parsed with {ExcludedDates=excluded,AdditionalDates=added};
             else return false;
         }
         if(recurrence is null&&(p.ContainsKey("EXDATE")||p.ContainsKey("RDATE")))return false;
@@ -318,6 +323,18 @@ public static class PersonalIcsImport
         return true;
     }
 
+    private static bool TrySeriesDates(Dictionary<string,(string Header,string Value)> properties,string key,PersonalEventSpan? span,out string canonical)
+    {
+        canonical="";
+        if(!properties.TryGetValue(key,out var property))return true;
+        if(span?.StartTime is not TimeOnly clock)
+            return property.Header.Equals(key+";VALUE=DATE",StringComparison.OrdinalIgnoreCase)&&PersonalRecurrence.TryDateSet(property.Value,out canonical);
+        if(!property.Header.Equals(key,StringComparison.OrdinalIgnoreCase)&&!property.Header.Equals(key+";VALUE=DATE-TIME",StringComparison.OrdinalIgnoreCase))return false;
+        var suffix="T"+clock.ToString("HHmmss",CultureInfo.InvariantCulture)+(span.Utc?"Z":"");
+        var tokens=property.Value.Split(',');
+        if(tokens.Length>PersonalRecurrence.MaxDateSet||tokens.Any(t=>t.Length!=8+suffix.Length||!t.EndsWith(suffix,StringComparison.Ordinal)))return false;
+        return PersonalRecurrence.TryDateSet(string.Join(",",tokens.Select(t=>t[..8])),out canonical);
+    }
     private static bool Stamp((string Header,string Value) p,string name,bool allowKnownZones,IReadOnlyDictionary<string,TimeSpan> fixedZones,out DateOnly date,out TimeOnly time,out bool utc,out string? zone)
     {
         date=default;time=default;zone=null;utc=p.Value.EndsWith("Z",StringComparison.Ordinal);

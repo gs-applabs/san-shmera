@@ -42,7 +42,7 @@ public sealed class PersonalCalendar
             var bytes = new byte[(int)input.Length];
             input.ReadExactly(bytes);
             var doc = JsonSerializer.Deserialize<Document>(bytes) ?? throw new InvalidDataException("Invalid calendar.");
-            if (doc.Version is not (1 or 2 or 3 or 4 or 5 or 6 or 7) || doc.Version>=2&&!extended || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
+            if (doc.Version is not (1 or 2 or 3 or 4 or 5 or 6 or 7 or 8) || doc.Version>=2&&!extended || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
             Validate(doc.Events);
             if(doc.Version<RequiredVersion(doc.Events))throw new InvalidDataException("Extended event in older calendar schema.");
             return new(doc.Revision,Array.AsReadOnly(doc.Events));
@@ -52,7 +52,7 @@ public sealed class PersonalCalendar
         catch (JsonException ex) { throw new InvalidDataException("Personal calendar cannot be read; original preserved.",ex); }
     }
 
-    private static int RequiredVersion(IEnumerable<PersonalEvent> events)=>events.Any(e=>e.Recurrence?.HasYearWeekSelectors==true)?7:events.Any(e=>e.Recurrence?.HasAdvancedSelectors==true)?6:events.Any(e=>e.Recurrence?.HasSelectors==true||e.Recurrence is not null&&e.Span is not null)?5:events.Any(e=>e.Recurrence?.HasDateSets==true)?4:events.Any(e=>e.Recurrence is not null)?3:events.Any(e=>e.Span is not null)?2:1;
+    private static int RequiredVersion(IEnumerable<PersonalEvent> events)=>events.Any(e=>e.Span?.StartTime is not null&&e.Recurrence is { } r&&(r.Until.HasValue||r.HasDateSets))?8:events.Any(e=>e.Recurrence?.HasYearWeekSelectors==true)?7:events.Any(e=>e.Recurrence?.HasAdvancedSelectors==true)?6:events.Any(e=>e.Recurrence?.HasSelectors==true||e.Recurrence is not null&&e.Span is not null)?5:events.Any(e=>e.Recurrence?.HasDateSets==true)?4:events.Any(e=>e.Recurrence is not null)?3:events.Any(e=>e.Span is not null)?2:1;
     private static void Validate(IReadOnlyCollection<PersonalEvent> events)
     {
         if (events.Count > MaxEvents) throw new InvalidDataException("Too many personal events.");
@@ -63,7 +63,7 @@ public sealed class PersonalCalendar
                 e.Title.Length > MaxTitle || e.Title.Any(char.IsControl) || e.Notes is null ||
                 e.Notes.Length > MaxNotes || !Enum.IsDefined(e.Kind))
                 throw new InvalidDataException("Invalid or duplicate personal event.");
-            if(e.Recurrence is { } recurrence&&(e.Yearly||!recurrence.IsValid(e.Date)||e.Span?.StartTime is not null&&(recurrence.Until.HasValue||recurrence.HasDateSets)))
+            if(e.Recurrence is { } recurrence&&(e.Yearly||!recurrence.IsValid(e.Date)||!recurrence.IsCompatible(e.Date,e.Span)))
                 throw new InvalidDataException("Invalid personal recurrence.");
             if(e.Span is { } span)
             {
@@ -286,8 +286,17 @@ public sealed class PersonalCalendar
             if(preserveRecurrence&&x.Event.Recurrence is { } recurrence)
             {
                 Line("RRULE:"+recurrence.RuleText);
-                if(recurrence.ExcludedDates.Length>0)Line("EXDATE;VALUE=DATE:"+recurrence.ExcludedDates);
-                if(recurrence.AdditionalDates.Length>0)Line("RDATE;VALUE=DATE:"+recurrence.AdditionalDates);
+                                void DateSet(string key,string dates)
+                {
+                    if(dates.Length==0)return;
+                    if(x.Event.Span is {StartTime:TimeOnly clock} timedSpan)
+                    {
+                        var suffix="T"+clock.ToString("HHmmss",CultureInfo.InvariantCulture)+(timedSpan.Utc?"Z":"");
+                        Line(key+":"+string.Join(",",dates.Split(',').Select(d=>d+suffix)));
+                    }
+                    else Line(key+";VALUE=DATE:"+dates);
+                }
+                DateSet("EXDATE",recurrence.ExcludedDates);DateSet("RDATE",recurrence.AdditionalDates);
             }
             if(preserveRecurrence)Line("X-CHRONIKOLOGIO-KIND:"+x.Event.Kind.ToString());
             Line("SUMMARY:"+Escape(x.Event.Title));

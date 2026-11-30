@@ -275,6 +275,33 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void TimedUntilAndSameClockDateSetsPreserveExactTimestamps()
+    {
+        var input=Calendar(Event("timed","DTSTART:20260325T090000Z",
+            "DTEND:20260325T103000Z\r\nRRULE:FREQ=DAILY;UNTIL=20260329T080000Z\r\nEXDATE:20260326T090000Z\r\nRDATE:20260401T090000Z\r\n"));
+        Assert.Empty(PersonalIcsImport.Parse(input,true).Events);
+        var e=Assert.Single(PersonalIcsImport.Parse(input,true,allowExtended:true).Events);
+        Assert.Equal(new DateOnly(2026,3,28),e.Recurrence!.Until);
+        Assert.Equal("20260329T080000Z",e.Recurrence.TimedUntil);
+        Assert.Equal(new DateOnly(2026,3,27),e.Recurrence.Next(e.Date,new(2026,3,26)));
+        Assert.Equal(new DateOnly(2026,4,1),e.Recurrence.Next(e.Date,new(2026,3,29)));
+        Assert.Null(e.Recurrence.Next(e.Date,new(2026,4,2)));
+        Assert.Empty(PersonalIcsImport.Parse(input.Replace("EXDATE:20260326T090000Z","EXDATE:20260326T100000Z"),true,allowExtended:true).Events);
+        Assert.Empty(PersonalIcsImport.Parse(input.Replace("UNTIL=20260329T080000Z","UNTIL=20260329"),true,allowExtended:true).Events);
+        Assert.Empty(PersonalIcsImport.Parse(input.Replace("UNTIL=20260329T080000Z","UNTIL=20260329T080000"),true,allowExtended:true).Events);
+        var floating=Calendar(Event("floating","DTSTART:20260325T090000","RRULE:FREQ=DAILY;UNTIL=20260326T090000\r\n"));
+        Assert.Equal(new DateOnly(2026,3,26),Assert.Single(PersonalIcsImport.Parse(floating,true,allowExtended:true).Events).Recurrence!.Until);
+        var store=new PersonalCalendar(Path.Combine(_root,"personal.json"),true);
+        var saved=store.MergeIcs(new PersonalIcsImport.Preview(new[]{e},0),"");
+        var full=Path.Combine(_root,"full.ics");store.WriteFullIcs(full,DateTime.UtcNow);
+        Assert.Contains("UNTIL=20260329T080000Z",File.ReadAllText(full));
+        Assert.Contains("EXDATE:20260326T090000Z",File.ReadAllText(full));
+        Assert.Equal(saved.Snapshot.Events,PersonalIcsImport.Read(full,true,allowExtended:true).Events);
+        using var doc=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(_root,"personal.json")));
+        Assert.Equal(8,doc.RootElement.GetProperty("Version").GetInt32());
+    }
+
+    [Fact]
     public void NotesAreOptInAndOneDayDurationIsEquivalent()
     {
         var input=Calendar(

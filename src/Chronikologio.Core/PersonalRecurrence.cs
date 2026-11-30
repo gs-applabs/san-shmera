@@ -5,7 +5,7 @@ namespace Chronikologio.Core;
 // RFC 5545 single all-day DTSTART cadence, without BYxxx or detached exceptions; explicit date sets supported.
 // Invalid dates are skipped, not clamped. COUNT counts actual occurrences.
 public enum PersonalFrequency { Daily, Weekly, Monthly, Yearly }
-public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval=1,int? Count=null,DateOnly? Until=null,string ExcludedDates="",string AdditionalDates="",string ByDay="",string ByMonthDay="",string ByMonth="",string BySetPos="",string WeekStart="MO",string ByYearDay="",string ByWeekNo="")
+public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval=1,int? Count=null,DateOnly? Until=null,string ExcludedDates="",string AdditionalDates="",string ByDay="",string ByMonthDay="",string ByMonth="",string BySetPos="",string WeekStart="MO",string ByYearDay="",string ByWeekNo="",string TimedUntil="")
 {
     public const int MaxCount=1000,MaxInterval=366,MaxDateSet=366;
     public bool IsValid(DateOnly start)=>Enum.IsDefined(Frequency)&&Interval is >=1 and <=MaxInterval&&
@@ -16,12 +16,12 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
     public string RuleText=>"FREQ="+Frequency.ToString().ToUpperInvariant()+
         (Interval==1?"":";INTERVAL="+Interval.ToString(CultureInfo.InvariantCulture))+
         (Count.HasValue?";COUNT="+Count.Value.ToString(CultureInfo.InvariantCulture):"")+
-        (Until.HasValue?";UNTIL="+Until.Value.ToString("yyyyMMdd",CultureInfo.InvariantCulture):"")+
+        (Until.HasValue?";UNTIL="+(TimedUntil.Length>0?TimedUntil:Until.Value.ToString("yyyyMMdd",CultureInfo.InvariantCulture)):"")+
         (ByDay.Length==0?"":";BYDAY="+ByDay)+(ByMonthDay.Length==0?"":";BYMONTHDAY="+ByMonthDay)+
         (ByMonth.Length==0?"":";BYMONTH="+ByMonth)+(BySetPos.Length==0?"":";BYSETPOS="+BySetPos)+(WeekStart=="MO"?"":";WKST="+WeekStart)+
         (ByYearDay.Length==0?"":";BYYEARDAY="+ByYearDay)+(ByWeekNo.Length==0?"":";BYWEEKNO="+ByWeekNo);
 
-    public static bool TryParse(string text,DateOnly start,out PersonalRecurrence? rule)
+    public static bool TryParse(string text,DateOnly start,out PersonalRecurrence? rule,PersonalEventSpan? span=null)
     {
         rule=null;if(text.Length>200)return false;
         var fields=new Dictionary<string,string>(StringComparer.Ordinal);
@@ -34,7 +34,7 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
         if(!fields.TryGetValue("FREQ",out var freq))return false;
         var frequency=freq switch{"DAILY"=>PersonalFrequency.Daily,"WEEKLY"=>PersonalFrequency.Weekly,
             "MONTHLY"=>PersonalFrequency.Monthly,"YEARLY"=>PersonalFrequency.Yearly,_=>(PersonalFrequency)(-1)};
-        int interval=1;int? count=null;DateOnly? until=null;
+        int interval=1;int? count=null;DateOnly? until=null;string timedUntil="";
         if(fields.TryGetValue("INTERVAL",out var iv)&&!int.TryParse(iv,NumberStyles.None,CultureInfo.InvariantCulture,out interval))return false;
         if(fields.TryGetValue("COUNT",out var cv))
         {
@@ -43,15 +43,40 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
         }
         if(fields.TryGetValue("UNTIL",out var uv))
         {
-            if(!DateOnly.TryParseExact(uv,"yyyyMMdd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date))return false;
-            until=date;
+            if(span?.StartTime is not null)
+            {
+                if(!TryTimedLimit(uv,start,span,out var limit))return false;
+                until=limit;timedUntil=uv;
+            }
+            else
+            {
+                if(!DateOnly.TryParseExact(uv,"yyyyMMdd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date))return false;
+                until=date;
+            }
         }
-        var result=new PersonalRecurrence(frequency,interval,count,until,ByDay:fields.GetValueOrDefault("BYDAY",""),ByMonthDay:fields.GetValueOrDefault("BYMONTHDAY",""),ByMonth:fields.GetValueOrDefault("BYMONTH",""),BySetPos:fields.GetValueOrDefault("BYSETPOS",""),WeekStart:fields.GetValueOrDefault("WKST","MO"),ByYearDay:fields.GetValueOrDefault("BYYEARDAY",""),ByWeekNo:fields.GetValueOrDefault("BYWEEKNO",""));
+        var result=new PersonalRecurrence(frequency,interval,count,until,ByDay:fields.GetValueOrDefault("BYDAY",""),ByMonthDay:fields.GetValueOrDefault("BYMONTHDAY",""),ByMonth:fields.GetValueOrDefault("BYMONTH",""),BySetPos:fields.GetValueOrDefault("BYSETPOS",""),WeekStart:fields.GetValueOrDefault("WKST","MO"),ByYearDay:fields.GetValueOrDefault("BYYEARDAY",""),ByWeekNo:fields.GetValueOrDefault("BYWEEKNO",""),TimedUntil:timedUntil);
         if(fields.Any(kv=>kv.Value.Length==0))return false;
-        if(!result.IsValid(start))return false;
+        if(!result.IsValid(start)||!result.IsCompatible(start,span))return false;
         rule=result;return true;
     }
 
+    private static bool TryTimedLimit(string text,DateOnly start,PersonalEventSpan span,out DateOnly date)
+    {
+        date=default;
+        if(span.StartTime is not TimeOnly time||text.EndsWith("Z",StringComparison.Ordinal)!=span.Utc)return false;
+        var raw=span.Utc?text[..^1]:text;
+        if(!DateTime.TryParseExact(raw,"yyyyMMdd'T'HHmmss",CultureInfo.InvariantCulture,DateTimeStyles.None,out var limit))return false;
+        if(limit<start.ToDateTime(time))return false;
+        date=DateOnly.FromDateTime(limit);
+        if(TimeOnly.FromDateTime(limit)<time)date=date.AddDays(-1);
+        return true;
+    }
+    public bool IsCompatible(DateOnly start,PersonalEventSpan? span)
+    {
+        if(TimedUntil is null)return false;
+        if(span?.StartTime is null)return TimedUntil.Length==0;
+        return Until.HasValue?TryTimedLimit(TimedUntil,start,span,out var cutoff)&&cutoff==Until.Value:TimedUntil.Length==0;
+    }
     private static readonly string[] DayNames=["MO","TU","WE","TH","FR","SA","SU"];
     private static int MondayIndex(DateOnly d)=>((int)d.DayOfWeek+6)%7;
     private static bool IntList(string? text,int minimum,int maximum,bool nonzero,out int[] values)

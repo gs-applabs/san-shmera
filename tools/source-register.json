@@ -68,7 +68,13 @@
       "datasetVersion": "Bounded wbgetentities review, per-entity lastrevid and raw SHA-256",
       "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "licenseEvidence": "Structured data in the main, Property, Lexeme and EntitySchema namespaces is CC0. Other content is not automatically CC0.",
-      "nextAction": "Run bounded sample Q868/Q859/Q913/Q41683/Q26825 via official API. Preserve labels, claims, ranks, qualifiers, references and date precision; do not auto-link local people."
+      "nextAction": "Five actual authority candidates retrieved and validated in run 46424401294. Preserve exact evidence artifact and independently review local record mapping before merging.",
+      "validatedRunId": 46424401294,
+      "upstreamSha256": "9b5fb43419451885b16acfbc808d13c4df0f2fe1d1bb5dca1ad4b31a5b5d8e19",
+      "sampleCount": 5,
+      "artifactName": "cultural-development-pack (15379274928)",
+      "artifactUrl": "https://github.com/gs-applabs/san-shmera/actions/runs/46424401294/artifacts/15379274928",
+      "sampleSha256": "9c252c675fd557e073fc4f14a580a7939c7a100f17b2cc59219af515b1e47a76"
     },
     {
       "id": "EXT-04",
@@ -82,7 +88,13 @@
       "datasetVersion": null,
       "termsUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "licenseEvidence": "File-level reuse conditions vary; inspect actual file description, source, authorship, attribution and license. No blanket rights approval.",
-      "nextAction": "Prioritize existing high-priority review queue, collect metadata via official API and compare original file identity and local transformed image before clearance."
+      "nextAction": "All 18 high-priority source groups resolved to original Commons file metadata in run 46424401294; compare local assets against source and review actual rights before approval.",
+      "validatedRunId": 46424401294,
+      "upstreamSha256": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
+      "reviewedTitleCount": 18,
+      "resolvedCount": 18,
+      "artifactName": "cultural-development-pack (15379274928)",
+      "artifactUrl": "https://github.com/gs-applabs/san-shmera/actions/runs/46424401294/artifacts/15379274928"
     },
     {
       "id": "EXT-05",
