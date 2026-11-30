@@ -1,0 +1,182 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Chronikologio.Ics;
+
+// Conservative embedded-zone evaluator. iCal.NET 5 evaluates the transformed
+// wall-clock recurrence; the declared custom zone, not system tzdata, converts it.
+internal static class EmbeddedZones
+{
+    internal sealed record Zone(TimeZoneInfo Rules,DateTime Earliest)
+    {
+        internal DateTime Utc(DateTime value)
+        {
+            value=DateTime.SpecifyKind(value,DateTimeKind.Unspecified);
+            if(value<Earliest||Rules.IsInvalidTime(value)||Rules.IsAmbiguousTime(value))
+                throw new InvalidDataException("Embedded zone timestamp precedes supported rules or is ambiguous/invalid.");
+            return TimeZoneInfo.ConvertTimeToUtc(value,Rules);
+        }
+    }
+    internal sealed record Prepared(string Text,IReadOnlyDictionary<string,string> EventZones,IReadOnlyDictionary<string,Zone> Zones);
+    private sealed record Observation(bool Daylight,DateTime Start,TimeSpan From,TimeSpan To,string? Rule);
+    private static InvalidDataException Invalid()=>new("Unsupported or inconsistent embedded VTIMEZONE.");
+    private static List<string> Lines(string text)
+    {
+        if(Encoding.UTF8.GetByteCount(text)>AdvancedIcsImport.MaxBytes)throw Invalid();
+        var rows=new List<string>();
+        using var r=new StringReader(text);
+        while(r.ReadLine() is { } line)
+        {
+            if(line.StartsWith(' ')||line.StartsWith('\t'))
+            {
+                if(rows.Count==0||rows[^1].Length+line.Length>8192)throw Invalid();
+                rows[^1]+=line[1..];
+            }
+            else{if(line.Length>8192)throw Invalid();rows.Add(line);}
+        }
+        return rows;
+    }
+    private static (string Header,string Value) Split(string line)
+    {
+        int i=line.IndexOf(':');if(i<=0)throw Invalid();return(line[..i],line[(i+1)..]);
+    }
+    private static bool Is(string line,string expected)=>line.Equals(expected,StringComparison.OrdinalIgnoreCase);
+    private static TimeSpan Offset(string text)
+    {
+        if(!Regex.IsMatch(text,@"^[+-][0-9]{4}$",RegexOptions.CultureInvariant))throw Invalid();
+        int h=int.Parse(text.AsSpan(1,2),CultureInfo.InvariantCulture),m=int.Parse(text.AsSpan(3,2),CultureInfo.InvariantCulture);
+        if(h>14||m>59||h==14&&m!=0)throw Invalid();
+        return TimeSpan.FromMinutes((h*60+m)*(text[0]=='-'?-1:1));
+    }
+    private static DateTime Wall(string text)
+    {
+        if(!DateTime.TryParseExact(text,"yyyyMMdd'T'HHmmss",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date))throw Invalid();
+        return date;
+    }
+    private static TimeZoneInfo.TransitionTime Transition(Observation o)
+    {
+        if(o.Rule is null)throw Invalid();
+        var fields=new Dictionary<string,string>(StringComparer.Ordinal);
+        foreach(var f in o.Rule.ToUpperInvariant().Split(';'))
+        {
+            var p=f.Split('=',2);if(p.Length!=2||!fields.TryAdd(p[0],p[1]))throw Invalid();
+        }
+        if(fields.Count!=3||fields.GetValueOrDefault("FREQ")!="YEARLY"||
+            !int.TryParse(fields.GetValueOrDefault("BYMONTH"),NumberStyles.None,CultureInfo.InvariantCulture,out int month)||month is <1 or >12||
+            !fields.TryGetValue("BYDAY",out var byday))throw Invalid();
+        var match=Regex.Match(byday,@"^([1-4]|-1)(SU|MO|TU|WE|TH|FR|SA)$",RegexOptions.CultureInvariant);
+        if(!match.Success)throw Invalid();
+        int week=match.Groups[1].Value=="-1"?5:int.Parse(match.Groups[1].Value,CultureInfo.InvariantCulture);
+        var day=(DayOfWeek)Array.IndexOf(new[]{"SU","MO","TU","WE","TH","FR","SA"},match.Groups[2].Value);
+        var start=o.Start;
+        if(start.Month!=month||start.DayOfWeek!=day||
+           (week==5?start.Day+7<=DateTime.DaysInMonth(start.Year,month):(start.Day-1)/7+1!=week))throw Invalid();
+        return TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1,1,1).Add(start.TimeOfDay),month,week,day);
+    }
+    private static Zone Build(string id,List<Observation> rows)
+    {
+        if(rows.Count==1&&!rows[0].Daylight&&rows[0].From==rows[0].To&&rows[0].Rule is null)
+            return new(TimeZoneInfo.CreateCustomTimeZone(id,rows[0].To,id,id),rows[0].Start);
+        if(rows.Count!=2||rows.Count(x=>x.Daylight)!=1)throw Invalid();
+        var daylight=rows.Single(x=>x.Daylight);var standard=rows.Single(x=>!x.Daylight);
+        if(daylight.From!=standard.To||daylight.To!=standard.From||daylight.To<=daylight.From||
+            daylight.Start.Year!=standard.Start.Year||daylight.Start.Year>=9998)throw Invalid();
+        var start=Transition(daylight);var end=Transition(standard);
+        // Only start evaluation once both original observances have occurred.
+        var earliest=new DateTime(daylight.Start.Year+1,1,1);
+        var rule=TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(earliest,new DateTime(9999,12,31),
+            daylight.To-standard.To,start,end);
+        return new(TimeZoneInfo.CreateCustomTimeZone(id,standard.To,id,id,id,new[]{rule}),earliest);
+    }
+    internal static Prepared Prepare(string text)
+    {
+        var lines=Lines(text);
+        var zones=new Dictionary<string,Zone>(StringComparer.Ordinal);
+        var outside=new List<string>();
+        for(int i=0;i<lines.Count;i++)
+        {
+            if(!Is(lines[i],"BEGIN:VTIMEZONE")){outside.Add(lines[i]);continue;}
+            if(zones.Count>=16||outside.Count==0||!Is(outside[0],"BEGIN:VCALENDAR")||
+                outside.Count(x=>Is(x,"BEGIN:VEVENT"))!=outside.Count(x=>Is(x,"END:VEVENT")))throw Invalid();
+            string? id=null;var observations=new List<Observation>();bool ended=false;
+            while(++i<lines.Count)
+            {
+                var line=lines[i];
+                if(Is(line,"END:VTIMEZONE")){ended=true;break;}
+                bool daylight=Is(line,"BEGIN:DAYLIGHT");
+                if(daylight||Is(line,"BEGIN:STANDARD"))
+                {
+                    if(observations.Count>=2)throw Invalid();
+                    var fields=new Dictionary<string,string>(StringComparer.Ordinal);bool closed=false;
+                    while(++i<lines.Count)
+                    {
+                        if(Is(lines[i],daylight?"END:DAYLIGHT":"END:STANDARD")){closed=true;break;}
+                        var (h,v)=Split(lines[i]);h=h.ToUpperInvariant();
+                        if(h is "TZNAME" or "COMMENT")continue;
+                        if(h is not ("DTSTART" or "TZOFFSETFROM" or "TZOFFSETTO" or "RRULE")||!fields.TryAdd(h,v))throw Invalid();
+                    }
+                    if(!closed||!fields.TryGetValue("DTSTART",out var start)||!fields.TryGetValue("TZOFFSETFROM",out var from)||!fields.TryGetValue("TZOFFSETTO",out var to))throw Invalid();
+                    observations.Add(new(daylight,Wall(start),Offset(from),Offset(to),fields.GetValueOrDefault("RRULE")));
+                }
+                else
+                {
+                    var (h,v)=Split(line);h=h.ToUpperInvariant();
+                    if(h=="TZID"&&id is null&&Regex.IsMatch(v,@"^[A-Za-z0-9_+/-]{1,128}$",RegexOptions.CultureInvariant))id=v;
+                    else if(h is not ("COMMENT" or "LAST-MODIFIED"))throw Invalid();
+                }
+            }
+            if(!ended||id is null||!zones.TryAdd(id,Build(id,observations)))throw Invalid();
+        }
+        var eventZones=new Dictionary<string,string>(StringComparer.Ordinal);
+        if(zones.Count==0)return new(text,eventZones,zones);
+        var rewritten=new List<string>();
+        for(int i=0;i<outside.Count;i++)
+        {
+            if(!Is(outside[i],"BEGIN:VEVENT")){rewritten.Add(outside[i]);continue;}
+            int end=i+1;while(end<outside.Count&&!Is(outside[end],"END:VEVENT"))end++;
+            if(end==outside.Count)throw Invalid();
+            var component=outside.GetRange(i,end-i+1);
+            string? uid=null,zone=null;bool unzoned=false,unsupported=false;
+            for(int j=1;j<component.Count-1;j++)
+            {
+                var (header,value)=Split(component[j]);
+                var parameters=header.Split(';');string name=parameters[0].ToUpperInvariant();
+                if(name=="UID"&&parameters.Length==1)uid=value;
+                if(name=="DURATION"||name=="RRULE"&&value.Split(';').Any(v=>v.StartsWith("UNTIL=",StringComparison.OrdinalIgnoreCase)))unsupported=true;
+                if(name is not ("DTSTART" or "DTEND" or "RECURRENCE-ID" or "RDATE" or "EXDATE"))continue;
+                var tz=parameters.Skip(1).Where(p=>p.StartsWith("TZID=",StringComparison.OrdinalIgnoreCase)).ToArray();
+                if(tz.Length==1&&zones.ContainsKey(tz[0][5..]))
+                {
+                    var current=tz[0][5..];
+                    if(zone is not null&&zone!=current)throw Invalid();
+                    zone=current;
+                    foreach(var stamp in value.Split(','))_ = Wall(stamp);
+                    component[j]=string.Join(";",parameters.Where(p=>p!=tz[0]))+":"+value;
+                }
+                else unzoned=true;
+            }
+            if(zone is not null)
+            {
+                if(uid is null||unzoned||unsupported||eventZones.TryGetValue(uid,out var old)&&old!=zone)throw Invalid();
+                eventZones[uid]=zone;
+            }
+            rewritten.AddRange(component);i=end;
+        }
+        // Every component of a custom UID must use the same embedded zone.
+        string? activeUid=null;bool activeCustom=false;
+        for(int i=0;i<outside.Count;i++)
+        {
+            if(Is(outside[i],"BEGIN:VEVENT")){activeUid=null;activeCustom=false;}
+            else if(Is(outside[i],"END:VEVENT"))
+            {if(activeUid is not null&&eventZones.ContainsKey(activeUid)&&!activeCustom)throw Invalid();}
+            else if(outside[i].StartsWith("UID:",StringComparison.OrdinalIgnoreCase))activeUid=outside[i][4..];
+            else if(outside[i].Contains(";TZID=",StringComparison.OrdinalIgnoreCase))
+            {
+                var colon=outside[i].IndexOf(':');
+                if(colon>0&&outside[i][..colon].Split(';').Any(p=>p.StartsWith("TZID=",StringComparison.OrdinalIgnoreCase)&&zones.ContainsKey(p[5..])))activeCustom=true;
+            }
+        }
+        return new(string.Join("\r\n",rewritten)+"\r\n",eventZones,zones);
+    }
+}

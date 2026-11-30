@@ -48,6 +48,29 @@ public sealed class AdvancedIcsImportTests
         Assert.Throws<ArgumentException>(()=>AdvancedIcsImport.Parse(ics,from,from.AddDays(366)));
     }
     [Fact]
+    public void EmbeddedAnnualZoneUsesDeclaredOffsetsNotSystemZone()
+    {
+        const string definition="BEGIN:VTIMEZONE\r\nTZID:Custom/Fixture\r\nBEGIN:DAYLIGHT\r\nDTSTART:20250330T030000\r\nTZOFFSETFROM:+0230\r\nTZOFFSETTO:+0330\r\nRRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nDTSTART:20251026T040000\r\nTZOFFSETFROM:+0330\r\nTZOFFSETTO:+0230\r\nRRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+        var text=Calendar(Event("custom","DTSTART;TZID=Custom/Fixture:20260328T090000","Custom","DTEND;TZID=Custom/Fixture:20260328T100000\r\nRRULE:FREQ=DAILY;COUNT=3\r\n")).Replace("END:VCALENDAR",definition+"END:VCALENDAR");
+        var from=new DateOnly(2026,3,28);var through=from.AddDays(2);
+        var rows=AdvancedIcsImport.Parse(text,from,through).Events;
+        Assert.Equal(new[]{new TimeOnly(6,30),new TimeOnly(5,30),new TimeOnly(5,30)},rows.Select(e=>e.Span!.StartTime!.Value));
+        Assert.All(rows,e=>Assert.True(e.Span!.Utc));
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text.Replace("20260328T090000","20260328T033000").Replace("20260328T100000","20260328T043000"),from,through));
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text.Replace("TZOFFSETTO:+0330","TZOFFSETTO:+0430"),from,through));
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text.Replace("COUNT=3","UNTIL=20260330T090000Z"),from,through));
+    }
+    [Fact]
+    public void NamedZoneRangeRetainsLocalClockAcrossDst()
+    {
+        var master=Event("zone","DTSTART;TZID=Europe/Athens:20260327T090000","Original","DTEND;TZID=Europe/Athens:20260327T100000\r\nRRULE:FREQ=DAILY;COUNT=4\r\n");
+        var range=Event("zone","DTSTART;TZID=Europe/Athens:20260328T110000","Moved","DTEND;TZID=Europe/Athens:20260328T120000\r\nRECURRENCE-ID;TZID=Europe/Athens;RANGE=THISANDFUTURE:20260328T090000\r\n");
+        var from=new DateOnly(2026,3,27);var through=from.AddDays(3);
+        var rows=AdvancedIcsImport.Parse(Calendar(master,range),from,through).Events;
+        Assert.Equal(new[]{new TimeOnly(7,0),new TimeOnly(9,0),new TimeOnly(8,0),new TimeOnly(8,0)},rows.Select(e=>e.Span!.StartTime!.Value));
+        Assert.Equal(AdvancedIcsImport.Parse(Calendar(master),from,through).Events.Select(e=>e.Id),rows.Select(e=>e.Id));
+    }
+    [Fact]
     public void HourlyFrequencyAndDifferentClockExceptionsAreExpanded()
     {
         var input=Calendar(Event("hourly","DTSTART:20260325T090000Z","Hourly",

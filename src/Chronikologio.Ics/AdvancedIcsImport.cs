@@ -24,7 +24,7 @@ public static class AdvancedIcsImport
         try{return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'),from,through,includeNotes);}
         catch(DecoderFallbackException ex){throw new InvalidDataException("ICS is not valid UTF-8.",ex);}
     }
-    internal static void ValidateOriginal(string text)=>Preflight(text);
+    internal static void ValidateOriginal(string text)=>Preflight(EmbeddedZones.Prepare(text).Text);
     private static int Preflight(string text)
     {
         if(Encoding.UTF8.GetByteCount(text)>MaxBytes)throw new InvalidDataException("Advanced ICS exceeds 128 KiB.");
@@ -132,12 +132,16 @@ public static class AdvancedIcsImport
     {
         if(through<from||through.DayNumber-from.DayNumber>=MaxDays||from.Year<2||through.Year>=9999)
             throw new ArgumentException("Choose a date range of at most 366 days, within years 2–9998.");
-        int components=Preflight(text);
         try
         {
-            var calendar=IcalCalendar.Load(text)??throw new InvalidDataException("Invalid calendar.");
+            var prepared=EmbeddedZones.Prepare(text);
+            int components=Preflight(prepared.Text);
+            var calendar=IcalCalendar.Load(prepared.Text)??throw new InvalidDataException("Invalid calendar.");
             var events=calendar.Events.ToArray();
             if(events.Length!=components)throw new InvalidDataException("Calendar parser did not retain every component.");
+            if(prepared.EventZones.Keys.Any(uid=>!events.Any(e=>e.Uid==uid)))throw new InvalidDataException("Embedded zone UID mismatch.");
+            EmbeddedZones.Zone? Custom(CalendarEvent e)=>e.Uid is string uid&&prepared.EventZones.TryGetValue(uid,out var zone)?prepared.Zones[zone]:null;
+            DateTime ConvertStamp(CalendarEvent e,CalDateTime stamp)=>Custom(e) is { } zone?zone.Utc(stamp.Value):Stamp(stamp);
             var result=new List<PersonalEvent>();var ids=new HashSet<Guid>();int scanned=0,cancelled=0;
             var options=new EvaluationOptions{MaxUnmatchedIncrementsLimit=10000};
             void Add(CalendarEvent source,Occurrence occurrence,CalDateTime identity)
@@ -145,12 +149,14 @@ public static class AdvancedIcsImport
                 var start=occurrence.Period.StartTime;
                 var end=occurrence.Period.EffectiveEndTime??start;
                 if(start.HasTime!=end.HasTime||start.IsFloating!=end.IsFloating)throw new InvalidDataException("Incompatible event endpoints.");
-                var first=Stamp(start);var last=Stamp(end);
+                var first=ConvertStamp(source,start);var last=ConvertStamp(source,end);
+                var custom=Custom(source);
+                if(custom is not null&&(!start.HasTime||!start.IsFloating||last-first!=end.Value-start.Value))throw new InvalidDataException("Embedded zone duration crosses an offset transition.");
                 var day=DateOnly.FromDateTime(first);
                 if(day<from||day>through)return;
                 if(last<first)throw new InvalidDataException("Invalid occurrence duration.");
                 PersonalEventSpan? span=null;
-                if(start.HasTime)span=new(DateOnly.FromDateTime(last),TimeOnly.FromDateTime(first),TimeOnly.FromDateTime(last),!start.IsFloating);
+                if(start.HasTime)span=new(DateOnly.FromDateTime(last),TimeOnly.FromDateTime(first),TimeOnly.FromDateTime(last),custom is not null||!start.IsFloating);
                 else
                 {
                     var exclusive=DateOnly.FromDateTime(last);
@@ -162,7 +168,8 @@ public static class AdvancedIcsImport
                     notes.Length>PersonalCalendar.MaxNotes||notes.Any(ch=>char.IsControl(ch)&&ch!='\n'&&ch!='\r'&&ch!='\t'))
                     throw new InvalidDataException("Invalid title or notes in advanced ICS.");
                 var uid=source.Uid!;
-                var id=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("Chronikologio/ExpandedICS/"+uid+"\n"+Key(identity))).AsSpan(0,16));
+                var identityKey=Key(identity)+(custom is not null?prepared.EventZones[uid]:"");
+                var id=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("Chronikologio/ExpandedICS/"+uid+"\n"+identityKey)).AsSpan(0,16));
                 if(!ids.Add(id)||result.Count>=PersonalCalendar.MaxEvents)throw new InvalidDataException("Duplicate or too many expanded occurrences.");
                 result.Add(new(id,day,title,PersonalEventKind.Other,false,notes){Span=span});
             }
@@ -184,10 +191,8 @@ public static class AdvancedIcsImport
                         throw new InvalidDataException("Ambiguous detached occurrence.");
                     if(identifier.Range==RecurrenceRange.ThisAndFuture)
                     {
-                        // Explicit bounded subset: date-only, UTC or floating series.
-                        // A named local zone would require wall-clock transition rules.
-                        if(origin.HasTime&&!origin.IsUtc&&!origin.IsFloating)
-                            throw new InvalidDataException("Ranged local-zone overrides are unsupported.");
+                        // Wall-clock shifts in named zones are accepted only if the
+                        // anchor shift and duration agree with elapsed time.
                         var shift=TimeSpan.Zero;var duration=TimeSpan.Zero;
                         if(!Cancelled(entry))
                         {
@@ -197,6 +202,8 @@ public static class AdvancedIcsImport
                             if(begin.HasTime!=rid.HasTime||begin.TzId!=rid.TzId||end.HasTime!=rid.HasTime||end.TzId!=rid.TzId)
                                 throw new InvalidDataException("Incompatible range endpoint type.");
                             shift=begin.Value-rid.Value;duration=end.Value-begin.Value;
+                            if(ConvertStamp(entry,begin)-ConvertStamp(entry,rid)!=shift||ConvertStamp(entry,end)-ConvertStamp(entry,begin)!=duration)
+                                throw new InvalidDataException("Range override crosses a zone offset change.");
                             if(shift.Duration()>TimeSpan.FromDays(366)||duration<TimeSpan.Zero||duration>TimeSpan.FromDays(366))
                                 throw new InvalidDataException("Range shift or duration exceeds bounds.");
                         }
@@ -232,7 +239,10 @@ public static class AdvancedIcsImport
                     {
                         if(Cancelled(current.Event)){cancelled++;continue;}
                         var begin=start.Value+current.Shift;
-                        var period=new Period(Shifted(start,begin),Shifted(start,begin+current.Duration));
+                        var shiftedStart=Shifted(start,begin);var shiftedEnd=Shifted(start,begin+current.Duration);
+                        if(ConvertStamp(current.Event,shiftedEnd)-ConvertStamp(current.Event,shiftedStart)!=current.Duration)
+                            throw new InvalidDataException("Range duration crosses a zone offset change.");
+                        var period=new Period(shiftedStart,shiftedEnd);
                         Add(current.Event,new Occurrence(current.Event,period),start);
                     }
                     else Add(master,occurrence,start);
