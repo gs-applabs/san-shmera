@@ -11,6 +11,8 @@ internal sealed class AtlasWorkspace:UserControl
 {
     private AtlasCatalog? _catalog;
     private string _attribution="";
+    private readonly CataloguePager _pager;
+    private string _activeQuery="";private int? _activeYear;
     private readonly TextBox _query=Input(T("Τόπος","Place"),150,220),_year=Input(T("Έτος","Year"),7,90);
     private readonly ListBox _list=List(T("Τόποι","Places"));
     private readonly TextBlock _detail=Text(),_status=Text();
@@ -19,8 +21,9 @@ internal sealed class AtlasWorkspace:UserControl
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public AtlasWorkspace(string? root=null)
     {
+        _pager=new CataloguePager(RenderPage);
         var page=Page(T("Αρχαίος άτλας — προεπισκόπηση","Ancient atlas — preview"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Αυτόματη φόρτωση διαθέσιμου πακέτου ανάπτυξης. Προαιρετική εισαγωγή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Loads available development pack. Optional WGS84 import."),
-            Row(Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),_status);
+            Row(Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),_pager.View,_status);
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         System.Windows.Automation.AutomationProperties.SetName(_map,T("Χάρτης τόπων","Places map"));
         System.Windows.Automation.AutomationProperties.SetHelpText(_map,T("Κλικ σε σημείο για επιλογή. Βέλη για μετακίνηση, Home για επαναφορά.","Click a point to select. Arrow keys pan, Home resets."));
@@ -78,9 +81,15 @@ internal sealed class AtlasWorkspace:UserControl
     private void Refresh()
     {
         if(_catalog is null)return;int? year=null;
-        if(_year.Text.Trim().Length>0){if(!int.TryParse(_year.Text,NumberStyles.Integer,CultureInfo.InvariantCulture,out var y)||y==0){_list.ItemsSource=null;_map.SetPlaces([]);_detail.Text="";_status.Text=T("Μη έγκυρο έτος.","Invalid year.");return;}year=y;}
-        var rows=_catalog.Search(_query.Text.Trim(),year);_map.SetPlaces(rows);_list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;
-        _status.Text=$"{rows.Count}/{_catalog.Places.Count} · {T("έως 100","max 100")} · SHA256: "+_catalog.Sha256+"\n"+_attribution;
+        if(_year.Text.Trim().Length>0){if(!int.TryParse(_year.Text,NumberStyles.Integer,CultureInfo.InvariantCulture,out var y)||y==0){_pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;_map.SetPlaces([]);_detail.Text="";_status.Text=T("Μη έγκυρο έτος.","Invalid year.");return;}year=y;}
+        _activeQuery=_query.Text.Trim();_activeYear=year;_pager.Reset();RenderPage();
+    }
+    private void RenderPage()
+    {
+        if(_catalog is null)return;
+        var (rows,total)=_catalog.SearchPage(_activeQuery,_activeYear,_pager.Offset);
+        _map.SetPlaces(rows);_list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();_pager.Update(total,rows.Count);
+        _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Places.Count} · SHA256: "+_catalog.Sha256+"\n"+_attribution;
     }
     private void Detail()
     {
@@ -103,5 +112,10 @@ internal sealed class AtlasWorkspace:UserControl
         _year.Text="-100";Refresh();if(_list.Items.Count!=1||!_detail.Text.Contains("rough"))throw new Exception("Atlas preview smoke failed.");
         _year.Text="101";Refresh();if(_list.Items.Count!=0)throw new Exception("Atlas year filter failed.");
         ClearFilters();if(_list.Items.Count!=1)throw new Exception("Atlas reset failed.");_map.CenterSelected();_map.RunSmoke((AtlasCatalog.Place)_list.Items[0]);
+        var header="id,title,uri,provenance,location_precision,representative_latitude,representative_longitude,year_after_which,year_before_which\n";
+        _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes(header+string.Join("\n",Enumerable.Range(1,205).Select(i=>$"{i},SYNTHETIC {i},https://pleiades.stoa.org/places/{i},synthetic,rough,37,23,-500,100"))));
+        ClearFilters();if(_pager.Total!=205||_list.Items.Count!=100)throw new Exception("Atlas first page failed.");
+        _pager.NextForSmoke();_pager.NextForSmoke();if(_list.Items.Count!=5||((AtlasCatalog.Place)_list.Items[0]).Id!="201")throw new Exception("Atlas last page failed.");
+        _pager.PreviousForSmoke();if(_list.Items.Count!=100||_pager.Offset!=100)throw new Exception("Atlas previous page failed.");ClearFilters();
     }
 }

@@ -60,11 +60,19 @@ public sealed class AtlasCatalog
         }catch(MalformedLineException e){throw new InvalidDataException("Malformed CSV.",e);}
         return new(places.ToArray(),Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
     }
-    public IReadOnlyList<Place> Search(string query,int? year=null,int limit=100)
+    public IReadOnlyList<Place> Search(string query,int? year=null,int limit=100)=>SearchPage(query,year,0,limit).Rows;
+    public (IReadOnlyList<Place> Rows,int Total) SearchPage(string query,int? year,int offset,int limit=100)
     {
         if(limit is <1 or >500)throw new ArgumentOutOfRangeException(nameof(limit));
+        if(offset<0)throw new ArgumentOutOfRangeException(nameof(offset));
         if(year==0)throw new ArgumentException("No historical year zero.");
-        return Places.Where(p=>(query.Length==0||p.Title.Contains(query,StringComparison.OrdinalIgnoreCase)||p.Id==query)&&
-            (!year.HasValue||(p.After.HasValue&&p.Before.HasValue&&p.After<=year&&p.Before>=year))).Take(limit).ToArray();
+        var rows=new List<Place>(limit);int total=0;
+        foreach(var p in Places)
+        {
+            if(!(query.Length==0||p.Title.Contains(query,StringComparison.OrdinalIgnoreCase)||p.Id==query)||
+                (year.HasValue&&!(p.After.HasValue&&p.Before.HasValue&&p.After<=year&&p.Before>=year)))continue;
+            if(total++>=offset&&rows.Count<limit)rows.Add(p);
+        }
+        return (rows.AsReadOnly(),total);
     }
 }

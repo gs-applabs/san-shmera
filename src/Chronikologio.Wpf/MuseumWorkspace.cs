@@ -10,6 +10,8 @@ internal sealed class MuseumWorkspace:UserControl
 {
     private MuseumCatalog? _catalog;
     private string _attribution="";
+    private readonly CataloguePager _pager;
+    private string _activeQuery="",_activeDepartment="";
     private bool _changing;
     private readonly Button _copy=new();
     private readonly TextBox _query=Input(T("Αναζήτηση","Search"),150,240);
@@ -19,10 +21,11 @@ internal sealed class MuseumWorkspace:UserControl
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public MuseumWorkspace(string? root=null)
     {
+        _pager=new CataloguePager(RenderPage);
         _copy.Content=T("Αντιγραφή πηγής","Copy source");_copy.IsEnabled=false;_copy.SetResourceReference(StyleProperty,"OpsisWpfButton");_copy.Click+=(_,_)=>Copy();
         var page=Page(T("Μουσειακή συλλογή","Museum collection"),
             T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Δεν γίνεται αυτόματη λήψη εικόνων· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. No automatic image download; local JSON provenance requires review."),
-            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),_status);
+            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),_pager.View,_status);
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _department.SelectionChanged+=(_,_)=>{if(!_changing)Refresh();};
@@ -54,9 +57,15 @@ internal sealed class MuseumWorkspace:UserControl
     private void Refresh()
     {
         if(_catalog is null)return;
-        var rows=_catalog.Search(_query.Text.Trim(),_department.SelectedIndex>0?_department.SelectedItem as string??"":"");
-        _list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();
-        _status.Text=$"{rows.Count}/{_catalog.Items.Count} · {T("έως 100","max 100")} · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}\nSHA256: {_catalog.Sha256}\n{_attribution}";
+        _activeQuery=_query.Text.Trim();_activeDepartment=_department.SelectedIndex>0?_department.SelectedItem as string??"":"";
+        _pager.Reset();RenderPage();
+    }
+    private void RenderPage()
+    {
+        if(_catalog is null)return;
+        var (rows,total)=_catalog.SearchPage(_activeQuery,_activeDepartment,_pager.Offset);
+        _list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();_pager.Update(total,rows.Count);
+        _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Items.Count} · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}\nSHA256: {_catalog.Sha256}\n{_attribution}";
     }
     private void Detail()
     {
@@ -80,5 +89,10 @@ internal sealed class MuseumWorkspace:UserControl
         Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));
         if(_list.Items.Count!=1||!_detail.Text.Contains("SYNTHETIC")||!_copy.IsEnabled)throw new Exception("Museum display failed.");
         _query.Text="nonexistent";Refresh();if(_list.Items.Count!=0||_copy.IsEnabled)throw new Exception("Museum filter failed.");ClearFilters();if(_list.Items.Count!=1)throw new Exception("Museum reset failed.");
+        Set(MuseumCatalog.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(Enumerable.Range(1,205).Select(i=>new{objectID=i,isPublicDomain=true,title="SYNTHETIC "+i,department=i<=105?"A":"B",objectURL="https://www.metmuseum.org/art/collection/search/"+i}))));
+        if(_pager.Total!=205||_list.Items.Count!=100)throw new Exception("Museum first page failed.");
+        _pager.NextForSmoke();_pager.NextForSmoke();if(_list.Items.Count!=5||((MuseumCatalog.Item)_list.Items[0]).Id!=201)throw new Exception("Museum last page failed.");
+        _department.SelectedIndex=1;if(_pager.Offset!=0||_pager.Total!=105||_list.Items.Count!=100)throw new Exception("Museum filtered paging failed.");
+        _pager.NextForSmoke();if(_list.Items.Count!=5)throw new Exception("Museum filtered last page failed.");ClearFilters();
     }
 }

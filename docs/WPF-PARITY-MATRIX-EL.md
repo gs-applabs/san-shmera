@@ -90,3 +90,5 @@ GIGA 34: UI-09/13 alpha.3 source preparation, single version source for installe
 GIGA 35: UI-13 repair GIGA34 build-script corruption, syntax gate, pinned baseline reconstruction fallback and audit. Alpha.3 not certified yet. Rebuild uses same source but not guaranteed byte-identical installer. New CI pending.
 
 GIGA 36: UI-06/14 explicit yearly ICS subset and preview/merge; preserve existing conservative default, reject Feb 29 semantic mismatch and unsupported recurrence. UI-13 valid populated synthetic retention fixture. Alpha.3 and new CI pending.
+
+GIGA 37: UI-14 complete catalogue traversal with bounded page UI/map, shared pager and synthetic multi-page smoke; no new data. Alpha.3 CI remains pending; GIGA34 failed packed script, GIGA35 loose smoke green at initial check.
