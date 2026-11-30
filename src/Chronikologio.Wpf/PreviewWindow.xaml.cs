@@ -56,6 +56,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
         if(e.PropertyName is nameof(DayPreviewModel.ActiveSection) or nameof(DayPreviewModel.EventCount) or nameof(DayPreviewModel.FeastCount) or nameof(DayPreviewModel.PeopleCount))RefreshFilterCards();
+        if(e.PropertyName==nameof(DayPreviewModel.HasNames))RefreshNamesPanel();
         if(e.PropertyName is nameof(DayPreviewModel.FeaturedRecord) or nameof(DayPreviewModel.Selected)){DayStatus.Text="";RefreshDayImages();}
     }
     private void RefreshNavigation()
@@ -63,14 +64,14 @@ public partial class PreviewWindow : Window,IDisposable
         Button? active=SettingsView.Visibility==Visibility.Visible?null:Workspace.Visibility==Visibility.Visible?Workspace.Content switch
         {
             CalendarBrowser=>NavCalendar,CalendarWorkspace=>NavTools,NameSearchWorkspace=>NavNames,AtlasWorkspace=>NavAtlas,MuseumWorkspace=>NavMuseum,AstronomyWorkspace=>NavAstronomy,GenealogyWorkspace=>NavGenealogy,HistoryWorkspace=>NavHistory,PersonalWorkspace=>NavPersonal,_=>null
-        }:_model.ActiveSection switch{"feast"=>NavFeast,"name"=>NavNameDays,"holiday"=>NavHoliday,"event"=>NavEvents,"birth"=>NavBirths,"death"=>NavDeaths,_=>NavHome};
-        foreach(var b in new[]{NavHome,NavNames,NavCalendar,NavTools,NavAtlas,NavMuseum,NavAstronomy,NavGenealogy,NavHistory,NavPersonal,NavFeast,NavNameDays,NavHoliday,NavEvents,NavBirths,NavDeaths})
+        }:_model.ActiveSection switch{"feast"=>NavFeast,"name"=>NavNameDays,"holiday"=>NavHoliday,"event"=>NavEvents,"domestic"=>NavDomestic,"world"=>NavWorld,"birth"=>NavBirths,"death"=>NavDeaths,_=>NavHome};
+        foreach(var b in new[]{NavHome,NavNames,NavCalendar,NavTools,NavAtlas,NavMuseum,NavAstronomy,NavGenealogy,NavHistory,NavPersonal,NavFeast,NavNameDays,NavHoliday,NavEvents,NavDomestic,NavWorld,NavBirths,NavDeaths})
         {
             bool selected=ReferenceEquals(b,active);b.SetResourceReference(Control.BorderBrushProperty,selected?"OpsisAccentBrush":"OpsisSurfaceBrush");b.BorderThickness=new Thickness(selected?2:1);
             System.Windows.Automation.AutomationProperties.SetItemStatus(b,selected?T("Ενεργή ενότητα","Active section"):"");
         }
         if(active==NavFeast||active==NavNameDays||active==NavHoliday||active==NavNames||active==NavCalendar||active==NavTools)CalendarGroup.IsExpanded=true;
-        if(active==NavEvents||active==NavBirths||active==NavDeaths)HistoryGroup.IsExpanded=true;
+        if(active==NavEvents||active==NavDomestic||active==NavWorld||active==NavBirths||active==NavDeaths)HistoryGroup.IsExpanded=true;
     }
     private void RefreshFilterCards()
     {
@@ -140,10 +141,11 @@ public partial class PreviewWindow : Window,IDisposable
     private void ApplyReadingMode()
     {
         var visibility=_reading?Visibility.Collapsed:Visibility.Visible;
-        FeaturedPanel.Visibility=FastingSummary.Visibility=CounterGrid.Visibility=ShortcutGrid.Visibility=visibility;
+        FeaturedPanel.Visibility=FastingSummary.Visibility=CounterGrid.Visibility=ShortcutGrid.Visibility=visibility;RefreshNamesPanel();
         ReadingToggle.Content=_reading?T("Πλήρης επισκόπηση","Full overview"):T("Λειτουργία ανάγνωσης","Reading mode");
         System.Windows.Automation.AutomationProperties.SetItemStatus(ReadingToggle,_reading?T("Ενεργή","Active"):T("Ανενεργή","Inactive"));
     }
+    private void RefreshNamesPanel(){DailyNamesPanel.Visibility=!_reading&&_model.HasNames?Visibility.Visible:Visibility.Collapsed;}
     private string? FeedFolder=>_smokeRoot is null?null:Path.Combine(_smokeRoot,"automatic-feed");
     private void ConfigureFeed()
     {
@@ -352,7 +354,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -383,6 +385,9 @@ public partial class PreviewWindow : Window,IDisposable
         if(_model.Records.Count==0)throw new Exception("No records on fixture date.");
         _model.SelectSection.Execute("event");
         if(_model.Records.Count==0||_model.Records.Any(x=>x.Kind!="event"))throw new Exception("Event filter failed.");
+        var actualEvents=_store.GetDay(new DateOnly(2026,3,25)).Events;
+        _model.SelectSection.Execute("domestic");if(_model.Records.Count!=actualEvents.Count(e=>Countries.IsDomestic(_store.Region,e))||_model.Records.Any(r=>r.Domestic!=true))throw new Exception("Domestic event filter failed.");
+        _model.SelectSection.Execute("world");if(_model.Records.Count!=actualEvents.Count(e=>!Countries.IsDomestic(_store.Region,e))||_model.Records.Any(r=>r.Domestic!=false)||_model.DomesticCount+_model.WorldCount!=_model.EventCount)throw new Exception("World event filter failed.");
         _model.SelectSection.Execute("celebrations");if(_model.Records.Count!=_model.FeastCount||_model.Records.Any(r=>r.Kind is not ("feast" or "holiday")))throw new Exception("Celebrations filter failed.");
         _model.SelectSection.Execute("people");if(_model.Records.Count!=_model.PeopleCount||_model.Records.Any(r=>r.Kind is not ("birth" or "death")))throw new Exception("People filter failed.");
         _model.Filter="unlikely-no-match-1";
@@ -391,7 +396,7 @@ public partial class PreviewWindow : Window,IDisposable
         _model.Next.Execute(null);_model.Previous.Execute(null);
         if(_model.SelectedDate!=new DateTime(2026,3,25))throw new Exception("Date navigation failed.");
         ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-30000;Top=-30000;
-        Show();
+        Show();if(_model.HasNames!=(DailyNamesPanel.Visibility==Visibility.Visible))throw new Exception("Celebrating names visibility failed.");
         var browser=ShowCalendarBrowser();browser.RunSmoke();ShowDay();
         ShowNames().RunSmoke();ShowDay();
         ShowGlobal().RunSmoke();ShowDay();

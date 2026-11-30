@@ -8,7 +8,7 @@ namespace Chronikologio.Wpf;
 
 public sealed class DayPreviewModel : INotifyPropertyChanged
 {
-    public sealed record Record(string Kind,string Title,string Detail,string Evidence,IReadOnlyList<ImageRef>? Images=null,IReadOnlyList<SourceRef>? Sources=null);
+    public sealed record Record(string Kind,string Title,string Detail,string Evidence,IReadOnlyList<ImageRef>? Images=null,IReadOnlyList<SourceRef>? Sources=null,bool? Domestic=null);
     private DayStore _store;
     private DateOnly _date;
     private Record[] _all=[];
@@ -28,7 +28,7 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         _prev=new Command(()=>ChangeDate(-1),()=>_date>Min);
         _next=new Command(()=>ChangeDate(1),()=>_date<Max);
         Today=new Command(()=>SetDate(DateOnly.FromDateTime(DateTime.Today)));
-        SelectSection=new Command(o=>{if(o is string s && s is "all" or "feast" or "event" or "birth" or "death" or "holiday" or "name" or "celebrations" or "people"){_section=s;RefreshFilter();}});
+        SelectSection=new Command(o=>{if(o is string s && s is "all" or "feast" or "event" or "birth" or "death" or "holiday" or "name" or "celebrations" or "people" or "domestic" or "world"){_section=s;RefreshFilter();}});
         _featuredPrevious=new Command(()=>MoveFeatured(-1),()=>_featured.Length>1);
         _featuredNext=new Command(()=>MoveFeatured(1),()=>_featured.Length>1);
         Reload();
@@ -40,11 +40,19 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public ICommand Today{get;}
     public ICommand SelectSection{get;}
     public string ActiveSection=>_section;
-    public string SectionTitle=>_section switch { "event"=>Loc.Language=="en"?"Events":"Γεγονότα", "feast"=>Loc.Language=="en"?"Feasts":"Εορτές", "holiday"=>Loc.Language=="en"?"Holidays":"Αργίες", "name"=>Loc.Language=="en"?"Name days":"Ονομαστικές εορτές", "birth"=>Loc.Language=="en"?"Births":"Γεννήσεις", "death"=>Loc.Language=="en"?"Deaths":"Θάνατοι", "celebrations"=>Loc.Language=="en"?"Feasts / Holidays":"Εορτές / Αργίες", "people"=>Loc.Language=="en"?"People":"Πρόσωπα", _=>Loc.Language=="en"?"All daily records":"Όλες οι καταχωρίσεις ημέρας" };
+    public string SectionTitle=>_section switch { "domestic"=>DomesticLabel,"world"=>WorldLabel, "event"=>Loc.Language=="en"?"Events":"Γεγονότα", "feast"=>Loc.Language=="en"?"Feasts":"Εορτές", "holiday"=>Loc.Language=="en"?"Holidays":"Αργίες", "name"=>Loc.Language=="en"?"Name days":"Ονομαστικές εορτές", "birth"=>Loc.Language=="en"?"Births":"Γεννήσεις", "death"=>Loc.Language=="en"?"Deaths":"Θάνατοι", "celebrations"=>Loc.Language=="en"?"Feasts / Holidays":"Εορτές / Αργίες", "people"=>Loc.Language=="en"?"People":"Πρόσωπα", _=>Loc.Language=="en"?"All daily records":"Όλες οι καταχωρίσεις ημέρας" };
     public string DateTitle=>_date.ToString("dddd, d MMMM yyyy",Loc.Culture);
     public DateTime? SelectedDate {get=>_date.ToDateTime(TimeOnly.MinValue);set{if(value.HasValue)SetDate(DateOnly.FromDateTime(value.Value));}}
     public string Fasting{get;private set;}="";
     public IReadOnlyList<Record> Records{get;private set;}=[];
+    public string DomesticLabel=>Loc.TR("chip.domestic",_store.Region);
+    public string WorldLabel=>Loc.T("chip.world");
+    public int DomesticCount=>_all.Count(r=>r.Kind=="event"&&r.Domestic==true);
+    public int WorldCount=>_all.Count(r=>r.Kind=="event"&&r.Domestic==false);
+    public string DomesticCaption=>$"{DomesticLabel} · {DomesticCount}";
+    public string WorldCaption=>$"{WorldLabel} · {WorldCount}";
+    public string NamesSummary{get;private set;}="";
+    public bool HasNames=>NamesSummary.Length>0;
     public int EventCount=>_all.Count(r=>r.Kind=="event");
     public int FeastCount=>_all.Count(r=>r.Kind=="feast"||r.Kind=="holiday");
     public int PeopleCount=>_all.Count(r=>r.Kind=="birth"||r.Kind=="death");
@@ -87,10 +95,12 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
             foreach(var n in c.Names)
                 list.Add(new("name",n.Name,n.Etymology.Origin+" · "+n.Etymology.Meaning+"\n"+n.Etymology.Note+"\n"+string.Join(", ",n.Variants)+"\n"+c.Title,Evidence(c.Status,c.Sources),Sources:c.Sources));
         }
-        foreach(var e in day.Events)list.Add(new("event",(e.Year is int y?y.ToString(CultureInfo.InvariantCulture)+" · ":"")+e.Title,e.Summary+"\n\n"+e.Details,Evidence(e.Status,e.Sources),e.Images,e.Sources));
+        foreach(var e in day.Events)list.Add(new("event",(e.Year is int y?y.ToString(CultureInfo.InvariantCulture)+" · ":"")+e.Title,e.Summary+"\n\n"+e.Details,Evidence(e.Status,e.Sources),e.Images,e.Sources,Countries.IsDomestic(_store.Region,e)));
         foreach(var p in day.People)list.Add(new("birth",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Birth · no separate verification flag":"Γέννηση · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
         foreach(var p in day.DeathList)list.Add(new("death",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Death · no separate verification flag":"Θάνατος · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
         _all=list.ToArray();Fasting=day.Fasting??"";
+        NamesSummary=string.Join(" · ",day.Names.GroupBy(n=>n.Name).Select(g=>{var variants=g.SelectMany(n=>n.Variants).Where(v=>!string.IsNullOrWhiteSpace(v)).Distinct().ToArray();return variants.Length==0?g.Key:g.Key+" ("+string.Join(", ",variants)+")";}));
+        Notify(nameof(NamesSummary));Notify(nameof(HasNames));Notify(nameof(DomesticCaption));Notify(nameof(WorldCaption));Notify(nameof(DomesticCount));Notify(nameof(WorldCount));
         _featured=_all.Where(r=>r.Kind=="event").OrderByDescending(r=>r.Images is {Count:>0}).ToArray();
         if(_featured.Length==0)_featured=_all.Take(1).ToArray();
         _featuredIndex=0;Notify(nameof(FeaturedPosition));Notify(nameof(HasMultipleFeatured));_featuredPrevious.Refresh();_featuredNext.Refresh();
@@ -101,7 +111,7 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         var compare=Loc.Culture.CompareInfo;
         var previous=Selected;
         Notify(nameof(ActiveSection));Notify(nameof(SectionTitle));
-        Records=_all.Where(r=>(_section=="all"||r.Kind==_section||(_section=="celebrations"&&r.Kind is "feast" or "holiday")||(_section=="people"&&r.Kind is "birth" or "death"))&&(_filter.Length==0||compare.IndexOf(r.Title,_filter,CompareOptions.IgnoreCase|CompareOptions.IgnoreNonSpace)>=0)).ToArray();
+        Records=_all.Where(r=>(_section=="all"||r.Kind==_section||(_section=="celebrations"&&r.Kind is "feast" or "holiday")||(_section=="people"&&r.Kind is "birth" or "death")||(_section=="domestic"&&r.Kind=="event"&&r.Domestic==true)||(_section=="world"&&r.Kind=="event"&&r.Domestic==false))&&(_filter.Length==0||compare.IndexOf(r.Title,_filter,CompareOptions.IgnoreCase|CompareOptions.IgnoreNonSpace)>=0)).ToArray();
         Notify(nameof(Records));Selected=previous is not null&&Records.Any(r=>ReferenceEquals(r,previous))?previous:Records.FirstOrDefault();Notify(nameof(CountLabel));Notify(nameof(EmptyMessage));
     }
     private sealed class Command : ICommand
