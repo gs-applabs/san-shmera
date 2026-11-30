@@ -13,6 +13,8 @@ public static class FeedExchange
 {
     public const string FileName = "san-simera.json";
     public const int DaysAhead = 7;
+    // Must match the independent News Crawler consumer's maximum file size.
+    public const int MaxFeedBytes = 256 * 1024;
 
     /// <summary>The family feeds folder: <c>%LocalAppData%\Opsis\feeds</c>, or the folder named by OPSIS_FEEDS_DIR (tests, special installs).</summary>
     public static string DefaultFolder =>
@@ -39,7 +41,7 @@ public static class FeedExchange
             {
                 var date = from.AddDays(i);
                 w.WriteStartObject();
-                w.WriteString("date", date.ToString("yyyy-MM-dd"));
+                w.WriteString("date", date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
                 w.WriteStartArray("lines");
                 foreach (var item in SanSimeraFeed.BuildForTicker(store, date).Take(12))
                     if (!string.IsNullOrWhiteSpace(item.Text)) w.WriteStringValue(item.Text);
@@ -56,20 +58,38 @@ public static class FeedExchange
     public static bool TryWrite(DayStore store, DateOnly? from = null, string? folder = null)
         => Write(store, from, folder)==FeedWriteResult.Written;
 
+    // Inspect at most the proposed payload length plus one byte, even if an old
+    // publisher grows the file after the initial length check.
+    private static bool HasSameBytes(string path, byte[] expected)
+    {
+        try
+        {
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            if (stream.Length != expected.Length) return false;
+            var actual = new byte[expected.Length];
+            return stream.ReadAtLeast(actual, actual.Length, throwIfEndOfStream: false) == actual.Length
+                && stream.ReadByte() == -1 && actual.AsSpan().SequenceEqual(expected);
+        }
+        catch (FileNotFoundException) { return false; }
+        catch (DirectoryNotFoundException) { return false; }
+    }
+
     internal static FeedWriteResult Write(DayStore store, DateOnly? from = null, string? folder = null)
     {
         string? temp = null;
         try
         {
             var json = Build(store, from ?? DateOnly.FromDateTime(DateTime.Now));
+            // Preserve the previous usable feed if the new payload exceeds the consumer contract.
+            if (Encoding.UTF8.GetByteCount(json) > MaxFeedBytes) return FeedWriteResult.Unavailable;
+            var bytes = Encoding.UTF8.GetBytes(json);
             var dir = folder ?? DefaultFolder;
             var path = Path.Combine(dir, FileName);
-            if (File.Exists(path) && new FileInfo(path).Length <= 256 * 1024 && string.Equals(File.ReadAllText(path, Encoding.UTF8), json, StringComparison.Ordinal)) return FeedWriteResult.Unchanged;
+            if (HasSameBytes(path, bytes)) return FeedWriteResult.Unchanged;
             Directory.CreateDirectory(dir);
             temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
-                writer.Write(json);
+                            stream.Write(bytes);
             File.Move(temp, path, overwrite: true);
             return FeedWriteResult.Written;
         }

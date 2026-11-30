@@ -120,3 +120,5 @@ GIGA 49: UI-14 bounded private genealogy paging and complete relation navigation
 GIGA 50: UI-01/04/09 shared static chrome localization, bound data protection, localized themes/date picker, calendar keyboard activation and accessible labels; bilingual round-trip smoke. GIGA48 full WPF passed, GIGA49 smoke and four CI passed. New CI pending.
 
 GIGA 51: UI-09 repair failing GIGA50 bilingual smoke with explicit local labels, preserved bindings and separate diagnostics; UI-14 distinguish pack manifest consistency from independent provenance and preserve coastline attribution. GIGA50 smoke failed, new CI pending; no claim of corrected runtime until green.
+
+GIGA 52: UI-10/11 integrate candidate plugin ZIP ABI gate and harden shared-feed producer size, bounded equality check and invariant wire-date contract. Regression tests added; exact-head CI pending. No new source approvals or release.
