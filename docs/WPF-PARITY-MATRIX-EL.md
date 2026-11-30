@@ -116,3 +116,5 @@ GIGA 47: UI-06 prevent filter-induced edit ID loss, memory-only draft restoratio
 GIGA 48: UI-06 conservative ICS series exception/cancellation and duplicate local ID guard with tests; UI-14 persistent source attribution and hash independent of action status. GIGA47 all six CI green. New CI pending.
 
 GIGA 49: UI-14 bounded private genealogy paging and complete relation navigation; shared source dialog across history/atlas/museum with HTTPS guard. GIGA48 four CI green and WPF smoke passed, installed/resource gates pending at check. New CI pending.
+
+GIGA 50: UI-01/04/09 shared static chrome localization, bound data protection, localized themes/date picker, calendar keyboard activation and accessible labels; bilingual round-trip smoke. GIGA48 full WPF passed, GIGA49 smoke and four CI passed. New CI pending.

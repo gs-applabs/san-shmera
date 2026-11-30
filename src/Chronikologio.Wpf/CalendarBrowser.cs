@@ -24,7 +24,8 @@ internal sealed class CalendarBrowser : UserControl
         _holidayYear.SelectedIndex=selected.Year-1900;
         _holidayYear.Visibility=Visibility.Collapsed;
         _holidayYear.SelectionChanged+=(_,_)=>{if(!_changingYear&&ReferenceEquals(_left.Content,_holidays))RefreshHolidays();};
-        _calendar.Language=System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Language=="en"?"en-GB":"el-GR");
+        _calendar.Language=UiLanguage.Current;
+        System.Windows.Automation.AutomationProperties.SetName(_calendar,T("Ημερολόγιο μήνα ή έτους","Month or year calendar"));
         _calendar.FirstDayOfWeek=DayOfWeek.Monday;
         _calendar.SelectedDate=selected.ToDateTime(TimeOnly.MinValue);_calendar.DisplayDate=_calendar.SelectedDate.Value;
         _calendar.HorizontalAlignment=HorizontalAlignment.Center;_calendar.VerticalAlignment=VerticalAlignment.Top;
@@ -34,6 +35,7 @@ internal sealed class CalendarBrowser : UserControl
                 Button(T("Σήμερα","Today"),()=>Select(DateOnly.FromDateTime(DateTime.Today))),Button(T("Άνοιγμα ημέρας","Open day"),()=>_open(_selected),true)));
         _holidays.DisplayMemberPath="Label";_holidays.SelectionChanged+=(_,_)=>{if(_holidays.SelectedItem is HolidayRow row){_selected=row.Holiday.Date;Refresh();}};
         _holidays.MouseDoubleClick+=(_,_)=>{if(_holidays.SelectedItem is HolidayRow)_open(_selected);};
+        _holidays.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter&&_holidays.SelectedItem is HolidayRow){e.Handled=true;_open(_selected);}};
         _left.Content=_calendar;page.Children.Add(Split(Card(_left),Card(Scroll(_summary))));Content=page;Refresh();
     }
     private void ShowCalendar(CalendarMode mode){_holidayYear.Visibility=Visibility.Collapsed;_left.Content=_calendar;_calendar.DisplayDate=_selected.ToDateTime(TimeOnly.MinValue);_calendar.SelectedDate=_calendar.DisplayDate;_calendar.DisplayMode=mode;}

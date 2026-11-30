@@ -386,7 +386,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Σκούρο","Dark"),("Φωτεινό","Light"),("Μεσάνυχτα","Midnight"),("Δάσος","Forest"),("Αυγή","Dawn"),("Υψηλή αντίθεση","Contrast"),("Heritage σκοτεινό","Heritage Dark"),("Heritage φωτεινό","Heritage Light"),("Εικόνα τεκμηρίου","Record image"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -397,18 +397,12 @@ public partial class PreviewWindow : Window,IDisposable
     {
         string Translate(string value)
         {foreach(var pair in ShellText)if(value==pair.El||value==pair.En)return T(pair.El,pair.En);return value;}
-        void Walk(DependencyObject node)
-        {
-            if(node is TextBlock text&&System.Windows.Data.BindingOperations.GetBindingExpression(text,TextBlock.TextProperty) is null)text.Text=Translate(text.Text);
-            var automationName=System.Windows.Automation.AutomationProperties.GetName(node);
-            if(!string.IsNullOrEmpty(automationName))System.Windows.Automation.AutomationProperties.SetName(node,Translate(automationName));
-            if(node is FrameworkElement element&&element.ToolTip is string tip)element.ToolTip=Translate(tip);
-            if(node is HeaderedContentControl header&&header.Header is string caption)header.Header=Translate(caption);
-            if(node is ContentControl control&&System.Windows.Data.BindingOperations.GetBindingExpression(control,ContentControl.ContentProperty) is null&&control.Content is string value)control.Content=Translate(value);
-            foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())Walk(child);
-        }
-        Walk(this);Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
-        Language=System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Language=="en"?"en-GB":"el-GR");
+        UiLanguage.Apply(this,Translate,Workspace);
+        Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
+        DailyDatePicker.Language=UiLanguage.Current;DailyDatePicker.FirstDayOfWeek=DayOfWeek.Monday;
+        System.Windows.Automation.AutomationProperties.SetName(QuickThemeButton,T("Φωτεινό / Σκοτεινό","Light / Dark"));
+        System.Windows.Automation.AutomationProperties.SetHelpText(QuickThemeButton,T("Εναλλαγή φωτεινής και σκοτεινής εμφάνισης. Ctrl+T: επόμενο θέμα.","Toggle light and dark appearance. Ctrl+T: next theme."));
+        System.Windows.Automation.AutomationProperties.SetName(DetailImage,T("Εικόνα τεκμηρίου","Record image"));
         System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));RefreshFilterCards();ApplyReadingMode();RefreshUpdateBanner();
     }
     public void RunSmoke()
@@ -449,6 +443,7 @@ public partial class PreviewWindow : Window,IDisposable
         ShowMuseum().RunSmoke();ShowDay();
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;
         if(_store.Region!="cy"||Loc.Language!="en"||!_model.CountLabel.EndsWith("records"))throw new Exception("Region/language preferences failed.");
+        if(DailyDatePicker.Language.IetfLanguageTag!="en-GB"||DailyDatePicker.FirstDayOfWeek!=DayOfWeek.Monday||DailyTimelinePanel.Header?.ToString()!="Historical year timeline"||System.Windows.Automation.AutomationProperties.GetName(QuickThemeButton)!="Light / Dark"||!System.Windows.Data.BindingOperations.IsDataBound(NavDomestic,ContentControl.ContentProperty)||NavDomestic.Content?.ToString()!=_model.DomesticCaption)throw new Exception("English shell localization or bound caption failed.");
         var saved=PreviewSettings.Load(_settingsPath);if(saved.Region!="cy"||saved.Language!="en")throw new Exception("Preferences persistence failed.");
         ShowNames().RunSmoke();ShowDay();ShowGlobal().RunSmoke();ShowDay();
         var englishCalendar=ShowCalendar();if(!englishCalendar.IsEnglishUi)throw new Exception("English calendar tools failed.");englishCalendar.RunSmoke();ShowDay();
@@ -459,6 +454,7 @@ public partial class PreviewWindow : Window,IDisposable
         var englishGenealogy=ShowGenealogy();if(!englishGenealogy.IsEnglishUi)throw new Exception("English genealogy failed.");ShowDay();
         var englishPersonal=ShowPersonal();if(!englishPersonal.IsEnglishUi)throw new Exception("English personal calendar failed.");ShowDay();
         LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;
+        if(DailyDatePicker.Language.IetfLanguageTag!="el-GR"||DailyTimelinePanel.Header?.ToString()!="Γραμμή ιστορικών ετών"||System.Windows.Automation.AutomationProperties.GetName(QuickThemeButton)!="Φωτεινό / Σκοτεινό"||NavDomestic.Content?.ToString()!=_model.DomesticCaption||((ComboBoxItem)ThemePicker.Items[0]).Content?.ToString()!="Σκούρο")throw new Exception("Greek shell localization reversal failed.");
         var sample=_store.AllEvents.SelectMany(e=>e.Images??Array.Empty<ImageRef>()).FirstOrDefault();
         if(sample is null)throw new Exception("No image fixture in real library.");
         var thumb=SelectedImageWindow.Decode(_store.ReadImageBytes(sample),480);if(Math.Max(thumb.PixelWidth,thumb.PixelHeight)>480||!thumb.IsFrozen)throw new Exception("Thumbnail limit failed.");

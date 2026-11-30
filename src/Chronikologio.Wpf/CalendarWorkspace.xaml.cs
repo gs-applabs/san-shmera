@@ -46,20 +46,7 @@ public partial class CalendarWorkspace : UserControl
         ["Εργάσιμες: εκτός διαθέσιμου προφίλ"]="Workdays: outside available profile",
         ["Εργάσιμες: 254"]="Workdays: 254",
     };
-    private void ApplyLanguage()
-    {
-        if(Loc.Language!="en")return;
-        string Translate(string value)=>English.TryGetValue(value,out var translated)?translated:value;
-        void Walk(DependencyObject node)
-        {
-            if(node is TextBlock t&&System.Windows.Data.BindingOperations.GetBindingExpression(t,TextBlock.TextProperty) is null)t.Text=Translate(t.Text);
-            if(node is ContentControl control&&control.Content is string value)control.Content=Translate(value);
-            var name=System.Windows.Automation.AutomationProperties.GetName(node);
-            if(!string.IsNullOrEmpty(name))System.Windows.Automation.AutomationProperties.SetName(node,Translate(name));
-            foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())Walk(child);
-        }
-        Walk(this);
-    }
+    private void ApplyLanguage()=>UiLanguage.Apply(this,value=>Loc.Language=="en"&&English.TryGetValue(value,out var translated)?translated:value);
     public sealed record Row(string Name,string Value);
     public CalendarWorkspace(DateOnly date,string region="gr")
     {
