@@ -12,6 +12,8 @@ internal sealed class PreviewSettings
     public string Theme{get;set;}="heritage-dark";
     public bool Motion{get;set;}
     public bool ShowImages{get;set;}=true;
+    public bool ReadingMode{get;set;}
+    public bool NavigationVisible{get;set;}=true;
     public bool PersonalStartupReminder{get;set;}
     public double Width{get;set;}=1280;
     public double Height{get;set;}=820;

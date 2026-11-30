@@ -37,12 +37,13 @@ public partial class PreviewWindow : Window,IDisposable
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
         LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;
         if(!smoke){Width=Math.Min(settings.Width,Math.Max(MinWidth,SystemParameters.WorkArea.Width));Height=Math.Min(settings.Height,Math.Max(MinHeight,SystemParameters.WorkArea.Height));WindowStartupLocation=WindowStartupLocation.CenterScreen;if(settings.Maximized)WindowState=WindowState.Maximized;}
+        _reading=settings.ReadingMode;SetNavigation(settings.NavigationVisible);
         _ready=true;ApplyShellLanguage();RefreshReminder();
         Closing+=(_,_)=>{if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();RefreshFilterCards();
 
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();Search.Focus();Search.SelectAll();e.Handled=true;}else if(e.Key==Key.Home&&Keyboard.Modifiers==ModifierKeys.Control){_model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();Search.Focus();Search.SelectAll();e.Handled=true;}else if(e.Key==Key.R&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();ToggleReading(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.M&&Keyboard.Modifiers==ModifierKeys.Control){ToggleNavigation(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Home&&Keyboard.Modifiers==ModifierKeys.Control){_model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -98,7 +99,11 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private void ToggleNavigation(object sender,RoutedEventArgs e)
     {
-        bool open=NavigationPanel.Visibility!=Visibility.Visible;
+        SetNavigation(NavigationPanel.Visibility!=Visibility.Visible);
+        _settings.NavigationVisible=NavigationPanel.Visibility==Visibility.Visible;SaveSettings();
+    }
+    private void SetNavigation(bool open)
+    {
         NavigationPanel.Visibility=open?Visibility.Visible:Visibility.Collapsed;
         NavigationColumn.Width=new GridLength(open?238:0);NavigationGap.Width=new GridLength(open?16:0);
     }
@@ -108,7 +113,7 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private void ToggleReading(object sender,RoutedEventArgs e)
     {
-        _reading=!_reading;ApplyReadingMode();RefreshDayImages();
+        _reading=!_reading;_settings.ReadingMode=_reading;ApplyReadingMode();RefreshDayImages();SaveSettings();
     }
     private void ApplyReadingMode()
     {
@@ -333,9 +338,11 @@ public partial class PreviewWindow : Window,IDisposable
         if(PreviewSettings.LoadOrMigrate(migrated,legacy).Theme!="forest")throw new Exception("Existing settings overwritten.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
         ShowDay();ToggleReading(this,new RoutedEventArgs());UpdateLayout();
-        if(CounterGrid.Visibility!=Visibility.Collapsed||FeaturedPanel.Visibility!=Visibility.Collapsed||FeatureImage.Source is not null)throw new Exception("Reading mode failed.");
+        if(!PreviewSettings.Load(_settingsPath).ReadingMode||CounterGrid.Visibility!=Visibility.Collapsed||FeaturedPanel.Visibility!=Visibility.Collapsed||FeatureImage.Source is not null)throw new Exception("Reading mode failed.");
         if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-reading.png");}
-        ToggleReading(this,new RoutedEventArgs());if(CounterGrid.Visibility!=Visibility.Visible)throw new Exception("Overview restore failed.");
+        ToggleReading(this,new RoutedEventArgs());if(PreviewSettings.Load(_settingsPath).ReadingMode||CounterGrid.Visibility!=Visibility.Visible)throw new Exception("Overview restore failed.");
+        ToggleNavigation(this,new RoutedEventArgs());if(PreviewSettings.Load(_settingsPath).NavigationVisible||NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation preference failed.");
+        ToggleNavigation(this,new RoutedEventArgs());if(!PreviewSettings.Load(_settingsPath).NavigationVisible)throw new Exception("Navigation preference restore failed.");
         OpenDiagnostics(this,new RoutedEventArgs());if(Workspace.Content is not DiagnosticsWorkspace diagnostic||!diagnostic.HasLibrary)throw new Exception("Diagnostics navigation failed.");
         if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-diagnostics.png");}
         ShowDay();

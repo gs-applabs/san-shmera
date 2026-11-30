@@ -55,7 +55,7 @@ internal sealed class HistoryWorkspace : UserControl
     private void SetRows(IReadOnlyList<HistoryCatalog.Entry> entries,int total,int offset)
     {
         _offset=offset;_list.ItemsSource=entries;_list.SelectedIndex=entries.Count==0?-1:0;
-        _previous.IsEnabled=offset>0;_next.IsEnabled=offset+entries.Count<total;
+        ShowDetail();_previous.IsEnabled=offset>0;_next.IsEnabled=offset+entries.Count<total;
         _status.Text=$"{total} {T("εγγραφές","records")} · {(total==0?0:offset+1)}–{offset+entries.Count}";
     }
     private void ShowDetail()
@@ -110,8 +110,19 @@ internal sealed class HistoryWorkspace : UserControl
         if(_list.Items.Count==0||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Kind!="event"))throw new Exception("Kind filter failed.");
         _from.Text="0";Refresh(0);if(_list.Items.Count!=0||_copy.IsEnabled||_sources.IsEnabled)throw new Exception("History invalid filter state failed.");
         Reset();if(_list.Items.Count==0)throw new Exception("History reset failed.");
-        var questions=_catalog.CreateYearQuiz(3,new Random(42));if(questions.Count==0)throw new Exception("No verified quiz fixtures.");
-        var quiz=new QuizWindow(questions,Window.GetWindow(this));try{quiz.RunSmoke();}finally{quiz.Close();}
+        var questions=_catalog.CreateYearQuiz(3,new Random(42));
+        if(questions.Count==0)
+        {
+            // The real library is allowed to have no eligible verified questions.
+            Quiz();
+            if(!_status.Text.Contains(T("Δεν υπάρχουν αρκετά επαληθευμένα","Not enough verified")))throw new Exception("Empty quiz state failed.");
+        }
+        else if(questions.Any(q=>q.Evidence.Status!=Verification.Verified))throw new Exception("Unverified quiz evidence.");
+        // UI-only synthetic fixtures, never added to DayStore or the public quiz.
+        var fixtures=Enumerable.Range(1,3).Select(i=>new HistoryCatalog.QuizQuestion(
+            new HistoryCatalog.Entry("synthetic-"+i,"event",1,1,1900+i,"SYNTHETIC UI TEST "+i,"Not a historical claim","",null,Array.Empty<SourceRef>(),null),
+            new[]{1901,1902,1903,1904},1900+i)).ToArray();
+        var quiz=new QuizWindow(fixtures,Window.GetWindow(this));try{quiz.RunSmoke();}finally{quiz.Close();}
     }
 }
 
@@ -151,7 +162,7 @@ internal sealed class QuizWindow : Window
     internal void RunSmoke()
     {
         Advance();if(_index!=0||_next.IsEnabled)throw new Exception("Quiz advanced before answer.");
-        for(int i=0;i<_questions.Count;i++){Answer(_questions[i].AnswerYear);Answer(_questions[i].AnswerYear);if(_correct!=i+1||!_next.IsEnabled)throw new Exception("Quiz scoring failed.");Advance();}
-        Advance();Answer(0);if(!_finished||_index!=_questions.Count||_correct!=_questions.Count||_next.IsEnabled)throw new Exception("Quiz completion failed.");
+        for(int i=0;i<_questions.Count;i++){var q=_questions[i];Answer(i==0?q.Choices.First(y=>y!=q.AnswerYear):q.AnswerYear);Answer(q.AnswerYear);if(_correct!=i||!_next.IsEnabled)throw new Exception("Quiz scoring failed.");Advance();}
+        Advance();Answer(0);if(!_finished||_index!=_questions.Count||_correct!=_questions.Count-1||_next.IsEnabled)throw new Exception("Quiz completion failed.");
     }
 }
