@@ -87,8 +87,17 @@ public static class PersonalIcsImport
                 throw new InvalidDataException("Scheduling messages are not supported; import a published calendar instead.");
             if(components.Peek()!="VEVENT")continue;
             // Do not import recurrence, exceptions, cancellations, multi-day or timed events.
-            if((key=="RRULE"&&!allowSimpleYearly)||key is "RDATE" or "EXDATE" or "EXRULE" or "RECURRENCE-ID" or "ATTACH")
+            if((key=="RRULE"&&!allowSimpleYearly)||key is "EXRULE" or "RECURRENCE-ID" or "ATTACH")
                 unsupported=true;
+            if(key is "RDATE" or "EXDATE")
+            {
+                if(!allowExtended||!allowSimpleYearly||!header.Equals(key+";VALUE=DATE",StringComparison.OrdinalIgnoreCase)||value.Length==0)
+                {unsupported=true;continue;}
+                var combined=properties.TryGetValue(key,out var previous)?previous.Value+","+value:value;
+                if(!PersonalRecurrence.TryDateSet(combined,out var canonical)){unsupported=true;continue;}
+                properties[key]=(header,canonical);
+                continue;
+            }
             if(key=="STATUS"&&!value.Equals("CONFIRMED",StringComparison.OrdinalIgnoreCase))unsupported=true;
             if(key is "UID" or "DTSTART" or "DTEND" or "SUMMARY" or "RRULE" or "DURATION" or "X-CHRONIKOLOGIO-KIND" || includeNotes&&key=="DESCRIPTION")
                 if(!properties.TryAdd(key,(header,value)))throw new InvalidDataException("Repeated ICS property: "+key);
@@ -168,11 +177,14 @@ public static class PersonalIcsImport
         {
             if(span is not null||!allowSimpleYearly||!rule.Header.Equals("RRULE",StringComparison.OrdinalIgnoreCase)||
                 !PersonalRecurrence.TryParse(rule.Value,date,out var parsed))return false;
-            if(parsed is {Frequency:PersonalFrequency.Yearly,Interval:1,Count:null,Until:null}&&!(date.Month==2&&date.Day==29))
+            var excluded=p.TryGetValue("EXDATE",out var ex)?ex.Value:"";
+            var added=p.TryGetValue("RDATE",out var add)?add.Value:"";
+            if(parsed is {Frequency:PersonalFrequency.Yearly,Interval:1,Count:null,Until:null}&&!(date.Month==2&&date.Day==29)&&excluded.Length==0&&added.Length==0)
                 yearly=true; // existing equivalent v1 representation
-            else if(allowExtended)recurrence=parsed;
+            else if(allowExtended&&parsed is not null)recurrence=parsed with {ExcludedDates=excluded,AdditionalDates=added};
             else return false;
         }
+        if(recurrence is null&&(p.ContainsKey("EXDATE")||p.ContainsKey("RDATE")))return false;
         var title=Unescape(summary.Value);
         if(title is null||string.IsNullOrWhiteSpace(title)||title.Length>PersonalCalendar.MaxTitle||title.Any(char.IsControl))return false;
         string notes="";

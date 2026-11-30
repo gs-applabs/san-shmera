@@ -101,6 +101,33 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void DateSetsRespectCountAndExclusionsAndRoundTrip()
+    {
+        var input=Calendar(Event("series","DTSTART;VALUE=DATE:20260101",
+            "RRULE:FREQ=DAILY;COUNT=3\r\nEXDATE;VALUE=DATE:20260102\r\nEXDATE;VALUE=DATE:20260101,20260102\r\nRDATE;VALUE=DATE:20260110,20260102\r\n"));
+        Assert.Empty(PersonalIcsImport.Parse(input,true).Events);
+        var preview=PersonalIcsImport.Parse(input,true,allowExtended:true);
+        var e=Assert.Single(preview.Events);
+        var rule=e.Recurrence!;
+        Assert.Equal("20260101,20260102",rule.ExcludedDates);
+        Assert.Equal(new DateOnly(2026,1,3),rule.Next(e.Date,e.Date));
+        Assert.Equal(new DateOnly(2026,1,10),rule.Next(e.Date,new(2026,1,4)));
+        Assert.Null(rule.Next(e.Date,new(2026,1,11)));
+        var monthly=new PersonalRecurrence(PersonalFrequency.Monthly,Count:3,ExcludedDates:"20260331");
+        Assert.Equal(new DateOnly(2026,5,31),monthly.Next(new(2026,1,31),new(2026,2,1)));
+        Assert.Null(monthly.Next(new(2026,1,31),new(2026,6,1)));
+        Assert.Empty(PersonalIcsImport.Parse(Calendar(Event("bad","DTSTART;VALUE=DATE:20260101","RRULE:FREQ=DAILY\r\nEXDATE:20260102T090000Z\r\n")),true,allowExtended:true).Events);
+        Assert.Empty(PersonalIcsImport.Parse(Calendar(Event("bad","DTSTART;VALUE=DATE:20260101","RDATE;VALUE=DATE:20260102\r\n")),true,allowExtended:true).Events);
+        var store=new PersonalCalendar(Path.Combine(_root,"personal.json"),true);
+        var saved=store.MergeIcs(preview,"");
+        using(var doc=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(_root,"personal.json"))))
+            Assert.Equal(4,doc.RootElement.GetProperty("Version").GetInt32());
+        var full=Path.Combine(_root,"full.ics");store.WriteFullIcs(full,DateTime.UtcNow);
+        Assert.Equal(saved.Snapshot.Events,PersonalIcsImport.Read(full,true,allowExtended:true).Events);
+        Assert.False(PersonalRecurrence.TryDateSet("20260230",out _));
+    }
+
+    [Fact]
     public void NotesAreOptInAndOneDayDurationIsEquivalent()
     {
         var input=Calendar(

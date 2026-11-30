@@ -2,15 +2,17 @@ using System.Globalization;
 
 namespace Chronikologio.Core;
 
-// RFC 5545 single all-day DTSTART cadence, without BYxxx or exception sets.
+// RFC 5545 single all-day DTSTART cadence, without BYxxx or detached exceptions; explicit date sets supported.
 // Invalid dates are skipped, not clamped. COUNT counts actual occurrences.
 public enum PersonalFrequency { Daily, Weekly, Monthly, Yearly }
-public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval=1,int? Count=null,DateOnly? Until=null)
+public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval=1,int? Count=null,DateOnly? Until=null,string ExcludedDates="",string AdditionalDates="")
 {
-    public const int MaxCount=1000,MaxInterval=366;
+    public const int MaxCount=1000,MaxInterval=366,MaxDateSet=366;
     public bool IsValid(DateOnly start)=>Enum.IsDefined(Frequency)&&Interval is >=1 and <=MaxInterval&&
         (!Count.HasValue||Count.Value is >=1 and <=MaxCount)&&
-        (!Until.HasValue||Until.Value>=start)&&!(Count.HasValue&&Until.HasValue);
+        (!Until.HasValue||Until.Value>=start)&&!(Count.HasValue&&Until.HasValue)&&
+        TryDateSet(ExcludedDates,out var excluded)&&excluded==ExcludedDates&&
+        TryDateSet(AdditionalDates,out var added)&&added==AdditionalDates;
     public string RuleText=>"FREQ="+Frequency.ToString().ToUpperInvariant()+
         (Interval==1?"":";INTERVAL="+Interval.ToString(CultureInfo.InvariantCulture))+
         (Count.HasValue?";COUNT="+Count.Value.ToString(CultureInfo.InvariantCulture):"")+
@@ -46,7 +48,34 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
         rule=result;return true;
     }
 
+    // A canonical string gives record value equality across JSON/ICS roundtrips.
+    public static bool TryDateSet(string? value,out string canonical)
+    {
+        canonical="";if(value is null||value.Length>MaxDateSet*9)return false;
+        if(value.Length==0)return true;
+        var dates=new SortedSet<DateOnly>();
+        var tokens=value.Split(',');
+        if(tokens.Length>MaxDateSet)return false;
+        foreach(var token in tokens)
+        {
+            if(!DateOnly.TryParseExact(token.Trim(),"yyyyMMdd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date))return false;
+            dates.Add(date);
+        }
+        canonical=string.Join(",",dates.Select(d=>d.ToString("yyyyMMdd",CultureInfo.InvariantCulture)));return true;
+    }
+    private static HashSet<DateOnly> Dates(string canonical)=>canonical.Length==0?new():
+        canonical.Split(',').Select(s=>DateOnly.ParseExact(s,"yyyyMMdd",CultureInfo.InvariantCulture)).ToHashSet();
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasDateSets=>!string.IsNullOrEmpty(ExcludedDates)||!string.IsNullOrEmpty(AdditionalDates);
     public DateOnly? Next(DateOnly start,DateOnly reference)
+    {
+        if(!IsValid(start))throw new InvalidDataException("Invalid recurrence.");
+        var excluded=Dates(ExcludedDates);
+        var added=Dates(AdditionalDates).Where(d=>d>=reference&&!excluded.Contains(d)).Order().Select(d=>(DateOnly?)d).FirstOrDefault();
+        var next=NextRule(start,reference,excluded);
+        return added.HasValue&&(!next.HasValue||added.Value<next.Value)?added:next;
+    }
+    private DateOnly? NextRule(DateOnly start,DateOnly reference,HashSet<DateOnly> excluded)
     {
         if(!IsValid(start))throw new InvalidDataException("Invalid recurrence.");
         if(reference<start)reference=start;
@@ -55,11 +84,15 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
         {
             long step=Interval*(Frequency==PersonalFrequency.Weekly?7L:1L);
             long n=(reference.DayNumber-start.DayNumber+step-1)/step;
-            if(Count.HasValue&&n>=Count.Value)return null;
-            long day=start.DayNumber+n*step;
-            if(day>DateOnly.MaxValue.DayNumber)return null;
-            var hit=DateOnly.FromDayNumber((int)day);
-            return Until.HasValue&&hit>Until.Value?null:hit;
+            for(;;n++)
+            {
+                if(Count.HasValue&&n>=Count.Value)return null;
+                long day=start.DayNumber+n*step;
+                if(day>DateOnly.MaxValue.DayNumber)return null;
+                var hit=DateOnly.FromDayNumber((int)day);
+                if(Until.HasValue&&hit>Until.Value)return null;
+                if(!excluded.Contains(hit))return hit;
+            }
         }
         // At most the Gregorian date domain, with a direct jump for unbounded rules.
         long months=Interval*(Frequency==PersonalFrequency.Yearly?12L:1L);
@@ -74,7 +107,7 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
             var hit=new DateOnly(y,m,start.Day);
             if(Until.HasValue&&hit>Until.Value)return null;
             if(Count.HasValue&&++valid>Count.Value)return null;
-            if(hit>=reference)return hit;
+            if(hit>=reference&&!excluded.Contains(hit))return hit;
         }
         return null;
     }

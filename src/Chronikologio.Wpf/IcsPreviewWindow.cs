@@ -12,7 +12,7 @@ internal sealed class IcsPreviewWindow : Window
     private readonly TextBlock _selection=Text();
     private sealed record RowItem(PersonalEvent Event)
     {
-        public string Label=>Civil(Event.Date)+" · "+Event.Title+PersonalWorkspace.SpanLabel(Event)+(Event.Recurrence is { } rule?" · "+rule.RuleText:"")+
+        public string Label=>Civil(Event.Date)+" · "+Event.Title+PersonalWorkspace.SpanLabel(Event)+(Event.Recurrence is { } rule?" · "+rule.RuleText+(rule.HasDateSets?" · EXDATE/RDATE":""):"")+
             (Event.Yearly?" · "+T("Ετήσια","Yearly"):"")+(Event.Notes.Length>0?" · "+T("Με σημειώσεις","With notes"):"");
     }
     internal bool CanImport=>_accept.IsEnabled;
@@ -35,7 +35,7 @@ internal sealed class IcsPreviewWindow : Window
         var cancel=Button(T("Ακύρωση","Cancel"),()=>DialogResult=false);cancel.IsCancel=true;
         var page=Page(Title,
             $"{T("Νέες","New")}: {additions.Length} · {T("Ίδιες","Identical")}: {retained.Count(x=>x.Disposition==PersonalCalendar.ImportDisposition.Identical)} · {T("Συγκρούσεις","Conflicts")}: {retained.Count(x=>x.Disposition==PersonalCalendar.ImportDisposition.Conflict)} · {T("Παραλείφθηκαν","Skipped")}: {preview.Skipped}",
-            Text(T("Επιλέξτε νέες εγγραφές με Ctrl/Shift. Οι υπάρχουσες δεν αντικαθίστανται. Σημειώσεις μόνο με ρητή επιλογή. Υποστηρίζονται μεμονωμένα πολυήμερα και ώρες UTC/χωρίς ζώνη. Απλές επαναλήψεις με INTERVAL/COUNT/UNTIL μόνο για μονοήμερα ολοήμερα. TZID, BYxxx και εξαιρέσεις παραλείπονται.","Select new entries with Ctrl/Shift. Existing entries are not replaced. Notes only with explicit opt-in. One-off multi-day and UTC/floating times are supported. Simple INTERVAL/COUNT/UNTIL recurrence for single-day all-day only. TZID, BYxxx and exceptions are skipped.")),
+            Text(T("Επιλέξτε νέες εγγραφές με Ctrl/Shift. Οι υπάρχουσες δεν αντικαθίστανται. Σημειώσεις μόνο με ρητή επιλογή. Υποστηρίζονται μεμονωμένα πολυήμερα και ώρες UTC/χωρίς ζώνη. Απλές επαναλήψεις με INTERVAL/COUNT/UNTIL μόνο για μονοήμερα ολοήμερα. EXDATE/RDATE για μονοήμερα ολοήμερα. TZID, BYxxx και αποσπασμένες εξαιρέσεις παραλείπονται.","Select new entries with Ctrl/Shift. Existing entries are not replaced. Notes only with explicit opt-in. One-off multi-day and UTC/floating times are supported. Simple INTERVAL/COUNT/UNTIL recurrence for single-day all-day only. Single-day all-day EXDATE/RDATE supported. TZID, BYxxx and detached exceptions are skipped.")),
             Row(Button(T("Επιλογή όλων","Select all"),()=>_list.SelectAll()),Button(T("Καμία επιλογή","Select none"),()=>_list.UnselectAll()),_accept,cancel),_selection);
         if(retained.Length==0)page.Children.Add(_list);
         else page.Children.Add(Split(_list,existingList));
