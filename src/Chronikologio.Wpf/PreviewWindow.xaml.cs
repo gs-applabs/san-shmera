@@ -20,6 +20,9 @@ public partial class PreviewWindow : Window,IDisposable
     private bool _ready;
     private bool _changing;
     private bool _reading;
+    private FeedPublication? _feedOwner;
+    private System.Windows.Threading.DispatcherTimer? _feedTimer;
+    private (DateOnly Date,string Region,string Language)? _lastFeed;
     private ImageRef? _featureThumbnail,_detailThumbnail;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly string _privatePath;
@@ -37,8 +40,9 @@ public partial class PreviewWindow : Window,IDisposable
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
         LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;
         if(!smoke){Width=Math.Min(settings.Width,Math.Max(MinWidth,SystemParameters.WorkArea.Width));Height=Math.Min(settings.Height,Math.Max(MinHeight,SystemParameters.WorkArea.Height));WindowStartupLocation=WindowStartupLocation.CenterScreen;if(settings.Maximized)WindowState=WindowState.Maximized;}
+        FeedPreference.IsChecked=settings.AutomaticPublicFeed;
         _reading=settings.ReadingMode;SetNavigation(settings.NavigationVisible);ReadingSizePicker.SelectedIndex=settings.ReadingFontSize switch{17=>1,20=>2,_=>0};ApplyReadingSize();
-        _ready=true;ApplyShellLanguage();RefreshReminder();
+        _ready=true;ApplyShellLanguage();RefreshReminder();ConfigureFeed();
         Closing+=(_,_)=>{if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();RefreshFilterCards();
@@ -122,7 +126,42 @@ public partial class PreviewWindow : Window,IDisposable
         ReadingToggle.Content=_reading?T("Πλήρης επισκόπηση","Full overview"):T("Λειτουργία ανάγνωσης","Reading mode");
         System.Windows.Automation.AutomationProperties.SetItemStatus(ReadingToggle,_reading?T("Ενεργή","Active"):T("Ανενεργή","Inactive"));
     }
-    private void OpenFeed(object sender,RoutedEventArgs e)=>ShowWorkspace(new FeedWorkspace(_store));
+    private string? FeedFolder=>_smokeRoot is null?null:Path.Combine(_smokeRoot,"automatic-feed");
+    private void ConfigureFeed()
+    {
+        if(!_settings.AutomaticPublicFeed){StopFeed();return;}
+        _feedOwner??=new FeedPublication(FeedFolder);
+        if(_feedTimer is null)
+        {
+            _feedTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMinutes(1)};
+            _feedTimer.Tick+=FeedTick;_feedTimer.Start();
+        }
+        FeedTick(null,EventArgs.Empty);
+    }
+    private void FeedTick(object? sender,EventArgs e)
+    {
+        if(_feedOwner is null)return;
+        var key=(DateOnly.FromDateTime(DateTime.Today),_store.Region,Loc.Language);
+        if(_lastFeed==key&&_feedOwner.HasOwnership)return;
+        var result=_feedOwner.Publish(_store,key.Item1);
+        if(result is FeedWriteResult.Written or FeedWriteResult.Unchanged)_lastFeed=key;
+        FeedPreferenceStatus.Text=FeedWorkspace.ResultText(result);
+    }
+    private void StopFeed()
+    {
+        if(_feedTimer is not null){_feedTimer.Stop();_feedTimer.Tick-=FeedTick;_feedTimer=null;}
+        _feedOwner?.Dispose();_feedOwner=null;_lastFeed=null;FeedPreferenceStatus.Text="";
+    }
+    private void FeedPreferenceChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;_settings.AutomaticPublicFeed=FeedPreference.IsChecked==true;ConfigureFeed();SaveSettings();
+    }
+    private FeedWriteResult PublishFeed()
+    {
+        if(_feedOwner is not null)return _feedOwner.Publish(_store);
+        using var once=new FeedPublication(FeedFolder);return once.Publish(_store);
+    }
+    private void OpenFeed(object sender,RoutedEventArgs e)=>ShowWorkspace(new FeedWorkspace(_store,PublishFeed));
     private void OpenDayText(object sender,RoutedEventArgs e)=>ShowWorkspace(new DayTextWorkspace(_model.DateTitle,_model.Fasting,_model.AllRecords,_settings.ReadingFontSize));
     private void CopyRecord(object sender,RoutedEventArgs e)
     {
@@ -244,14 +283,14 @@ public partial class PreviewWindow : Window,IDisposable
             var store=region==_store.Region?_store:DayStore.Load(_store.DataRoot,region);
             if(store.Errors.Count>0||store.DayCount==0)throw new IOException("Unable to load regional library.");
             bool settingsOpen=SettingsView.Visibility==Visibility.Visible;ReleaseDayImages();_store=store;Loc.Set(lang);_model.ChangeStore(store);_settings.Region=region;_settings.Language=lang;
-            ApplyShellLanguage();RefreshReminder();if(!settingsOpen)ShowDay();SaveSettings();
+            ApplyShellLanguage();RefreshReminder();if(!settingsOpen)ShowDay();FeedTick(null,EventArgs.Empty);SaveSettings();
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {LanguagePicker.SelectedIndex=_settings.Language=="en"?1:0;RegionPicker.SelectedIndex=_settings.Region=="cy"?1:0;PreferenceStatus.Text=ex.Message;}
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -344,6 +383,9 @@ public partial class PreviewWindow : Window,IDisposable
         if(SettingsView.Visibility!=Visibility.Visible||DayView.Visibility==Visibility.Visible)throw new Exception("Settings navigation failed.");
         ReadingSizePicker.SelectedIndex=2;if(ReadingDetail.FontSize!=20||ReadingEvidence.FontSize!=20||PreviewSettings.Load(_settingsPath).ReadingFontSize!=20)throw new Exception("Reading size preference failed.");
         ReadingSizePicker.SelectedIndex=0;if(ReadingDetail.FontSize!=14)throw new Exception("Reading size restore failed.");
+        FeedPreference.IsChecked=true;
+        if(!PreviewSettings.Load(_settingsPath).AutomaticPublicFeed||_feedOwner?.HasOwnership!=true||!File.Exists(Path.Combine(FeedFolder!,FeedExchange.FileName)))throw new Exception("Opt-in feed failed.");
+        FeedPreference.IsChecked=false;if(_feedOwner is not null||_feedTimer is not null||PreviewSettings.Load(_settingsPath).AutomaticPublicFeed)throw new Exception("Feed opt-out failed.");
         ReminderPreference.IsChecked=true;
         if(!PreviewSettings.Load(_settingsPath).PersonalStartupReminder||ReminderBanner.Visibility!=Visibility.Visible)throw new Exception("Reminder preference failed.");
         ReminderPreference.IsChecked=false;
@@ -412,5 +454,5 @@ public partial class PreviewWindow : Window,IDisposable
         bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream=File.Create(Path.Combine(dir,name));encoder.Save(stream);
     }
-    public void Dispose(){_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
+    public void Dispose(){StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
 }

@@ -74,3 +74,5 @@ GIGA 26: UI-02 manual event carousel and UI-05 static lunar phase graphic migrat
 GIGA 27: UI-02 full day text; UI-07 source navigation and copy; UI-10 explicit public-only feed preview/publication, isolated smoke. Automatic production feed lifecycle and concurrent writer ownership still pending. No new historical data, no installer changes.
 
 GIGA 28: UI-10 producer/consumer contract test with pinned actual News Crawler code and canonical DLL; separate opt-in JSON copy. Automated shared feed ownership and actual running Crawler UI test remain pending. GIGA26 all five gates passed; GIGA27 installed E2E pending; new CI pending.
+
+GIGA 29: UI-10 real consumer contract passed; cooperative writer ownership and opt-in automatic WPF lifecycle implemented, old binary coexistence and live simultaneous UI test pending. GIGA27 full WPF CI green. New CI pending.

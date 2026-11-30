@@ -54,6 +54,9 @@ public static class FeedExchange
 
     /// <summary>Writes the file when its content would change. Never throws: a full disk or a locked file must not disturb the program. True when written.</summary>
     public static bool TryWrite(DayStore store, DateOnly? from = null, string? folder = null)
+        => Write(store, from, folder)==FeedWriteResult.Written;
+
+    internal static FeedWriteResult Write(DayStore store, DateOnly? from = null, string? folder = null)
     {
         string? temp = null;
         try
@@ -61,19 +64,19 @@ public static class FeedExchange
             var json = Build(store, from ?? DateOnly.FromDateTime(DateTime.Now));
             var dir = folder ?? DefaultFolder;
             var path = Path.Combine(dir, FileName);
-            if (File.Exists(path) && new FileInfo(path).Length <= 256 * 1024 && string.Equals(File.ReadAllText(path, Encoding.UTF8), json, StringComparison.Ordinal)) return false;
+            if (File.Exists(path) && new FileInfo(path).Length <= 256 * 1024 && string.Equals(File.ReadAllText(path, Encoding.UTF8), json, StringComparison.Ordinal)) return FeedWriteResult.Unchanged;
             Directory.CreateDirectory(dir);
             temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             using (var writer = new StreamWriter(stream, new UTF8Encoding(false)))
                 writer.Write(json);
             File.Move(temp, path, overwrite: true);
-            return true;
+            return FeedWriteResult.Written;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
         {
             System.Diagnostics.Debug.WriteLine("Chronikologio feed file not written: " + ex.Message);
-            return false;
+            return FeedWriteResult.Unavailable;
         }
         finally
         {

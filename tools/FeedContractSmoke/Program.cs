@@ -15,7 +15,10 @@ try
         if(store.DayCount==0||store.Errors.Count>0)throw new Exception("Invalid public library.");
         FamilyFeedBridge.Reset();
         PluginFeeds.Unregister(FamilyFeedBridge.FeedKey);
-        if(!FeedExchange.TryWrite(store,date,folder))throw new Exception("Producer write failed.");
+        using var owner=new FeedPublication(folder);
+        if(owner.Publish(store,date)!=FeedWriteResult.Written)throw new Exception("Producer write failed.");
+        using var competing=new FeedPublication(folder);
+        if(competing.Publish(store,date.AddDays(1))!=FeedWriteResult.Busy)throw new Exception("Concurrent owner not blocked.");
         using var doc=JsonDocument.Parse(File.ReadAllText(Path.Combine(folder,FeedExchange.FileName)));
         var root=doc.RootElement;
         if(root.GetProperty("region").GetString()!=region||root.GetProperty("language").GetString()!=language||root.GetProperty("days").GetArrayLength()!=7)
@@ -26,7 +29,7 @@ try
         if(!FamilyFeedBridge.Sync(date,folder))throw new Exception("Actual crawler bridge did not register producer file.");
         var actual=PluginFeeds.Find(FamilyFeedBridge.FeedKey)!.GetItems().Select(i=>i.Text).ToArray();
         if(!expected.SequenceEqual(actual))throw new Exception("Consumer lines differ from producer.");
-        if(FeedExchange.TryWrite(store,date,folder)||FamilyFeedBridge.Sync(date,folder))throw new Exception("Unchanged content churn.");
+        if(owner.Publish(store,date)!=FeedWriteResult.Unchanged||FamilyFeedBridge.Sync(date,folder))throw new Exception("Unchanged content churn.");
         if(!FamilyFeedBridge.Sync(date.AddDays(8),folder)||PluginFeeds.Find(FamilyFeedBridge.FeedKey)!=null)throw new Exception("Stale feed retained.");
         var plugin=new PluginFeed(FamilyFeedBridge.FeedKey,"Σαν σήμερα","On this day",()=>new[]{new PluginFeedItem("in-process test")});
         PluginFeeds.Register(plugin);

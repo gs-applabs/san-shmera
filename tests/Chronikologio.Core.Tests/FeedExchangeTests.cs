@@ -49,6 +49,26 @@ public class FeedExchangeTests
     }
 
     [Fact]
+    public void CooperativePublisherRetainsOwnershipUntilDisposed()
+    {
+        var dir=Path.Combine(Path.GetTempPath(),"chron-lease-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var first=new FeedPublication(dir);
+            using var second=new FeedPublication(dir);
+            Assert.Equal(FeedWriteResult.Written,first.Publish(Store,Day));
+            Assert.True(first.HasOwnership);
+            Assert.Equal(FeedWriteResult.Busy,second.Publish(Store,Day.AddDays(1)));
+            Assert.False(second.HasOwnership);
+            Assert.Equal(FeedWriteResult.Unchanged,first.Publish(Store,Day));
+            first.Dispose();
+            Assert.Equal(FeedWriteResult.Written,second.Publish(Store,Day.AddDays(1)));
+            Assert.Equal(FeedWriteResult.Unavailable,first.Publish(Store,Day));
+        }
+        finally { if(Directory.Exists(dir))Directory.Delete(dir,true); }
+    }
+
+    [Fact]
     public void WritesOnlyWhenTheContentChangesAndNeverThrows()
     {
         var dir = Path.Combine(Path.GetTempPath(), "chron-feeds-" + Guid.NewGuid().ToString("N"));

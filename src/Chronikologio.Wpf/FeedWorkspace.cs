@@ -12,12 +12,13 @@ namespace Chronikologio.Wpf;
 internal sealed class FeedWorkspace : UserControl
 {
     private readonly DayStore _store;
+    private readonly Func<FeedWriteResult> _publish;
     private readonly TextBlock _preview=Text(),_status=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
-    public FeedWorkspace(DayStore store)
+    public FeedWorkspace(DayStore store,Func<FeedWriteResult> publish)
     {
-        _store=store;
-        var page=Page(T("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),T("Δημόσιες εγγραφές για τις επόμενες 7 ημέρες. Η κοινόχρηστη ροή ενημερώνεται μόνο με επιβεβαίωση. Δεν περιλαμβάνονται προσωπικές εγγραφές.","Public records for the next 7 days. Shared feed is updated only after confirmation. No personal entries are included."),
+        _store=store;_publish=publish;
+        var page=Page(T("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),T("Δημόσιες εγγραφές για τις επόμενες 7 ημέρες. Χειροκίνητη δημοσίευση με επιβεβαίωση ή αυτόματη ενημέρωση από τις ρυθμίσεις. Δεν περιλαμβάνονται προσωπικές εγγραφές.","Public records for the next 7 days. Publish manually with confirmation or opt in to automatic updates in settings. No personal entries are included."),
             Row(Button(T("Προεπισκόπηση","Preview"),Refresh),Button(T("Αντιγραφή JSON","Copy JSON"),CopyJson),Button(T("Δημοσίευση κοινόχρηστης ροής","Publish shared feed"),Publish,true)),_status);
         page.Children.Add(Card(Scroll(_preview)));Content=page;Refresh();
     }
@@ -34,10 +35,16 @@ internal sealed class FeedWorkspace : UserControl
     }
     private void Publish()
     {
-        if(MessageBox.Show(Window.GetWindow(this),T("Ενημέρωση της κοινόχρηστης ροής OPSIS; Μπορεί να αντικατασταθεί από το WinForms αν εκτελείται παράλληλα.","Update the shared OPSIS feed? WinForms may overwrite it if running concurrently."),T("Δημοσίευση","Publish"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        var written=FeedExchange.TryWrite(_store);
-        _status.Text=written?T("Η κοινόχρηστη ροή ενημερώθηκε.","Shared feed updated."):T("Δεν έγινε εγγραφή: ίδιο περιεχόμενο ή αδυναμία εγγραφής.","No write: unchanged content or write unavailable.");
+        if(MessageBox.Show(Window.GetWindow(this),T("Ενημέρωση της κοινόχρηστης ροής OPSIS; Οι παλαιότερες εκδόσεις WinForms δεν αναγνωρίζουν την αποκλειστική κατοχή.","Update the shared OPSIS feed? Older WinForms versions do not recognize exclusive ownership."),T("Δημοσίευση","Publish"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        _status.Text=ResultText(_publish());
     }
+    internal static string ResultText(FeedWriteResult result)=>result switch
+    {
+        FeedWriteResult.Written=>T("Η κοινόχρηστη ροή ενημερώθηκε.","Shared feed updated."),
+        FeedWriteResult.Unchanged=>T("Η ροή είναι ήδη ενημερωμένη.","Feed already current."),
+        FeedWriteResult.Busy=>T("Η ροή χρησιμοποιείται ή είναι κλειδωμένη.","Feed busy or locked."),
+        _=>T("Η εγγραφή δεν είναι διαθέσιμη.","Publication unavailable.")
+    };
     internal void RunSmoke(string folder)
     {
         var day=new DateOnly(2026,3,25);
