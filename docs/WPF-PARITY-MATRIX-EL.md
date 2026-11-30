@@ -154,3 +154,5 @@ FINAL GIGA 1C/D: UI-06 supported full ICS export, opt-in private notes, equivale
 FINAL GIGA 1E/F: UI-06 daily closed-app reminder implementation through per-user Windows Task Scheduler, no permanent worker, explicit opt-in, private counts only; real registration gate added. Uninstall cleanup and scheduled notification E2E pending. New CI pending.
 
 FINAL GIGA 1G/H: UI-06/13 actual scheduler registration gate green; exact-action/SID uninstall cleanup, foreign-task retention fixture, reconciliation of stale enabled preference. Actual notification execution and new installer CI pending.
+
+FINAL GIGA 1I: UI-05 independent 2026 USNO/NASA time fixtures, DST civil-day bounds, bilingual annual event labels and local/UTC display. Certification pending new CI; no claim of full astronomical accuracy.

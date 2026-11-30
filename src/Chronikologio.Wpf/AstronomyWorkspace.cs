@@ -12,6 +12,7 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
     private readonly TextBox _date=Input(T("Ημερομηνία","Date"),10);
     private readonly ComboBox _site=Combo(T("Τοποθεσία","Location"),new[]{T("Αθήνα","Athens"),T("Θεσσαλονίκη","Thessaloniki"),T("Πάτρα","Patras"),T("Ηράκλειο","Heraklion"),T("Λευκωσία","Nicosia"),T("Λεμεσός","Limassol")});
     private readonly TextBlock _daily=Text(),_status=Text();
+    private readonly CheckBox _localAnnual=Check(T("Τοπική ώρα έτους","Annual local time"));
     private readonly MoonPhaseGraphic _moon=new();
     private readonly ListBox _annual=List(T("Ετήσια αστρονομικά φαινόμενα","Annual astronomical events"));
     private CancellationTokenSource? _work;
@@ -22,9 +23,10 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
         _siteChanged=siteChanged;_date.Text=Civil(date);
         _site.SelectedIndex=Math.Max(0,Array.FindIndex(SkyCalendar.Sites.ToArray(),s=>s.Id==siteId));
         var page=Page(T("Αστρονομικό ημερολόγιο","Astronomical calendar"),T("Τοπικοί υπολογισμοί 1800–2100 · ενδεικτικές θέσεις στο επίπεδο της θάλασσας. Όχι πρόγνωση καιρού ή βοήθημα ναυσιπλοΐας.","Local calculations 1800–2100 · approximate sea-level positions. Not a weather forecast or navigational aid."),
-            Row(_date,_site,Button(T("Ημέρα","Day"),Refresh,true),Button(T("Έτος","Year"),()=>_ = CalculateYearAsync()),Button(T("Ακύρωση","Cancel"),Cancel)),_status);
+            Row(_date,_site,Button(T("Ημέρα","Day"),Refresh,true),Button(T("Έτος","Year"),()=>_ = CalculateYearAsync()),Button(T("Ακύρωση","Cancel"),Cancel),_localAnnual),_status);
         var dailyPanel=new StackPanel();dailyPanel.Children.Add(_moon);dailyPanel.Children.Add(_daily);
         page.Children.Add(Split(Card(Scroll(dailyPanel)),_annual));Content=page;
+        _localAnnual.Checked+=(_,_)=>Reset();_localAnnual.Unchecked+=(_,_)=>Reset();
         _date.TextChanged+=(_,_)=>Reset();_site.SelectionChanged+=(_,_)=>{Reset();if(_site.SelectedIndex>=0)_siteChanged?.Invoke(SkyCalendar.Sites[_site.SelectedIndex].Id);};Refresh();
     }
     private bool Inputs(out DateOnly date,out SkyCalendar.Site site)
@@ -45,31 +47,62 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
             _status.Text=T("Τοπική ώρα · υπολογισμός από Astronomy Engine.","Local time · calculated by Astronomy Engine.");
         }catch(Exception ex) when(ex is ArgumentException or InvalidOperationException or TimeZoneNotFoundException){_status.Text=ex.Message;}
     }
-    private static string Utc(DateTime t)=>t.ToString("yyyy-MM-dd HH:mm")+" UTC";
-    private static string[] Annual(int year,SkyCalendar.Site site,CancellationToken ct)
+    private static string FormatTime(DateTime t,SkyCalendar.Site site,bool local)
+        =>local?SkyCalendar.Local(t,site).ToString("yyyy-MM-dd HH:mm")+" · "+site.Zone:t.ToString("yyyy-MM-dd HH:mm")+" UTC";
+    private static string Kind(string kind)=>kind switch
+    {
+        "march"=>T("Εαρινή ισημερία","March equinox"),
+        "june"=>T("Θερινό ηλιοστάσιο","June solstice"),
+        "september"=>T("Φθινοπωρινή ισημερία","September equinox"),
+        "december"=>T("Χειμερινό ηλιοστάσιο","December solstice"),
+        "moon-0"=>T("Νέα Σελήνη","New moon"),
+        "moon-1"=>T("Πρώτο τέταρτο","First quarter"),
+        "moon-2"=>T("Πανσέληνος","Full moon"),
+        "moon-3"=>T("Τελευταίο τέταρτο","Last quarter"),
+        "solar-eclipse"=>T("Παγκόσμια ηλιακή έκλειψη","Global solar eclipse"),
+        "lunar-eclipse"=>T("Παγκόσμια σεληνιακή έκλειψη","Global lunar eclipse"),
+        "inferior-conjunction"=>T("Κατώτερη σύνοδος","Inferior conjunction"),
+        "superior-conjunction"=>T("Ανώτερη σύνοδος","Superior conjunction"),
+        "solar-conjunction"=>T("Σύνοδος με Ήλιο","Solar conjunction"),
+        "opposition"=>T("Αντίθεση","Opposition"),
+        _=>kind
+    };
+    private static string Detail(string value)=>value switch
+    {
+        "Total" or "total"=>T("Ολική","Total"),
+        "Partial" or "partial"=>T("Μερική","Partial"),
+        "Annular"=>T("Δακτυλιοειδής","Annular"),
+        "Penumbral" or "penumbral"=>T("Παρασκιάς","Penumbral"),
+        "Hybrid"=>T("Υβριδική","Hybrid"),
+        "Mercury"=>T("Ερμής","Mercury"),"Venus"=>T("Αφροδίτη","Venus"),"Mars"=>T("Άρης","Mars"),
+        "Jupiter"=>T("Δίας","Jupiter"),"Saturn"=>T("Κρόνος","Saturn"),"Uranus"=>T("Ουρανός","Uranus"),
+        "Neptune"=>T("Ποσειδώνας","Neptune"),_=>value
+    };
+    private static string[] Annual(int year,SkyCalendar.Site site,CancellationToken ct,bool local=false)
     {
         var rows=new List<(DateTime At,string Text)>();
+        string At(DateTime t)=>FormatTime(t,site,local);
         foreach(var e in SkyCalendar.ForYear(year,ct))
-            rows.Add((e.Utc,$"{Utc(e.Utc)} · {e.Kind} {e.Detail}"));
+            rows.Add((e.Utc,$"{At(e.Utc)} · {Kind(e.Kind)} {Detail(e.Detail)}"));
         foreach(var e in SkyCalendar.LocalSolarForYear(year,site,ct))
-            rows.Add((e.Peak.Utc,$"{Utc(e.Peak.Utc)} · {T("Τοπική ηλιακή έκλειψη","Local solar eclipse")} {e.Kind}, {T("κάλυψη","obscuration")} {e.ObscuredFraction:P1}\n{Utc(e.Begin.Utc)} → {Utc(e.End.Utc)} · {T("ύψος μεγίστου","peak altitude")} {e.Peak.AltitudeDegrees:F1}°"));
+            rows.Add((e.Peak.Utc,$"{At(e.Peak.Utc)} · {T("Τοπική ηλιακή έκλειψη","Local solar eclipse")} {Detail(e.Kind)}, {T("κάλυψη","obscuration")} {e.ObscuredFraction:P1}\n{At(e.Begin.Utc)} → {At(e.End.Utc)} · {T("ύψος μεγίστου","peak altitude")} {e.Peak.AltitudeDegrees:F1}°"));
         foreach(var e in SkyCalendar.LocalLunarForYear(year,site,ct))
             foreach(var p in e.Phases)
-                rows.Add((p.BeginUtc,$"{Utc(e.PeakUtc)} · {T("Σεληνιακή","Lunar")} {p.Kind}\n"+(p.AboveHorizon.Count==0?T("Κάτω από ορίζοντα","Below horizon"):string.Join("; ",p.AboveHorizon.Select(w=>$"{Utc(w.BeginUtc)} → {Utc(w.EndUtc)}")))));
+                rows.Add((p.BeginUtc,$"{At(e.PeakUtc)} · {T("Σεληνιακή","Lunar")} {Detail(p.Kind)}\n"+(p.AboveHorizon.Count==0?T("Κάτω από ορίζοντα","Below horizon"):string.Join("; ",p.AboveHorizon.Select(w=>$"{At(w.BeginUtc)} → {At(w.EndUtc)}"))))));
         return rows.OrderBy(x=>x.At).Select(x=>x.Text).ToArray();
     }
     private async Task CalculateYearAsync()
     {
         Cancel();_annual.ItemsSource=null;if(!Inputs(out var date,out var site))return;
-        var cts=new CancellationTokenSource();_work=cts;_status.Text=T("Υπολογισμός ετήσιων φαινομένων…","Calculating annual events…");
+        var local=_localAnnual.IsChecked==true;var cts=new CancellationTokenSource();_work=cts;_status.Text=T("Υπολογισμός ετήσιων φαινομένων…","Calculating annual events…");
         try
         {
             await AnnualGate.WaitAsync(cts.Token);
             string[] rows;
-            try{rows=await Task.Run(()=>Annual(date.Year,site,cts.Token),cts.Token);}
+            try{rows=await Task.Run(()=>Annual(date.Year,site,cts.Token,local),cts.Token);}
             finally{AnnualGate.Release();}
             if(_disposed||!ReferenceEquals(_work,cts))return;
-            _annual.ItemsSource=rows;_status.Text=$"{rows.Length} {T("γραμμές","rows")} · UTC · {T("γεωμετρικός ορίζοντας, χωρίς έδαφος/καιρό.","geometric horizon, no terrain/weather.")}";
+            _annual.ItemsSource=rows;_status.Text=$"{rows.Length} {T("γραμμές","rows")} · {(local?site.Zone:"UTC")} · {T("Έτος επιλογής σε UTC · γεωμετρικός ορίζοντας, χωρίς έδαφος/καιρό.","Year selected in UTC · geometric horizon, no terrain/weather.")}";
         }
         catch(OperationCanceledException){}
         catch(Exception ex){if(!_disposed&&ReferenceEquals(_work,cts))_status.Text=ex.Message;}
@@ -84,8 +117,12 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
         _date.Text="invalid";if(_moon.Visibility!=Visibility.Collapsed)throw new Exception("Stale moon schematic.");
         _date.Text="21/06/2026";Refresh();
         var rows=Annual(2026,SkyCalendar.Sites[0],CancellationToken.None);
-        if(rows.Length<50||!rows.Any(x=>x.Contains("moon-")))throw new Exception("Annual astronomy failed.");
+        if(rows.Length<50||!rows.Any(x=>x.Contains(T("Πανσέληνος","Full moon"))))throw new Exception("Annual astronomy failed.");
         _annual.ItemsSource=rows;
+        var local=FormatTime(new DateTime(2026,6,21,8,24,0,DateTimeKind.Utc),SkyCalendar.Sites[0],true);
+        if(!local.Contains("11:24")||!local.Contains("Europe/Athens"))throw new Exception("Annual local time failed.");
+        _localAnnual.IsChecked=true;if(_annual.ItemsSource is not null)throw new Exception("Stale annual time mode.");
+        _localAnnual.IsChecked=false;
     }
     public void Dispose(){_disposed=true;Cancel();}
 }
