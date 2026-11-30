@@ -45,6 +45,34 @@ public sealed class HistoryCatalogTests
         Assert.Throws<ArgumentException>(()=>catalog.Search("","all",2000,1900,false));
     }
     [Fact]
+    public void ThemeLensesUseOnlyRecordedTextAndCombineWithExistingFilters()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"chron-theme-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            HistoricalEvent Event(int year,string title,string summary,Verification status=Verification.Verified)
+                =>new(year,title,summary,null,"Fixture",status,Array.Empty<SourceRef>());
+            var events=new[]{Event(1901,"Synthetic Alpha","Astronomy"),Event(1902,"Synthetic Beta","Μουσική"),
+                Event(1903,"Synthetic Gamma","Επιστημονικό τεκμήριο",Verification.Unverified),Event(1904,"Synthetic Delta","No lens")};
+            File.WriteAllText(Path.Combine(root,"01.json"),System.Text.Json.JsonSerializer.Serialize(new MonthFile("history","gregorian",1,new[]{new DayRecord(1,Events:events)}),DayStore.Json));
+            var store=DayStore.Load(root);Assert.Empty(store.Errors);
+            var catalog=new HistoryCatalog(store,"el");
+            var first=catalog.Search("","event",1900,1999,false,0,1,"Fixture","science");
+            Assert.Equal(2,first.Total);
+            Assert.Equal(1901,Assert.Single(first.Entries).Year);
+            Assert.Contains("astronomy",HistoryCatalog.ThemeMatches(first.Entries[0],"science"));
+            var second=catalog.Search("","event",1900,1999,false,1,1,"Fixture","science");
+            Assert.Equal(1903,Assert.Single(second.Entries).Year);
+            Assert.Single(catalog.Search("","event",null,null,true,themeId:"science").Entries);
+            Assert.Empty(catalog.Search("Beta","event",null,null,false,themeId:"science").Entries);
+            Assert.Single(catalog.Search("","event",null,null,false,themeId:"arts").Entries);
+            Assert.Throws<ArgumentException>(()=>catalog.Search("","all",null,null,false,themeId:"invalid"));
+            Assert.Throws<ArgumentException>(()=>HistoryCatalog.ThemeMatches(first.Entries[0],"invalid"));
+        }
+        finally{Directory.Delete(root,true);}
+    }
+    [Fact]
     public void NameReferencesAreCandidatesOnlyAndExcludeEventsAndSelectedRecord()
     {
         var catalog=new HistoryCatalog(DayStore.Load(FindData()),"el");
