@@ -140,3 +140,5 @@ GIGA 59: UI-14 retain exact real Pleiades in Git (60c39a7); permanent offline Co
 GIGA 60: UI-14 fix probable Windows checkout EOL conversion of Met JSON with exact-source -text attributes; preserve hash/length contract, diagnostic filenames and byte counts. Prior WPF gate failed retained check after atlas/coast passed. Seven other gates green. New CI pending.
 
 GIGA 61: global search full pagination, one shared CataloguePager, active query/category snapshot and bounded display details; real-library navigation smoke. GIGA60 offline data and loose WPF gates passed; exact-head CI pending.
+
+GIGA 62: name search partial/exact, variants, full shared pagination, stable submitted filters, clear and empty action state; real annual projection smoke. GIGA61 real-library WPF smoke passed. New CI pending.
