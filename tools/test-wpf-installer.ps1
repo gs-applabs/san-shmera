@@ -43,11 +43,22 @@ try {
         if (!$p.WaitForExit(120000)) { throw 'Installed smoke timeout' }
         if ($p.ExitCode -ne 0) { throw "Installed smoke failed: $($p.ExitCode)" }
     } finally { if (!$p.HasExited) { $p.Kill() }; $p.Dispose() }
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class ChronDpiAudit {
+    [DllImport("shcore.dll")] public static extern int GetProcessDpiAwareness(IntPtr process, out int awareness);
+}
+'@
     $timer=[Diagnostics.Stopwatch]::StartNew()
     $p = Start-Process $exe -PassThru
     try {
         do { Start-Sleep -Milliseconds 200; $p.Refresh(); if ($p.HasExited) { throw 'Normal app exited' } } until ($p.MainWindowHandle -ne 0 -or $timer.Elapsed.TotalSeconds -ge 30)
         if (!$p.MainWindowHandle -or $p.MainWindowTitle -notmatch 'Χρονικολόγιο 2.0|Chronikologio 2.0') { throw 'Main window not detected' }
+        $awareness=0
+        $hr=[ChronDpiAudit]::GetProcessDpiAwareness($p.Handle,[ref]$awareness)
+        if ($hr -ne 0 -or $awareness -ne 2) { throw "Installed app not per-monitor DPI aware: hr=$hr awareness=$awareness" }
+        @{processDpiAwareness=$awareness;note='Per-monitor awareness; API does not distinguish v1 from v2'} | ConvertTo-Json | Set-Content (Join-Path $logs 'dpi.json')
         $startup=$timer.ElapsedMilliseconds
         $samples=@()
         for ($i=0;$i -lt 20;$i++) {

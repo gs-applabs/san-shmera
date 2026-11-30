@@ -82,3 +82,5 @@ GIGA 30: UI-14 atlas hit testing and keyboard navigation; museum reactive filter
 GIGA 31: UI-01 responsive header, active navigation accessibility and group expansion, UI-01/03 common workspace splitter; smoke assertions. GIGA30 WPF smoke and real Crawler contract passed, installed E2E pending. Upstream Opsis.UI failed and logs unavailable; actual DPI and final visual audit pending. New CI pending.
 
 GIGA 32: UI-10 Heritage prerelease discovery and numeric ordering, exact asset channel and hash, separate list cache; synthetic HTTP/download tests. Live release upgrade still pending, legacy stable unchanged. GIGA31 WPF smoke passed, installed E2E pending. New CI pending.
+
+GIGA 33: UI-01/09/13 explicit per-monitor DPI manifest, installed-process awareness gate, header geometry and scaled render matrix 125/150/200%. Physical monitor transitions, screen-reader and manual visual checks pending. GIGA30 full WPF CI green. GIGA32 updater Windows tests pending at start. New CI pending.

@@ -8,6 +8,7 @@
     <AssemblyName>Chronikologio.Wpf.Preview</AssemblyName>
     <Version>2.0.0-alpha.2</Version>
     <FileVersion>2.0.0.2</FileVersion>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>../Chronikologio.Windows/chronikologio.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>

@@ -460,12 +460,42 @@ public partial class PreviewWindow : Window,IDisposable
             }
             ShowDay();
         }
-        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(ShortcutGrid.Columns!=2)throw new Exception("Compact shortcut layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;}
+        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(ShortcutGrid.Columns!=2)throw new Exception("Compact shortcut layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);}
+        AssertHeaderLayout();
     }
-    private void Capture(string dir,string name)
+    private void AssertHeaderLayout()
+    {
+        UpdateLayout();
+        var children=HeaderActions.Children.OfType<Button>().ToArray();
+        if(children.Length!=4)throw new Exception("Missing header actions.");
+        var boxes=children.Select(b=>new Rect(b.TranslatePoint(new Point(0,0),HeaderBar),b.RenderSize)).ToArray();
+        foreach(var bounds in boxes)
+            if(bounds.Width<20||bounds.Height<30||bounds.Left< -1||bounds.Top< -1||bounds.Right>HeaderBar.ActualWidth+1||bounds.Bottom>HeaderBar.ActualHeight+1)
+                throw new Exception("Header action outside layout: "+bounds);
+        for(int i=0;i<boxes.Length;i++)for(int j=i+1;j<boxes.Length;j++)
+        {
+            var overlap=Rect.Intersect(boxes[i],boxes[j]);
+            if(!overlap.IsEmpty&&overlap.Width>1&&overlap.Height>1)throw new Exception("Overlapping header actions.");
+        }
+    }
+    private void CaptureDpiMatrix(string dir)
+    {
+        Width=850;Height=620;
+        foreach(var (theme,language) in new[]{("heritage-dark","el"),("heritage-light","en")})
+        {
+            ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,theme);
+            LanguagePicker.SelectedIndex=language=="en"?1:0;
+            ShowDay();UpdateLayout();AssertHeaderLayout();
+            foreach(int dpi in new[]{120,144,192})Capture(dir,$"wpf-scale-{theme}-{dpi}.png",dpi);
+        }
+        Width=1280;Height=820;LanguagePicker.SelectedIndex=0;ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
+        ShowDay();AssertHeaderLayout();
+    }
+    private void Capture(string dir,string name,int dpi=96)
     {
         UpdateLayout();var root=(FrameworkElement)Content;
-        var bmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth),(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
+        double scale=dpi/96d;
+        var bmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth*scale),(int)Math.Ceiling(root.ActualHeight*scale),dpi,dpi,PixelFormats.Pbgra32);
         bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream=File.Create(Path.Combine(dir,name));encoder.Save(stream);
     }
