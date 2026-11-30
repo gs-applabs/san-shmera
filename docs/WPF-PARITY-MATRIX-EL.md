@@ -160,3 +160,5 @@ FINAL GIGA 1I: UI-05 independent 2026 USNO/NASA time fixtures, DST civil-day bou
 FINAL GIGA 1J/K: UI-07/14 transparent keyword topic timelines and shared exact HTTPS source navigation; existing index/pager/dialog reused, matched terms/URLs visible. Verified taxonomy and identity assignments remain pending source work; astronomical sample reference tests passed in Windows CI 46399662060. New CI pending.
 
 FINAL GIGA 1L: UI-07/14 single shared pager upgraded with first/last/direct jump, validation and accessible page number; applies to history, atlas, museum, name/global search and genealogy reference dialogs. Atlas WPF regression added. New CI pending.
+
+FINAL GIGA 1M/N: UI-06 selective ICS import and conflict preview, stable local type for full export, existing private data retained. Core regressions and WPF selection smoke. Timed/multi-day/complex recurrence remains open; no schema migration yet.

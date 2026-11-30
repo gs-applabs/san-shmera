@@ -8,18 +8,50 @@ internal sealed class IcsPreviewWindow : Window
 {
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly Button _accept;
-    internal bool CanImport=>_accept.IsEnabled;
-    internal IcsPreviewWindow(Window? owner,PersonalIcsImport.Preview preview)
+    private readonly ListBox _list=List(T("Νέες εγγραφές προς επιλογή","New entries to select"));
+    private readonly TextBlock _selection=Text();
+    private sealed record RowItem(PersonalEvent Event)
     {
-        Title=T("Προεπισκόπηση εισαγωγής ICS","ICS import preview");Width=720;Height=520;MinWidth=420;MinHeight=300;
+        public string Label=>Civil(Event.Date)+" · "+Event.Title+
+            (Event.Yearly?" · "+T("Ετήσια","Yearly"):"")+(Event.Notes.Length>0?" · "+T("Με σημειώσεις","With notes"):"");
+    }
+    internal bool CanImport=>_accept.IsEnabled;
+    internal IReadOnlyList<Guid> SelectedIds=>_list.SelectedItems.Cast<RowItem>().Select(x=>x.Event.Id).ToArray();
+    internal IcsPreviewWindow(Window? owner,PersonalIcsImport.Preview preview,PersonalCalendarSnapshot? existing=null)
+    {
+        Title=T("Προεπισκόπηση εισαγωγής ICS","ICS import preview");Width=800;Height=600;MinWidth=420;MinHeight=300;
         DialogChrome.Attach(this,owner);
-        var list=List(T("Εγγραφές προς εισαγωγή","Entries to import"));
-        list.ItemsSource=preview.Events.Select(e=>Civil(e.Date)+" · "+e.Title+(e.Yearly?" · "+T("Ετήσια","Yearly"):"")+(e.Notes.Length>0?" · "+T("Με σημειώσεις","With notes"):"")).ToArray();
-        _accept=Button(T("Συγχώνευση χωρίς αντικατάσταση","Merge without replacing"),()=>DialogResult=true,true);
-        _accept.IsEnabled=preview.Events.Count>0;
+        var candidates=PersonalCalendar.InspectIcs(preview,existing??new PersonalCalendarSnapshot("",Array.Empty<PersonalEvent>()));
+        var additions=candidates.Where(x=>x.Disposition==PersonalCalendar.ImportDisposition.New).Select(x=>new RowItem(x.Event)).ToArray();
+        var retained=candidates.Where(x=>x.Disposition!=PersonalCalendar.ImportDisposition.New).ToArray();
+        _list.SelectionMode=SelectionMode.Extended;
+        _list.DisplayMemberPath=nameof(RowItem.Label);_list.ItemsSource=additions;
+        _accept=Button(T("Εισαγωγή επιλεγμένων","Import selected"),()=>DialogResult=true,true);
+        _list.SelectionChanged+=(_,_)=>RefreshSelection();
+        _list.SelectAll();RefreshSelection();
+        var existingList=List(T("Υπάρχουσες εγγραφές που διατηρούνται","Existing entries retained"));
+        existingList.ItemsSource=retained.Select(x=>Civil(x.Event.Date)+" · "+x.Event.Title+" · "+
+            (x.Disposition==PersonalCalendar.ImportDisposition.Identical?T("Ίδια","Identical"):T("Σύγκρουση — διατήρηση τοπικής εγγραφής","Conflict — keep local record"))).ToArray();
         var cancel=Button(T("Ακύρωση","Cancel"),()=>DialogResult=false);cancel.IsCancel=true;
-        var page=Page(Title,$"{T("Εγγραφές","Entries")}: {preview.Events.Count} · {T("Ετήσιες","Yearly")}: {preview.Events.Count(e=>e.Yearly)} · {T("Παραλείφθηκαν","Skipped")}: {preview.Skipped}",
-            Text(T("Σημειώσεις μόνο με ρητή επιλογή. Ώρες, πολυήμερα και σύνθετες επαναλήψεις δεν εισάγονται. Σειρές με εξαιρέσεις ή ακυρώσεις παραλείπονται ολόκληρες. Οι υπάρχουσες εγγραφές διατηρούνται.","Notes only with explicit opt-in. Times, multi-day events and complex recurrences are not imported. Series with exceptions or cancellations are skipped entirely. Existing entries are retained.")),Row(_accept,cancel));
-        page.Children.Add(list);Content=new Border{Padding=new Thickness(16),Child=page};
+        var page=Page(Title,
+            $"{T("Νέες","New")}: {additions.Length} · {T("Ίδιες","Identical")}: {retained.Count(x=>x.Disposition==PersonalCalendar.ImportDisposition.Identical)} · {T("Συγκρούσεις","Conflicts")}: {retained.Count(x=>x.Disposition==PersonalCalendar.ImportDisposition.Conflict)} · {T("Παραλείφθηκαν","Skipped")}: {preview.Skipped}",
+            Text(T("Επιλέξτε νέες εγγραφές με Ctrl/Shift. Οι υπάρχουσες δεν αντικαθίστανται. Σημειώσεις μόνο με ρητή επιλογή. Ώρες, πολυήμερα και σύνθετες επαναλήψεις δεν εισάγονται.","Select new entries with Ctrl/Shift. Existing entries are not replaced. Notes only with explicit opt-in. Times, multi-day events and complex recurrences are not imported.")),
+            Row(Button(T("Επιλογή όλων","Select all"),()=>_list.SelectAll()),Button(T("Καμία επιλογή","Select none"),()=>_list.UnselectAll()),_accept,cancel),_selection);
+        if(retained.Length==0)page.Children.Add(_list);
+        else page.Children.Add(Split(_list,existingList));
+        Content=new Border{Padding=new Thickness(16),Child=page};
+    }
+    private void RefreshSelection()
+    {
+        _accept.IsEnabled=_list.SelectedItems.Count>0;
+        _selection.Text=T("Επιλεγμένες νέες εγγραφές: ","Selected new entries: ")+_list.SelectedItems.Count;
+    }
+    internal void RunSelectionSmoke()
+    {
+        var count=_list.Items.Count;
+        if(SelectedIds.Count!=count||CanImport!=(count>0))throw new Exception("Initial ICS selection failed.");
+        _list.UnselectAll();if(CanImport||SelectedIds.Count!=0)throw new Exception("Empty ICS selection failed.");
+        if(count>0){_list.SelectedIndex=0;if(!CanImport||SelectedIds.Count!=1)throw new Exception("Single ICS selection failed.");}
+        _list.SelectAll();
     }
 }

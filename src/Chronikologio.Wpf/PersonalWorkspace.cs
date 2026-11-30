@@ -123,7 +123,7 @@ internal sealed class PersonalWorkspace : UserControl
     });
     private void Apply(PersonalCalendar.ImportResult r){_snapshot=r.Snapshot;Clear();Refresh();_status.Text=$"{T("Προστέθηκαν","Added")} {r.Added} · {T("ίδια","Identical")} {r.Identical} · {T("συγκρούσεις","Conflicts")} {r.Conflicts}";}
     private void Merge()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"JSON (*.json)|*.json") is string p&&MessageBox.Show(T("Συγχώνευση χωρίς αντικατάσταση;","Merge without overwriting?"),"JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
-    private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true,_icsNotes.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision));});
+    private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true,_icsNotes.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview,_snapshot);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision,dialog.SelectedIds));});
     private void ImportLegacy()=>Guard(()=>{
         if(_snapshot is null||_legacyPath is null||!File.Exists(_legacyPath)||!ConfirmDiscard())return;
         if(MessageBox.Show(Window.GetWindow(this),T("Αντιγραφή προσωπικών εγγραφών από την προηγούμενη εφαρμογή; Οι υπάρχουσες εγγραφές WPF και το αρχικό αρχείο διατηρούνται.","Copy private records from the previous application? Existing WPF records and the original file are preserved."),T("Μεταφορά ημερολογίου","Calendar migration"),MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
@@ -161,8 +161,11 @@ internal sealed class PersonalWorkspace : UserControl
             var full=Path.Combine(testDir,"full.ics");_store.WriteFullIcs(full,DateTime.UtcNow);
             var fullPreview=PersonalIcsImport.Read(full,true);if(fullPreview.Events.Count!=1||fullPreview.Events[0].Id!=originalId)throw new Exception("Full ICS roundtrip failed.");
             if(_icsNotes.IsChecked==true)throw new Exception("ICS notes must be opt-in.");
-            var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview);try{if(!dialog.CanImport)throw new Exception("ICS preview disabled valid entries.");}finally{dialog.Close();}
+            var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview);try{if(!dialog.CanImport)throw new Exception("ICS preview disabled valid entries.");dialog.RunSelectionSmoke();}finally{dialog.Close();}
             var empty=new IcsPreviewWindow(Window.GetWindow(this),new PersonalIcsImport.Preview(Array.Empty<PersonalEvent>(),1));try{if(empty.CanImport)throw new Exception("Empty ICS preview enabled import.");}finally{empty.Close();}
+            var existingPreview=new PersonalIcsImport.Preview(new[]{fullPreview.Events[0],fullPreview.Events[0] with {Id=Guid.NewGuid(),Title="New ICS fixture"}},0);
+            var selective=new IcsPreviewWindow(Window.GetWindow(this),existingPreview,_snapshot);
+            try{if(selective.SelectedIds.Count!=1||selective.SelectedIds.Contains(fullPreview.Events[0].Id))throw new Exception("Existing ICS entry selectable.");selective.RunSelectionSmoke();}finally{selective.Close();}
         }
         finally{Directory.Delete(testDir,true);}
     }
