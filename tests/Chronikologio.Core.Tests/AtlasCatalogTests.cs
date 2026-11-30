@@ -13,6 +13,11 @@ public sealed class AtlasCatalogTests
         var c=Parse(Header+Row);var p=Assert.Single(c.Places);
         Assert.Equal("rough",p.Precision);Assert.Equal("Fixture, only",p.Title);Assert.Single(c.Search("Fixture",-100));Assert.Empty(c.Search("",101));Assert.Equal(64,c.Sha256.Length);
     }
+    [Fact] public void MalformedQuotedHeaderIsReportedAsInvalidData()
+    {
+        Assert.Throws<InvalidDataException>(()=>Parse("\"unterminated"));
+        Assert.Throws<InvalidDataException>(()=>Parse(Header+"\"unterminated"));
+    }
     [Fact] public void RejectsInvalidCoordinatesAndIdentity()
     {
         Assert.Throws<InvalidDataException>(()=>Parse(Header+Row.Replace(",37,23,",",91,23,")));

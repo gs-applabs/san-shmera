@@ -30,7 +30,9 @@ public sealed class AtlasCatalog
         catch(DecoderFallbackException e){throw new InvalidDataException("Expected UTF-8 CSV.",e);}
         using var parser=new TextFieldParser(new StringReader(text)){TextFieldType=FieldType.Delimited,HasFieldsEnclosedInQuotes=true,TrimWhiteSpace=false};
         parser.SetDelimiters(",");
-        var header=parser.ReadFields()??throw new InvalidDataException("Missing header.");
+        string[] header;
+        try { header=parser.ReadFields()??throw new InvalidDataException("Missing header."); }
+        catch(MalformedLineException e){throw new InvalidDataException("Malformed CSV header.",e);}
         string[] required=["id","title","uri","provenance","location_precision","representative_latitude","representative_longitude","year_after_which","year_before_which"];
         if(header.Distinct(StringComparer.Ordinal).Count()!=header.Length||required.Any(k=>!header.Contains(k,StringComparer.Ordinal)))throw new InvalidDataException("Unexpected Pleiades GIS schema.");
         var columns=required.ToDictionary(k=>k,k=>Array.IndexOf(header,k));

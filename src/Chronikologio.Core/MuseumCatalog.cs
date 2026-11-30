@@ -17,7 +17,9 @@ public sealed class MuseumCatalog
     {
         using var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if(s.Length>MaxBytes)throw new InvalidDataException("Museum input too large.");
-        var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);return Parse(bytes);
+        var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);
+        if(s.ReadByte()!=-1)throw new InvalidDataException("Museum file changed while reading.");
+        return Parse(bytes);
     }
     public static MuseumCatalog Parse(byte[] bytes)
     {
@@ -26,12 +28,19 @@ public sealed class MuseumCatalog
         {
             using var doc=JsonDocument.Parse(bytes,new JsonDocumentOptions{MaxDepth=32});
             var root=doc.RootElement;
+            if(root.ValueKind==JsonValueKind.Array&&root.GetArrayLength()>MaxObjects)
+                throw new InvalidDataException("Too many museum records.");
             var rows=root.ValueKind==JsonValueKind.Array?root.EnumerateArray().ToArray():new[]{root};
-            if(rows.Length>MaxObjects)throw new InvalidDataException("Too many museum records.");
             var list=new List<Item>();var ids=new HashSet<int>();int excluded=0;
             foreach(var row in rows)
             {
-                if(row.ValueKind!=JsonValueKind.Object||!row.TryGetProperty("objectID",out var idValue)||!idValue.TryGetInt32(out var id)||id<=0||!ids.Add(id))throw new InvalidDataException("Invalid/duplicate object ID.");
+                if(row.ValueKind!=JsonValueKind.Object)throw new InvalidDataException("Invalid museum object.");
+                // Reject ambiguous provenance, identifiers and rights flags instead of accepting the last duplicate JSON key.
+                var keys=new HashSet<string>(StringComparer.Ordinal);
+                foreach(var property in row.EnumerateObject())
+                    if(!keys.Add(property.Name))throw new InvalidDataException("Duplicate museum field: "+property.Name);
+                if(!row.TryGetProperty("objectID",out var idValue)||idValue.ValueKind!=JsonValueKind.Number||
+                    !idValue.TryGetInt32(out var id)||id<=0||!ids.Add(id))throw new InvalidDataException("Invalid/duplicate object ID.");
                 if(!row.TryGetProperty("isPublicDomain",out var pd)||pd.ValueKind!=JsonValueKind.True){excluded++;continue;}
                 string S(string key)
                 {
