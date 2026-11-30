@@ -1,7 +1,7 @@
 name: External source staging (review only)
 on:
   pull_request:
-    paths: ['tools/stage_public_sources.py', 'tools/prepare_cultural_pack.py', '.github/workflows/external-source-review.yml']
+    paths: ['tools/stage_public_sources.py', 'tools/prepare_cultural_pack.py', 'tools/test_cultural_pack_review.py', 'tools/review_wikidata.py', 'tools/review_commons_rights.py', 'tools/source-register.json', '.github/workflows/external-source-review.yml']
   push:
     branches: ['feat/wpf-heritage-shell']
     paths: ['src/Chronikologio.Core/AtlasCatalog.cs']
@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
+      - name: Verify isolated pack creation
+        run: python -m unittest discover -s tools -p test_cultural_pack_review.py
       - name: Fetch bounded public sources
         run: python tools/stage_public_sources.py
       - name: Validate each successful source independently
@@ -41,14 +43,29 @@ jobs:
         shell: pwsh
         run: |
           $env:CHRON_VERIFY_CULTURAL_PACK = '1'
+          $env:CHRON_SOURCE_REVIEW_CULTURAL_ROOT = (Resolve-Path source-staging/cultural-data).Path
           dotnet run --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
           if ($LASTEXITCODE -ne 0) { throw 'Real cultural pack WPF smoke failed' }
+      - name: Review bounded Wikidata authority candidates
+        if: success() || failure()
+        run: python tools/review_wikidata.py
+      - name: Review priority Commons file evidence
+        if: success() || failure()
+        run: python tools/review_commons_rights.py
+      - name: Verify retained snapshot was not modified
+        if: always()
+        shell: pwsh
+        run: |
+          $changes = git status --porcelain -- cultural-data
+          if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Source review modified the retained snapshot' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: cultural-development-pack
           path: |
-            cultural-data/
+            source-staging/cultural-data/
+            source-staging/wikidata-review/
+            source-staging/rights-review/
             source-staging/report.json
             source-staging/validation.json
             source-staging/pleiades-schema.json

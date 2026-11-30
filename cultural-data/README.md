@@ -9,3 +9,5 @@ Exact validated snapshot retained at commit 60c39a7ac570fd4de20e198b8ccadb31be0e
 See manifest.json for source URLs, byte lengths, SHA-256, terms and attribution. Offline WPF CI validates retained bytes and parser counts; new source reviews are separate. No public release approval; full contributor attribution review remains pending. Outside the installer data tree.
 
 Git checkout policy: the three snapshot files use `-text` in the root `.gitattributes` to preserve exact source bytes on Windows and Unix. Do not normalize these files; the manifest hashes and lengths refer to the original bytes.
+
+Fresh external review uses `source-staging/cultural-data`, never this retained snapshot. Only the smoke test can select the isolated review root. Wikidata and Commons review artifacts are separate evidence-only datasets and are not installed or automatically merged.
