@@ -51,6 +51,7 @@ public partial class PreviewWindow : Window,IDisposable
         FeedPreference.IsChecked=settings.AutomaticPublicFeed;StartupUpdatePreference.IsChecked=settings.StartupUpdateCheck;
         _reading=settings.ReadingMode;SetNavigation(settings.NavigationVisible);ReadingSizePicker.SelectedIndex=settings.ReadingFontSize switch{17=>1,20=>2,_=>0};ApplyReadingSize();
         _ready=true;ApplyShellLanguage();RefreshReminder();ConfigureFeed();
+        if(settings.DailyPersonalReminder)RefreshDailyReminderState();
         Loaded+=StartStartupCheck;
         Closing+=(_,e)=>{if(_smokeRoot is null&&(Workspace.Content is PersonalWorkspace personal?personal.IsDirty:_personalDraft is not null)&&MessageBox.Show(this,T("Υπάρχουν μη αποθηκευμένες αλλαγές στο προσωπικό ημερολόγιο. Έξοδος χωρίς αποθήκευση;","Unsaved personal calendar changes exist. Exit without saving?"),T("Χρονικολόγιο","Chronikologio"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes){e.Cancel=true;return;}if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
         _model.PropertyChanged+=ModelChanged;
@@ -264,7 +265,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenHelp(object sender,RoutedEventArgs e)=>ShowWorkspace(new HelpWorkspace());
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
-        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;RefreshNavigation();AnimateOnce(SettingsView);
+        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;RefreshDailyReminderState();RefreshNavigation();AnimateOnce(SettingsView);
     }
     private void RefreshReminder()
     {
@@ -283,6 +284,21 @@ public partial class PreviewWindow : Window,IDisposable
     private void ReminderChanged(object sender,RoutedEventArgs e)
     {
         if(!_ready)return;_settings.PersonalStartupReminder=ReminderPreference.IsChecked==true;RefreshReminder();SaveSettings();
+    }
+    private void RefreshDailyReminderState()
+    {
+        if(_smokeRoot is not null||!_settings.DailyPersonalReminder)return;
+        try
+        {
+            var active=DailyReminder.IsConfigured();
+            DailyReminderPreference.IsChecked=active;
+            DailyReminderStatus.Text=active?T("Η ημερήσια εργασία είναι ενεργή.","Daily task is active."):T("Η εργασία δεν βρέθηκε ή δεν είναι ενεργή. Επιλέξτε ξανά για ενεργοποίηση.","Task missing or inactive. Select again to enable.");
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Runtime.InteropServices.COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            DailyReminderPreference.IsChecked=false;
+            DailyReminderStatus.Text=T("Δεν ήταν δυνατός ο έλεγχος: ","Could not verify: ")+ex.Message;
+        }
     }
     private void DailyReminderChanged(object sender,RoutedEventArgs e)
     {

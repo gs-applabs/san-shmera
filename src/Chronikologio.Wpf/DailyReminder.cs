@@ -29,10 +29,17 @@ internal static class DailyReminder
     }
     internal static void Configure(bool enabled)
     {
-        if(!enabled){Remove(TaskName);return;}
         var exe=Environment.ProcessPath??"";
         if(!string.Equals(Path.GetFileName(exe),"Chronikologio.Wpf.Preview.exe",StringComparison.OrdinalIgnoreCase)||!File.Exists(exe))
-            throw new InvalidOperationException("Use the installed Heritage executable to enable daily reminders.");
+            throw new InvalidOperationException("Use the installed Heritage executable to configure daily reminders.");
+        dynamic service=Connect();dynamic folder=service.GetFolder(@"\");
+        try
+        {
+            dynamic task=folder.GetTask(TaskName);
+            if(!MatchesAction(task,exe))throw new InvalidOperationException("A task with the same name belongs to another action or installation.");
+        }
+        catch(COMException ex) when((uint)ex.HResult==0x80070002u){}
+        if(!enabled){Remove(TaskName);return;}
         Register(TaskName,exe);
     }
     private static void Register(string name,string exe)
@@ -98,16 +105,21 @@ internal static class DailyReminder
             catch(COMException){failures++;}
         return failures==0?0:1;
     }
+    private static bool MatchesAction(dynamic task,string exe)
+    {
+        dynamic actions=task.Definition.Actions;
+        if((int)actions.Count!=1)return false;
+        dynamic action=actions.Item(1);
+        return (int)action.Type==0&&(string)action.Arguments==Argument&&
+            string.Equals((string)action.Path,exe,StringComparison.OrdinalIgnoreCase);
+    }
     internal static bool IsConfigured()
     {
         dynamic service=Connect();dynamic folder=service.GetFolder(@"\");
         try
         {
-            dynamic task=folder.GetTask(TaskName);dynamic actions=task.Definition.Actions;
-            if(!(bool)task.Enabled||(int)actions.Count!=1)return false;
-            dynamic action=actions.Item(1);
-            return (int)action.Type==0&&(string)action.Arguments==Argument&&
-                string.Equals((string)action.Path,Environment.ProcessPath,StringComparison.OrdinalIgnoreCase);
+            dynamic task=folder.GetTask(TaskName);
+            return (bool)task.Enabled&&MatchesAction(task,Environment.ProcessPath??"");
         }
         catch(COMException ex) when((uint)ex.HResult==0x80070002u){return false;}
     }

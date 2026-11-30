@@ -152,3 +152,5 @@ FINAL GIGA 1 batch A/B: UI-07 numeric timeline range presets; UI-14 private ance
 FINAL GIGA 1C/D: UI-06 supported full ICS export, opt-in private notes, equivalent P1D import, preserved IDs and conservative leap-date policy; WPF actions and preview. Timed/multi-day/complex recurrence and closed-app notifications remain open. New CI pending.
 
 FINAL GIGA 1E/F: UI-06 daily closed-app reminder implementation through per-user Windows Task Scheduler, no permanent worker, explicit opt-in, private counts only; real registration gate added. Uninstall cleanup and scheduled notification E2E pending. New CI pending.
+
+FINAL GIGA 1G/H: UI-06/13 actual scheduler registration gate green; exact-action/SID uninstall cleanup, foreign-task retention fixture, reconciliation of stale enabled preference. Actual notification execution and new installer CI pending.
