@@ -132,3 +132,5 @@ GIGA 55: UI-14 local cultural catalogue validation hardening (malformed CSV head
 GIGA 56: UI-14 cultural pack integrity (bounded manifest, unique keys/names, length and SHA-256 independently verified, stable coastline read), unit tests. GIGA55 all seven CI passed; no new data or release approval. New CI pending.
 
 GIGA 57: UI-14 Pleiades GIS compatibility for date-less place exports, honest unknown temporal ranges and disabled year filter, regression/smoke, existing external-source CI trigger. Exact rolling archive and contributor review remain pending. No new historical data committed.
+
+GIGA 58: UI-14 actual Pleiades/Met/Natural Earth source pack passed Core and WPF smoke (46382904567). 42,439 actual places, no invented temporal bounds. Retention workflow added; Git bytes, individual source rights and public packaging not yet certified.

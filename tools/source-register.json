@@ -9,18 +9,33 @@
       "url": "https://pleiades.stoa.org/downloads",
       "access": "official-bulk",
       "status": "pending",
-      "accessBlocker": "Previous rolling GIS archive rejected schema (46230967404); documented real-world places.csv example omits the temporal columns. Parser now supports both forms; exact fresh archive validation pending.",
-      "reviewedOn": "2026-11-28",
+      "accessBlocker": null,
+      "reviewedOn": "2026-11-30",
       "datasetVersion": "Rolling GIS snapshot candidate; v4.1 archival release remains separate",
       "termsUrl": "https://pleiades.stoa.org/downloads",
       "licenseEvidence": "Official download page declares CC BY 3.0 and recommends numbered archival releases. Specific archive, item credits, checksum and coverage still require review.",
-      "nextAction": "Run bounded source review on Heritage; capture actual CSV header and hash, test parser and preserve exact bytes only if validation passes. Missing dates remain unknown; full contributor/rights review still pending.",
+      "nextAction": "Actual 42,439 places parsed and WPF pack smoke passed in run 46382904567. Retain exact validated 16,658,231-byte CSV and matching manifest in Heritage via scoped workflow; confirm Git bytes before marking retained. Full contributor attribution and distribution review remain pending.",
       "archiveSha256": "2f5fb39157446baae68ab67dff41b855a3cdd0e0c3395362b4673692251fb7f8",
-      "artifactName": null,
+      "artifactName": "cultural-development-pack (15358544552)",
       "reviewer": null,
-      "attribution": null,
+      "attribution": "Pleiades contributors; Ancient World Mapping Center and Institute for the Study of the Ancient World. Full contributor review before public redistribution.",
       "memberSha256": "6fff6c7643fa3e0fd5ec24ae6d9755150f154bea9610d343a04ad21bdf7e5474",
-      "schemaEvidenceUrl": "https://docs.geoparser.app/en/stable/guides/custom-gazetteers.html"
+      "schemaEvidenceUrl": "https://docs.geoparser.app/en/stable/guides/custom-gazetteers.html",
+      "actualHeader": [
+        "created",
+        "description",
+        "details",
+        "provenance",
+        "title",
+        "uri",
+        "id",
+        "representative_latitude",
+        "representative_longitude",
+        "bounding_box_wkt",
+        "location_precision"
+      ],
+      "memberBytes": 16658231,
+      "validatedRunId": 46382904567
     },
     {
       "id": "EXT-02",
@@ -34,7 +49,7 @@
       "datasetVersion": "1:50m coastline 4.0.0 / land 4.0.0 (candidate)",
       "termsUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
       "licenseEvidence": "Official About page declares site raster/vector map data public domain; terms and specific archive still require version and checksum review.",
-      "nextAction": "1429 coastline lines parsed and actual WPF view verified in run 46230967404. Exact bytes in artifact 15297119473. Retain in development branch via one-time hash-pinned import; no public release approval.",
+      "nextAction": "1429 lines parsed again in run 46382904567, exact same hash as retained development snapshot; no public release approval.",
       "archiveSha256": "640f805509b822f57f4840a2e18d9ff2412cf1cf6976124701c2789436166fde",
       "memberSha256": "797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26"
     },
@@ -78,7 +93,7 @@
       "datasetVersion": null,
       "termsUrl": "https://www.metmuseum.org/policies/image-resources",
       "licenseEvidence": "Official Met Open Access policy and API docs identify CC0 metadata and public-domain images; only explicit isPublicDomain records in local preview, no image download. API docs announce v1 search retirement October 1 2026; use v1.1 paginated search.",
-      "nextAction": "8 actual objects parsed and WPF view verified in run 46230967404; exact met.json committed (Git blob fb9a75214cd154a0e58014ab55d7ab300c2f1357). No images; expand only after source review.",
+      "nextAction": "8 actual objects parsed again in run 46382904567, exact same hash as retained development snapshot; no image bytes or public release approval.",
       "sampleSha256": "e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e"
     },
     {
