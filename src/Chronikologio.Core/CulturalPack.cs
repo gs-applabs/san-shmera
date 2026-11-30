@@ -65,7 +65,7 @@ public static class CulturalPack
     {
         using var s=new FileStream(e.Path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if(s.Length<=0||s.Length>maxBytes)throw new InvalidDataException("Cultural file exceeds limits.");
-        if(e.ExpectedBytes is long length&&s.Length!=length)throw new InvalidDataException("Cultural file length mismatch.");
+        if(e.ExpectedBytes is long length&&s.Length!=length)throw new InvalidDataException($"Cultural file length mismatch: {Path.GetFileName(e.Path)} (expected {length}, actual {s.Length}).");
         var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);
         if(s.ReadByte()!=-1||!Convert.ToHexString(SHA256.HashData(bytes)).Equals(e.Sha256,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Cultural file hash mismatch.");
         return bytes;

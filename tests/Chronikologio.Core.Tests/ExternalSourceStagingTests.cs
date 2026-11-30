@@ -13,6 +13,9 @@ public sealed class ExternalSourceStagingTests
             var entry=Assert.IsType<CulturalPack.Entry>(CulturalPack.Find(root,name,maxBytes));
             Assert.Equal(sha,entry.Sha256);
             Assert.Equal<long?>(length,entry.ExpectedBytes);
+            var actualLength=new FileInfo(entry.Path).Length;
+            Console.WriteLine($"Retained {name}: expected={length}, actual={actualLength}");
+            Assert.True(actualLength==length,$"Retained {name} length: expected {length}, actual {actualLength}.");
             var bytes=CulturalPack.ReadVerified(entry,maxBytes);
             Assert.Equal(length,bytes.LongLength);
             return bytes;
