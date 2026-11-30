@@ -1,5 +1,9 @@
 # Cultural data — development preview
 
-Exact Met sample from run 46230967404 / artifact 15297119473. Natural Earth validated file retained by a one-time exact-artifact import. Pleiades schema validation failed and is excluded pending review. No image bytes. No public release approval; outside legacy installer data tree.
+Exact validated snapshot retained at commit 60c39a7ac570fd4de20e198b8ccadb31be0ed877, from source review run 46382904567 / artifact 15358544552 (2026-11-30).
 
-2026-11-30: actual Pleiades GIS parser and WPF pack smoke passed (run 46382904567, artifact 15358544552, 42,439 places). Exact-byte retention in Heritage is initiated; presence in Git must be verified separately. Full contributor attribution and public redistribution review remain pending.
+- Pleiades GIS: 42,439 places; 16,658,231 bytes; no temporal columns.
+- Natural Earth: 1,429 modern coastline lines, not ancient borders.
+- Met Open Access: 8 explicitly public-domain objects; metadata only, no image bytes.
+
+See manifest.json for source URLs, byte lengths, SHA-256, terms and attribution. Offline WPF CI validates retained bytes and parser counts; new source reviews are separate. No public release approval; full contributor attribution review remains pending. Outside the installer data tree.

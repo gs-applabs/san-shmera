@@ -14,7 +14,7 @@
       "datasetVersion": "Rolling GIS snapshot candidate; v4.1 archival release remains separate",
       "termsUrl": "https://pleiades.stoa.org/downloads",
       "licenseEvidence": "Official download page declares CC BY 3.0 and recommends numbered archival releases. Specific archive, item credits, checksum and coverage still require review.",
-      "nextAction": "Actual 42,439 places parsed and WPF pack smoke passed in run 46382904567. Retain exact validated 16,658,231-byte CSV and matching manifest in Heritage via scoped workflow; confirm Git bytes before marking retained. Full contributor attribution and distribution review remain pending.",
+      "nextAction": "Actual 42,439 places parsed and WPF pack smoke passed in run 46382904567. Git retention confirmed at commit 60c39a7ac570fd4de20e198b8ccadb31be0ed877. Offline pinned validation added; full contributor attribution and distribution review pending.",
       "archiveSha256": "2f5fb39157446baae68ab67dff41b855a3cdd0e0c3395362b4673692251fb7f8",
       "artifactName": "cultural-development-pack (15358544552)",
       "reviewer": null,
@@ -35,7 +35,8 @@
         "location_precision"
       ],
       "memberBytes": 16658231,
-      "validatedRunId": 46382904567
+      "validatedRunId": 46382904567,
+      "retainedCommit": "60c39a7ac570fd4de20e198b8ccadb31be0ed877"
     },
     {
       "id": "EXT-02",

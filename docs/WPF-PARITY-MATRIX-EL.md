@@ -134,3 +134,5 @@ GIGA 56: UI-14 cultural pack integrity (bounded manifest, unique keys/names, len
 GIGA 57: UI-14 Pleiades GIS compatibility for date-less place exports, honest unknown temporal ranges and disabled year filter, regression/smoke, existing external-source CI trigger. Exact rolling archive and contributor review remain pending. No new historical data committed.
 
 GIGA 58: UI-14 actual Pleiades/Met/Natural Earth source pack passed Core and WPF smoke (46382904567). 42,439 actual places, no invented temporal bounds. Retention workflow added; Git bytes, individual source rights and public packaging not yet certified.
+
+GIGA 59: UI-14 retain exact real Pleiades in Git (60c39a7); permanent offline Core and loose WPF pack regression gate. GIGA57 all eight CI passed. New exact-head CI pending; public package remains excluded.
