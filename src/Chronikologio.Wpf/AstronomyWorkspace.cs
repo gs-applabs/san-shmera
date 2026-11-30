@@ -88,7 +88,11 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
             rows.Add((e.Peak.Utc,$"{At(e.Peak.Utc)} · {T("Τοπική ηλιακή έκλειψη","Local solar eclipse")} {Detail(e.Kind)}, {T("κάλυψη","obscuration")} {e.ObscuredFraction:P1}\n{At(e.Begin.Utc)} → {At(e.End.Utc)} · {T("ύψος μεγίστου","peak altitude")} {e.Peak.AltitudeDegrees:F1}°"));
         foreach(var e in SkyCalendar.LocalLunarForYear(year,site,ct))
             foreach(var p in e.Phases)
-                rows.Add((p.BeginUtc,$"{At(e.PeakUtc)} · {T("Σεληνιακή","Lunar")} {Detail(p.Kind)}\n"+(p.AboveHorizon.Count==0?T("Κάτω από ορίζοντα","Below horizon"):string.Join("; ",p.AboveHorizon.Select(w=>$"{At(w.BeginUtc)} → {At(w.EndUtc)}"))))));
+                {
+                var visible=p.AboveHorizon.Count==0?T("Κάτω από ορίζοντα","Below horizon"):
+                    string.Join("; ",p.AboveHorizon.Select(window=>$"{At(window.BeginUtc)} → {At(window.EndUtc)}"));
+                rows.Add((p.BeginUtc,$"{At(e.PeakUtc)} · {T("Σεληνιακή","Lunar")} {Detail(p.Kind)}\n"+visible));
+            }
         return rows.OrderBy(x=>x.At).Select(x=>x.Text).ToArray();
     }
     private async Task CalculateYearAsync()
