@@ -37,7 +37,9 @@ internal static class WorkspaceUi
     internal static DockPanel Page(string title,string subtitle,params UIElement[] top)
     {
         var panel=new DockPanel();var head=new StackPanel();
-        head.Children.Add(Text(title,26));head.Children.Add(Text(subtitle));
+        var heading=Text(title,26);heading.FontWeight=FontWeights.SemiBold;heading.SetResourceReference(TextBlock.ForegroundProperty,"OpsisAccentBrush");
+        var description=Text(subtitle);description.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
+        head.Children.Add(heading);head.Children.Add(description);
         foreach(var e in top)head.Children.Add(e);
         DockPanel.SetDock(head,Dock.Top);panel.Children.Add(head);return panel;
     }

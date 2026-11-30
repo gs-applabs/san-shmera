@@ -50,14 +50,15 @@ try {
         if (!$p.MainWindowHandle -or $p.MainWindowTitle -notmatch 'Χρονικολόγιο 2.0|Chronikologio 2.0') { throw 'Main window not detected' }
         $startup=$timer.ElapsedMilliseconds
         $samples=@()
-        for ($i=0;$i -lt 10;$i++) {
+        for ($i=0;$i -lt 20;$i++) {
             $p.Refresh();$cpu=$p.TotalProcessorTime.TotalMilliseconds;$clock=[Diagnostics.Stopwatch]::StartNew()
             Start-Sleep -Seconds 30
             $p.Refresh();if($p.HasExited -or !$p.Responding){throw 'Idle app not responsive'}
             $samples += [ordered]@{cpuPercentOneCore=100*($p.TotalProcessorTime.TotalMilliseconds-$cpu)/$clock.ElapsedMilliseconds;privateBytes=$p.PrivateMemorySize64;workingSetBytes=$p.WorkingSet64;handles=$p.HandleCount;threads=$p.Threads.Count}
+            @{startupMs=$startup;samples=$samples} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $logs 'resources.json')
         }
         @{startupMs=$startup;samples=$samples} | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $logs 'resources.json')
-        $warm=@($samples | Select-Object -Skip 2)
+        $warm=@($samples | Select-Object -Skip 4)
         $base=$warm[0];$last=$warm[-1]
         if ($last.privateBytes -gt ($base.privateBytes + 64MB)) { throw 'Sustained private memory growth above 64 MiB' }
         if ($last.handles -gt ($base.handles + 80)) { throw 'Sustained handle growth' }

@@ -19,6 +19,7 @@ public partial class PreviewWindow : Window,IDisposable
     private readonly string _settingsPath;
     private bool _ready;
     private bool _changing;
+    private bool _reading;
     private ImageRef? _featureThumbnail,_detailThumbnail;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly string _privatePath;
@@ -65,7 +66,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void RefreshDayImages()
     {
         if(DayView.Visibility!=Visibility.Visible||!_settings.ShowImages){ReleaseDayImages();return;}
-        SetThumbnail(FeatureImage,FeatureCredits,_model.FeaturedRecord?.Images?.FirstOrDefault(),ref _featureThumbnail);
+        SetThumbnail(FeatureImage,FeatureCredits,_reading?null:_model.FeaturedRecord?.Images?.FirstOrDefault(),ref _featureThumbnail);
         FeatureMedia.Visibility=FeatureImage.Source is null?Visibility.Collapsed:Visibility.Visible;
         SetThumbnail(DetailImage,DetailCredits,_model.Selected?.Images?.FirstOrDefault(),ref _detailThumbnail);
         DetailImage.Visibility=DetailImage.Source is null?Visibility.Collapsed:Visibility.Visible;
@@ -105,6 +106,18 @@ public partial class PreviewWindow : Window,IDisposable
     {
         if(sender is System.Windows.Controls.Primitives.UniformGrid grid)grid.Columns=e.NewSize.Width<620?2:4;
     }
+    private void ToggleReading(object sender,RoutedEventArgs e)
+    {
+        _reading=!_reading;ApplyReadingMode();RefreshDayImages();
+    }
+    private void ApplyReadingMode()
+    {
+        var visibility=_reading?Visibility.Collapsed:Visibility.Visible;
+        FeaturedPanel.Visibility=FastingSummary.Visibility=CounterGrid.Visibility=ShortcutGrid.Visibility=visibility;
+        ReadingToggle.Content=_reading?T("Πλήρης επισκόπηση","Full overview"):T("Λειτουργία ανάγνωσης","Reading mode");
+        System.Windows.Automation.AutomationProperties.SetItemStatus(ReadingToggle,_reading?T("Ενεργή","Active"):T("Ανενεργή","Inactive"));
+    }
+    private void OpenDiagnostics(object sender,RoutedEventArgs e)=>ShowWorkspace(new DiagnosticsWorkspace(_store,_settings.Theme));
     private void OpenHome(object sender,RoutedEventArgs e)
     {
         _model.Filter="";_model.SelectSection.Execute("all");ShowDay();
@@ -215,7 +228,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Navigation","Navigation"),("Help","Help"),("Historical image","Historical image"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Navigation","Navigation"),("Help","Help"),("Historical image","Historical image"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -238,7 +251,7 @@ public partial class PreviewWindow : Window,IDisposable
         }
         Walk(this);Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
         Language=System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Language=="en"?"en-GB":"el-GR");
-        System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));RefreshFilterCards();
+        System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));RefreshFilterCards();ApplyReadingMode();
     }
     public void RunSmoke()
     {
@@ -317,6 +330,13 @@ public partial class PreviewWindow : Window,IDisposable
         migration.Theme="forest";migration.Save(migrated);
         if(PreviewSettings.LoadOrMigrate(migrated,legacy).Theme!="forest")throw new Exception("Existing settings overwritten.");
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
+        ShowDay();ToggleReading(this,new RoutedEventArgs());UpdateLayout();
+        if(CounterGrid.Visibility!=Visibility.Collapsed||FeaturedPanel.Visibility!=Visibility.Collapsed||FeatureImage.Source is not null)throw new Exception("Reading mode failed.");
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-reading.png");}
+        ToggleReading(this,new RoutedEventArgs());if(CounterGrid.Visibility!=Visibility.Visible)throw new Exception("Overview restore failed.");
+        OpenDiagnostics(this,new RoutedEventArgs());if(Workspace.Content is not DiagnosticsWorkspace diagnostic||!diagnostic.HasLibrary)throw new Exception("Diagnostics navigation failed.");
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-diagnostics.png");}
+        ShowDay();
         OpenUpdates(this,new RoutedEventArgs());if(Workspace.Content is not UpdateWorkspace updates||!updates.InitialActionsSafe)throw new Exception("Update navigation or initial action guard failed.");
         if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-updates.png");}
         ShowDay();

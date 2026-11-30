@@ -58,3 +58,5 @@ GIGA 18: UI-14 local cultural and genealogy accessibility/localization, explicit
 GIGA 19: UI-06 explicit legacy private calendar merge and upcoming filter; UI-09 window size/state persistence and migration; UI-01 deduplicated vector templates. Prior GIGA15 WPF and GIGA16/17 plugin gates green. New CI pending; no updater launch or data import.
 
 MEGA 20: all five CI workflows passed on 548a809, including real alpha.1→alpha.2 upgrade and WPF five-minute resource gate; separate ten-minute gate is legacy WinForms. UI-10 explicit Heritage installer launch after repeat hash, channel and signature check, isolated log, initial button guard and negative tests. End-to-end live release download/launch pending official Heritage release; no silent updates.
+
+MEGA 21: UI-01/03 reading mode and splitter, UI-10 local non-sensitive diagnostics, UI-09 updated help and shared headings. New WPF ten-minute installed gate (previous ten-minute gate was WinForms). All five previous gates green; live release update, DPI review and upstream Opsis.UI failures remain open.
