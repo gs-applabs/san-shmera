@@ -16,10 +16,20 @@ $legacyHash = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $nul
 New-Item -ItemType Directory -Force $settingsRoot | Out-Null
 '{"Language":"el","Region":"gr","Theme":"heritage-dark","Motion":false,"ShowImages":true,"Width":850,"Height":620,"Maximized":false}' | Set-Content $settings -Encoding utf8
 $settingsHash = (Get-FileHash $settings).Hash
-function Invoke-Setup([string]$phase,[string]$installer=$setup,[string]$expectedVersion="2.0.0-alpha.2") {
+[xml]$project = Get-Content 'src/Chronikologio.Wpf/Chronikologio.Wpf.csproj' -Raw
+$version = [string]$project.Project.PropertyGroup.Version
+$fileVersion = [string]$project.Project.PropertyGroup.FileVersion
+$previousVersion = '2.0.0-alpha.2'
+$privateFixture = Join-Path $settingsRoot 'personal-calendar.json'
+$privateBackup = if (Test-Path $privateFixture) { [IO.File]::ReadAllBytes($privateFixture) } else { $null }
+# Test byte-for-byte retention of an isolated private calendar, without importing any real data.
+'{"events":[]}' | Set-Content -LiteralPath $privateFixture -Encoding utf8
+$privateHash = (Get-FileHash -LiteralPath $privateFixture).Hash
+function Invoke-Setup([string]$phase,[string]$installer=$setup,[string]$expectedVersion=$version) {
     $proc = Start-Process $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/$phase.log`"") -PassThru -Wait
     if ($proc.ExitCode -ne 0) { throw "Setup $phase failed: $($proc.ExitCode)" }
     if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw "Settings modified by $phase" }
+    if ((Get-FileHash -LiteralPath $privateFixture).Hash -ne $privateHash) { throw "Private calendar modified by $phase" }
     $registered = Get-ItemProperty -LiteralPath $uninstallKey -ErrorAction Stop
     if ($registered.InstallLocation.TrimEnd('\') -ne $dir.TrimEnd('\')) { throw 'Unexpected machine-wide install location' }
     if ($registered.DisplayVersion -ne $expectedVersion) { throw "Unexpected version: $($registered.DisplayVersion)" }
@@ -28,13 +38,15 @@ try {
     $oldSetup=(Resolve-Path 'previous-heritage/ChronikologioHeritagePreviewSetup.exe').Path
     $oldHash=((Get-Content "$oldSetup.sha256" -Raw).Trim() -split '[\s*]+')[0]
     if ((Get-FileHash $oldSetup -Algorithm SHA256).Hash -ne $oldHash) { throw 'Previous installer SHA256 mismatch' }
-    Invoke-Setup 'previous-install' $oldSetup '2.0.0-alpha.1'
+    Invoke-Setup 'previous-install' $oldSetup $previousVersion
     $exe = Join-Path $dir 'Chronikologio.Wpf.Preview.exe'
     $oldDllHash=(Get-FileHash (Join-Path $dir 'Chronikologio.Wpf.Preview.dll')).Hash
     $marker=Join-Path $dir 'user-retention-fixture.txt'
     'unmanaged test file' | Set-Content -LiteralPath $marker
     $markerHash=(Get-FileHash $marker).Hash
     Invoke-Setup 'upgrade'
+    $installedVersion=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $dir 'Chronikologio.Wpf.Preview.dll'))
+    if ($installedVersion.FileVersion -ne $fileVersion -or (($installedVersion.ProductVersion -split '\+')[0] -ne $version)) { throw 'Installed assembly version mismatch' }
     if ((Get-FileHash (Join-Path $dir 'Chronikologio.Wpf.Preview.dll')).Hash -eq $oldDllHash) { throw 'Upgrade did not replace app assembly' }
     if ((Get-FileHash $marker).Hash -ne $markerHash) { throw 'Upgrade changed unmanaged file' }
     if (!(Test-Path $exe) -or !(Test-Path (Join-Path $dir 'data/media.pack'))) { throw 'Installed app or packed media missing' }
@@ -87,11 +99,13 @@ public static class ChronDpiAudit {
     $p=Start-Process $uninstaller.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/uninstall.log`"") -PassThru -Wait
     if ($p.ExitCode -ne 0 -or (Test-Path $exe) -or (Test-Path -LiteralPath $uninstallKey)) { throw 'Uninstall failed' }
     if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw 'Settings lost or modified' }
+    if ((Get-FileHash -LiteralPath $privateFixture).Hash -ne $privateHash) { throw 'Private calendar lost or modified' }
     if ((Get-FileHash $marker).Hash -ne $markerHash) { throw 'Uninstall changed unmanaged file' }
     Remove-Item -LiteralPath $marker
     $after = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $null }
     if ($after -ne $legacyHash) { throw 'Legacy settings changed' }
-    'PASS: verified alpha.1 to alpha.2 Program Files upgrade, HKLM registration, unmanaged file retention, installed smoke, normal launch, graceful close, reinstall, uninstall and settings retention' | Set-Content (Join-Path $logs 'result.txt')
+    "PASS: verified $previousVersion to $version Program Files upgrade, version match, HKLM registration, unmanaged file and private calendar retention, installed smoke, normal launch, graceful close, reinstall, uninstall and settings retention" | Set-Content (Join-Path $logs 'result.txt')
 } finally {
     if ($null -ne $backup) { [IO.File]::WriteAllBytes($settings,$backup) } elseif (Test-Path $settings) { Remove-Item $settings }
+    if ($null -ne $privateBackup) { [IO.File]::WriteAllBytes($privateFixture,$privateBackup) } elseif (Test-Path $privateFixture) { Remove-Item -LiteralPath $privateFixture }
 }

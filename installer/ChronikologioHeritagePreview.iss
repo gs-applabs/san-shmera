@@ -1,10 +1,16 @@
 ; Isolated preview: no replacement of the production app, protocol or plugin.
 #define MyAppExe "Chronikologio.Wpf.Preview.exe"
+#ifndef HeritageVersion
+  #error HeritageVersion must be supplied by tools/build-wpf-preview.ps1
+#endif
+#ifndef HeritageFileVersion
+  #error HeritageFileVersion must be supplied by tools/build-wpf-preview.ps1
+#endif
 [Setup]
 AppId={{61F68FA2-4CB8-4D47-91C0-84DB6DE4F117}
 AppName=Chronikologio Heritage Preview
-AppVersion=2.0.0-alpha.2
-VersionInfoVersion=2.0.0.2
+AppVersion={#HeritageVersion}
+VersionInfoVersion={#HeritageFileVersion}
 AppPublisher=GS App Labs
 DefaultDirName={autopf64}\Chronikologio Heritage Preview
 UsePreviousAppDir=no
@@ -28,8 +34,11 @@ Name: "greek"; MessagesFile: "Greek.isl"
 Source: "..\dist-wpf\app\*"; DestDir: "{app}"; Flags: recursesubdirs ignoreversion
 [Icons]
 Name: "{group}\Chronikologio Heritage Preview"; Filename: "{app}\{#MyAppExe}"; WorkingDir: "{app}"
+[CustomMessages]
+english.LaunchHeritage=Launch Heritage Preview
+greek.LaunchHeritage=Εκκίνηση Χρονολογίου Heritage
 [Run]
-Filename: "{app}\{#MyAppExe}"; Description: "Launch Heritage Preview"; Flags: nowait postinstall skipifsilent runasoriginaluser
+Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchHeritage}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
 [Code]
 function InitializeSetup: Boolean;

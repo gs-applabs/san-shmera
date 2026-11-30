@@ -6,8 +6,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>Chronikologio.Wpf.Preview</AssemblyName>
-    <Version>2.0.0-alpha.2</Version>
-    <FileVersion>2.0.0.2</FileVersion>
+    <Version>2.0.0-alpha.3</Version>
+    <FileVersion>2.0.0.3</FileVersion>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>../Chronikologio.Windows/chronikologio.ico</ApplicationIcon>
   </PropertyGroup>

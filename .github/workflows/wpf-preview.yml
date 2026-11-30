@@ -55,7 +55,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: heritage-preview-installer
-          run-id: 46296416242
+          run-id: 46352194284
           github-token: ${{ github.token }}
           path: previous-heritage
       - name: Installed WPF E2E and ten-minute resource gate

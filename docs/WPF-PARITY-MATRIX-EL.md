@@ -84,3 +84,5 @@ GIGA 31: UI-01 responsive header, active navigation accessibility and group expa
 GIGA 32: UI-10 Heritage prerelease discovery and numeric ordering, exact asset channel and hash, separate list cache; synthetic HTTP/download tests. Live release upgrade still pending, legacy stable unchanged. GIGA31 WPF smoke passed, installed E2E pending. New CI pending.
 
 GIGA 33: UI-01/09/13 explicit per-monitor DPI manifest, installed-process awareness gate, header geometry and scaled render matrix 125/150/200%. Physical monitor transitions, screen-reader and manual visual checks pending. GIGA30 full WPF CI green. GIGA32 updater Windows tests pending at start. New CI pending.
+
+GIGA 34: UI-09/13 alpha.3 source preparation, single version source for installer, DLL/install version checks, alpha.2->alpha.3 upgrade fixture, private calendar retention. GIGA31 full WPF CI green; GIGA33 smoke/scaled render gate passed, installed gate pending. Live release updater and physical monitor audit remain open. New CI pending.
