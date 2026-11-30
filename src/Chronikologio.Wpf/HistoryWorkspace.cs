@@ -9,7 +9,6 @@ namespace Chronikologio.Wpf;
 internal sealed class HistoryWorkspace : UserControl
 {
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
-    private const int PageSize=100;
     private readonly HistoryCatalog _catalog;
     private readonly TextBox _query=Input(T("Αναζήτηση / ID","Search / ID"),300,220),_from=Input(T("Από έτος","From year"),6,80),_to=Input(T("Έως έτος","To year"),6,80);
     private readonly ComboBox _kind=Combo(T("Είδος","Kind"),new[]{T("Όλα","All"),T("Γεγονότα","Events"),T("Γεννήσεις","Births"),T("Θάνατοι","Deaths")}),_region;
@@ -17,46 +16,55 @@ internal sealed class HistoryWorkspace : UserControl
     private readonly CheckBox _verified=Check(T("Επαληθευμένα","Verified"));
     private readonly ListBox _list=List(T("Ιστορική βιβλιοθήκη","History library"));
     private readonly TextBlock _detail=Text(),_status=Text();
-    private readonly Button _previous,_next,_copy,_sources;
-    private int _offset;
+    private readonly Button _copy,_sources;
+    private readonly CataloguePager _pager;
+    private readonly CheckBox _timeline=Check(T("Χρονολόγιο","Timeline"));
+    private sealed record Filters(string Query,string Kind,int? From,int? To,bool Verified,string Region);
+    private Filters? _active;
     private static readonly string[] Kinds=["all","event","birth","death"];
     public HistoryWorkspace(DayStore store)
     {
         _catalog=new HistoryCatalog(store,Loc.Language);
         _regions=new[]{""}.Concat(_catalog.Regions).ToArray();_region=Combo(T("Περιοχή","Region"),_regions.Select(x=>x==""?T("Όλες οι περιοχές","All regions"):x));
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>ShowDetail();
-        _previous=Button(T("Προηγούμενη","Previous"),()=>Refresh(Math.Max(0,_offset-PageSize)));
-        _next=Button(T("Επόμενη","Next"),()=>Refresh(_offset+PageSize));
+        _pager=new CataloguePager(RenderPage);
+        _timeline.Checked+=(_,_)=>_list.DisplayMemberPath=nameof(HistoryCatalog.Entry.ChronologyLabel);
+        _timeline.Unchecked+=(_,_)=>_list.DisplayMemberPath=nameof(HistoryCatalog.Entry.Title);
         _copy=Button(T("Αντιγραφή συνδέσμου","Copy link"),CopyLink);_sources=Button(T("Πηγές","Sources"),Sources);
         var page=Page(T("Ιστορική βιβλιοθήκη","History library"),T("Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.","Dated records from the existing DayStore · negative years for BCE · verification as recorded."),
-            Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(0),true)),
-            Row(_previous,_next,_copy,_sources,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),_status);
+            Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(),true)),
+            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),_pager.View,_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
-        _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh(0);};
-        Refresh(0);
+        _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
+        Refresh();
     }
-    private void Reset(){_query.Text=_from.Text=_to.Text="";_kind.SelectedIndex=_region.SelectedIndex=0;_verified.IsChecked=false;Refresh(0);}
+    private void Reset(){_query.Text=_from.Text=_to.Text="";_kind.SelectedIndex=_region.SelectedIndex=0;_verified.IsChecked=false;Refresh();}
     private bool Bounds(out int? a,out int? b)
     {
         static bool Year(string s,out int? n){n=null;if(string.IsNullOrWhiteSpace(s))return true;if(!int.TryParse(s,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var y)||y==0||y< -99999||y>9999)return false;n=y;return true;}
         a=b=null;return Year(_from.Text,out a)&&Year(_to.Text,out b)&&!(a.HasValue&&b.HasValue&&a>b);
     }
-    private void Refresh(int offset)
+    private void Refresh()
     {
+        _pager.Reset();_active=null;
         if(HistoryLink.TryParse(_query.Text,out var id))
         {
-            var entry=_catalog.FindById(id);SetRows(entry is null?[]:new[]{entry},entry is null?0:1,0);return;
+            var entry=_catalog.FindById(id);SetRows(entry is null?[]:new[]{entry},entry is null?0:1);return;
         }
-        if(!Bounds(out var a,out var b)){SetRows([],0,0);_status.Text=T("Μη έγκυρο εύρος ετών.","Invalid year range.");return;}
-        var p=_catalog.Search(_query.Text,Kinds[Math.Max(0,_kind.SelectedIndex)],a,b,_verified.IsChecked==true,offset,PageSize,_regions[Math.Max(0,_region.SelectedIndex)]);
-        if(offset>0&&p.Entries.Count==0){Refresh(0);return;}
-        SetRows(p.Entries,p.Total,offset);
+        if(!Bounds(out var a,out var b)){SetRows([],0);_status.Text=T("Μη έγκυρο εύρος ετών.","Invalid year range.");return;}
+        _active=new(_query.Text,Kinds[Math.Max(0,_kind.SelectedIndex)],a,b,_verified.IsChecked==true,_regions[Math.Max(0,_region.SelectedIndex)]);
+        RenderPage();
     }
-    private void SetRows(IReadOnlyList<HistoryCatalog.Entry> entries,int total,int offset)
+    private void RenderPage()
     {
-        _offset=offset;_list.ItemsSource=entries;_list.SelectedIndex=entries.Count==0?-1:0;
-        ShowDetail();_previous.IsEnabled=offset>0;_next.IsEnabled=offset+entries.Count<total;
-        _status.Text=$"{total} {T("εγγραφές","records")} · {(total==0?0:offset+1)}–{offset+entries.Count}";
+        if(_active is not { } f)return;
+        var p=_catalog.Search(f.Query,f.Kind,f.From,f.To,f.Verified,_pager.Offset,CataloguePager.Size,f.Region);
+        SetRows(p.Entries,p.Total);
+    }
+    private void SetRows(IReadOnlyList<HistoryCatalog.Entry> entries,int total)
+    {
+        _list.ItemsSource=entries;_list.SelectedIndex=entries.Count==0?-1:0;ShowDetail();_pager.Update(total,entries.Count);
+        _status.Text=$"{total} {T("εγγραφές","records")}";
     }
     private void ShowDetail()
     {
@@ -76,17 +84,13 @@ internal sealed class HistoryWorkspace : UserControl
     private void Sources()
     {
         if(_list.SelectedItem is not HistoryCatalog.Entry entry)return;
-        var valid=entry.Sources.Select(s=>HistoryLink.SourceUri(s.Url)).OfType<Uri>().Distinct().ToArray();
-        if(valid.Length==0){_status.Text=T("Δεν υπάρχουν έγκυρες HTTPS πηγές.","No valid HTTPS sources.");return;}
-        var owner=Window.GetWindow(this);var w=new Window{Title=T("Πηγές τεκμηρίου","Record sources"),Owner=owner,Width=640,Height=440,WindowStartupLocation=WindowStartupLocation.CenterOwner};
-        if(owner is not null){w.Resources.MergedDictionaries.Add(owner.Resources);w.Closed+=(_,_)=>w.Resources.MergedDictionaries.Remove(owner.Resources);}
+        if(!entry.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null)){_status.Text=T("Δεν υπάρχουν έγκυρες HTTPS πηγές.","No valid HTTPS sources.");return;}
+        var owner=Window.GetWindow(this);
+        var w=new Window{Title=T("Πηγές τεκμηρίου","Record sources"),Width=680,Height=480,MinWidth=400,MinHeight=300,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false};
+        if(owner is not null){w.Owner=owner;w.Resources.MergedDictionaries.Add(owner.Resources);w.Closed+=(_,_)=>w.Resources.MergedDictionaries.Remove(owner.Resources);}
         w.SetResourceReference(BackgroundProperty,"OpsisBackgroundBrush");w.SetResourceReference(ForegroundProperty,"OpsisTextBrush");
-        var p=new StackPanel{Margin=new Thickness(16)};
-        foreach(var uri in valid)
-        {
-            p.Children.Add(Text(uri.AbsoluteUri));p.Children.Add(Row(Button(T("Αντιγραφή","Copy"),()=>{try{Clipboard.SetText(uri.AbsoluteUri);}catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}}),Button(T("Άνοιγμα","Open"),()=>{if(MessageBox.Show(w,uri.AbsoluteUri,T("Άνοιγμα εξωτερικής πηγής;","Open external source?"),MessageBoxButton.YesNo)==MessageBoxResult.Yes)try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true});}catch(System.ComponentModel.Win32Exception ex){_status.Text=ex.Message;}})));
-        }
-        w.Content=Scroll(p);w.ShowDialog();
+        w.Content=new Border{Padding=new Thickness(16),Child=new EvidenceWorkspace(entry.Sources)};
+        w.ShowDialog();
     }
     private void Quiz()
     {
@@ -98,7 +102,7 @@ internal sealed class HistoryWorkspace : UserControl
     internal bool OpenEntry(string link)
     {
         if(!HistoryLink.TryParse(link,out var id))return false;
-        _query.Text=HistoryLink.Create(id);Refresh(0);return _list.Items.Count==1;
+        _query.Text=HistoryLink.Create(id);Refresh();return _list.Items.Count==1;
     }
     internal bool IsEnglishUi=>_kind.Items[0]?.ToString()=="All"&&_status.Text.Contains("records");
     internal void RunSmoke()
@@ -106,10 +110,21 @@ internal sealed class HistoryWorkspace : UserControl
         if(_list.Items.Count==0)throw new Exception("Empty catalogue.");
         var e=(HistoryCatalog.Entry)_list.Items[0];if(!OpenEntry(e.Key))throw new Exception("Could not open history ID.");
         if(_list.Items.Count!=1||((HistoryCatalog.Entry)_list.Items[0]).Key!=e.Key)throw new Exception("Exact history link failed.");
-        _query.Text="";_kind.SelectedIndex=1;Refresh(0);
+        _query.Text="";_kind.SelectedIndex=1;Refresh();
         if(_list.Items.Count==0||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Kind!="event"))throw new Exception("Kind filter failed.");
-        _from.Text="0";Refresh(0);if(_list.Items.Count!=0||_copy.IsEnabled||_sources.IsEnabled)throw new Exception("History invalid filter state failed.");
+        _from.Text="0";Refresh();if(_list.Items.Count!=0||_copy.IsEnabled||_sources.IsEnabled)throw new Exception("History invalid filter state failed.");
         Reset();if(_list.Items.Count==0)throw new Exception("History reset failed.");
+        _timeline.IsChecked=true;if(_list.DisplayMemberPath!=nameof(HistoryCatalog.Entry.ChronologyLabel)||!((HistoryCatalog.Entry)_list.Items[0]).ChronologyLabel.Contains(" · "))throw new Exception("Timeline display failed.");
+        _timeline.IsChecked=false;if(_list.DisplayMemberPath!=nameof(HistoryCatalog.Entry.Title))throw new Exception("Timeline restore failed.");
+        if(_pager.Total>CataloguePager.Size)
+        {
+            int total=_pager.Total;
+            _query.Text="nonexistent-fixture-query";_pager.NextForSmoke();
+            if(_pager.Offset!=CataloguePager.Size||_pager.Total!=total||_list.Items.Count==0)throw new Exception("History page lost active filters.");
+            _pager.PreviousForSmoke();if(_pager.Offset!=0)throw new Exception("History previous page failed.");
+            Refresh();if(_pager.Total!=0||_list.Items.Count!=0)throw new Exception("New filter did not reset page.");
+            Reset();
+        }
         var questions=_catalog.CreateYearQuiz(3,new Random(42));
         if(questions.Count==0)
         {

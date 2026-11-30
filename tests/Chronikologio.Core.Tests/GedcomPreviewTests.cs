@@ -19,6 +19,15 @@ public sealed class GedcomPreviewTests
         Assert.True(doc.IgnoredLines>=2);
     }
     [Fact]
+    public void SiblingsReflectSharedFamilyMembershipWithoutSelfOrDuplicates()
+    {
+        var fixture=Data.Replace("0 @F1@ FAM","0 @I4@ INDI\n1 NAME Shared /Fixture/\n0 @F1@ FAM").Replace("0 TRLR","1 CHIL @I4@\n0 @F2@ FAM\n1 CHIL @I3@\n1 CHIL @I4@\n0 TRLR");
+        var doc=GedcomPreview.Parse(Header+fixture);
+        Assert.Equal("@I4@",Assert.Single(doc.SiblingsOf("@I3@")).Id);
+        Assert.Equal("@I3@",Assert.Single(doc.SiblingsOf("@I4@")).Id);
+        Assert.Empty(doc.SiblingsOf("@I1@"));
+    }
+    [Fact]
     public void RejectsCyclesAcrossFamilies()
     {
         var cyclic=Data.Replace("0 TRLR","0 @F2@ FAM\n1 HUSB @I3@\n1 CHIL @I1@\n0 TRLR");
