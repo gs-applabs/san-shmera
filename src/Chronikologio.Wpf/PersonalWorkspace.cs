@@ -76,7 +76,7 @@ internal sealed class PersonalWorkspace : UserControl
         foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,Text(T("Προαιρετική λήξη (συμπεριλαμβάνεται για ολοήμερα)","Optional end (inclusive for all-day)")),_endDate,
             Text(T("Ώρες έναρξης/λήξης HH:mm ή HH:mm:ss (και οι δύο)","Start/end HH:mm or HH:mm:ss (both)")),Row(_startTime,_endTime,_utc),
             Text(T("Οι υπενθυμίσεις αφορούν την καταγεγραμμένη ημερομηνία, όχι την ακριβή ώρα. Οι ωριαίες επαναλήψεις UTC/χωρίς ζώνη δέχονται χρονικό UNTIL και EXDATE/RDATE στην ίδια ώρα έναρξης.","Reminders use recorded dates, not exact times. UTC/floating timed recurrence accepts date-time UNTIL and EXDATE/RDATE at the original start time.")),_kind,_yearly,Text(T("Προαιρετικό RRULE αντί ετήσιας επανάληψης","Optional RRULE instead of annual recurrence")),_rule,Text(T("π.χ. FREQ=MONTHLY;BYDAY=1MO;COUNT=10 (η έναρξη πρέπει να συμφωνεί)","e.g. FREQ=MONTHLY;BYDAY=1MO;COUNT=10 (start must match)")),Text(T("Εξαιρέσεις EXDATE / πρόσθετες RDATE (YYYYMMDD, ίδια ώρα έναρξης για ωριαία)","EXDATE exclusions / RDATE additions (YYYYMMDD, original start time for timed events)")),_excluded,_additional,Text(T("Σημειώσεις","Notes")),_notes,
-            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,_icsNotes,_knownZones,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import))})editor.Children.Add(e);
+            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,_icsNotes,_knownZones,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import)),Row(Button(T("Σύνθετο ICS — συγκεκριμένες εμφανίσεις","Advanced ICS — concrete occurrences"),ImportAdvanced))})editor.Children.Add(e);
         if(_legacyPath is not null&&File.Exists(_legacyPath))editor.Children.Add(Button(T("Εισαγωγή παλαιού ημερολογίου","Import previous calendar"),ImportLegacy));
         page.Children.Add(Split(_list,Card(Scroll(editor))));Content=page;Reload();
     }
@@ -163,6 +163,31 @@ internal sealed class PersonalWorkspace : UserControl
     private void Apply(PersonalCalendar.ImportResult r){_snapshot=r.Snapshot;Clear();Refresh();_status.Text=$"{T("Προστέθηκαν","Added")} {r.Added} · {T("ίδια","Identical")} {r.Identical} · {T("συγκρούσεις","Conflicts")} {r.Conflicts}";}
     private void Merge()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"JSON (*.json)|*.json") is string p&&MessageBox.Show(T("Συγχώνευση χωρίς αντικατάσταση;","Merge without overwriting?"),"JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
     private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true,_icsNotes.IsChecked==true,true,_knownZones.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview,_snapshot);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision,dialog.SelectedIds));});
+    private void ImportAdvanced()=>Guard(()=>{
+        if(_snapshot is null||!ConfirmDiscard())return;
+        var owner=Window.GetWindow(this);
+        var from=Input(T("Από ημερομηνία","From date"),10,150);
+        var through=Input(T("Έως ημερομηνία","Through date"),10,150);
+        var today=DateOnly.FromDateTime(DateTime.Today);
+        from.Text=Civil(today);through.Text=Civil(today.AddDays(89));
+        var window=new Window{Title=T("Σύνθετη εισαγωγή ICS","Advanced ICS import"),Width=620,Height=350,MinWidth=420,MinHeight=300};
+        DialogChrome.Attach(window,owner);
+        var status=Text();DateOnly a=default,b=default;
+        var proceed=Button(T("Επιλογή αρχείου","Choose file"),()=>{
+            if(!CalendarTools.TryParseCivilDate(from.Text,out a)||!CalendarTools.TryParseCivilDate(through.Text,out b)||
+                a.Year<2||b.Year>=9999||b<a||b.DayNumber-a.DayNumber>=Chronikologio.Ics.AdvancedIcsImport.MaxDays)
+            {status.Text=T("Επιλέξτε έως 366 ημέρες.","Choose up to 366 days.");return;}
+            window.DialogResult=true;
+        },true);
+        var cancel=Button(T("Ακύρωση","Cancel"),()=>window.DialogResult=false);cancel.IsCancel=true;
+        var page=Page(window.Title,T("Μόνο συγκεκριμένες εμφανίσεις, όχι επαναλαμβανόμενη σειρά. Το αρχικό αρχείο παραμένει ανέπαφο. Δεν συγχρονίζονται μελλοντικές αλλαγές. Γνωστές ζώνες IANA μετατρέπονται σε UTC, χωρίς ενσωματωμένο VTIMEZONE.","Concrete occurrences only, not a recurring series. Original file stays intact. Future changes are not synchronized. Known IANA zones convert to UTC; embedded VTIMEZONE is not supported."),
+            Text(T("Ημερομηνίες έναρξης εμφανίσεων (UTC για χρονισμένες ζώνες)","Occurrence start dates (UTC for zoned times)")),Row(from,through),Row(proceed,cancel),status);
+        window.Content=new Border{Padding=new Thickness(16),Child=page};
+        if(window.ShowDialog()!=true||Pick(false,"ICS (*.ics)|*.ics") is not string path)return;
+        var preview=Chronikologio.Ics.AdvancedIcsImport.Read(path,a,b,_icsNotes.IsChecked==true);
+        var dialog=new IcsPreviewWindow(owner,preview,_snapshot,true);
+        if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision,dialog.SelectedIds));
+    });
     private void ImportLegacy()=>Guard(()=>{
         if(_snapshot is null||_legacyPath is null||!File.Exists(_legacyPath)||!ConfirmDiscard())return;
         if(MessageBox.Show(Window.GetWindow(this),T("Αντιγραφή προσωπικών εγγραφών από την προηγούμενη εφαρμογή; Οι υπάρχουσες εγγραφές WPF και το αρχικό αρχείο διατηρούνται.","Copy private records from the previous application? Existing WPF records and the original file are preserved."),T("Μεταφορά ημερολογίου","Calendar migration"),MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;

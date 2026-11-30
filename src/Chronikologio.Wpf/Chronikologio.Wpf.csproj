@@ -14,6 +14,7 @@
   <ItemGroup>
     <ProjectReference Include="../Chronikologio.Core/Chronikologio.Core.csproj"/>
     <ProjectReference Include="../../vendor/Opsis.UI/src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj"/>
+    <ProjectReference Include="../Chronikologio.Ics/Chronikologio.Ics.csproj"/>
     <PackageReference Include="SkiaSharp" Version="4.156.1"/>
   </ItemGroup>
 </Project>
