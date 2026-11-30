@@ -23,7 +23,7 @@ internal sealed class PersonalWorkspace : UserControl
     private readonly ListBox _list=List(T("Προσωπικές εγγραφές","Personal entries"));
     private readonly TextBlock _status=Text(),_due=Text();
     private readonly CheckBox _simpleYearly=Check(T("Εισαγωγή υποστηριζόμενων επαναλήψεων ICS","Import supported ICS recurrences"));
-    private readonly CheckBox _knownZones=Check(T("Μετατροπή γνωστών TZID σε UTC (χωρίς VTIMEZONE)","Convert known TZID to UTC (no VTIMEZONE)"));
+    private readonly CheckBox _knownZones=Check(T("Μετατροπή γνωστών TZID / σταθερών VTIMEZONE σε UTC","Convert known TZID / fixed VTIMEZONE to UTC"));
     private readonly CheckBox _icsNotes=Check(T("Σημειώσεις σε εισαγωγή / πλήρη εξαγωγή ICS","Notes in ICS import / full export"));
     private Guid? _editing;
     internal sealed record EditorState(Guid? Id,string Title,string Date,string Notes,int Kind,bool Yearly,string EndDate="",string StartTime="",string EndTime="",bool Utc=false,string Rule="",string Excluded="",string Additional="");

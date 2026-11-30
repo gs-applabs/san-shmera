@@ -28,9 +28,12 @@ public static class PersonalIcsImport
     {
         if(Encoding.UTF8.GetByteCount(text)>MaxInputBytes)throw new InvalidDataException("ICS exceeds its size limit.");
         // Embedded definitions can override even familiar IANA names. Do not ignore them.
-        allowKnownZones=allowKnownZones&&allowExtended&&!Unfold(text).Any(line=>line.Equals("BEGIN:VTIMEZONE",StringComparison.OrdinalIgnoreCase));
+        var hasEmbedded=Unfold(text).Any(line=>line.Equals("BEGIN:VTIMEZONE",StringComparison.OrdinalIgnoreCase));
+        var fixedZones=allowKnownZones&&allowExtended&&hasEmbedded?ReadFixedZones(text):new Dictionary<string,TimeSpan>(StringComparer.Ordinal);
+        allowKnownZones=allowKnownZones&&allowExtended&&!hasEmbedded;
         var candidates=new List<(string Uid,PersonalEvent Entry)>();
         var blockedUids=new HashSet<string>(StringComparer.Ordinal);
+        var cancellations=new Dictionary<string,HashSet<DateOnly>>(StringComparer.Ordinal);
         var uids=new HashSet<string>(StringComparer.Ordinal);
         var components=new Stack<string>();
         var properties=new Dictionary<string,(string Header,string Value)>(StringComparer.OrdinalIgnoreCase);
@@ -70,7 +73,15 @@ public static class PersonalIcsImport
                     components.Pop()!=value.ToUpperInvariant())throw new InvalidDataException("Mismatched ICS component.");
                 if(value.Equals("VEVENT",StringComparison.OrdinalIgnoreCase))
                 {
-                    if(unsupported||!TryEvent(properties,allowSimpleYearly,includeNotes,allowExtended,allowKnownZones,out var entry,out var uid))
+                    if(!unsupported&&allowExtended&&allowSimpleYearly&&TryCancellation(properties,out var cancelledUid,out var cancelledDate))
+                    {
+                        if(!cancellations.TryGetValue(cancelledUid,out var dates))cancellations[cancelledUid]=dates=new();
+                        if(!dates.Add(cancelledDate)||dates.Count>PersonalRecurrence.MaxDateSet)blockedUids.Add(cancelledUid);
+                        continue;
+                    }
+                    if(unsupported||properties.ContainsKey("RECURRENCE-ID")||
+                       (properties.TryGetValue("STATUS",out var status)&&!status.Value.Equals("CONFIRMED",StringComparison.OrdinalIgnoreCase))||
+                       !TryEvent(properties,allowSimpleYearly,includeNotes,allowExtended,allowKnownZones,fixedZones,out var entry,out var uid))
                     {
                         // A detached exception, cancellation or unsupported component
                         // sharing a UID makes its otherwise supported master ambiguous.
@@ -89,7 +100,7 @@ public static class PersonalIcsImport
                 throw new InvalidDataException("Scheduling messages are not supported; import a published calendar instead.");
             if(components.Peek()!="VEVENT")continue;
             // Do not import recurrence, exceptions, cancellations, multi-day or timed events.
-            if((key=="RRULE"&&!allowSimpleYearly)||key is "EXRULE" or "RECURRENCE-ID" or "ATTACH")
+            if((key=="RRULE"&&!allowSimpleYearly)||key is "EXRULE" or "ATTACH")
                 unsupported=true;
             if(key is "RDATE" or "EXDATE")
             {
@@ -100,22 +111,111 @@ public static class PersonalIcsImport
                 properties[key]=(header,canonical);
                 continue;
             }
-            if(key=="STATUS"&&!value.Equals("CONFIRMED",StringComparison.OrdinalIgnoreCase))unsupported=true;
-            if(key is "UID" or "DTSTART" or "DTEND" or "SUMMARY" or "RRULE" or "DURATION" or "X-CHRONIKOLOGIO-KIND" || includeNotes&&key=="DESCRIPTION")
+            if(key=="STATUS"&&!value.Equals("CONFIRMED",StringComparison.OrdinalIgnoreCase)&&!value.Equals("CANCELLED",StringComparison.OrdinalIgnoreCase))unsupported=true;
+            if(key is "UID" or "DTSTART" or "DTEND" or "SUMMARY" or "RRULE" or "DURATION" or "X-CHRONIKOLOGIO-KIND" or "RECURRENCE-ID" or "STATUS" || includeNotes&&key=="DESCRIPTION")
                 if(!properties.TryAdd(key,(header,value)))throw new InvalidDataException("Repeated ICS property: "+key);
         }
         if(!calendarSeen||!calendarClosed||components.Count!=0)throw new InvalidDataException("Incomplete ICS calendar.");
         var events=new List<PersonalEvent>(candidates.Count);
         foreach(var candidate in candidates)
         {
-            if(blockedUids.Contains(candidate.Uid)){skipped++;continue;}
-            events.Add(candidate.Entry);
+            var entry=candidate.Entry;
+            cancellations.Remove(candidate.Uid,out var dates);
+            if(blockedUids.Contains(candidate.Uid)){skipped+=1+(dates?.Count??0);continue;}
+            if(dates is not null)
+            {
+                var rule=entry.Recurrence??(entry.Yearly?new PersonalRecurrence(PersonalFrequency.Yearly):null);
+                if(rule is null||entry.Span?.StartTime is not null)
+                {skipped+=1+dates.Count;continue;}
+                var original=rule with {ExcludedDates=""};
+                if(dates.Any(d=>original.Next(entry.Date,d)!=d))
+                {skipped+=1+dates.Count;continue;}
+                var extra=string.Join(",",dates.Select(d=>d.ToString("yyyyMMdd",CultureInfo.InvariantCulture)));
+                var combined=rule.ExcludedDates.Length==0?extra:rule.ExcludedDates+","+extra;
+                if(!PersonalRecurrence.TryDateSet(combined,out var excluded))
+                {skipped+=1+dates.Count;continue;}
+                entry=entry with {Yearly=false,Recurrence=rule with {ExcludedDates=excluded}};
+            }
+            events.Add(entry);
         }
+        skipped+=cancellations.Values.Sum(x=>x.Count); // orphan cancellation components
         // Own exported occurrence IDs may resolve to the same local event ID.
         // Never allow an ambiguous preview to reach the merge step.
         if(events.Select(e=>e.Id).Distinct().Count()!=events.Count)
             throw new InvalidDataException("Repeated local event identity in ICS.");
         return new(events.AsReadOnly(),skipped);
+    }
+
+    private static bool TryCancellation(Dictionary<string,(string Header,string Value)> p,out string uid,out DateOnly date)
+    {
+        uid="";date=default;
+        if(!p.TryGetValue("UID",out var id)||!id.Header.Equals("UID",StringComparison.OrdinalIgnoreCase)||
+           string.IsNullOrWhiteSpace(id.Value)||id.Value.Length>512||id.Value.Any(char.IsControl)||
+           !p.TryGetValue("STATUS",out var status)||!status.Header.Equals("STATUS",StringComparison.OrdinalIgnoreCase)||
+           !status.Value.Equals("CANCELLED",StringComparison.OrdinalIgnoreCase)||
+           !p.TryGetValue("RECURRENCE-ID",out var original)||!Date(original,"RECURRENCE-ID",out date)||
+           p.ContainsKey("RRULE")||p.ContainsKey("RDATE")||p.ContainsKey("EXDATE"))return false;
+        uid=id.Value;return true;
+    }
+
+    // Only one STANDARD with identical offsets is equivalent to a fixed offset.
+    // Reject the whole embedded-zone map for any unsupported definition, never
+    // substitute system rules for custom transitions. No URLs or registry writes.
+    private static Dictionary<string,TimeSpan> ReadFixedZones(string text)
+    {
+        var result=new Dictionary<string,TimeSpan>(StringComparer.Ordinal);
+        var empty=new Dictionary<string,TimeSpan>(StringComparer.Ordinal);
+        bool inZone=false,inStandard=false,standardSeen=false;
+        string? id=null,from=null,to=null,start=null;
+        foreach(var line in Unfold(text))
+        {
+            if(line.Equals("BEGIN:VTIMEZONE",StringComparison.OrdinalIgnoreCase))
+            {
+                if(inZone||result.Count>=64)return empty;
+                inZone=true;inStandard=standardSeen=false;id=from=to=start=null;continue;
+            }
+            if(!inZone)continue;
+            if(line.Equals("BEGIN:STANDARD",StringComparison.OrdinalIgnoreCase))
+            {
+                if(inStandard||standardSeen)return empty;
+                inStandard=standardSeen=true;continue;
+            }
+            if(line.Equals("END:STANDARD",StringComparison.OrdinalIgnoreCase))
+            {if(!inStandard)return empty;inStandard=false;continue;}
+            if(line.Equals("END:VTIMEZONE",StringComparison.OrdinalIgnoreCase))
+            {
+                if(inStandard||!standardSeen||id is null||!ValidZoneId(id)||from is null||from!=to||
+                   start is null||!DateTime.TryParseExact(start,"yyyyMMdd'T'HHmmss",CultureInfo.InvariantCulture,DateTimeStyles.None,out _)||
+                   !TryOffset(from,out var offset)||!result.TryAdd(id,offset))return empty;
+                inZone=false;continue;
+            }
+            var colon=line.IndexOf(':');if(colon<=0)return empty;
+            var key=line[..colon].ToUpperInvariant();var value=line[(colon+1)..];
+            if(inStandard)
+            {
+                switch(key)
+                {
+                    case "DTSTART" when start is null:start=value;break;
+                    case "TZOFFSETFROM" when from is null:from=value;break;
+                    case "TZOFFSETTO" when to is null:to=value;break;
+                    case "TZNAME":case "COMMENT":break;
+                    default:return empty;
+                }
+            }
+            else if(key=="TZID"&&id is null)id=value;
+            else if(key is not ("LAST-MODIFIED" or "COMMENT"))return empty;
+        }
+        return inZone?empty:result;
+    }
+    private static bool ValidZoneId(string id)=>id.Length is >=1 and <=128&&id.All(c=>char.IsAsciiLetterOrDigit(c)||c is '/' or '_' or '-' or '+');
+    private static bool TryOffset(string value,out TimeSpan offset)
+    {
+        offset=default;
+        if(value.Length!=5||value[0] is not ('+' or '-')||
+           !int.TryParse(value.AsSpan(1,2),NumberStyles.None,CultureInfo.InvariantCulture,out var hour)||
+           !int.TryParse(value.AsSpan(3,2),NumberStyles.None,CultureInfo.InvariantCulture,out var minute)||
+           hour>14||minute>59||hour==14&&minute!=0)return false;
+        offset=TimeSpan.FromMinutes((hour*60+minute)*(value[0]=='-'?-1:1));return true;
     }
 
     private static IEnumerable<string> Unfold(string text)
@@ -140,7 +240,7 @@ public static class PersonalIcsImport
         if(hasLine)yield return current.ToString();
     }
 
-    private static bool TryEvent(Dictionary<string,(string Header,string Value)> p,bool allowSimpleYearly,bool includeNotes,bool allowExtended,bool allowKnownZones,out PersonalEvent entry,out string uid)
+    private static bool TryEvent(Dictionary<string,(string Header,string Value)> p,bool allowSimpleYearly,bool includeNotes,bool allowExtended,bool allowKnownZones,IReadOnlyDictionary<string,TimeSpan> fixedZones,out PersonalEvent entry,out string uid)
     {
         entry=null!;uid="";
         if(!p.TryGetValue("UID",out var id)||!id.Header.Equals("UID",StringComparison.OrdinalIgnoreCase)||
@@ -168,9 +268,9 @@ public static class PersonalIcsImport
         }
         else
         {
-            if(!allowExtended||p.ContainsKey("DURATION")||!Stamp(start,"DTSTART",allowKnownZones,out date,out var begin,out var utc,out var zone))return false;
+            if(!allowExtended||p.ContainsKey("DURATION")||!Stamp(start,"DTSTART",allowKnownZones,fixedZones,out date,out var begin,out var utc,out var zone))return false;
             var last=date;var finish=begin;
-            if(p.TryGetValue("DTEND",out var end)&&(!Stamp(end,"DTEND",allowKnownZones,out last,out finish,out var endUtc,out var endZone)||endUtc!=utc||endZone!=zone))return false;
+            if(p.TryGetValue("DTEND",out var end)&&(!Stamp(end,"DTEND",allowKnownZones,fixedZones,out last,out finish,out var endUtc,out var endZone)||endUtc!=utc||endZone!=zone))return false;
             if(last<date||last==date&&finish<begin)return false;
             span=new(last,begin,finish,utc);sourceZone=zone;
         }
@@ -218,15 +318,14 @@ public static class PersonalIcsImport
         return true;
     }
 
-    private static bool Stamp((string Header,string Value) p,string name,bool allowKnownZones,out DateOnly date,out TimeOnly time,out bool utc,out string? zone)
+    private static bool Stamp((string Header,string Value) p,string name,bool allowKnownZones,IReadOnlyDictionary<string,TimeSpan> fixedZones,out DateOnly date,out TimeOnly time,out bool utc,out string? zone)
     {
         date=default;time=default;zone=null;utc=p.Value.EndsWith("Z",StringComparison.Ordinal);
         if(!p.Header.Equals(name,StringComparison.OrdinalIgnoreCase)&&!p.Header.Equals(name+";VALUE=DATE-TIME",StringComparison.OrdinalIgnoreCase))
         {
-            if(!allowKnownZones||utc||!p.Header.StartsWith(name+";TZID=",StringComparison.OrdinalIgnoreCase))return false;
+            if(utc||!p.Header.StartsWith(name+";TZID=",StringComparison.OrdinalIgnoreCase))return false;
             var id=p.Header[(name.Length+6)..];
-            if(id.Length is <3 or >128||!id.Contains('/')||id.Any(c=>!char.IsAsciiLetterOrDigit(c)&&c is not ('/' or '_' or '-' or '+')))return false;
-            if(!TimeZoneInfo.TryConvertIanaIdToWindowsId(id,out _))return false;
+            if(!ValidZoneId(id)||!fixedZones.ContainsKey(id)&&(!allowKnownZones||!id.Contains('/')||!TimeZoneInfo.TryConvertIanaIdToWindowsId(id,out _)))return false;
             zone=id;
         }
         var raw=utc?p.Value[..^1]:p.Value;
@@ -235,9 +334,14 @@ public static class PersonalIcsImport
         {
             try
             {
-                var tz=TimeZoneInfo.FindSystemTimeZoneById(zone);
-                if(tz.IsInvalidTime(value)||tz.IsAmbiguousTime(value))return false;
-                value=new DateTimeOffset(value,tz.GetUtcOffset(value)).UtcDateTime;utc=true;
+                if(fixedZones.TryGetValue(zone,out var offset))value=new DateTimeOffset(value,offset).UtcDateTime;
+                else
+                {
+                    var tz=TimeZoneInfo.FindSystemTimeZoneById(zone);
+                    if(tz.IsInvalidTime(value)||tz.IsAmbiguousTime(value))return false;
+                    value=new DateTimeOffset(value,tz.GetUtcOffset(value)).UtcDateTime;
+                }
+                utc=true;
             }
             catch(Exception ex) when(ex is TimeZoneNotFoundException or InvalidTimeZoneException or ArgumentException or System.Security.SecurityException){return false;}
         }

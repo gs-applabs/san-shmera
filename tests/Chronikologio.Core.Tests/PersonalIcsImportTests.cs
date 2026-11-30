@@ -182,6 +182,39 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void DetachedAllDayCancellationBecomesAnExdateWithoutChangingCount()
+    {
+        var master=Event("series","DTSTART;VALUE=DATE:20260101","RRULE:FREQ=DAILY;COUNT=3\r\n");
+        var cancel="BEGIN:VEVENT\r\nUID:series\r\nRECURRENCE-ID;VALUE=DATE:20260102\r\nSTATUS:CANCELLED\r\nEND:VEVENT\r\n";
+        foreach(var input in new[]{Calendar(master,cancel),Calendar(cancel,master)})
+        {
+            var preview=PersonalIcsImport.Parse(input,true,allowExtended:true);
+            var e=Assert.Single(preview.Events);Assert.Equal(0,preview.Skipped);
+            Assert.Equal("20260102",e.Recurrence!.ExcludedDates);
+            Assert.Equal(new DateOnly(2026,1,3),e.Recurrence.Next(e.Date,new(2026,1,2)));
+            Assert.Null(e.Recurrence.Next(e.Date,new(2026,1,4)));
+        }
+        Assert.Empty(PersonalIcsImport.Parse(Calendar(cancel),true,allowExtended:true).Events);
+        Assert.Empty(PersonalIcsImport.Parse(Calendar(master,cancel.Replace("20260102","20260109")),true,allowExtended:true).Events);
+        Assert.Empty(PersonalIcsImport.Parse(Calendar(master,cancel.Replace("STATUS:CANCELLED","STATUS:CONFIRMED")),true,allowExtended:true).Events);
+    }
+
+    [Fact]
+    public void FixedEmbeddedZoneUsesOnlyItsDeclaredOffset()
+    {
+        const string definition="BEGIN:VTIMEZONE\r\nTZID:Custom/Fixed\r\nBEGIN:STANDARD\r\nDTSTART:19700101T000000\r\nTZOFFSETFROM:+0530\r\nTZOFFSETTO:+0530\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+        var input=Calendar(Event("fixed","DTSTART;TZID=Custom/Fixed:20260325T020000","DTEND;TZID=Custom/Fixed:20260325T030000\r\n"))
+            .Replace("VERSION:2.0\r\n","VERSION:2.0\r\n"+definition);
+        Assert.Empty(PersonalIcsImport.Parse(input,allowExtended:true).Events);
+        var e=Assert.Single(PersonalIcsImport.Parse(input,allowExtended:true,allowKnownZones:true).Events);
+        Assert.Equal(new DateOnly(2026,3,24),e.Date);
+        Assert.Equal(new TimeOnly(20,30),e.Span!.StartTime);
+        Assert.Equal(new TimeOnly(21,30),e.Span.EndTime);Assert.True(e.Span.Utc);
+        Assert.Empty(PersonalIcsImport.Parse(input.Replace("TZOFFSETTO:+0530","TZOFFSETTO:+0630"),allowExtended:true,allowKnownZones:true).Events);
+        Assert.Empty(PersonalIcsImport.Parse(input.Replace("END:STANDARD","RRULE:FREQ=YEARLY\r\nEND:STANDARD"),allowExtended:true,allowKnownZones:true).Events);
+    }
+
+    [Fact]
     public void NotesAreOptInAndOneDayDurationIsEquivalent()
     {
         var input=Calendar(
