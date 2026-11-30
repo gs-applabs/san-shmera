@@ -10,6 +10,7 @@ internal sealed class MuseumWorkspace:UserControl
 {
     private MuseumCatalog? _catalog;
     private string _attribution="";
+    private bool _verifiedPack;
     private readonly CataloguePager _pager;
     private string _activeQuery="",_activeDepartment="";
     private bool _changing;
@@ -39,7 +40,7 @@ internal sealed class MuseumWorkspace:UserControl
         try
         {
             var entry=CulturalPack.Find(root,"met.json",MuseumCatalog.MaxBytes);
-            if(entry is not null){var catalog=MuseumCatalog.Parse(CulturalPack.ReadVerified(entry,MuseumCatalog.MaxBytes));_attribution=entry.Attribution+" · "+entry.License;Set(catalog);}
+            if(entry is not null){var catalog=MuseumCatalog.Parse(CulturalPack.ReadVerified(entry,MuseumCatalog.MaxBytes));_attribution=entry.Attribution+" · "+entry.License;_verifiedPack=true;Set(catalog);}
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException){_status.Text=ex.Message;}
     }
@@ -47,7 +48,7 @@ internal sealed class MuseumWorkspace:UserControl
     {
         var picker=new OpenFileDialog{Filter="Met JSON (*.json)|*.json",CheckFileExists=true};
         if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
-        try{var catalog=MuseumCatalog.Read(picker.FileName);_attribution=T("Τοπικό αρχείο · εκκρεμεί έλεγχος προέλευσης","Local file · provenance review pending");Set(catalog); }
+        try{var catalog=MuseumCatalog.Read(picker.FileName);_attribution=T("Τοπικό αρχείο · εκκρεμεί έλεγχος προέλευσης","Local file · provenance review pending");_verifiedPack=false;Set(catalog); }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){_status.Text=ex.Message;}
     }
     private void Set(MuseumCatalog c)
@@ -73,7 +74,7 @@ internal sealed class MuseumWorkspace:UserControl
     private void Detail()
     {
         _evidence.IsEnabled=_copy.IsEnabled=_list.SelectedItem is MuseumCatalog.Item item&&HistoryLink.SourceUri(item.ObjectUrl) is not null;
-        _detail.Text=_list.SelectedItem is MuseumCatalog.Item p?$"{p.Title}\n{p.Department} · {p.Culture}\n{p.Date}\n{p.Medium}\n\n{p.Credit}\n{p.ObjectUrl}\n\nMet ID: {p.Id}\n{T("Δηλωμένο public domain · η προέλευση του τοπικού αρχείου δεν έχει επαληθευτεί.","Declared public domain · local file provenance not verified.")}":"";
+        _detail.Text=_list.SelectedItem is MuseumCatalog.Item p?$"{p.Title}\n{p.Department} · {p.Culture}\n{p.Date}\n{p.Medium}\n\n{p.Credit}\n{p.ObjectUrl}\n\nMet ID: {p.Id}\n{_attribution}\n{(_verifiedPack?T("Δηλωμένο public domain · SHA-256 συμφωνεί με το manifest, όχι ανεξάρτητη πιστοποίηση δικαιωμάτων.","Declared public domain · SHA-256 matches manifest, not independent rights certification."):T("Δηλωμένο public domain · η προέλευση του τοπικού αρχείου δεν έχει επαληθευτεί.","Declared public domain · local file provenance not verified."))}":"";
     }
     private void Copy()
     {
@@ -89,7 +90,7 @@ internal sealed class MuseumWorkspace:UserControl
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_query)=="Search"&&System.Windows.Automation.AutomationProperties.GetName(_department)=="Department";
     internal void RunSmoke()
     {
-        _attribution="SYNTHETIC PROVENANCE";Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));
+        _attribution="SYNTHETIC PROVENANCE";_verifiedPack=false;Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));
         if(_list.Items.Count!=1||!_detail.Text.Contains("SYNTHETIC")||!_copy.IsEnabled||!_evidence.IsEnabled)throw new Exception("Museum display failed.");
         var source=_source.Text;_status.Text="SYNTHETIC ACTION STATUS";if(_source.Text!=source||!source.Contains("SYNTHETIC PROVENANCE"))throw new Exception("Museum provenance lost on action.");
         _query.Text="nonexistent";Refresh();if(_source.Text!=source)throw new Exception("Museum provenance lost on empty filter.");if(_list.Items.Count!=0||_copy.IsEnabled||_evidence.IsEnabled)throw new Exception("Museum filter failed.");ClearFilters();if(_list.Items.Count!=1)throw new Exception("Museum reset failed.");

@@ -400,10 +400,30 @@ public partial class PreviewWindow : Window,IDisposable
         UiLanguage.Apply(this,Translate,Workspace);
         Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
         DailyDatePicker.Language=UiLanguage.Current;DailyDatePicker.FirstDayOfWeek=DayOfWeek.Monday;
+        DailyTimelinePanel.Header=T("Γραμμή ιστορικών ετών","Historical year timeline");DailyNamesPanel.Header=T("Ονόματα που εορτάζουν","Names celebrated today");
+        // Refresh existing bindings without replacing them when culture and region change.
+        NavDomestic.GetBindingExpression(ContentControl.ContentProperty)?.UpdateTarget();NavWorld.GetBindingExpression(ContentControl.ContentProperty)?.UpdateTarget();
         System.Windows.Automation.AutomationProperties.SetName(QuickThemeButton,T("Φωτεινό / Σκοτεινό","Light / Dark"));
         System.Windows.Automation.AutomationProperties.SetHelpText(QuickThemeButton,T("Εναλλαγή φωτεινής και σκοτεινής εμφάνισης. Ctrl+T: επόμενο θέμα.","Toggle light and dark appearance. Ctrl+T: next theme."));
         System.Windows.Automation.AutomationProperties.SetName(DetailImage,T("Εικόνα τεκμηρίου","Record image"));
         System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));RefreshFilterCards();ApplyReadingMode();RefreshUpdateBanner();
+    }
+    private void AssertShellLanguage(bool english)
+    {
+        Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);UpdateLayout();
+        string Expected(string el,string en)=>english?en:el;
+        if(!string.Equals(DailyDatePicker.Language.IetfLanguageTag,Expected("el-GR","en-GB"),StringComparison.OrdinalIgnoreCase)||DailyDatePicker.FirstDayOfWeek!=DayOfWeek.Monday)
+            throw new Exception($"Calendar culture failed: {DailyDatePicker.Language.IetfLanguageTag}, {DailyDatePicker.FirstDayOfWeek}.");
+        if(DailyTimelinePanel.Header?.ToString()!=Expected("Γραμμή ιστορικών ετών","Historical year timeline")||DailyNamesPanel.Header?.ToString()!=Expected("Ονόματα που εορτάζουν","Names celebrated today"))
+            throw new Exception("Daily group localization failed.");
+        if(System.Windows.Automation.AutomationProperties.GetName(QuickThemeButton)!=Expected("Φωτεινό / Σκοτεινό","Light / Dark"))
+            throw new Exception("Theme accessible label failed.");
+        if(!System.Windows.Data.BindingOperations.IsDataBound(NavDomestic,ContentControl.ContentProperty)||!System.Windows.Data.BindingOperations.IsDataBound(NavWorld,ContentControl.ContentProperty))
+            throw new Exception("Country caption binding lost.");
+        if(NavDomestic.Content?.ToString()!=_model.DomesticCaption||NavWorld.Content?.ToString()!=_model.WorldCaption)
+            throw new Exception($"Country caption mismatch: {NavDomestic.Content} / {_model.DomesticCaption}; {NavWorld.Content} / {_model.WorldCaption}.");
+        if(((ComboBoxItem)ThemePicker.Items[0]).Content?.ToString()!=Expected("Σκούρο","Dark"))
+            throw new Exception("Theme label localization failed.");
     }
     public void RunSmoke()
     {
@@ -443,7 +463,7 @@ public partial class PreviewWindow : Window,IDisposable
         ShowMuseum().RunSmoke();ShowDay();
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;
         if(_store.Region!="cy"||Loc.Language!="en"||!_model.CountLabel.EndsWith("records"))throw new Exception("Region/language preferences failed.");
-        if(DailyDatePicker.Language.IetfLanguageTag!="en-GB"||DailyDatePicker.FirstDayOfWeek!=DayOfWeek.Monday||DailyTimelinePanel.Header?.ToString()!="Historical year timeline"||System.Windows.Automation.AutomationProperties.GetName(QuickThemeButton)!="Light / Dark"||!System.Windows.Data.BindingOperations.IsDataBound(NavDomestic,ContentControl.ContentProperty)||NavDomestic.Content?.ToString()!=_model.DomesticCaption)throw new Exception("English shell localization or bound caption failed.");
+        AssertShellLanguage(true);
         var saved=PreviewSettings.Load(_settingsPath);if(saved.Region!="cy"||saved.Language!="en")throw new Exception("Preferences persistence failed.");
         ShowNames().RunSmoke();ShowDay();ShowGlobal().RunSmoke();ShowDay();
         var englishCalendar=ShowCalendar();if(!englishCalendar.IsEnglishUi)throw new Exception("English calendar tools failed.");englishCalendar.RunSmoke();ShowDay();
@@ -454,7 +474,7 @@ public partial class PreviewWindow : Window,IDisposable
         var englishGenealogy=ShowGenealogy();if(!englishGenealogy.IsEnglishUi)throw new Exception("English genealogy failed.");ShowDay();
         var englishPersonal=ShowPersonal();if(!englishPersonal.IsEnglishUi)throw new Exception("English personal calendar failed.");ShowDay();
         LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;
-        if(DailyDatePicker.Language.IetfLanguageTag!="el-GR"||DailyTimelinePanel.Header?.ToString()!="Γραμμή ιστορικών ετών"||System.Windows.Automation.AutomationProperties.GetName(QuickThemeButton)!="Φωτεινό / Σκοτεινό"||NavDomestic.Content?.ToString()!=_model.DomesticCaption||((ComboBoxItem)ThemePicker.Items[0]).Content?.ToString()!="Σκούρο")throw new Exception("Greek shell localization reversal failed.");
+        AssertShellLanguage(false);
         var sample=_store.AllEvents.SelectMany(e=>e.Images??Array.Empty<ImageRef>()).FirstOrDefault();
         if(sample is null)throw new Exception("No image fixture in real library.");
         var thumb=SelectedImageWindow.Decode(_store.ReadImageBytes(sample),480);if(Math.Max(thumb.PixelWidth,thumb.PixelHeight)>480||!thumb.IsFrozen)throw new Exception("Thumbnail limit failed.");

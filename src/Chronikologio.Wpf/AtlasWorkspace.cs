@@ -11,6 +11,7 @@ internal sealed class AtlasWorkspace:UserControl
 {
     private AtlasCatalog? _catalog;
     private string _attribution="";
+    private bool _verifiedPack;
     private readonly CataloguePager _pager;
     private readonly Button _evidence;
     private string _activeQuery="";private int? _activeYear;
@@ -56,11 +57,11 @@ internal sealed class AtlasWorkspace:UserControl
                 _mapStatus.Text=c.Attribution+" · "+c.License;
             }
         }
-        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException){_mapStatus.Text=ex.Message;}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException){_status.Text=T("Αποτυχία φόρτωσης ακτογραμμής: ","Coastline load failed: ")+ex.Message;}
         try
         {
             var p=CulturalPack.Find(root,"places.csv",AtlasCatalog.MaxBytes);
-            if(p is not null){_catalog=AtlasCatalog.Parse(CulturalPack.ReadVerified(p,AtlasCatalog.MaxBytes));_attribution=p.Attribution+" · "+p.License;Refresh();}
+            if(p is not null){_catalog=AtlasCatalog.Parse(CulturalPack.ReadVerified(p,AtlasCatalog.MaxBytes));_attribution=p.Attribution+" · "+p.License;_verifiedPack=true;Refresh();}
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException){_status.Text=ex.Message;}
     }
@@ -68,7 +69,7 @@ internal sealed class AtlasWorkspace:UserControl
     {
         var picker=new OpenFileDialog{Filter="CSV (*.csv)|*.csv",CheckFileExists=true};
         if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
-        try{_catalog=AtlasCatalog.Read(picker.FileName);_attribution=T("Τοπικό αρχείο · εκκρεμεί έλεγχος προέλευσης","Local file · provenance review pending");Refresh();}
+        try{_catalog=AtlasCatalog.Read(picker.FileName);_attribution=T("Τοπικό αρχείο · εκκρεμεί έλεγχος προέλευσης","Local file · provenance review pending");_verifiedPack=false;Refresh();}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){_status.Text=ex.Message;}
     }
     private void OpenCoast()
@@ -99,7 +100,7 @@ internal sealed class AtlasWorkspace:UserControl
     {
         _evidence.IsEnabled=_list.SelectedItem is AtlasCatalog.Place selected&&HistoryLink.SourceUri(selected.Uri) is not null;
         _map.Select(_list.SelectedItem as AtlasCatalog.Place);
-        _detail.Text=_list.SelectedItem is AtlasCatalog.Place p?$"{p.Title}\n{p.Uri}\n\n{p.Provenance}\n\n{T("Ακρίβεια","Precision")}: {p.Precision}\nWGS84: {p.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {p.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{p.After?.ToString()??"—"} — {p.Before?.ToString()??"—"}\n\nPleiades · CC BY 3.0 · {T("Όροι επίσημου συνόλου δεδομένων· η προέλευση τοπικού αρχείου χρειάζεται έλεγχο.","Official dataset terms; local file provenance requires review.")}":"";
+        _detail.Text=_list.SelectedItem is AtlasCatalog.Place p?$"{p.Title}\n{p.Uri}\n\n{p.Provenance}\n\n{T("Ακρίβεια","Precision")}: {p.Precision}\nWGS84: {p.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {p.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{p.After?.ToString()??"—"} — {p.Before?.ToString()??"—"}\n\n{_attribution}\n{(_verifiedPack?T("Το SHA-256 συμφωνεί με το manifest του πακέτου· δεν αποτελεί ανεξάρτητη πιστοποίηση ιστορικής ακρίβειας.","SHA-256 matches the pack manifest; this is not independent historical verification."):T("Η προέλευση και η άδεια του τοπικού αρχείου χρειάζονται έλεγχο.","Local file provenance and license need review."))}":"";
     }
     internal void AssertPackLoaded(string root)
     {
@@ -114,7 +115,7 @@ internal sealed class AtlasWorkspace:UserControl
     internal void RunSmoke()
     {
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude,year_after_which,year_before_which\n123,TEST FIXTURE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23,-500,100\n"));
-        _attribution="SYNTHETIC PROVENANCE";_year.Text="-100";Refresh();if(_list.Items.Count!=1||!_detail.Text.Contains("rough")||!_evidence.IsEnabled)throw new Exception("Atlas preview smoke failed.");
+        _attribution="SYNTHETIC PROVENANCE";_verifiedPack=false;_year.Text="-100";Refresh();if(_list.Items.Count!=1||!_detail.Text.Contains("rough")||!_evidence.IsEnabled)throw new Exception("Atlas preview smoke failed.");
         var source=_source.Text;_year.Text="0";Refresh();if(_source.Text!=source||_list.Items.Count!=0||_evidence.IsEnabled)throw new Exception("Atlas provenance lost on invalid year.");
         _year.Text="101";Refresh();if(_list.Items.Count!=0)throw new Exception("Atlas year filter failed.");
         ClearFilters();if(_list.Items.Count!=1)throw new Exception("Atlas reset failed.");_map.CenterSelected();_map.RunSmoke((AtlasCatalog.Place)_list.Items[0]);

@@ -16,9 +16,9 @@ internal static class UiLanguage
     {
         void Change(DependencyObject node,DependencyProperty property)
         {
-            if(BindingOperations.IsDataBound(node,property)||node.ReadLocalValue(property) is not string value)return;
+            if(BindingOperations.IsDataBound(node,property)||node.ReadLocalValue(property) is not string||node.GetValue(property) is not string value)return;
             var translated=translate(value);
-            if(!string.Equals(value,translated,StringComparison.Ordinal))node.SetCurrentValue(property,translated);
+            if(!string.Equals(value,translated,StringComparison.Ordinal))node.SetValue(property,translated);
         }
         void Walk(DependencyObject node)
         {
