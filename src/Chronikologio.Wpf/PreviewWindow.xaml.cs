@@ -46,7 +46,7 @@ public partial class PreviewWindow : Window,IDisposable
         _model=new DayPreviewModel(store);
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
-        LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;
+        LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;DailyReminderPreference.IsChecked=settings.DailyPersonalReminder;
         if(!smoke){Width=Math.Min(settings.Width,Math.Max(MinWidth,SystemParameters.WorkArea.Width));Height=Math.Min(settings.Height,Math.Max(MinHeight,SystemParameters.WorkArea.Height));WindowStartupLocation=WindowStartupLocation.CenterScreen;if(settings.Maximized)WindowState=WindowState.Maximized;}
         FeedPreference.IsChecked=settings.AutomaticPublicFeed;StartupUpdatePreference.IsChecked=settings.StartupUpdateCheck;
         _reading=settings.ReadingMode;SetNavigation(settings.NavigationVisible);ReadingSizePicker.SelectedIndex=settings.ReadingFontSize switch{17=>1,20=>2,_=>0};ApplyReadingSize();
@@ -284,6 +284,30 @@ public partial class PreviewWindow : Window,IDisposable
     {
         if(!_ready)return;_settings.PersonalStartupReminder=ReminderPreference.IsChecked==true;RefreshReminder();SaveSettings();
     }
+    private void DailyReminderChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;
+        var enabled=DailyReminderPreference.IsChecked==true;
+        var previous=_settings.DailyPersonalReminder;
+        try
+        {
+            // The one-shot runner checks persisted opt-in before reading private data.
+            // Persist disabling first, so even a failed task removal cannot show reminders.
+            if(enabled&&_smokeRoot is null)DailyReminder.Configure(true);
+            _settings.DailyPersonalReminder=enabled;
+            _settings.Save(_settingsPath);
+            if(!enabled&&_smokeRoot is null)DailyReminder.Configure(false);
+            DailyReminderStatus.Text=enabled?T("Η ημερήσια εργασία ρυθμίστηκε.","Daily task configured."):T("Η ημερήσια εργασία απενεργοποιήθηκε.","Daily task disabled.");
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Runtime.InteropServices.COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            _settings.DailyPersonalReminder=PreviewSettings.Load(_settingsPath).DailyPersonalReminder;
+            if(enabled&&!previous&&!_settings.DailyPersonalReminder&&_smokeRoot is null)
+                try{DailyReminder.Configure(false);}catch(Exception){}
+            DailyReminderPreference.IsChecked=_settings.DailyPersonalReminder;
+            DailyReminderStatus.Text=T("Η αλλαγή δεν ολοκληρώθηκε: ","Change could not complete: ")+ex.Message;
+        }
+    }
     private void ImagesChanged(object sender,RoutedEventArgs e)
     {
         if(!_ready)return;_settings.ShowImages=ImagePreference.IsChecked==true;RefreshDayImages();SaveSettings();
@@ -386,7 +410,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Σκούρο","Dark"),("Φωτεινό","Light"),("Μεσάνυχτα","Midnight"),("Δάσος","Forest"),("Αυγή","Dawn"),("Υψηλή αντίθεση","Contrast"),("Heritage σκοτεινό","Heritage Dark"),("Heritage φωτεινό","Heritage Light"),("Εικόνα τεκμηρίου","Record image"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Σκούρο","Dark"),("Φωτεινό","Light"),("Μεσάνυχτα","Midnight"),("Δάσος","Forest"),("Αυγή","Dawn"),("Υψηλή αντίθεση","Contrast"),("Heritage σκοτεινό","Heritage Dark"),("Heritage φωτεινό","Heritage Light"),("Εικόνα τεκμηρίου","Record image"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Ημερήσια υπενθύμιση στις 09:00 (και με κλειστή εφαρμογή)","Daily reminder at 09:00 (also when closed)"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -535,6 +559,11 @@ public partial class PreviewWindow : Window,IDisposable
         if(!PreviewSettings.Load(_settingsPath).PersonalStartupReminder||ReminderBanner.Visibility!=Visibility.Visible)throw new Exception("Reminder preference failed.");
         ReminderPreference.IsChecked=false;
         if(PreviewSettings.Load(_settingsPath).PersonalStartupReminder||ReminderBanner.Visibility!=Visibility.Collapsed)throw new Exception("Reminder opt-out failed.");
+        DailyReminderPreference.IsChecked=true;DailyReminderChanged(this,new RoutedEventArgs());
+        if(!PreviewSettings.Load(_settingsPath).DailyPersonalReminder)throw new Exception("Daily reminder opt-in failed.");
+        DailyReminderPreference.IsChecked=false;DailyReminderChanged(this,new RoutedEventArgs());
+        if(PreviewSettings.Load(_settingsPath).DailyPersonalReminder)throw new Exception("Daily reminder opt-out failed.");
+        if(DailyReminder.CountDue(Path.Combine(_smokeRoot!,"missing-reminder-calendar.json"),DateOnly.FromDateTime(DateTime.Today))!=0)throw new Exception("Empty daily reminder failed.");
         ImagePreference.IsChecked=false;
         if(PreviewSettings.Load(_settingsPath).ShowImages||FeatureImage.Source is not null||DetailImage.Source is not null)throw new Exception("Image preference failed.");
         ImagePreference.IsChecked=true;
