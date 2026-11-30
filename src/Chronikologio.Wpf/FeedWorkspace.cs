@@ -18,7 +18,7 @@ internal sealed class FeedWorkspace : UserControl
     {
         _store=store;
         var page=Page(T("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),T("Δημόσιες εγγραφές για τις επόμενες 7 ημέρες. Η κοινόχρηστη ροή ενημερώνεται μόνο με επιβεβαίωση. Δεν περιλαμβάνονται προσωπικές εγγραφές.","Public records for the next 7 days. Shared feed is updated only after confirmation. No personal entries are included."),
-            Row(Button(T("Προεπισκόπηση","Preview"),Refresh),Button(T("Δημοσίευση κοινόχρηστης ροής","Publish shared feed"),Publish,true)),_status);
+            Row(Button(T("Προεπισκόπηση","Preview"),Refresh),Button(T("Αντιγραφή JSON","Copy JSON"),CopyJson),Button(T("Δημοσίευση κοινόχρηστης ροής","Publish shared feed"),Publish,true)),_status);
         page.Children.Add(Card(Scroll(_preview)));Content=page;Refresh();
     }
     private void Refresh()
@@ -26,6 +26,11 @@ internal sealed class FeedWorkspace : UserControl
         using var json=JsonDocument.Parse(FeedExchange.Build(_store,DateOnly.FromDateTime(DateTime.Today)));
         _preview.Text=string.Join("\n\n",json.RootElement.GetProperty("days").EnumerateArray().Select(d=>d.GetProperty("date").GetString()+"\n"+string.Join("\n",d.GetProperty("lines").EnumerateArray().Select(l=>l.GetString()))));
         _status.Text=T("Τοπική προεπισκόπηση — δεν έγινε δημοσίευση.","Local preview — not published.");
+    }
+    private void CopyJson()
+    {
+        try{Clipboard.SetText(FeedExchange.Build(_store,DateOnly.FromDateTime(DateTime.Today)));_status.Text=T("Η δημόσια ροή αντιγράφηκε χωρίς δημοσίευση.","Public feed copied without publishing.");}
+        catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}
     }
     private void Publish()
     {

@@ -72,3 +72,5 @@ MEGA 25: UI-01/03/09 adjustable reading text and accessibility localization; UI-
 GIGA 26: UI-02 manual event carousel and UI-05 static lunar phase graphic migrated from legacy behavior, shared existing data/calculations. Smoke checks carousel and stale graphic reset. No new historical data; new CI pending.
 
 GIGA 27: UI-02 full day text; UI-07 source navigation and copy; UI-10 explicit public-only feed preview/publication, isolated smoke. Automatic production feed lifecycle and concurrent writer ownership still pending. No new historical data, no installer changes.
+
+GIGA 28: UI-10 producer/consumer contract test with pinned actual News Crawler code and canonical DLL; separate opt-in JSON copy. Automated shared feed ownership and actual running Crawler UI test remain pending. GIGA26 all five gates passed; GIGA27 installed E2E pending; new CI pending.
