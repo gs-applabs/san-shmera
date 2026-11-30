@@ -140,7 +140,8 @@ internal sealed class IcsArchiveWindow : Window
         SetRange(date,date);
         var (a,b)=Range();var entry=_archive.Import(source,a,b);Reload(entry.Id);
         if(_files.Items.Count!=1||Selected!=entry||!_preview.IsEnabled||!_edit.IsEnabled||!_export.IsEnabled||!_remove.IsEnabled)throw new Exception("Archive selection failed.");
-        var ruleWindow=new IcsRuleWindow(this,_archive.ReadForEdit(entry.Id),a,b);
+        // The archive window is not shown in this headless smoke path. Use its already shown shell owner.
+        var ruleWindow=new IcsRuleWindow(Owner,_archive.ReadForEdit(entry.Id),a,b);
         try{ruleWindow.RunSmoke();}finally{ruleWindow.Close();}
         var preview=_archive.Preview(entry.Id,a,b);
         if(preview.Events.Count!=3)throw new Exception("Archived advanced ICS preview failed.");
