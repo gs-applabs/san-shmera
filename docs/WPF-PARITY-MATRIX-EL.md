@@ -164,3 +164,5 @@ FINAL GIGA 1L: UI-07/14 single shared pager upgraded with first/last/direct jump
 FINAL GIGA 1M/N: UI-06 selective ICS import and conflict preview, stable local type for full export, existing private data retained. Core regressions and WPF selection smoke. Timed/multi-day/complex recurrence remains open; no schema migration yet.
 
 FINAL GIGA 1 functional consolidation: UI-06 extended one-off UTC/floating and all-day spans, v1/v2 storage guard, WPF editor/preview and date-based reminders, old storage protected. Complex recurrence, TZID and actual notification E2E remain open; verified taxonomy/identity requires phase 2 source evidence. Candidate freeze and exact CI required before closing stage.
+
+FINAL GIGA 1 recurrence/notification follow-up: prior exact candidate 8/8 PASS; UI-06 advanced bounded all-day cadence and v3 storage, WPF editing, actual task-launch installer E2E added. New CI required. BYxxx, TZID and exception sets remain open; UI-14 verified identities/taxonomy source review remains open.

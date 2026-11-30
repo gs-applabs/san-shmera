@@ -108,6 +108,39 @@ public static class ChronDpiAudit {
     $createdOwnedReminder=$true
     Register-ScheduledTask -TaskName $foreignName -Action $foreignAction -Trigger $trigger -Principal $principal | Out-Null
     $createdForeignReminder=$true
+    # Exercise the actual installed task action with isolated synthetic due-today data.
+    # Preserve exact settings/calendar bytes for the subsequent uninstall-retention gate.
+    $savedSettingsBytes=[IO.File]::ReadAllBytes($settings)
+    $savedPrivateBytes=[IO.File]::ReadAllBytes($privateFixture)
+    $reminderProcess=$null
+    try {
+        $prefs=Get-Content $settings -Raw | ConvertFrom-Json
+        $prefs | Add-Member -NotePropertyName DailyPersonalReminder -NotePropertyValue $true -Force
+        $prefs.Language='en'
+        [IO.File]::WriteAllText($settings,($prefs | ConvertTo-Json -Depth 10))
+        $today=(Get-Date).ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture)
+        $fixture=@{Version=1;Revision='synthetic-reminder-e2e';Events=@(@{Id='39dced17-9d79-4455-ad43-b1210e3c9f84';Date=$today;Title='Synthetic reminder';Kind=4;Yearly=$false;Notes='synthetic not displayed'})}
+        [IO.File]::WriteAllText($privateFixture,($fixture | ConvertTo-Json -Depth 10))
+        $existingIds=@(Get-Process -Name 'Chronikologio.Wpf.Preview' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+        Start-ScheduledTask -TaskName $taskName
+        $watch=[Diagnostics.Stopwatch]::StartNew()
+        do {
+            Start-Sleep -Milliseconds 500
+            $reminderProcess=Get-Process -Name 'Chronikologio.Wpf.Preview' -ErrorAction SilentlyContinue | Where-Object {
+                $_.Id -notin $existingIds -and $_.Path -eq $exe -and $_.MainWindowTitle -eq 'Personal reminders'
+            } | Select-Object -First 1
+        } until ($reminderProcess -or $watch.Elapsed.TotalSeconds -ge 30)
+        if (!$reminderProcess) { throw 'Scheduled reminder window not detected' }
+        @{title=$reminderProcess.MainWindowTitle;elapsedMs=$watch.ElapsedMilliseconds;task=$taskName} | ConvertTo-Json | Set-Content (Join-Path $logs 'reminder.json')
+        [void]$reminderProcess.CloseMainWindow()
+        if (!$reminderProcess.WaitForExit(10000)) { throw 'Scheduled reminder did not close' }
+    } finally {
+        Stop-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue
+        if ($reminderProcess -and !$reminderProcess.HasExited) { $reminderProcess.Kill() }
+        [IO.File]::WriteAllBytes($settings,$savedSettingsBytes)
+        [IO.File]::WriteAllBytes($privateFixture,$savedPrivateBytes)
+    }
+    if ((Get-FileHash $settings).Hash -ne $settingsHash -or (Get-FileHash -LiteralPath $privateFixture).Hash -ne $privateHash) { throw 'Reminder test fixture restoration failed' }
     $uninstaller=Get-ChildItem $dir -Filter 'unins*.exe' | Select-Object -First 1
     if (!$uninstaller) { throw 'Uninstaller missing' }
     $p=Start-Process $uninstaller.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/uninstall.log`"") -PassThru -Wait

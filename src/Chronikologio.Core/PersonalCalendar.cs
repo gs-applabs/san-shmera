@@ -11,6 +11,8 @@ public sealed record PersonalEvent(Guid Id, DateOnly Date, string Title, Persona
 {
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public PersonalEventSpan? Span{get;init;}
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PersonalRecurrence? Recurrence{get;init;}
 }
 public sealed record PersonalOccurrence(PersonalEvent Event, DateOnly Date);
 public sealed record PersonalCalendarSnapshot(string Revision, IReadOnlyList<PersonalEvent> Events);
@@ -37,9 +39,9 @@ public sealed class PersonalCalendar
             var bytes = new byte[(int)input.Length];
             input.ReadExactly(bytes);
             var doc = JsonSerializer.Deserialize<Document>(bytes) ?? throw new InvalidDataException("Invalid calendar.");
-            if (doc.Version is not (1 or 2) || doc.Version==2&&!extended || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
+            if (doc.Version is not (1 or 2 or 3) || doc.Version>=2&&!extended || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
             Validate(doc.Events);
-            if(doc.Version==1&&doc.Events.Any(e=>e.Span is not null))throw new InvalidDataException("Extended event in legacy calendar.");
+            if(doc.Version<RequiredVersion(doc.Events))throw new InvalidDataException("Extended event in older calendar schema.");
             return new(doc.Revision,Array.AsReadOnly(doc.Events));
         }
         catch (FileNotFoundException) when (allowMissing) { return new("",Array.Empty<PersonalEvent>()); }
@@ -47,6 +49,7 @@ public sealed class PersonalCalendar
         catch (JsonException ex) { throw new InvalidDataException("Personal calendar cannot be read; original preserved.",ex); }
     }
 
+    private static int RequiredVersion(IEnumerable<PersonalEvent> events)=>events.Any(e=>e.Recurrence is not null)?3:events.Any(e=>e.Span is not null)?2:1;
     private static void Validate(IReadOnlyCollection<PersonalEvent> events)
     {
         if (events.Count > MaxEvents) throw new InvalidDataException("Too many personal events.");
@@ -57,6 +60,8 @@ public sealed class PersonalCalendar
                 e.Title.Length > MaxTitle || e.Title.Any(char.IsControl) || e.Notes is null ||
                 e.Notes.Length > MaxNotes || !Enum.IsDefined(e.Kind))
                 throw new InvalidDataException("Invalid or duplicate personal event.");
+            if(e.Recurrence is { } recurrence&&(e.Yearly||e.Span is not null||!recurrence.IsValid(e.Date)))
+                throw new InvalidDataException("Invalid personal recurrence.");
             if(e.Span is { } span)
             {
                 if(e.Yearly||span.EndDate<e.Date||span.StartTime.HasValue!=span.EndTime.HasValue||
@@ -74,8 +79,8 @@ public sealed class PersonalCalendar
     {
         var items = events.Take(MaxEvents+1).ToArray();
         Validate(items);
-        var version=items.Any(e=>e.Span is not null)?2:1;
-        if(version==2&&!_extended)throw new InvalidDataException("Extended events require Heritage calendar.");
+        var version=RequiredVersion(items);
+        if(version>=2&&!_extended)throw new InvalidDataException("Extended events require Heritage calendar.");
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         using var gate = new FileStream(_path+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         if (!string.Equals(Load().Revision,expectedRevision,StringComparison.Ordinal))
@@ -105,7 +110,7 @@ public sealed class PersonalCalendar
             string.Equals(destination,_path+".lock",StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Choose a separate backup file.");
         var snapshot = Load();
-        var data = JsonSerializer.SerializeToUtf8Bytes(new Document(snapshot.Events.Any(e=>e.Span is not null)?2:1,
+        var data = JsonSerializer.SerializeToUtf8Bytes(new Document(RequiredVersion(snapshot.Events),
             string.IsNullOrEmpty(snapshot.Revision) ? Guid.NewGuid().ToString("N") : snapshot.Revision,
             snapshot.Events.ToArray()),JsonOptions);
         if (data.Length > MaxBytes) throw new InvalidDataException("Backup exceeds its size limit.");
@@ -212,7 +217,7 @@ public sealed class PersonalCalendar
         var result = new List<PersonalOccurrence>();
         foreach (var e in events)
         {
-            DateOnly? date = e.Yearly ? CalendarTools.TryNextAnniversary(e.Date,reference) : e.Span is { } span&&span.EndDate>=reference ? (e.Date>=reference?e.Date:reference) : e.Date >= reference ? e.Date : null;
+            DateOnly? date = e.Recurrence is { } recurrence ? recurrence.Next(e.Date,reference) : e.Yearly ? CalendarTools.TryNextAnniversary(e.Date,reference) : e.Span is { } span&&span.EndDate>=reference ? (e.Date>=reference?e.Date:reference) : e.Date >= reference ? e.Date : null;
             if (date.HasValue) result.Add(new(e,date.Value));
         }
         return result.OrderBy(x=>x.Date).ThenBy(x=>x.Event.Title,StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -264,6 +269,7 @@ public sealed class PersonalCalendar
                 if(last!=DateOnly.MaxValue)Line("DTEND;VALUE=DATE:"+last.AddDays(1).ToString("yyyyMMdd",CultureInfo.InvariantCulture));
             }
             if(preserveRecurrence&&x.Event.Yearly)Line("RRULE:FREQ=YEARLY");
+            if(preserveRecurrence&&x.Event.Recurrence is { } recurrence)Line("RRULE:"+recurrence.RuleText);
             if(preserveRecurrence)Line("X-CHRONIKOLOGIO-KIND:"+x.Event.Kind.ToString());
             Line("SUMMARY:"+Escape(x.Event.Title));
             if (includeNotes && x.Event.Notes.Length>0) Line("DESCRIPTION:"+Escape(x.Event.Notes));

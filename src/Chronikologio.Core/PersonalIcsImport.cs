@@ -163,17 +163,15 @@ public static class PersonalIcsImport
             if(last<date||last==date&&finish<begin)return false;
             span=new(last,begin,finish,utc);
         }
-        bool yearly=false;
+        bool yearly=false;PersonalRecurrence? recurrence=null;
         if(p.TryGetValue("RRULE",out var rule))
         {
-            // Feb 29 differs: the app clamps to Feb 28, while standard yearly
-            // recurrence skips absent dates. Never silently change that meaning.
             if(span is not null||!allowSimpleYearly||!rule.Header.Equals("RRULE",StringComparison.OrdinalIgnoreCase)||
-                date.Month==2&&date.Day==29)return false;
-            var parts=rule.Value.ToUpperInvariant().Split(';');
-            if(parts.Length is <1 or >2||parts.Distinct(StringComparer.Ordinal).Count()!=parts.Length||
-                !parts.Contains("FREQ=YEARLY")||parts.Any(x=>x is not ("FREQ=YEARLY" or "INTERVAL=1")))return false;
-            yearly=true;
+                !PersonalRecurrence.TryParse(rule.Value,date,out var parsed))return false;
+            if(parsed is {Frequency:PersonalFrequency.Yearly,Interval:1,Count:null,Until:null}&&!(date.Month==2&&date.Day==29))
+                yearly=true; // existing equivalent v1 representation
+            else if(allowExtended)recurrence=parsed;
+            else return false;
         }
         var title=Unescape(summary.Value);
         if(title is null||string.IsNullOrWhiteSpace(title)||title.Length>PersonalCalendar.MaxTitle||title.Any(char.IsControl))return false;
@@ -202,7 +200,7 @@ public static class PersonalIcsImport
         }
         else
             guid=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("Chronikologio/ICS/"+uid)).AsSpan(0,16));
-        entry=new PersonalEvent(guid,date,title.Trim(),kind,yearly,notes){Span=span};
+        entry=new PersonalEvent(guid,date,title.Trim(),kind,yearly,notes){Span=span,Recurrence=recurrence};
         return true;
     }
 

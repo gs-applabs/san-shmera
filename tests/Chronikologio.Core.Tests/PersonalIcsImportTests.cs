@@ -66,6 +66,41 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void ExtendedCadencesSkipInvalidDatesAndHonorCountAndUntil()
+    {
+        var input=Calendar(
+            Event("a","DTSTART;VALUE=DATE:20260131","RRULE:FREQ=MONTHLY;COUNT=3\r\n"),
+            Event("b","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=DAILY;INTERVAL=2;UNTIL=20260329\r\n"),
+            Event("c","DTSTART;VALUE=DATE:20240229","RRULE:FREQ=YEARLY;COUNT=2\r\n"),
+            Event("d","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=WEEKLY;INTERVAL=2\r\n"),
+            Event("e","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=WEEKLY;BYDAY=MO,WE\r\n"),
+            Event("f","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=DAILY;COUNT=2;UNTIL=20260401\r\n"));
+        Assert.Empty(PersonalIcsImport.Parse(input,true).Events);
+        var preview=PersonalIcsImport.Parse(input,true,allowExtended:true);
+        Assert.Equal(2,preview.Skipped);Assert.Equal(4,preview.Events.Count);
+        var a=preview.Events[0];var b=preview.Events[1];var c=preview.Events[2];var d=preview.Events[3];
+        Assert.Equal(new DateOnly(2026,3,31),a.Recurrence!.Next(a.Date,new(2026,2,1)));
+        Assert.Equal(new DateOnly(2026,5,31),a.Recurrence.Next(a.Date,new(2026,4,1)));
+        Assert.Null(a.Recurrence.Next(a.Date,new(2026,6,1)));
+        Assert.Equal(new DateOnly(2026,3,29),b.Recurrence!.Next(b.Date,new(2026,3,28)));
+        Assert.Null(b.Recurrence.Next(b.Date,new(2026,3,30)));
+        Assert.Equal(new DateOnly(2028,2,29),c.Recurrence!.Next(c.Date,new(2025,1,1)));
+        Assert.Null(c.Recurrence.Next(c.Date,new(2028,3,1)));
+        Assert.Equal(new DateOnly(2026,4,8),d.Recurrence!.Next(d.Date,new(2026,3,26)));
+        Assert.Single(PersonalCalendar.DueWithin(new[]{b},new(2026,3,29),0));
+        Assert.Empty(PersonalCalendar.DueWithin(new[]{b},new(2026,3,30),0));
+        var store=new PersonalCalendar(Path.Combine(_root,"personal.json"),true);
+        var saved=store.MergeIcs(preview,"");
+        Assert.Equal(4,saved.Added);
+        Assert.Throws<InvalidDataException>(()=>new PersonalCalendar(Path.Combine(_root,"personal.json")).Load());
+        var full=Path.Combine(_root,"full.ics");store.WriteFullIcs(full,DateTime.UtcNow);
+        Assert.Equal(saved.Snapshot.Events,PersonalIcsImport.Read(full,true,allowExtended:true).Events);
+        Assert.False(PersonalRecurrence.TryParse("FREQ=DAILY;INTERVAL=0",a.Date,out _));
+        Assert.False(PersonalRecurrence.TryParse("FREQ=DAILY;COUNT=1001",a.Date,out _));
+        Assert.Null(new PersonalRecurrence(PersonalFrequency.Daily,2).Next(new(9999,12,30),DateOnly.MaxValue));
+    }
+
+    [Fact]
     public void NotesAreOptInAndOneDayDurationIsEquivalent()
     {
         var input=Calendar(
