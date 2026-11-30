@@ -105,6 +105,21 @@ public sealed class PersonalCalendar
         WriteNewFile(destination,Encoding.UTF8.GetBytes(ExportIcs(Upcoming(snapshot.Events,reference),utcNow)));
     }
 
+    /// <summary>Explicit full export, preserving equivalent yearly recurrence.
+    /// A Feb 29 recurrence cannot be represented by standard YEARLY without changing the app's clamp policy.</summary>
+    public void WriteFullIcs(string destination,DateTime utcNow,bool includeNotes=false)
+    {
+        destination=Path.GetFullPath(destination);
+        if(string.Equals(destination,_path,StringComparison.OrdinalIgnoreCase)||
+           string.Equals(destination,_path+".lock",StringComparison.OrdinalIgnoreCase))
+            throw new InvalidOperationException("Choose a separate export file.");
+        var snapshot=Load();
+        if(snapshot.Events.Any(e=>e.Yearly&&e.Date.Month==2&&e.Date.Day==29))
+            throw new InvalidOperationException("Annual Feb 29 uses a different recurrence policy. Use upcoming ICS or JSON backup.");
+        var text=ExportIcsCore(snapshot.Events.Select(e=>new PersonalOccurrence(e,e.Date)),utcNow,includeNotes,true);
+        WriteNewFile(destination,Encoding.UTF8.GetBytes(text));
+    }
+
     private static void WriteNewFile(string destination,byte[] data)
     {
         if (File.Exists(destination)) throw new IOException("Destination already exists; choose a new file.");
@@ -176,6 +191,9 @@ public sealed class PersonalCalendar
     /// <summary>Export concrete all-day occurrences only, not a calendar subscription.
     /// Notes are excluded unless expressly requested; no network, alarms or recipients.</summary>
     public static string ExportIcs(IEnumerable<PersonalOccurrence> occurrences,DateTime utcNow,bool includeNotes=false)
+        =>ExportIcsCore(occurrences,utcNow,includeNotes,false);
+
+    private static string ExportIcsCore(IEnumerable<PersonalOccurrence> occurrences,DateTime utcNow,bool includeNotes,bool preserveRecurrence)
     {
         var sb = new StringBuilder();
         void Line(string line)
@@ -198,6 +216,7 @@ public sealed class PersonalCalendar
             Line("DTSTART;VALUE=DATE:"+date);
             // RFC 5545 DATE without DTEND or DURATION defaults to one day, also at 9999-12-31.
             if (x.Date != DateOnly.MaxValue) Line("DTEND;VALUE=DATE:"+x.Date.AddDays(1).ToString("yyyyMMdd",CultureInfo.InvariantCulture));
+            if(preserveRecurrence&&x.Event.Yearly)Line("RRULE:FREQ=YEARLY");
             Line("SUMMARY:"+Escape(x.Event.Title));
             if (includeNotes && x.Event.Notes.Length>0) Line("DESCRIPTION:"+Escape(x.Event.Notes));
             Line("CLASS:PRIVATE"); Line("END:VEVENT");

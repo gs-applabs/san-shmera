@@ -32,6 +32,24 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void NotesAreOptInAndOneDayDurationIsEquivalent()
+    {
+        var input=Calendar(
+            Event("a","DTSTART;VALUE=DATE:20260325","DURATION:P1D\r\nDESCRIPTION:line one\\nline two\\, private\r\n"),
+            Event("b","DTSTART;VALUE=DATE:20260325","DURATION:P2D\r\n"),
+            Event("c","DTSTART;VALUE=DATE:20260325","DURATION:PT24H\r\n"),
+            Event("d","DTSTART;VALUE=DATE:20260325","DURATION:P1D\r\nDTEND;VALUE=DATE:20260326\r\n"));
+        var normal=PersonalIcsImport.Parse(input);
+        Assert.Equal(3,normal.Skipped);Assert.Equal("",Assert.Single(normal.Events).Notes);
+        var detailed=PersonalIcsImport.Parse(input,false,true);
+        Assert.Equal(3,detailed.Skipped);
+        Assert.Equal("line one\nline two, private",Assert.Single(detailed.Events).Notes);
+        Assert.Equal(Assert.Single(normal.Events).Id,Assert.Single(detailed.Events).Id);
+        var tooLong=Calendar(Event("long","DTSTART;VALUE=DATE:20260325","DESCRIPTION:"+new string('x',PersonalCalendar.MaxNotes+1)+"\r\n"));
+        Assert.Single(PersonalIcsImport.Parse(tooLong).Events);
+        Assert.Empty(PersonalIcsImport.Parse(tooLong,false,true).Events);
+    }
+    [Fact]
     public void ExplicitOptInAcceptsOnlyEquivalentSimpleYearlyRecurrence()
     {
         var input=Calendar(
