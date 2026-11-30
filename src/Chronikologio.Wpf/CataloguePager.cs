@@ -20,6 +20,7 @@ internal sealed class CataloguePager
         View=Row(_previous,_label,_next);Update(0,0);
     }
     internal void Reset(){Offset=0;}
+    internal void Locate(int index,int total){if(index<0||index>=total)throw new ArgumentOutOfRangeException(nameof(index));Offset=index/Size*Size;}
     internal void Update(int total,int count)
     {
         Total=total;_previous.IsEnabled=Offset>0;_next.IsEnabled=Offset+Size<total;

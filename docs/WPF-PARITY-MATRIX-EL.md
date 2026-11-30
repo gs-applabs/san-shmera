@@ -114,3 +114,5 @@ GIGA 46: UI-01/09 shared DialogChrome for four dialog paths, owner resource rele
 GIGA 47: UI-06 prevent filter-induced edit ID loss, memory-only draft restoration and explicit discard confirmation; preserve original revision for writes, test same-ID edit. GIGA46 all six CI green. New CI pending.
 
 GIGA 48: UI-06 conservative ICS series exception/cancellation and duplicate local ID guard with tests; UI-14 persistent source attribution and hash independent of action status. GIGA47 all six CI green. New CI pending.
+
+GIGA 49: UI-14 bounded private genealogy paging and complete relation navigation; shared source dialog across history/atlas/museum with HTTPS guard. GIGA48 four CI green and WPF smoke passed, installed/resource gates pending at check. New CI pending.

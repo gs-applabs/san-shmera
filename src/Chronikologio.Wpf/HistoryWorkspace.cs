@@ -85,11 +85,7 @@ internal sealed class HistoryWorkspace : UserControl
     {
         if(_list.SelectedItem is not HistoryCatalog.Entry entry)return;
         if(!entry.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null)){_status.Text=T("Δεν υπάρχουν έγκυρες HTTPS πηγές.","No valid HTTPS sources.");return;}
-        var owner=Window.GetWindow(this);
-        var w=new Window{Title=T("Πηγές τεκμηρίου","Record sources"),Width=680,Height=480,MinWidth=400,MinHeight=300,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false};
-        DialogChrome.Attach(w,owner);
-        w.Content=new Border{Padding=new Thickness(16),Child=new EvidenceWorkspace(entry.Sources)};
-        w.ShowDialog();
+        EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),entry.Sources);
     }
     private void Quiz()
     {

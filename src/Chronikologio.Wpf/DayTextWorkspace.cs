@@ -30,6 +30,11 @@ internal sealed class DayTextWorkspace : UserControl
 internal sealed class EvidenceWorkspace : UserControl
 {
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
+    internal static void ShowDialogFor(Window? owner,IReadOnlyList<SourceRef> sources)
+    {
+        var w=new Window{Title=T("Πηγές τεκμηρίου","Record sources"),Width=680,Height=480,MinWidth=400,MinHeight=300};
+        DialogChrome.Attach(w,owner);w.Content=new Border{Padding=new Thickness(16),Child=new EvidenceWorkspace(sources)};w.ShowDialog();
+    }
     public EvidenceWorkspace(IReadOnlyList<SourceRef> sources)
     {
         var status=Text();var list=new StackPanel();
