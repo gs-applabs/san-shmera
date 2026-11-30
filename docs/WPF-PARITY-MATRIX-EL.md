@@ -144,3 +144,5 @@ GIGA 61: global search full pagination, one shared CataloguePager, active query/
 GIGA 62: name search partial/exact, variants, full shared pagination, stable submitted filters, clear and empty action state; real annual projection smoke. GIGA61 real-library WPF smoke passed. New CI pending.
 
 GIGA 63: history context same year and exact recorded-name candidate references, bilingual WPF actions, existing pagination, no identity inference, Core and WPF smoke. New CI pending.
+
+GIGA 64: atlas/history cross-catalogue text-search navigation in both directions, no inferred links, missing catalogue handling, shared pager and shell smoke. Full relationship graph and temporal/geographic evidence remain pending. New CI pending.

@@ -16,14 +16,18 @@ internal sealed class HistoryWorkspace : UserControl
     private readonly CheckBox _verified=Check(T("Επαληθευμένα","Verified"));
     private readonly ListBox _list=List(T("Ιστορική βιβλιοθήκη","History library"));
     private readonly TextBlock _detail=Text(),_status=Text();
-    private readonly Button _copy,_sources,_sameYear,_sameName;
+    private readonly Button _copy,_sources,_sameYear,_sameName,_atlas;
+    private readonly Action<string>? _searchAtlas;
     private readonly CataloguePager _pager;
     private readonly CheckBox _timeline=Check(T("Χρονολόγιο","Timeline"));
     private sealed record Filters(string Query,string Kind,int? From,int? To,bool Verified,string Region);
     private Filters? _active;
     private static readonly string[] Kinds=["all","event","birth","death"];
-    public HistoryWorkspace(DayStore store)
+    public HistoryWorkspace(DayStore store,Action<string>? searchAtlas=null)
     {
+        _searchAtlas=searchAtlas;
+        _atlas=Button(T("Αναζήτηση στον άτλαντα","Search atlas"),SearchAtlas);_atlas.IsEnabled=false;
+        _atlas.ToolTip=T("Αναζήτηση του ενεργού όρου ως ονόματος τόπου, όχι πιστοποιημένη γεωγραφική σύνδεση.","Search the submitted term as a place name, not a verified geographic link.");
         _catalog=new HistoryCatalog(store,Loc.Language);
         _regions=new[]{""}.Concat(_catalog.Regions).ToArray();_region=Combo(T("Περιοχή","Region"),_regions.Select(x=>x==""?T("Όλες οι περιοχές","All regions"):x));
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>ShowDetail();
@@ -35,7 +39,7 @@ internal sealed class HistoryWorkspace : UserControl
         _sameName=Button(T("Ίδιο όνομα","Same recorded name"),SameName);
         var page=Page(T("Ιστορική βιβλιοθήκη","History library"),T("Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.","Dated records from the existing DayStore · negative years for BCE · verification as recorded."),
             Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(),true)),
-            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName),_pager.View,_status);
+            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_atlas),_pager.View,_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         Refresh();
@@ -48,7 +52,7 @@ internal sealed class HistoryWorkspace : UserControl
     }
     private void Refresh()
     {
-        _pager.Reset();_active=null;
+        _pager.Reset();_active=null;_atlas.IsEnabled=false;
         if(HistoryLink.TryParse(_query.Text,out var id))
         {
             var entry=_catalog.FindById(id);SetRows(entry is null?[]:new[]{entry},entry is null?0:1);return;
@@ -60,6 +64,7 @@ internal sealed class HistoryWorkspace : UserControl
     private void RenderPage()
     {
         if(_active is not { } f)return;
+        _atlas.IsEnabled=_searchAtlas is not null&&!string.IsNullOrWhiteSpace(f.Query);
         var p=_catalog.Search(f.Query,f.Kind,f.From,f.To,f.Verified,_pager.Offset,CataloguePager.Size,f.Region);
         SetRows(p.Entries,p.Total);
     }
@@ -79,6 +84,21 @@ internal sealed class HistoryWorkspace : UserControl
             ?$"{e.Title}\n{e.Day:D2}/{e.Month:D2} · {e.Year?.ToString()??"—"} · {e.Region}\n{e.Status?.ToString()??T("Χωρίς ένδειξη","Not indicated")}\n\n{e.Summary}\n\n{e.Details}\n\nID: {e.Key}\n"+string.Join("\n",e.Sources.Select(s=>s.Citation+"\n"+s.Url))
             :T("Δεν επιλέχθηκε τεκμήριο.","No record selected.");
     }
+    internal string QueryText=>_query.Text;
+    internal void SearchForTerm(string term)
+    {
+        // Literal cross-catalogue query, never interpret a place title as a deep link.
+        _query.Text=term.Trim();_from.Text=_to.Text="";
+        _kind.SelectedIndex=_region.SelectedIndex=0;_verified.IsChecked=false;
+        _pager.Reset();_active=new(_query.Text,"all",null,null,false,"");RenderPage();
+        _status.Text+=" · "+T("Αντιστοιχίσεις κειμένου, όχι τεκμηριωμένες συνδέσεις","Text matches, not verified links");
+    }
+    private void SearchAtlas()
+    {
+        if(_searchAtlas is not null&&_active is { } f&&!string.IsNullOrWhiteSpace(f.Query))
+            _searchAtlas(f.Query.Trim());
+    }
+    internal void SearchAtlasForSmoke()=>_atlas.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
     private void SameYear()
     {
         if(_list.SelectedItem is not HistoryCatalog.Entry e||e.Year is not int year||year==0||year< -99999||year>9999)return;

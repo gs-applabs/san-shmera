@@ -299,7 +299,7 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate,_store.Region));
     private AstronomyWorkspace ShowAstronomy()=>ShowWorkspace(new AstronomyWorkspace(CurrentDate,_settings.AstronomySite=="auto"?(_store.Region=="cy"?"nicosia":"athens"):_settings.AstronomySite,site=>{_settings.AstronomySite=site;SaveSettings();}));
-    private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store));
+    private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store,term=>ShowAtlas().SearchForTerm(term)));
     private void NavigateDate(DateOnly d){_model.SetDate(d);_model.SelectSection.Execute("all");_model.Filter="";ShowDay();}
     private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
     private NameSearchWorkspace ShowNames()=>ShowWorkspace(new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
@@ -307,7 +307,7 @@ public partial class PreviewWindow : Window,IDisposable
     private string CulturalRoot=>Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"cultural-data");
     private MuseumWorkspace ShowMuseum()=>ShowWorkspace(new MuseumWorkspace(CulturalRoot));
     private void OpenMuseum(object sender,RoutedEventArgs e)=>ShowMuseum();
-    private AtlasWorkspace ShowAtlas()=>ShowWorkspace(new AtlasWorkspace(CulturalRoot));
+    private AtlasWorkspace ShowAtlas()=>ShowWorkspace(new AtlasWorkspace(CulturalRoot,term=>ShowHistory().SearchForTerm(term)));
     private void OpenAtlas(object sender,RoutedEventArgs e)=>ShowAtlas();
     private GenealogyWorkspace ShowGenealogy()=>ShowWorkspace(new GenealogyWorkspace());
     private void OpenGlobal(object sender,RoutedEventArgs e)=>ShowGlobal().FocusQuery();
@@ -459,7 +459,14 @@ public partial class PreviewWindow : Window,IDisposable
             ShowAtlas().AssertPackLoaded(CulturalRoot);ShowDay();
             ShowMuseum().AssertPackLoaded(CulturalRoot);ShowDay();
         }
-        ShowAtlas().RunSmoke();ShowDay();
+        var crossAtlas=ShowAtlas();crossAtlas.RunSmoke();
+        crossAtlas.SearchHistoryForSmoke();
+        if(Workspace.Content is not HistoryWorkspace crossHistory||crossHistory.QueryText!="SYNTHETIC UNKNOWN DATE")
+            throw new Exception("Atlas to history text search failed.");
+        crossHistory.SearchAtlasForSmoke();
+        if(Workspace.Content is not AtlasWorkspace returnedAtlas||returnedAtlas.QueryText!="SYNTHETIC UNKNOWN DATE")
+            throw new Exception("History to atlas text search failed.");
+        ShowDay();
         ShowMuseum().RunSmoke();ShowDay();
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;
         if(_store.Region!="cy"||Loc.Language!="en"||!_model.CountLabel.EndsWith("records"))throw new Exception("Region/language preferences failed.");

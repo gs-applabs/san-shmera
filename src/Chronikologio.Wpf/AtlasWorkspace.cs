@@ -13,7 +13,8 @@ internal sealed class AtlasWorkspace:UserControl
     private string _attribution="";
     private bool _verifiedPack;
     private readonly CataloguePager _pager;
-    private readonly Button _evidence;
+    private readonly Button _evidence,_history;
+    private readonly Action<string>? _searchHistory;
     private string _activeQuery="";private int? _activeYear;
     private readonly TextBox _query=Input(T("Τόπος","Place"),150,220),_year=Input(T("Έτος","Year"),7,90);
     private readonly ListBox _list=List(T("Τόποι","Places"));
@@ -21,11 +22,14 @@ internal sealed class AtlasWorkspace:UserControl
     private readonly AtlasMap _map=new(){MinHeight=240};
     private readonly TextBlock _mapStatus=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
-    public AtlasWorkspace(string? root=null)
+    public AtlasWorkspace(string? root=null,Action<string>? searchHistory=null)
     {
+        _searchHistory=searchHistory;
+        _history=Button(T("Αναζήτηση στην ιστορία","Search history"),SearchHistory);_history.IsEnabled=false;
+        _history.ToolTip=T("Αναζήτηση του τίτλου του τόπου ως κείμενο, όχι τεκμηριωμένη ιστορική σύνδεση.","Search the place title as text, not a verified historical link.");
         _pager=new CataloguePager(RenderPage);_evidence=Button(T("Πηγή τόπου","Place source"),OpenEvidence);_evidence.IsEnabled=false;
         var page=Page(T("Αρχαίος άτλας — προεπισκόπηση","Ancient atlas — preview"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Αυτόματη φόρτωση διαθέσιμου πακέτου ανάπτυξης. Προαιρετική εισαγωγή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Loads available development pack. Optional WGS84 import."),
-            Row(Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),_pager.View,_source,_status);
+            Row(Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_history),_pager.View,_source,_status);
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         System.Windows.Automation.AutomationProperties.SetName(_map,T("Χάρτης τόπων","Places map"));
@@ -80,6 +84,23 @@ internal sealed class AtlasWorkspace:UserControl
         try{var lines=Coastline.Read(picker.FileName);_map.SetCoast(lines);_mapStatus.Text=T("Τοπική σύγχρονη ακτογραμμή — όχι αρχαία σύνορα.","Local modern coastline — not ancient borders.");}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException){_status.Text=ex.Message;}
     }
+    internal string QueryText=>_query.Text;
+    internal void SearchForTerm(string term)
+    {
+        _query.Text=term.Trim();_year.Text="";
+        if(_catalog is null)
+        {
+            _status.Text=T("Ανοίξτε κατάλογο CSV για αναζήτηση του όρου: ","Open a CSV catalogue to search for: ")+_query.Text;
+            return;
+        }
+        Refresh();
+    }
+    private void SearchHistory()
+    {
+        if(_searchHistory is not null&&_list.SelectedItem is AtlasCatalog.Place p&&!string.IsNullOrWhiteSpace(p.Title))
+            _searchHistory(p.Title);
+    }
+    internal void SearchHistoryForSmoke()=>_history.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
     private void ClearFilters(){_query.Text="";_year.Text="";Refresh();}
     private void Refresh()
     {
@@ -101,6 +122,7 @@ internal sealed class AtlasWorkspace:UserControl
     private void OpenEvidence(){if(_list.SelectedItem is AtlasCatalog.Place p&&HistoryLink.SourceUri(p.Uri) is not null)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("atlas",p.Title+" · "+_attribution,p.Uri)});}
     private void Detail()
     {
+        _history.IsEnabled=_searchHistory is not null&&_list.SelectedItem is AtlasCatalog.Place place&&!string.IsNullOrWhiteSpace(place.Title);
         _evidence.IsEnabled=_list.SelectedItem is AtlasCatalog.Place selected&&HistoryLink.SourceUri(selected.Uri) is not null;
         _map.Select(_list.SelectedItem as AtlasCatalog.Place);
         _detail.Text=_list.SelectedItem is AtlasCatalog.Place p?$"{p.Title}\n{p.Uri}\n\n{p.Provenance}\n\n{T("Ακρίβεια","Precision")}: {p.Precision}\nWGS84: {p.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {p.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{p.After?.ToString()??"—"} — {p.Before?.ToString()??"—"}\n\n{_attribution}\n{(_verifiedPack?T("Το SHA-256 συμφωνεί με το manifest του πακέτου· δεν αποτελεί ανεξάρτητη πιστοποίηση ιστορικής ακρίβειας.","SHA-256 matches the pack manifest; this is not independent historical verification."):T("Η προέλευση και η άδεια του τοπικού αρχείου χρειάζονται έλεγχο.","Local file provenance and license need review."))}":"";
