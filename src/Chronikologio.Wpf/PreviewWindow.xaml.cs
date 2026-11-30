@@ -54,6 +54,20 @@ public partial class PreviewWindow : Window,IDisposable
         if(e.PropertyName is nameof(DayPreviewModel.ActiveSection) or nameof(DayPreviewModel.EventCount) or nameof(DayPreviewModel.FeastCount) or nameof(DayPreviewModel.PeopleCount))RefreshFilterCards();
         if(e.PropertyName is nameof(DayPreviewModel.FeaturedRecord) or nameof(DayPreviewModel.Selected)){DayStatus.Text="";RefreshDayImages();}
     }
+    private void RefreshNavigation()
+    {
+        Button? active=SettingsView.Visibility==Visibility.Visible?null:Workspace.Visibility==Visibility.Visible?Workspace.Content switch
+        {
+            CalendarBrowser=>NavCalendar,CalendarWorkspace=>NavTools,NameSearchWorkspace=>NavNames,AtlasWorkspace=>NavAtlas,MuseumWorkspace=>NavMuseum,AstronomyWorkspace=>NavAstronomy,GenealogyWorkspace=>NavGenealogy,HistoryWorkspace=>NavHistory,PersonalWorkspace=>NavPersonal,_=>null
+        }:_model.ActiveSection switch{"feast"=>NavFeast,"name"=>NavNameDays,"holiday"=>NavHoliday,"event"=>NavEvents,"birth"=>NavBirths,"death"=>NavDeaths,_=>NavHome};
+        foreach(var b in new[]{NavHome,NavNames,NavCalendar,NavTools,NavAtlas,NavMuseum,NavAstronomy,NavGenealogy,NavHistory,NavPersonal,NavFeast,NavNameDays,NavHoliday,NavEvents,NavBirths,NavDeaths})
+        {
+            bool selected=ReferenceEquals(b,active);b.SetResourceReference(Control.BorderBrushProperty,selected?"OpsisAccentBrush":"OpsisSurfaceBrush");b.BorderThickness=new Thickness(selected?2:1);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b,selected?T("Ενεργή ενότητα","Active section"):"");
+        }
+        if(active==NavFeast||active==NavNameDays||active==NavHoliday||active==NavNames||active==NavCalendar||active==NavTools)CalendarGroup.IsExpanded=true;
+        if(active==NavEvents||active==NavBirths||active==NavDeaths)HistoryGroup.IsExpanded=true;
+    }
     private void RefreshFilterCards()
     {
         void Update(Button card,string section,int count,string label)
@@ -66,7 +80,7 @@ public partial class PreviewWindow : Window,IDisposable
         }
         Update(EventCard,"event",_model.EventCount,T("Γεγονότα","Events"));
         Update(CelebrationCard,"celebrations",_model.FeastCount,T("Εορτές / Αργίες","Feasts / Holidays"));
-        Update(PeopleCard,"people",_model.PeopleCount,T("Πρόσωπα","People"));
+        Update(PeopleCard,"people",_model.PeopleCount,T("Πρόσωπα","People"));RefreshNavigation();
     }
     private void RefreshDayImages()
     {
@@ -94,7 +108,7 @@ public partial class PreviewWindow : Window,IDisposable
         Workspace.Opacity=1;
         if(personal&&_settings.PersonalStartupReminder)RefreshReminder();
     }
-    private void ShowDay(){bool changed=DayView.Visibility!=Visibility.Visible;SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshDayImages();if(changed)AnimateOnce(DayView);}
+    private void ShowDay(){bool changed=DayView.Visibility!=Visibility.Visible;SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshNavigation();RefreshDayImages();if(changed)AnimateOnce(DayView);}
     private void AnimateOnce(UIElement element)
     {
         element.BeginAnimation(OpacityProperty,null);element.Opacity=1;
@@ -187,7 +201,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenHelp(object sender,RoutedEventArgs e)=>ShowWorkspace(new HelpWorkspace());
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
-        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;AnimateOnce(SettingsView);
+        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;RefreshNavigation();AnimateOnce(SettingsView);
     }
     private void RefreshReminder()
     {
@@ -217,7 +231,7 @@ public partial class PreviewWindow : Window,IDisposable
     private T ShowWorkspace<T>(T page) where T:UserControl
     {
         SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
-        AnimateOnce(Workspace);
+        RefreshNavigation();AnimateOnce(Workspace);
         return page;
     }
     private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate,_store.Region));
@@ -361,10 +375,11 @@ public partial class PreviewWindow : Window,IDisposable
         var viewer=new SelectedImageWindow(this,_store,new[]{sample,sample});try{viewer.RunSmoke();}finally{viewer.Close();}
         var calendar=ShowCalendar();calendar.RunSmoke();UpdateLayout();ShowDay();
         var astronomy=ShowAstronomy();astronomy.RunSmoke();ShowDay();
-        var history=ShowHistory();history.RunSmoke();ShowDay();
+        var history=ShowHistory();history.RunSmoke();if(System.Windows.Automation.AutomationProperties.GetItemStatus(NavHistory)!="Ενεργή ενότητα")throw new Exception("Active navigation failed.");ShowDay();
         if(OpenHistoryEntry("file:///C:/Windows"))throw new Exception("Unsafe history link accepted.");
         if(!OpenHistoryEntry("birth:01-01:1484:8a13fb59"))throw new Exception("Known historical link failed.");ShowDay();
         var personal=ShowPersonal();personal.RunSmoke();ShowDay();
+        _model.SelectSection.Execute("event");UpdateLayout();if(!HistoryGroup.IsExpanded||System.Windows.Automation.AutomationProperties.GetItemStatus(NavEvents)!="Ενεργή ενότητα")throw new Exception("Daily navigation state failed.");
         _model.SelectSection.Execute("people");UpdateLayout();
         if(PeopleCard.BorderThickness.Left!=2||System.Windows.Automation.AutomationProperties.GetItemStatus(PeopleCard)!="Ενεργό φίλτρο")throw new Exception("Active filter accessibility failed.");
         _model.Filter="unlikely-no-match-1";UpdateLayout();if(ImagesButton.IsEnabled||CopyRecordButton.IsEnabled||DaySourcesButton.IsEnabled)throw new Exception("Empty state action enabled.");

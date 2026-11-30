@@ -78,3 +78,5 @@ GIGA 28: UI-10 producer/consumer contract test with pinned actual News Crawler c
 GIGA 29: UI-10 real consumer contract passed; cooperative writer ownership and opt-in automatic WPF lifecycle implemented, old binary coexistence and live simultaneous UI test pending. GIGA27 full WPF CI green. New CI pending.
 
 GIGA 30: UI-14 atlas hit testing and keyboard navigation; museum reactive filtering, provenance display, source action guard; private genealogy clear. GIGA29 real consumer and loose smoke green, remaining gates pending. New CI pending.
+
+GIGA 31: UI-01 responsive header, active navigation accessibility and group expansion, UI-01/03 common workspace splitter; smoke assertions. GIGA30 WPF smoke and real Crawler contract passed, installed E2E pending. Upstream Opsis.UI failed and logs unavailable; actual DPI and final visual audit pending. New CI pending.

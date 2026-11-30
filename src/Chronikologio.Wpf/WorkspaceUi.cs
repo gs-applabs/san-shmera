@@ -47,10 +47,12 @@ internal static class WorkspaceUi
     internal static Grid Split(UIElement first,UIElement second)
     {
         var grid=new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(3,GridUnitType.Star)});
+        grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(3,GridUnitType.Star),MinWidth=110});
         grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(12)});
-        grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(4,GridUnitType.Star)});
-        grid.Children.Add(first);Grid.SetColumn(second,2);grid.Children.Add(second);return grid;
+        grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(4,GridUnitType.Star),MinWidth=150});
+        grid.Children.Add(first);Grid.SetColumn(second,2);grid.Children.Add(second);
+        var splitter=new GridSplitter{Width=6,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Stretch,ShowsPreview=true,ResizeBehavior=GridResizeBehavior.PreviousAndNext};
+        splitter.SetResourceReference(Control.BackgroundProperty,"OpsisBorderBrush");System.Windows.Automation.AutomationProperties.SetName(splitter,Chronikologio.Core.Loc.Language=="en"?"Resize panels":"Αλλαγή πλάτους πλαισίων");Grid.SetColumn(splitter,1);grid.Children.Add(splitter);return grid;
     }
     internal static Border Card(UIElement child)=>Style(new Border{Child=child},"OpsisCardStyle");
     internal static string Civil(DateOnly d)=>d.ToString("dd/MM/yyyy",System.Globalization.CultureInfo.InvariantCulture);
