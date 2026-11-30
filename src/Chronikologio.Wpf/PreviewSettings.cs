@@ -13,6 +13,7 @@ internal sealed class PreviewSettings
     public bool Motion{get;set;}
     public bool ShowImages{get;set;}=true;
     public bool ReadingMode{get;set;}
+    public int ReadingFontSize{get;set;}=14;
     public bool NavigationVisible{get;set;}=true;
     public bool PersonalStartupReminder{get;set;}
     public double Width{get;set;}=1280;
@@ -60,6 +61,7 @@ internal sealed class PreviewSettings
             if(s.AstronomySite!="auto"&&!SkyCalendar.Sites.Any(x=>x.Id==s.AstronomySite))s.AstronomySite="auto";
             s.Width=double.IsFinite(s.Width)?Math.Clamp(s.Width,850,4000):1280;
             s.Height=double.IsFinite(s.Height)?Math.Clamp(s.Height,620,3000):820;
+            s.ReadingFontSize=s.ReadingFontSize is 14 or 17 or 20? s.ReadingFontSize:14;
             return s;
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or JsonException){return new();}

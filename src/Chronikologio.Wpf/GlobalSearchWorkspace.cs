@@ -13,6 +13,7 @@ internal sealed class GlobalSearchWorkspace : UserControl
     private readonly Func<string,bool> _openEntry;
     private readonly int _year;
     private HistoryCatalog? _history;
+    private readonly AnnualSearchProjection _annual;
     private readonly TextBox _query=Input(T("Αναζήτηση βιβλιοθήκης","Search library"),150,280);
     private readonly ComboBox _kind=Combo(T("Κατηγορία","Category"),new[]{T("Όλα","All"),T("Ιστορία / πρόσωπα","History / people"),T("Εορτές","Feasts"),T("Ονόματα","Names"),T("Αργίες / μνήμες","Holidays / remembrance")},190);
     private readonly ListBox _list=List(T("Αποτελέσματα","Results"));
@@ -21,7 +22,7 @@ internal sealed class GlobalSearchWorkspace : UserControl
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public GlobalSearchWorkspace(DayStore store,int year,Action<DateOnly> openDay,Func<string,bool> openEntry)
     {
-        _store=store;_year=year;_openDay=openDay;_openEntry=openEntry;
+        _store=store;_year=year;_openDay=openDay;_openEntry=openEntry;_annual=new(store,year);
         _list.DisplayMemberPath="Label";_list.SelectionChanged+=(_,_)=>_detail.Text=(_list.SelectedItem as Hit)?.Detail??"";
         var page=Page(T("Καθολική αναζήτηση","Global search"),T("Δημόσια βιβλιοθήκη μόνο. Εορτές, ονόματα και αργίες για το επιλεγμένο έτος. Έως 100 αποτελέσματα ανά κατηγορία.","Public library only. Feasts, names and holidays for the selected year. Up to 100 results per category."),
             Row(Text(T("Έτος: ","Year: ")+_year),_query,_kind,Button(T("Αναζήτηση","Search"),Search,true),Button(T("Άνοιγμα","Open"),Open),Button(T("Εκκαθάριση","Clear"),()=>{_query.Text="";Search();FocusQuery();})),_status);
@@ -48,10 +49,10 @@ internal sealed class GlobalSearchWorkspace : UserControl
         if(kind is 0 or 2 or 3)
         {
             int feastCount=0,nameCount=0;
-            for(var date=new DateOnly(_year,1,1);date.Year==_year;date=date.AddDays(1))
+            foreach(var day in _annual.Days)
             {
-                var day=_store.GetDay(date);
-                if(kind is 0 or 2)foreach(var c in day.Commemorations.Where(c=>Match(c.Title)))
+                var date=day.Date;
+                if(kind is 0 or 2)foreach(var c in day.Feasts.Where(c=>Match(c.Title)))
                 {
                     if(feastCount++<100)hits.Add(new($"{date:dd/MM} · {c.Title}",date.Month,date.Day,c.Summary+"\n"+c.Details+"\n"+string.Join("\n",c.Sources.Select(s=>s.Citation+" "+s.Url))));
                 }
@@ -80,13 +81,13 @@ internal sealed class GlobalSearchWorkspace : UserControl
     }
     internal void RunSmoke()
     {
-        var fixture=Enumerable.Range(0,DateTime.IsLeapYear(_year)?366:365).Select(i=>new DateOnly(_year,1,1).AddDays(i)).SelectMany(d=>_store.GetDay(d).Names.Select(n=>(Date:d,Name:n))).First();_kind.SelectedIndex=3;_query.Text=fixture.Name.Name;Search();
+        var snapshot=_annual.Days;var fixture=snapshot.SelectMany(d=>d.Names.Select(n=>(Date:d.Date,Name:n))).First();_kind.SelectedIndex=3;_query.Text=fixture.Name.Name;Search();
         if(!_list.Items.Cast<Hit>().Any(x=>x.Month==fixture.Date.Month&&x.Day==fixture.Date.Day))throw new Exception("Global name search failed.");
         _kind.SelectedIndex=1;_query.Text="birth:01-01:1484:8a13fb59";Search();
         if(_store.Region=="gr"&&_list.Items.Count!=1)throw new Exception("Global historical ID search failed.");
         _query.Text="";Search();if(_list.Items.Count!=0)throw new Exception("Empty global query retained results.");
         var holiday=Holidays.ForYear(_year,_store.Region).First();_kind.SelectedIndex=4;_query.Text=holiday.Name;Search();
         if(!_list.Items.Cast<Hit>().Any(x=>x.Month==holiday.Date.Month&&x.Day==holiday.Date.Day))throw new Exception("Year-specific holiday search failed.");
-        _query.Text=fixture.Name.Name;_kind.SelectedIndex=0;Search();
+        _query.Text=fixture.Name.Name;_kind.SelectedIndex=0;Search();if(!ReferenceEquals(snapshot,_annual.Days))throw new Exception("Annual projection rebuilt.");
     }
 }

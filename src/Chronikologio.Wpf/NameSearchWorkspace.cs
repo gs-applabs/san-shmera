@@ -7,9 +7,9 @@ namespace Chronikologio.Wpf;
 
 internal sealed class NameSearchWorkspace : UserControl
 {
-    private readonly DayStore _store;
     private readonly Action<DateOnly> _open;
     private readonly int _year;
+    private readonly AnnualSearchProjection _annual;
     private readonly TextBox _query=Input(T("Όνομα ή παραλλαγή","Name or variant"),120,250);
     private readonly ListBox _list=List(T("Ονομαστικές εορτές","Name days"));
     private readonly TextBlock _detail=Text(),_status=Text();
@@ -18,7 +18,7 @@ internal sealed class NameSearchWorkspace : UserControl
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public NameSearchWorkspace(DayStore store,int year,Action<DateOnly> open)
     {
-        _store=store;_year=year;_open=open;
+        _year=year;_open=open;_annual=new(store,year);
         _list.DisplayMemberPath="Label";_list.SelectionChanged+=(_,_)=>Detail();
         var page=Page(T("Αναζήτηση ονομάτων","Name search"),
             T("Ακριβές όνομα ή παραλλαγή στο επιλεγμένο έτος, με τις κινητές και μεταφερόμενες εορτές του ημερολογίου.","Exact name or variant in the selected year, including movable and transferred feasts from the calendar."),
@@ -33,7 +33,7 @@ internal sealed class NameSearchWorkspace : UserControl
         var query=_query.Text.Trim();
         var compare=Loc.Culture.CompareInfo;
         bool Match(string s)=>compare.Compare(s,query,System.Globalization.CompareOptions.IgnoreCase|System.Globalization.CompareOptions.IgnoreNonSpace)==0;
-        var hits=query.Length==0?Array.Empty<Hit>():Enumerable.Range(0,DateTime.IsLeapYear(_year)?366:365).Select(i=>new DateOnly(_year,1,1).AddDays(i)).SelectMany(d=>_store.GetDay(d).Names.Where(n=>Match(n.Name)||n.Variants.Any(Match)).Select(n=>new Hit(d.Month,d.Day,n))).DistinctBy(x=>(x.Month,x.Day,x.Name.Name)).ToArray();
+        var hits=query.Length==0?Array.Empty<Hit>():_annual.Days.SelectMany(d=>d.Names.Where(n=>Match(n.Name)||n.Variants.Any(Match)).Select(n=>new Hit(d.Date.Month,d.Date.Day,n))).DistinctBy(x=>(x.Month,x.Day,x.Name.Name)).ToArray();
         _list.ItemsSource=hits;_list.SelectedIndex=hits.Length==0?-1:0;
         _status.Text=T("Αποτελέσματα: ","Results: ")+hits.Length;
     }
@@ -49,10 +49,10 @@ internal sealed class NameSearchWorkspace : UserControl
     }
     internal void RunSmoke()
     {
-        var sample=Enumerable.Range(0,DateTime.IsLeapYear(_year)?366:365).Select(i=>new DateOnly(_year,1,1).AddDays(i)).SelectMany(d=>_store.GetDay(d).Names.Select(n=>new Hit(d.Month,d.Day,n))).FirstOrDefault();if(sample is null)throw new Exception("No name-day fixture.");
+        var snapshot=_annual.Days;var sample=snapshot.SelectMany(d=>d.Names.Select(n=>new Hit(d.Date.Month,d.Date.Day,n))).FirstOrDefault();if(sample is null)throw new Exception("No name-day fixture.");
         _query.Text=sample.Name.Name;Search();
         if(!_list.Items.Cast<Hit>().Any(x=>x.Month==sample.Month&&x.Day==sample.Day))throw new Exception("Name search failed.");
         _query.Text="";Search();if(_list.Items.Count!=0)throw new Exception("Empty query retained results.");
-        _query.Text=sample.Name.Name;Search();
+        _query.Text=sample.Name.Name;Search();if(!ReferenceEquals(snapshot,_annual.Days))throw new Exception("Annual projection rebuilt.");
     }
 }

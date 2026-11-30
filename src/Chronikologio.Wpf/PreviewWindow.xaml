@@ -80,9 +80,9 @@
       <StackPanel>
        <TextBlock Text="{Binding EmptyMessage}" TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}"/><TextBlock x:Name="DayStatus" TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}"/><TextBlock Text="{Binding Selected.Title}" FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,14"/>
        <Image x:Name="DetailImage" MaxHeight="150" Stretch="Uniform" Visibility="Collapsed" Margin="0,0,0,8"/><TextBlock x:Name="DetailCredits" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}" Margin="0,0,0,6"/><Button x:Name="ImagesButton" IsEnabled="{Binding HasSelectedImages}" Content="Εικόνες και δικαιώματα" Style="{DynamicResource OpsisWpfButton}" Click="OpenImages" HorizontalAlignment="Left" Margin="0,0,0,12"/>
-       <TextBlock Text="{Binding Selected.Detail}" TextWrapping="Wrap" LineHeight="24"/>
+       <TextBlock x:Name="ReadingDetail" Text="{Binding Selected.Detail}" TextWrapping="Wrap" FontSize="14" LineHeight="24"/>
        <TextBlock Text="ΤΕΚΜΗΡΙΩΣΗ" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource OpsisAccentBrush}" Margin="0,24,0,8"/>
-       <TextBlock Text="{Binding Selected.Evidence}" TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
+       <TextBlock x:Name="ReadingEvidence" Text="{Binding Selected.Evidence}" TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
       </StackPanel>
      </ScrollViewer>
     </Border>
@@ -94,6 +94,7 @@
      <ComboBox x:Name="ThemePicker" Style="{DynamicResource OpsisWpfComboBox}" AutomationProperties.Name="Θέμα εμφάνισης" SelectionChanged="ThemeChanged">
       <ComboBoxItem Content="Dark" Tag="dark"/><ComboBoxItem Content="Light" Tag="light"/><ComboBoxItem Content="Midnight" Tag="midnight"/><ComboBoxItem Content="Forest" Tag="forest"/><ComboBoxItem Content="Dawn" Tag="dawn"/><ComboBoxItem Content="Contrast" Tag="contrast"/><ComboBoxItem Content="Heritage Dark" Tag="heritage-dark"/><ComboBoxItem Content="Heritage Light" Tag="heritage-light"/>
      </ComboBox>
+     <TextBlock Text="Μέγεθος κειμένου ανάγνωσης" Margin="0,10,0,6"/><ComboBox x:Name="ReadingSizePicker" Style="{DynamicResource OpsisWpfComboBox}" AutomationProperties.Name="Μέγεθος κειμένου ανάγνωσης" SelectionChanged="ReadingSizeChanged"><ComboBoxItem Content="Κανονικό (14)" Tag="14"/><ComboBoxItem Content="Μεγάλο (17)" Tag="17"/><ComboBoxItem Content="Πολύ μεγάλο (20)" Tag="20"/></ComboBox>
      <CheckBox x:Name="Motion" Checked="MotionChanged" Unchecked="MotionChanged" Content="Ήπιες μεταβάσεις" Style="{DynamicResource OpsisWpfCheckBox}" Margin="0,8,0,0"/>
      <CheckBox x:Name="ReminderPreference" Checked="ReminderChanged" Unchecked="ReminderChanged" Content="Προσωπικές υπενθυμίσεις κατά την εκκίνηση" Style="{DynamicResource OpsisWpfCheckBox}" Margin="0,8,0,0"/><CheckBox x:Name="ImagePreference" Checked="ImagesChanged" Unchecked="ImagesChanged" Content="Προεπισκοπήσεις εικόνων" Style="{DynamicResource OpsisWpfCheckBox}" Margin="0,8,0,0"/><TextBlock x:Name="PreferenceStatus" TextWrapping="Wrap" FontSize="11" Foreground="{DynamicResource OpsisTextMutedBrush}"/>
      <TextBlock Text="Δημόσια βιβλιοθήκη μόνο ανάγνωσης · ιδιωτικός φάκελος preview" TextWrapping="Wrap" FontSize="11" Margin="0,10,0,0" Foreground="{DynamicResource OpsisTextMutedBrush}"/>

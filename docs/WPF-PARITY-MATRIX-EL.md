@@ -66,3 +66,5 @@ MEGA 22: UI-02/07 calendar annual regional holidays and selected-year name/feast
 MEGA 23: UI-03 image viewer bounded zoom and accessible navigation; UI-07 reset and selection guards; UI-08 feedback and completion smoke. MEGA22 loose/packed smoke and plugin gate passed; installed E2E ten-minute gate pending. New CI pending.
 
 MEGA 24: repair UI-08 test failure with explicit empty real catalogue case and isolated synthetic quiz UI scoring; verified-only production policy retained. UI-01/09 persisted reading/sidebar settings and keyboard shortcuts. Prior ten-minute installed WPF gates passed; latest WPF gate failed smoke, new CI pending.
+
+MEGA 25: UI-01/03/09 adjustable reading text and accessibility localization; UI-02/07 shared bounded annual projection reused during search. MEGA24 loose WPF smoke green; new CI pending, real DPI and visual audit still open.
