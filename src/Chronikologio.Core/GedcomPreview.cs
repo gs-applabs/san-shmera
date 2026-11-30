@@ -8,7 +8,11 @@ namespace Chronikologio.Core;
 public static partial class GedcomPreview
 {
     public const int MaxBytes=8*1024*1024, MaxPeople=10000, MaxFamilies=10000;
-    public sealed record Person(string Id,string Name,string Birth,string Death);
+    public sealed record Person(string Id,string Name,string Birth,string Death)
+    {
+        // Explicit private record identifier distinguishes homonyms; no inferred identity.
+        public string DisplayLabel=>string.IsNullOrWhiteSpace(Name)?Id:$"{Name} ({Id})";
+    }
     public sealed record Family(string Id,IReadOnlyList<string> Parents,IReadOnlyList<string> Children);
     public sealed record Document(IReadOnlyList<Person> People,IReadOnlyList<Family> Families,int IgnoredLines)
     {

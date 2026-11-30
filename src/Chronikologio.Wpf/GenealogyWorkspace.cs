@@ -9,6 +9,7 @@ namespace Chronikologio.Wpf;
 
 internal sealed class GenealogyWorkspace : UserControl
 {
+    private const int InlineRelationsLimit=50;
     private GedcomPreview.Document? _document;
     private readonly TextBox _search=Input(T("Όνομα","Name"),160,240);
     private readonly ListBox _people=List(T("Πρόσωπα","People"));
@@ -26,7 +27,7 @@ internal sealed class GenealogyWorkspace : UserControl
         var page=Page(T("Ιδιωτική γενεαλογία","Private genealogy"),
             T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Δεν αποθηκεύονται, δεν δημοσιεύονται και δεν φορτώνονται συνημμένα.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No persistence, public feed or attachment loading."),
             Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),_pager.View,_status);
-        _people.DisplayMemberPath="Name";_people.SelectionChanged+=(_,_)=>Detail();
+        _people.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);_people.SelectionChanged+=(_,_)=>Detail();
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
     }
@@ -57,29 +58,39 @@ internal sealed class GenealogyWorkspace : UserControl
     {
         _relations.Children.Clear();
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person p){_detail.Text="";return;}
-        string Names(IEnumerable<GedcomPreview.Person> items)=>string.Join("\n",items.Select(x=>x.Name+" ("+x.Id+")"));
-        _detail.Text=p.Name+" ("+p.Id+")\n"+T("Γέννηση: ","Birth: ")+p.Birth+"\n"+T("Θάνατος: ","Death: ")+p.Death+
-            "\n\n"+T("Γονείς","Parents")+"\n"+Names(_document.ParentsOf(p.Id))+
-            "\n\n"+T("Σύντροφοι / συν-γονείς","Partners / co-parents")+"\n"+Names(_document.PartnersOf(p.Id))+
-            "\n\n"+T("Παιδιά","Children")+"\n"+Names(_document.ChildrenOf(p.Id))+
-            "\n\n"+T("Μέλη ίδιας οικογένειας (αδέλφια)","Shared-family siblings")+"\n"+Names(_document.SiblingsOf(p.Id));
-        Group(T("Γονείς","Parents"),_document.ParentsOf(p.Id));
-        Group(T("Επιλεγμένο πρόσωπο","Selected person"),new[]{p});
-        Group(T("Συν-γονείς","Co-parents"),_document.PartnersOf(p.Id));
-        Group(T("Παιδιά","Children"),_document.ChildrenOf(p.Id));
-        Group(T("Μέλη ίδιας οικογένειας (αδέλφια)","Shared-family siblings"),_document.SiblingsOf(p.Id));
+        // Resolve each relationship only once per selection; retain full lists for the chooser.
+        var parents=_document.ParentsOf(p.Id);
+        var partners=_document.PartnersOf(p.Id);
+        var children=_document.ChildrenOf(p.Id);
+        var siblings=_document.SiblingsOf(p.Id);
+        string Names(IReadOnlyList<GedcomPreview.Person> items)
+        {
+            var summary=string.Join("\n",items.Take(InlineRelationsLimit).Select(x=>x.DisplayLabel));
+            return items.Count>InlineRelationsLimit
+                ?summary+"\n"+T("Επιπλέον σχέσεις: ","More relationships: ")+(items.Count-InlineRelationsLimit)
+                :summary;
+        }
+        _detail.Text=p.DisplayLabel+"\n"+T("Γέννηση: ","Birth: ")+p.Birth+"\n"+T("Θάνατος: ","Death: ")+p.Death+
+            "\n\n"+T("Γονείς","Parents")+"\n"+Names(parents)+
+            "\n\n"+T("Σύντροφοι / συν-γονείς","Partners / co-parents")+"\n"+Names(partners)+
+            "\n\n"+T("Παιδιά","Children")+"\n"+Names(children)+
+            "\n\n"+T("Μέλη ίδιας οικογένειας (αδέλφια)","Shared-family siblings")+"\n"+Names(siblings);
+        Group(T("Γονείς","Parents"),parents);
+        Group(T("Συν-γονείς","Co-parents"),partners);
+        Group(T("Παιδιά","Children"),children);
+        Group(T("Μέλη ίδιας οικογένειας (αδέλφια)","Shared-family siblings"),siblings);
     }
     private void Group(string title,IReadOnlyList<GedcomPreview.Person> people)
     {
         if(people.Count==0)return;
         _relations.Children.Add(Text(title,16));var row=new WrapPanel();
-        foreach(var person in people.Take(50))row.Children.Add(Button(person.Name.Length==0?person.Id:person.Name,()=>Navigate(person.Id)));
+        foreach(var person in people.Take(InlineRelationsLimit))row.Children.Add(Button(person.DisplayLabel,()=>Navigate(person.Id)));
         _relations.Children.Add(Card(row));
-        if(people.Count>50)_relations.Children.Add(Button(T("Όλες οι σχέσεις","All relationships")+$" ({people.Count})",()=>ShowRelations(title,people)));
+        if(people.Count>InlineRelationsLimit)_relations.Children.Add(Button(T("Όλες οι σχέσεις","All relationships")+$" ({people.Count})",()=>ShowRelations(title,people)));
     }
     private void ShowRelations(string title,IReadOnlyList<GedcomPreview.Person> people)
     {
-        var list=List(title);list.DisplayMemberPath=nameof(GedcomPreview.Person.Name);list.ItemsSource=people;list.SelectedIndex=0;
+        var list=List(title);list.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);list.ItemsSource=people;list.SelectedIndex=0;
         var w=new Window{Title=title,Width=540,Height=480,MinWidth=360,MinHeight=300};DialogChrome.Attach(w,Window.GetWindow(this));
         void OpenSelected(){if(list.SelectedItem is GedcomPreview.Person selected){w.Close();Navigate(selected.Id);}}
         list.MouseDoubleClick+=(_,_)=>OpenSelected();
@@ -113,6 +124,8 @@ internal sealed class GenealogyWorkspace : UserControl
         GoBack();if((_people.SelectedItem as GedcomPreview.Person)?.Id!="@I1@"||_backButton.IsEnabled)throw new Exception("Genealogy back navigation failed.");
         _document=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n"+string.Concat(Enumerable.Range(1,205).Select(i=>$"0 @I{i}@ INDI\n1 NAME Synthetic /{i}/\n"))+"0 @F1@ FAM\n1 HUSB @I1@\n"+string.Concat(Enumerable.Range(2,204).Select(i=>$"1 CHIL @I{i}@\n"))+"0 TRLR\n");
         Refresh();if(_pager.Total!=205||_people.Items.Count!=100)throw new Exception("Genealogy first page failed.");
+        if(_detail.Text.Contains("@I205@")||!_detail.Text.Contains("154"))throw new Exception("Genealogy inline relationship budget failed.");
+        if(_people.DisplayMemberPath!=nameof(GedcomPreview.Person.DisplayLabel))throw new Exception("Genealogy identity display failed.");
         Navigate("@I205@");if(_pager.Offset!=200||_people.Items.Count!=5||(_people.SelectedItem as GedcomPreview.Person)?.Id!="@I205@")throw new Exception("Genealogy cross-page navigation failed.");
         GoBack();if(_pager.Offset!=0||(_people.SelectedItem as GedcomPreview.Person)?.Id!="@I1@")throw new Exception("Genealogy cross-page back failed.");
         _pager.NextForSmoke();if(_pager.Offset!=100||_people.Items.Count!=100)throw new Exception("Genealogy next page failed.");

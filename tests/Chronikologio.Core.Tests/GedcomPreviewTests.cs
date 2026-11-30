@@ -28,6 +28,15 @@ public sealed class GedcomPreviewTests
         Assert.Empty(doc.SiblingsOf("@I1@"));
     }
     [Fact]
+    public void DisplayLabelDistinguishesHomonymsAndUnnamedPeople()
+    {
+        var doc=GedcomPreview.Parse(Header+Data.Replace("1 NAME Β /Δοκιμή/","1 NAME Αλέξανδρος /Δοκιμή/").Replace("1 NAME Γ /Δοκιμή/\n",""));
+        Assert.Equal(doc.People[0].Name,doc.People[1].Name);
+        Assert.NotEqual(doc.People[0].DisplayLabel,doc.People[1].DisplayLabel);
+        Assert.Equal("@I3@",doc.People[2].DisplayLabel);
+        Assert.Equal("@I3@",Assert.Single(doc.ChildrenOf("@I1@")).DisplayLabel);
+    }
+    [Fact]
     public void RejectsCyclesAcrossFamilies()
     {
         var cyclic=Data.Replace("0 TRLR","0 @F2@ FAM\n1 HUSB @I3@\n1 CHIL @I1@\n0 TRLR");

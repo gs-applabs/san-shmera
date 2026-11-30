@@ -124,3 +124,5 @@ GIGA 51: UI-09 repair failing GIGA50 bilingual smoke with explicit local labels,
 GIGA 52: UI-10/11 integrate candidate plugin ZIP ABI gate and harden shared-feed producer size, bounded equality check and invariant wire-date contract. Regression tests added; exact-head CI pending. No new source approvals or release.
 
 GIGA 53: UI-10/11 repair shared Core compile regression (CS1739) with portable bounded read loop; retain canonical byte comparison, EOF, invariant dates and size checks. Prior independent plugin/host/Crawler gates green on f31f808, GIGA52 failed. New CI pending.
+
+GIGA 54: UI-14 reduce repeated relationship projection and cap inline presentation while retaining complete chooser, show explicit IDs for homonyms/unnamed people, regression and synthetic smoke. Prior corrected Core builds in real Crawler and packed host passed; new CI pending.
