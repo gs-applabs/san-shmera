@@ -94,10 +94,26 @@ public static class ChronDpiAudit {
     if ($currentSettings.Language -ne 'el' -or $currentSettings.Region -ne 'gr' -or $currentSettings.Theme -ne 'heritage-dark' -or $currentSettings.Motion -or !$currentSettings.ShowImages) { throw 'Normal launch changed preference values' }
     $settingsHash=(Get-FileHash $settings).Hash
     Invoke-Setup 'reinstall'
+    # Synthetic scheduler fixtures on the isolated CI runner: exact owned task and
+    # a similarly named task with a different action; only the former may be removed.
+    $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    $taskName="GSAppLabs-Chronikologio-Heritage-Reminder-$sid"
+    $foreignName="GSAppLabs-Chronikologio-Heritage-Reminder-S-1-5-18"
+    if ((Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) -or (Get-ScheduledTask -TaskName $foreignName -ErrorAction SilentlyContinue)) { throw 'Expected isolated reminder task names' }
+    $principal=New-ScheduledTaskPrincipal -UserId $sid -LogonType Interactive -RunLevel Limited
+    $action=New-ScheduledTaskAction -Execute $exe -Argument '--daily-reminder'
+    $foreignAction=New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\cmd.exe" -Argument '/c exit 0'
+    $trigger=New-ScheduledTaskTrigger -Once -At (Get-Date).AddDays(1)
+    Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Principal $principal | Out-Null
+    $createdOwnedReminder=$true
+    Register-ScheduledTask -TaskName $foreignName -Action $foreignAction -Trigger $trigger -Principal $principal | Out-Null
+    $createdForeignReminder=$true
     $uninstaller=Get-ChildItem $dir -Filter 'unins*.exe' | Select-Object -First 1
     if (!$uninstaller) { throw 'Uninstaller missing' }
     $p=Start-Process $uninstaller.FullName -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/uninstall.log`"") -PassThru -Wait
     if ($p.ExitCode -ne 0 -or (Test-Path $exe) -or (Test-Path -LiteralPath $uninstallKey)) { throw 'Uninstall failed' }
+    if (Get-ScheduledTask -TaskName $taskName -ErrorAction SilentlyContinue) { throw 'Owned reminder task survived uninstall' }
+    if (!(Get-ScheduledTask -TaskName $foreignName -ErrorAction SilentlyContinue)) { throw 'Uninstall removed unrelated task' }
     if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw 'Settings lost or modified' }
     if ((Get-FileHash -LiteralPath $privateFixture).Hash -ne $privateHash) { throw 'Private calendar lost or modified' }
     if ((Get-FileHash $marker).Hash -ne $markerHash) { throw 'Uninstall changed unmanaged file' }
@@ -105,7 +121,9 @@ public static class ChronDpiAudit {
     $after = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $null }
     if ($after -ne $legacyHash) { throw 'Legacy settings changed' }
     "PASS: verified $previousVersion to $version Program Files upgrade, version match, HKLM registration, unmanaged file and private calendar retention, installed smoke, normal launch, graceful close, reinstall, uninstall and settings retention" | Set-Content (Join-Path $logs 'result.txt')
-} finally {
+ } finally {
+    if ($createdOwnedReminder) { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue }
+    if ($createdForeignReminder) { Unregister-ScheduledTask -TaskName $foreignName -Confirm:$false -ErrorAction SilentlyContinue }
     if ($null -ne $backup) { [IO.File]::WriteAllBytes($settings,$backup) } elseif (Test-Path $settings) { Remove-Item $settings }
     if ($null -ne $privateBackup) { [IO.File]::WriteAllBytes($privateFixture,$privateBackup) } elseif (Test-Path $privateFixture) { Remove-Item -LiteralPath $privateFixture }
 }

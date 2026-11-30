@@ -43,6 +43,9 @@ greek.LaunchHeritage=Εκκίνηση Χρονολογίου Heritage
 [Run]
 Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchHeritage}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 
+[UninstallRun]
+Filename: "{app}\{#MyAppExe}"; Parameters: "--remove-installation-reminder-tasks"; Flags: runhidden waituntilterminated; RunOnceId: "HeritageReminderCleanup"
+
 [Code]
 function InitializeSetup: Boolean;
 var

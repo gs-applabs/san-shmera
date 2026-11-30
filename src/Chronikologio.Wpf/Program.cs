@@ -22,6 +22,12 @@ internal static class Program
     public static void Main(string[] args)
     {
         var app=new Application();
+        if(args.Length==1&&args[0]=="--remove-installation-reminder-tasks")
+        {
+            try{Environment.ExitCode=DailyReminder.RemoveInstallationTasks();}
+            catch(Exception){Environment.ExitCode=1;}
+            return;
+        }
         if(args.Length==1&&args[0]==DailyReminder.Argument)
         {
             try{DailyReminder.Run(app);}
