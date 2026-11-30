@@ -100,3 +100,5 @@ GIGA 39: UI-07 shared pagination and stable submitted filters, chronological lis
 GIGA 40: UI-09 appearance reset preserving unrelated preferences; UI-10 opt-in one-shot startup update check, isolated cache, notification and explicit download handoff; smoke opt-in without network, real release pending. GIGA33 full WPF CI green. New CI pending.
 
 GIGA 41: UI-02 restore domestic/world classification using shared Core Countries, localized counters/filters and expandable daily names/variants; reading mode respects visibility; real-library assertions. GIGA40 CI queued at initial check. New CI pending.
+
+GIGA 42: UI-02 restore interactive daily historical year sequence, source numeric years, filtered virtualized list and keyboard selection, reading mode; UI-01 align new sidebar items. GIGA38 full alpha.3 WPF installer CI 46355397192 green. New CI pending.
