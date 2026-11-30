@@ -9,6 +9,9 @@ namespace Chronikologio.Wpf;
 internal sealed class MuseumWorkspace:UserControl
 {
     private MuseumCatalog? _catalog;
+    private string _attribution="";
+    private bool _changing;
+    private readonly Button _copy=new();
     private readonly TextBox _query=Input(T("Αναζήτηση","Search"),150,240);
     private readonly ComboBox _department=Combo(T("Συλλογή","Department"),new[]{T("Όλες","All")},190);
     private readonly ListBox _list=List(T("Αντικείμενα","Objects"));
@@ -16,11 +19,13 @@ internal sealed class MuseumWorkspace:UserControl
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public MuseumWorkspace(string? root=null)
     {
+        _copy.Content=T("Αντιγραφή πηγής","Copy source");_copy.IsEnabled=false;_copy.SetResourceReference(StyleProperty,"OpsisWpfButton");_copy.Click+=(_,_)=>Copy();
         var page=Page(T("Μουσειακή συλλογή","Museum collection"),
             T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Δεν γίνεται αυτόματη λήψη εικόνων· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. No automatic image download; local JSON provenance requires review."),
-            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Αντιγραφή πηγής","Copy source"),Copy),Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),_status);
+            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),_status);
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
+        _department.SelectionChanged+=(_,_)=>{if(!_changing)Refresh();};
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         _status.Text=T("Δεν έχει φορτωθεί συλλογή. Ανοίξτε αρχείο JSON.","No collection loaded. Open a JSON file.");
         if(root is not null)LoadPack(root);
@@ -30,7 +35,7 @@ internal sealed class MuseumWorkspace:UserControl
         try
         {
             var entry=CulturalPack.Find(root,"met.json",MuseumCatalog.MaxBytes);
-            if(entry is not null){Set(MuseumCatalog.Parse(CulturalPack.ReadVerified(entry,MuseumCatalog.MaxBytes)));_status.Text+="\n"+entry.Attribution+" · "+entry.License;}
+            if(entry is not null){_attribution=entry.Attribution+" · "+entry.License;Set(MuseumCatalog.Parse(CulturalPack.ReadVerified(entry,MuseumCatalog.MaxBytes)));}
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException){_status.Text=ex.Message;}
     }
@@ -38,29 +43,30 @@ internal sealed class MuseumWorkspace:UserControl
     {
         var picker=new OpenFileDialog{Filter="Met JSON (*.json)|*.json",CheckFileExists=true};
         if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
-        try{Set(MuseumCatalog.Read(picker.FileName));}
+        try{var catalog=MuseumCatalog.Read(picker.FileName);_attribution=T("Τοπικό αρχείο · εκκρεμεί έλεγχος προέλευσης","Local file · provenance review pending");Set(catalog); }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){_status.Text=ex.Message;}
     }
     private void Set(MuseumCatalog c)
     {
-        _catalog=c;_department.ItemsSource=new[]{T("Όλες","All")}.Concat(c.Items.Select(x=>x.Department).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_department.SelectedIndex=0;Refresh();
+        _changing=true;try{_catalog=c;_department.ItemsSource=new[]{T("Όλες","All")}.Concat(c.Items.Select(x=>x.Department).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_department.SelectedIndex=0;}finally{_changing=false;}Refresh();
     }
-    private void ClearFilters(){_query.Text="";_department.SelectedIndex=0;Refresh();}
+    private void ClearFilters(){_changing=true;try{_query.Text="";_department.SelectedIndex=0;}finally{_changing=false;}Refresh();}
     private void Refresh()
     {
         if(_catalog is null)return;
         var rows=_catalog.Search(_query.Text.Trim(),_department.SelectedIndex>0?_department.SelectedItem as string??"":"");
-        _list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;
-        _status.Text=$"{rows.Count}/{_catalog.Items.Count} · {T("έως 100","max 100")} · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}\nSHA256: {_catalog.Sha256}";
+        _list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();
+        _status.Text=$"{rows.Count}/{_catalog.Items.Count} · {T("έως 100","max 100")} · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}\nSHA256: {_catalog.Sha256}\n{_attribution}";
     }
     private void Detail()
     {
+        _copy.IsEnabled=_list.SelectedItem is MuseumCatalog.Item item&&HistoryLink.SourceUri(item.ObjectUrl) is not null;
         _detail.Text=_list.SelectedItem is MuseumCatalog.Item p?$"{p.Title}\n{p.Department} · {p.Culture}\n{p.Date}\n{p.Medium}\n\n{p.Credit}\n{p.ObjectUrl}\n\nMet ID: {p.Id}\n{T("Δηλωμένο public domain · η προέλευση του τοπικού αρχείου δεν έχει επαληθευτεί.","Declared public domain · local file provenance not verified.")}":"";
     }
     private void Copy()
     {
-        if(_list.SelectedItem is not MuseumCatalog.Item p)return;
-        try{Clipboard.SetText(p.ObjectUrl);}catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}
+        if(_list.SelectedItem is not MuseumCatalog.Item p||HistoryLink.SourceUri(p.ObjectUrl) is not Uri uri)return;
+        try{Clipboard.SetText(uri.AbsoluteUri);_status.Text=T("Η πηγή αντιγράφηκε.","Source copied.");}catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}
     }
     internal void AssertPackLoaded(string root)
     {
@@ -72,7 +78,7 @@ internal sealed class MuseumWorkspace:UserControl
     internal void RunSmoke()
     {
         Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));
-        if(_list.Items.Count!=1||!_detail.Text.Contains("SYNTHETIC"))throw new Exception("Museum display failed.");
-        _query.Text="nonexistent";Refresh();if(_list.Items.Count!=0)throw new Exception("Museum filter failed.");ClearFilters();if(_list.Items.Count!=1)throw new Exception("Museum reset failed.");
+        if(_list.Items.Count!=1||!_detail.Text.Contains("SYNTHETIC")||!_copy.IsEnabled)throw new Exception("Museum display failed.");
+        _query.Text="nonexistent";Refresh();if(_list.Items.Count!=0||_copy.IsEnabled)throw new Exception("Museum filter failed.");ClearFilters();if(_list.Items.Count!=1)throw new Exception("Museum reset failed.");
     }
 }

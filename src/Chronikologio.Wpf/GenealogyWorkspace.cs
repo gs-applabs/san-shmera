@@ -68,7 +68,7 @@ internal sealed class GenealogyWorkspace : UserControl
         if(_document is null)return;_search.Text="";Refresh();
         var person=_document.People.FirstOrDefault(x=>x.Id==id);if(person is not null){_people.SelectedItem=person;_people.ScrollIntoView(person);}
     }
-    private void Clear(){_document=null;_people.ItemsSource=null;_detail.Text=_status.Text=_search.Text="";}
+    private void Clear(){_document=null;_people.ItemsSource=null;_relations.Children.Clear();_detail.Text=_status.Text=_search.Text="";}
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()
     {
@@ -77,5 +77,6 @@ internal sealed class GenealogyWorkspace : UserControl
         _search.Text="Child";Refresh();if(_people.Items.Count!=1||!_detail.Text.Contains("Fictional"))throw new Exception("Genealogy search failed.");
         _search.Text="";Refresh();
         Navigate("@I2@");if((_people.SelectedItem as GedcomPreview.Person)?.Id!="@I2@")throw new Exception("Relationship navigation failed.");
+        Clear();if(_document is not null||_people.Items.Count!=0||_relations.Children.Count!=0||_detail.Text.Length!=0)throw new Exception("Private genealogy clear failed.");
     }
 }
