@@ -16,6 +16,7 @@ internal sealed class PreviewSettings
     public int ReadingFontSize{get;set;}=14;
     public bool NavigationVisible{get;set;}=true;
     public bool PersonalStartupReminder{get;set;}
+    public bool DailyPersonalReminder{get;set;}
     public bool AutomaticPublicFeed{get;set;}
     public bool StartupUpdateCheck{get;set;}
     public double Width{get;set;}=1280;

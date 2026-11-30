@@ -22,6 +22,13 @@ internal static class Program
     public static void Main(string[] args)
     {
         var app=new Application();
+        if(args.Length==1&&args[0]==DailyReminder.Argument)
+        {
+            try{DailyReminder.Run(app);}
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException){}
+            return;
+        }
+        if(args.Length==1&&args[0]=="--smoke-reminder-task"){DailyReminder.RunTaskSmoke();return;}
         if(!TryResolveLaunch(args,AppContext.BaseDirectory,out var root,out var smoke,out var entry))
         {
             MessageBox.Show("Chronikologio: [--data <directory>] [--entry <id>]","Chronikologio 2.0");
