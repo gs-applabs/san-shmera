@@ -5,7 +5,7 @@ namespace Chronikologio.Core;
 // RFC 5545 single all-day DTSTART cadence, without BYxxx or detached exceptions; explicit date sets supported.
 // Invalid dates are skipped, not clamped. COUNT counts actual occurrences.
 public enum PersonalFrequency { Daily, Weekly, Monthly, Yearly }
-public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval=1,int? Count=null,DateOnly? Until=null,string ExcludedDates="",string AdditionalDates="",string ByDay="",string ByMonthDay="")
+public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval=1,int? Count=null,DateOnly? Until=null,string ExcludedDates="",string AdditionalDates="",string ByDay="",string ByMonthDay="",string ByMonth="",string BySetPos="",string WeekStart="MO")
 {
     public const int MaxCount=1000,MaxInterval=366,MaxDateSet=366;
     public bool IsValid(DateOnly start)=>Enum.IsDefined(Frequency)&&Interval is >=1 and <=MaxInterval&&
@@ -17,7 +17,8 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
         (Interval==1?"":";INTERVAL="+Interval.ToString(CultureInfo.InvariantCulture))+
         (Count.HasValue?";COUNT="+Count.Value.ToString(CultureInfo.InvariantCulture):"")+
         (Until.HasValue?";UNTIL="+Until.Value.ToString("yyyyMMdd",CultureInfo.InvariantCulture):"")+
-        (ByDay.Length==0?"":";BYDAY="+ByDay)+(ByMonthDay.Length==0?"":";BYMONTHDAY="+ByMonthDay);
+        (ByDay.Length==0?"":";BYDAY="+ByDay)+(ByMonthDay.Length==0?"":";BYMONTHDAY="+ByMonthDay)+
+        (ByMonth.Length==0?"":";BYMONTH="+ByMonth)+(BySetPos.Length==0?"":";BYSETPOS="+BySetPos)+(WeekStart=="MO"?"":";WKST="+WeekStart);
 
     public static bool TryParse(string text,DateOnly start,out PersonalRecurrence? rule)
     {
@@ -27,7 +28,7 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
         {
             var pair=part.Split('=',2);
             if(pair.Length!=2||!fields.TryAdd(pair[0],pair[1])||
-                pair[0] is not ("FREQ" or "INTERVAL" or "COUNT" or "UNTIL" or "BYDAY" or "BYMONTHDAY"))return false;
+                pair[0] is not ("FREQ" or "INTERVAL" or "COUNT" or "UNTIL" or "BYDAY" or "BYMONTHDAY" or "BYMONTH" or "BYSETPOS" or "WKST"))return false;
         }
         if(!fields.TryGetValue("FREQ",out var freq))return false;
         var frequency=freq switch{"DAILY"=>PersonalFrequency.Daily,"WEEKLY"=>PersonalFrequency.Weekly,
@@ -44,68 +45,115 @@ public sealed record PersonalRecurrence(PersonalFrequency Frequency,int Interval
             if(!DateOnly.TryParseExact(uv,"yyyyMMdd",CultureInfo.InvariantCulture,DateTimeStyles.None,out var date))return false;
             until=date;
         }
-        var result=new PersonalRecurrence(frequency,interval,count,until,ByDay:fields.GetValueOrDefault("BYDAY",""),ByMonthDay:fields.GetValueOrDefault("BYMONTHDAY",""));
-        if(fields.ContainsKey("BYDAY")&&result.ByDay.Length==0||fields.ContainsKey("BYMONTHDAY")&&result.ByMonthDay.Length==0)return false;
+        var result=new PersonalRecurrence(frequency,interval,count,until,ByDay:fields.GetValueOrDefault("BYDAY",""),ByMonthDay:fields.GetValueOrDefault("BYMONTHDAY",""),ByMonth:fields.GetValueOrDefault("BYMONTH",""),BySetPos:fields.GetValueOrDefault("BYSETPOS",""),WeekStart:fields.GetValueOrDefault("WKST","MO"));
+        if(fields.Any(kv=>kv.Value.Length==0))return false;
         if(!result.IsValid(start))return false;
         rule=result;return true;
     }
 
     private static readonly string[] DayNames=["MO","TU","WE","TH","FR","SA","SU"];
     private static int MondayIndex(DateOnly d)=>((int)d.DayOfWeek+6)%7;
+    private static bool IntList(string? text,int minimum,int maximum,bool nonzero,out int[] values)
+    {
+        values=[];if(text is null||text.Length>200)return false;
+        if(text.Length==0)return true;
+        var list=new HashSet<int>();
+        foreach(var token in text.Split(','))
+            if(!int.TryParse(token,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out int n)||n<minimum||n>maximum||nonzero&&n==0||!list.Add(n))return false;
+        values=list.Order().ToArray();return true;
+    }
+    private sealed record Selector(int[] Months,int[] MonthDays,(int Day,int Ordinal)[] Weekdays,int[] Positions,int WeekStart);
+    private bool ParseSelectors(out Selector selector)
+    {
+        selector=null!;
+        if(!IntList(ByMonth,1,12,false,out var months)||!IntList(ByMonthDay,-31,31,true,out var monthDays)||
+           !IntList(BySetPos,-366,366,true,out var positions)||ByDay is null||ByDay.Length>200)return false;
+        int weekStart=Array.IndexOf(DayNames,WeekStart);
+        if(weekStart<0||WeekStart!="MO"&&Frequency!=PersonalFrequency.Weekly||
+           monthDays.Length>0&&Frequency==PersonalFrequency.Weekly)return false;
+        var weekdays=new HashSet<(int Day,int Ordinal)>();
+        if(ByDay.Length>0)
+            foreach(var token in ByDay.Split(','))
+            {
+                if(token.Length<2)return false;
+                int day=Array.IndexOf(DayNames,token[^2..]),ordinal=0;
+                if(day<0)return false;
+                if(token.Length>2&&(!int.TryParse(token[..^2],NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out ordinal)||
+                    ordinal is < -53 or >53 or 0||Frequency is PersonalFrequency.Daily or PersonalFrequency.Weekly||
+                    (Frequency==PersonalFrequency.Monthly||months.Length>0)&&Math.Abs(ordinal)>5))return false;
+                if(!weekdays.Add((day,ordinal)))return false;
+            }
+        if(positions.Length>0&&months.Length==0&&monthDays.Length==0&&weekdays.Count==0)return false;
+        selector=new(months,monthDays,weekdays.ToArray(),positions,weekStart);return true;
+    }
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool HasSelectors=>!string.IsNullOrEmpty(ByDay)||!string.IsNullOrEmpty(ByMonthDay);
+    public bool HasSelectors=>!string.IsNullOrEmpty(ByDay)||!string.IsNullOrEmpty(ByMonthDay)||!string.IsNullOrEmpty(ByMonth)||!string.IsNullOrEmpty(BySetPos)||WeekStart!="MO";
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool HasAdvancedSelectors=>!string.IsNullOrEmpty(ByMonth)||!string.IsNullOrEmpty(BySetPos)||WeekStart!="MO"||
+        !string.IsNullOrEmpty(ByDay)&&Frequency!=PersonalFrequency.Weekly||!string.IsNullOrEmpty(ByMonthDay)&&Frequency!=PersonalFrequency.Monthly;
     private bool ValidSelectors(DateOnly start)
     {
-        if(ByDay is null||ByMonthDay is null||ByDay.Length>20||ByMonthDay.Length>124)return false;
-        if(ByDay.Length>0)
+        if(!ParseSelectors(out var s))return false;
+        return !HasSelectors||PeriodCandidates(start,Period(start,s),s).Contains(start);
+    }
+    private long Period(DateOnly d,Selector s)=>Frequency switch
+    {
+        PersonalFrequency.Daily=>d.DayNumber,
+        PersonalFrequency.Weekly=>d.DayNumber-(MondayIndex(d)-s.WeekStart+7)%7,
+        PersonalFrequency.Monthly=>(d.Year-1)*12L+d.Month-1,
+        _=>d.Year-1
+    };
+    private IReadOnlyList<DateOnly> PeriodCandidates(DateOnly start,long period,Selector s)
+    {
+        long low,high;
+        switch(Frequency)
         {
-            var days=ByDay.Split(',');
-            if(Frequency!=PersonalFrequency.Weekly||days.Distinct().Count()!=days.Length||days.Any(d=>!DayNames.Contains(d))||
-                !days.Contains(DayNames[MondayIndex(start)]))return false;
+            case PersonalFrequency.Daily:low=high=period;break;
+            case PersonalFrequency.Weekly:low=period;high=period+6;break;
+            case PersonalFrequency.Monthly:
+                int y=(int)(period/12)+1,m=(int)(period%12)+1;
+                low=new DateOnly(y,m,1).DayNumber;high=low+DateTime.DaysInMonth(y,m)-1;break;
+            default:
+                int year=(int)period+1;
+                low=new DateOnly(year,1,1).DayNumber;high=low+(DateTime.IsLeapYear(year)?365:364);break;
         }
-        if(ByMonthDay.Length>0)
+        var dates=new List<DateOnly>();
+        for(long n=Math.Max(0,low);n<=Math.Min(high,DateOnly.MaxValue.DayNumber);n++)
         {
-            if(Frequency!=PersonalFrequency.Monthly)return false;
-            var tokens=ByMonthDay.Split(',');
-            var values=new HashSet<int>();
-            foreach(var token in tokens)
-                if(!int.TryParse(token,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var day)||day is < -31 or >31 or 0||!values.Add(day))return false;
-            var length=DateTime.DaysInMonth(start.Year,start.Month);
-            if(!values.Any(day=>(day>0?day:length+1+day)==start.Day))return false;
+            var d=DateOnly.FromDayNumber((int)n);
+            int length=DateTime.DaysInMonth(d.Year,d.Month);
+            if(s.Months.Length>0&&!s.Months.Contains(d.Month))continue;
+            if(Frequency==PersonalFrequency.Yearly&&s.Months.Length==0&&s.MonthDays.Length==0&&s.Weekdays.Length==0&&d.Month!=start.Month)continue;
+            if(s.MonthDays.Length>0&&!s.MonthDays.Any(x=>(x>0?x:length+1+x)==d.Day))continue;
+            if(s.Weekdays.Length>0)
+            {
+                int index=MondayIndex(d);
+                int ordinalDay=Frequency==PersonalFrequency.Yearly&&s.Months.Length==0?d.DayOfYear:d.Day;
+                int ordinalLength=Frequency==PersonalFrequency.Yearly&&s.Months.Length==0?(DateTime.IsLeapYear(d.Year)?366:365):length;
+                if(!s.Weekdays.Any(x=>x.Day==index&&(x.Ordinal==0||x.Ordinal==(ordinalDay-1)/7+1||x.Ordinal==-((ordinalLength-ordinalDay)/7+1))))continue;
+            }
+            else if(Frequency==PersonalFrequency.Weekly&&MondayIndex(d)!=MondayIndex(start))continue;
+            else if(Frequency is PersonalFrequency.Monthly or PersonalFrequency.Yearly&&s.MonthDays.Length==0&&d.Day!=start.Day)continue;
+            dates.Add(d);
         }
-        return true;
+        if(s.Positions.Length==0)return dates;
+        return s.Positions.Select(p=>p>0?p-1:dates.Count+p).Where(i=>i>=0&&i<dates.Count).Distinct().Order().Select(i=>dates[i]).ToArray();
     }
     private DateOnly? NextSelected(DateOnly start,DateOnly reference,HashSet<DateOnly> excluded)
     {
-        // RFC default week start is Monday. DTSTART must match the selector.
-        long origin=ByDay.Length>0?start.DayNumber-MondayIndex(start):(start.Year-1)*12L+start.Month-1;
-        long target=ByDay.Length>0?reference.DayNumber-MondayIndex(reference):(reference.Year-1)*12L+reference.Month-1;
-        long step=Interval*(ByDay.Length>0?7L:1L);
-        long limit=ByDay.Length>0?DateOnly.MaxValue.DayNumber:9999L*12-1;
+        if(!ParseSelectors(out var s))throw new InvalidDataException("Invalid selectors.");
+        long origin=Period(start,s),target=Period(reference,s),limit=Period(DateOnly.MaxValue,s);
+        long step=Interval*(Frequency==PersonalFrequency.Weekly?7L:1L);
         long first=Count.HasValue?0:Math.Max(0,(target-origin)/step);
         int valid=0;
-        var weekdays=ByDay.Length==0?Array.Empty<int>():ByDay.Split(',').Select(d=>Array.IndexOf(DayNames,d)).Order().ToArray();
-        var monthDays=ByMonthDay.Length==0?Array.Empty<int>():ByMonthDay.Split(',').Select(d=>int.Parse(d,CultureInfo.InvariantCulture)).ToArray();
         for(long n=first;origin+n*step<=limit;n++)
-        {
-            long period=origin+n*step;
-            IEnumerable<long> candidates;
-            if(weekdays.Length>0)candidates=weekdays.Select(d=>period+d);
-            else
+            foreach(var hit in PeriodCandidates(start,origin+n*step,s))
             {
-                int year=(int)(period/12)+1,month=(int)(period%12)+1,length=DateTime.DaysInMonth(year,month);
-                long day0=new DateOnly(year,month,1).DayNumber-1L;
-                candidates=monthDays.Select(d=>d>0?d:length+1+d).Where(d=>d>=1&&d<=length).Distinct().Order().Select(d=>day0+d);
-            }
-            foreach(var number in candidates)
-            {
-                if(number<start.DayNumber||number>DateOnly.MaxValue.DayNumber)continue;
-                var hit=DateOnly.FromDayNumber((int)number);
+                if(hit<start)continue;
                 if(Until.HasValue&&hit>Until.Value)return null;
                 if(Count.HasValue&&++valid>Count.Value)return null;
                 if(hit>=reference&&!excluded.Contains(hit))return hit;
             }
-        }
         return null;
     }
 

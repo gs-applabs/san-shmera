@@ -75,7 +75,7 @@ internal sealed class PersonalWorkspace : UserControl
         var editor=new StackPanel();
         foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,Text(T("Προαιρετική λήξη (συμπεριλαμβάνεται για ολοήμερα)","Optional end (inclusive for all-day)")),_endDate,
             Text(T("Ώρες έναρξης/λήξης HH:mm ή HH:mm:ss (και οι δύο)","Start/end HH:mm or HH:mm:ss (both)")),Row(_startTime,_endTime,_utc),
-            Text(T("Οι υπενθυμίσεις αφορούν την καταγεγραμμένη ημερομηνία, όχι την ακριβή ώρα. Οι ωριαίες επαναλήψεις UTC/χωρίς ζώνη δέχονται COUNT ή χωρίς λήξη, όχι UNTIL/EXDATE/RDATE.","Reminders use recorded dates, not exact times. UTC/floating timed recurrence accepts COUNT or no end, not UNTIL/EXDATE/RDATE.")),_kind,_yearly,Text(T("Προαιρετικό RRULE αντί ετήσιας επανάληψης","Optional RRULE instead of annual recurrence")),_rule,Text(T("π.χ. FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10 (η έναρξη πρέπει να συμφωνεί)","e.g. FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10 (start must match)")),Text(T("Εξαιρέσεις EXDATE / πρόσθετες RDATE (YYYYMMDD, με κόμμα)","EXDATE exclusions / RDATE additions (comma-separated YYYYMMDD)")),_excluded,_additional,Text(T("Σημειώσεις","Notes")),_notes,
+            Text(T("Οι υπενθυμίσεις αφορούν την καταγεγραμμένη ημερομηνία, όχι την ακριβή ώρα. Οι ωριαίες επαναλήψεις UTC/χωρίς ζώνη δέχονται COUNT ή χωρίς λήξη, όχι UNTIL/EXDATE/RDATE.","Reminders use recorded dates, not exact times. UTC/floating timed recurrence accepts COUNT or no end, not UNTIL/EXDATE/RDATE.")),_kind,_yearly,Text(T("Προαιρετικό RRULE αντί ετήσιας επανάληψης","Optional RRULE instead of annual recurrence")),_rule,Text(T("π.χ. FREQ=MONTHLY;BYDAY=1MO;COUNT=10 (η έναρξη πρέπει να συμφωνεί)","e.g. FREQ=MONTHLY;BYDAY=1MO;COUNT=10 (start must match)")),Text(T("Εξαιρέσεις EXDATE / πρόσθετες RDATE (YYYYMMDD, με κόμμα)","EXDATE exclusions / RDATE additions (comma-separated YYYYMMDD)")),_excluded,_additional,Text(T("Σημειώσεις","Notes")),_notes,
             Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,_icsNotes,_knownZones,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import))})editor.Children.Add(e);
         if(_legacyPath is not null&&File.Exists(_legacyPath))editor.Children.Add(Button(T("Εισαγωγή παλαιού ημερολογίου","Import previous calendar"),ImportLegacy));
         page.Children.Add(Split(_list,Card(Scroll(editor))));Content=page;Reload();
@@ -215,11 +215,11 @@ internal sealed class PersonalWorkspace : UserControl
         _title.Text="Extended edited";Save();
         if(_snapshot.Events.Single(x=>x.Id==extended.Id).Span!=extended.Span)throw new Exception("Extended event data lost during edit.");
         _snapshot=_store.Save(_snapshot.Revision,_snapshot.Events.Where(e=>e.Id!=extended.Id));Clear();Refresh();
-        _title.Text="Recurring fixture";_date.Text="31/01/2026";_rule.Text="FREQ=MONTHLY;COUNT=3";_excluded.Text="20260331";_additional.Text="20260402";Save();
+        _title.Text="Recurring fixture";_date.Text="31/01/2026";_rule.Text="FREQ=MONTHLY;COUNT=3;BYMONTHDAY=-1";_excluded.Text="20260331";_additional.Text="20260402";Save();
         var recurring=_snapshot.Events.Single(x=>x.Title=="Recurring fixture");
         if(recurring.Recurrence is not {Frequency:PersonalFrequency.Monthly,Count:3})throw new Exception("Recurring calendar save failed: "+_status.Text);
         Reload();_list.SelectedItem=_list.Items.Cast<Display>().Single(x=>x.Event.Id==recurring.Id);
-        if(_rule.Text!="FREQ=MONTHLY;COUNT=3"||_excluded.Text!="20260331"||_additional.Text!="20260402")throw new Exception("Recurring calendar edit lost rule.");
+        if(_rule.Text!="FREQ=MONTHLY;COUNT=3;BYMONTHDAY=-1"||_excluded.Text!="20260331"||_additional.Text!="20260402")throw new Exception("Recurring calendar edit lost rule.");
         _title.Text="Recurring edited";Save();
         if(_snapshot.Events.Single(x=>x.Id==recurring.Id).Recurrence!=recurring.Recurrence)throw new Exception("Recurring calendar edit failed.");
         _snapshot=_store.Save(_snapshot.Revision,_snapshot.Events.Where(e=>e.Id!=recurring.Id));Clear();Refresh();

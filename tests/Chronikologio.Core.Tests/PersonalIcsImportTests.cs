@@ -215,6 +215,38 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void AdvancedSelectorsFollowPeriodPositionsAndWeekStart()
+    {
+        var input=Calendar(
+            Event("lastwork","DTSTART;VALUE=DATE:20260130","RRULE:FREQ=MONTHLY;BYDAY=MO,TU,WE,TH,FR;BYSETPOS=-1;COUNT=3\r\n"),
+            Event("ordinal","DTSTART;VALUE=DATE:20260105","RRULE:FREQ=MONTHLY;BYDAY=1MO;COUNT=3\r\n"),
+            Event("month","DTSTART;VALUE=DATE:20260115","RRULE:FREQ=YEARLY;BYMONTH=1,7;COUNT=3\r\n"),
+            Event("week","DTSTART;VALUE=DATE:20260329","RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=SU,MO;WKST=SU;COUNT=4\r\n"),
+            Event("yearordinal","DTSTART;VALUE=DATE:20261126","RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=4TH;COUNT=2\r\n"));
+        Assert.Empty(PersonalIcsImport.Parse(input,true).Events);
+        var preview=PersonalIcsImport.Parse(input,true,allowExtended:true);
+        Assert.Equal(0,preview.Skipped);Assert.Equal(5,preview.Events.Count);
+        DateOnly? Next(int i,DateOnly date)=>preview.Events[i].Recurrence!.Next(preview.Events[i].Date,date);
+        Assert.Equal(new DateOnly(2026,2,27),Next(0,new(2026,2,1)));
+        Assert.Equal(new DateOnly(2026,3,31),Next(0,new(2026,3,1)));
+        Assert.Null(Next(0,new(2026,4,1)));
+        Assert.Equal(new DateOnly(2026,2,2),Next(1,new(2026,1,6)));
+        Assert.Equal(new DateOnly(2026,7,15),Next(2,new(2026,1,16)));
+        Assert.Equal(new DateOnly(2026,3,30),Next(3,new(2026,3,30)));
+        Assert.Equal(new DateOnly(2026,4,12),Next(3,new(2026,3,31)));
+        Assert.Equal(new DateOnly(2027,11,25),Next(4,new(2027,1,1)));
+        Assert.False(PersonalRecurrence.TryParse("FREQ=MONTHLY;BYSETPOS=-1",new(2026,1,30),out _));
+        Assert.False(PersonalRecurrence.TryParse("FREQ=MONTHLY;BYDAY=1MO",new(2026,1,6),out _));
+        Assert.False(PersonalRecurrence.TryParse("FREQ=DAILY;BYDAY=1MO",new(2026,1,5),out _));
+        var store=new PersonalCalendar(Path.Combine(_root,"personal.json"),true);
+        var saved=store.MergeIcs(preview,"");var full=Path.Combine(_root,"full.ics");
+        store.WriteFullIcs(full,DateTime.UtcNow);
+        Assert.Equal(saved.Snapshot.Events,PersonalIcsImport.Read(full,true,allowExtended:true).Events);
+        using var doc=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(_root,"personal.json")));
+        Assert.Equal(6,doc.RootElement.GetProperty("Version").GetInt32());
+    }
+
+    [Fact]
     public void NotesAreOptInAndOneDayDurationIsEquivalent()
     {
         var input=Calendar(

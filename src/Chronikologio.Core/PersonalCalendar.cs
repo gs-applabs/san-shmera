@@ -42,7 +42,7 @@ public sealed class PersonalCalendar
             var bytes = new byte[(int)input.Length];
             input.ReadExactly(bytes);
             var doc = JsonSerializer.Deserialize<Document>(bytes) ?? throw new InvalidDataException("Invalid calendar.");
-            if (doc.Version is not (1 or 2 or 3 or 4 or 5) || doc.Version>=2&&!extended || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
+            if (doc.Version is not (1 or 2 or 3 or 4 or 5 or 6) || doc.Version>=2&&!extended || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
             Validate(doc.Events);
             if(doc.Version<RequiredVersion(doc.Events))throw new InvalidDataException("Extended event in older calendar schema.");
             return new(doc.Revision,Array.AsReadOnly(doc.Events));
@@ -52,7 +52,7 @@ public sealed class PersonalCalendar
         catch (JsonException ex) { throw new InvalidDataException("Personal calendar cannot be read; original preserved.",ex); }
     }
 
-    private static int RequiredVersion(IEnumerable<PersonalEvent> events)=>events.Any(e=>e.Recurrence?.HasSelectors==true||e.Recurrence is not null&&e.Span is not null)?5:events.Any(e=>e.Recurrence?.HasDateSets==true)?4:events.Any(e=>e.Recurrence is not null)?3:events.Any(e=>e.Span is not null)?2:1;
+    private static int RequiredVersion(IEnumerable<PersonalEvent> events)=>events.Any(e=>e.Recurrence?.HasAdvancedSelectors==true)?6:events.Any(e=>e.Recurrence?.HasSelectors==true||e.Recurrence is not null&&e.Span is not null)?5:events.Any(e=>e.Recurrence?.HasDateSets==true)?4:events.Any(e=>e.Recurrence is not null)?3:events.Any(e=>e.Span is not null)?2:1;
     private static void Validate(IReadOnlyCollection<PersonalEvent> events)
     {
         if (events.Count > MaxEvents) throw new InvalidDataException("Too many personal events.");
