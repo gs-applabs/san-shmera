@@ -51,11 +51,17 @@ internal sealed class PersonalWorkspace : UserControl
         try{_list.SelectedItem=_list.Items.Cast<Display>().FirstOrDefault(d=>d.Event.Id==_editing);}
         finally{_changingSelection=false;}
     }
-    private sealed record Display(PersonalEvent Event,DateOnly Date){public string Label=>Civil(Date)+" · "+Event.Title+SpanLabel(Event)+(Event.Recurrence is { } rule?" · "+rule.RuleText+(rule.HasDateSets?" · EXDATE/RDATE":""):"");}
+    private sealed record Display(PersonalEvent Event,DateOnly Date,DateOnly? SeriesStart=null){public string Label=>Civil(Date)+" · "+Event.Title+SpanLabel(Event,SeriesStart)+(Event.Recurrence is { } rule?" · "+rule.RuleText+(rule.HasDateSets?" · EXDATE/RDATE":""):"");}
     private static string Clock(TimeOnly? t)=>t?.ToString("HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture)??"";
-    internal static string SpanLabel(PersonalEvent e)=>e.Span is not { } span?"":span.StartTime.HasValue?
-        $" · {Civil(e.Date)} {Clock(span.StartTime)} → {Civil(span.EndDate)} {Clock(span.EndTime)} · "+(span.Utc?"UTC":T("Χωρίς ζώνη","Floating")):
-        $" · {Civil(e.Date)} – {Civil(span.EndDate)}";
+    internal static string SpanLabel(PersonalEvent e,DateOnly? occurrenceStart=null)
+    {
+        if(e.Span is not { } span)return "";
+        var start=occurrenceStart??e.Date;
+        var end=start.AddDays(span.EndDate.DayNumber-e.Date.DayNumber);
+        return span.StartTime.HasValue?
+            $" · {Civil(start)} {Clock(span.StartTime)} → {Civil(end)} {Clock(span.EndTime)} · "+(span.Utc?"UTC":T("Χωρίς ζώνη","Floating")):
+            $" · {Civil(start)} – {Civil(end)}";
+    }
     public PersonalWorkspace(string path,string? legacyPath=null,Func<bool>? confirmDiscard=null)
     {
         _store=new PersonalCalendar(path,true);_legacyPath=legacyPath;_confirmDiscard=confirmDiscard;_date.Text=Civil(DateOnly.FromDateTime(DateTime.Today));
@@ -69,7 +75,7 @@ internal sealed class PersonalWorkspace : UserControl
         var editor=new StackPanel();
         foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,Text(T("Προαιρετική λήξη (συμπεριλαμβάνεται για ολοήμερα)","Optional end (inclusive for all-day)")),_endDate,
             Text(T("Ώρες έναρξης/λήξης HH:mm ή HH:mm:ss (και οι δύο)","Start/end HH:mm or HH:mm:ss (both)")),Row(_startTime,_endTime,_utc),
-            Text(T("Οι υπενθυμίσεις αφορούν την καταγεγραμμένη ημερομηνία, όχι την ακριβή ώρα. Επανάληψη μόνο για μονοήμερα ολοήμερα γεγονότα.","Reminders use recorded dates, not exact times. Recurrence only for single-day all-day events.")),_kind,_yearly,Text(T("Προαιρετικό RRULE αντί ετήσιας επανάληψης","Optional RRULE instead of annual recurrence")),_rule,Text(T("π.χ. FREQ=WEEKLY;INTERVAL=2;COUNT=10 — μόνο ολοήμερα μονοήμερα","e.g. FREQ=WEEKLY;INTERVAL=2;COUNT=10 — single all-day only")),Text(T("Εξαιρέσεις EXDATE / πρόσθετες RDATE (YYYYMMDD, με κόμμα)","EXDATE exclusions / RDATE additions (comma-separated YYYYMMDD)")),_excluded,_additional,Text(T("Σημειώσεις","Notes")),_notes,
+            Text(T("Οι υπενθυμίσεις αφορούν την καταγεγραμμένη ημερομηνία, όχι την ακριβή ώρα. Οι ωριαίες επαναλήψεις UTC/χωρίς ζώνη δέχονται COUNT ή χωρίς λήξη, όχι UNTIL/EXDATE/RDATE.","Reminders use recorded dates, not exact times. UTC/floating timed recurrence accepts COUNT or no end, not UNTIL/EXDATE/RDATE.")),_kind,_yearly,Text(T("Προαιρετικό RRULE αντί ετήσιας επανάληψης","Optional RRULE instead of annual recurrence")),_rule,Text(T("π.χ. FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10 (η έναρξη πρέπει να συμφωνεί)","e.g. FREQ=WEEKLY;BYDAY=MO,WE;COUNT=10 (start must match)")),Text(T("Εξαιρέσεις EXDATE / πρόσθετες RDATE (YYYYMMDD, με κόμμα)","EXDATE exclusions / RDATE additions (comma-separated YYYYMMDD)")),_excluded,_additional,Text(T("Σημειώσεις","Notes")),_notes,
             Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,_icsNotes,_knownZones,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import))})editor.Children.Add(e);
         if(_legacyPath is not null&&File.Exists(_legacyPath))editor.Children.Add(Button(T("Εισαγωγή παλαιού ημερολογίου","Import previous calendar"),ImportLegacy));
         page.Children.Add(Split(_list,Card(Scroll(editor))));Content=page;Reload();
@@ -89,7 +95,7 @@ internal sealed class PersonalWorkspace : UserControl
         var due=PersonalCalendar.DueWithin(_snapshot.Events,today,6);
         _due.Text=$"{T("Σήμερα","Today")}: {due.Count(x=>x.Date==today)} · {T("7 ημέρες","7 days")}: {due.Count}";
         _changingSelection=true;
-        try{_list.ItemsSource=_upcoming.IsChecked==true?(_week.IsChecked==true?due:PersonalCalendar.Upcoming(_snapshot.Events,today)).Select(x=>new Display(x.Event,x.Date)).ToArray():_snapshot.Events.OrderBy(x=>x.Date).Select(x=>new Display(x,x.Date)).ToArray();}
+        try{_list.ItemsSource=_upcoming.IsChecked==true?(_week.IsChecked==true?due:PersonalCalendar.Upcoming(_snapshot.Events,today)).Select(x=>new Display(x.Event,x.Date,x.SeriesStart)).ToArray():_snapshot.Events.OrderBy(x=>x.Date).Select(x=>new Display(x,x.Date)).ToArray();}
         finally{_changingSelection=false;}SyncSelection();
     }
     private void Edit()
@@ -122,13 +128,13 @@ internal sealed class PersonalWorkspace : UserControl
         else if(last!=d)span=new(last);
         if(_utc.IsChecked==true&&span?.StartTime is null)throw new ArgumentException(T("Η επιλογή UTC απαιτεί ώρες.","UTC requires times."));
         PersonalRecurrence? recurrence=null;
-        if(!string.IsNullOrWhiteSpace(_rule.Text)&&(!PersonalRecurrence.TryParse(_rule.Text.Trim(),d,out recurrence)||_yearly.IsChecked==true||span is not null))
+        if(!string.IsNullOrWhiteSpace(_rule.Text)&&(!PersonalRecurrence.TryParse(_rule.Text.Trim(),d,out recurrence)||_yearly.IsChecked==true))
             throw new ArgumentException(T("Μη υποστηριζόμενος κανόνας ή ασύμβατη επανάληψη.","Unsupported rule or incompatible recurrence."));
         if(!PersonalRecurrence.TryDateSet(_excluded.Text.Trim(),out var excluded)||!PersonalRecurrence.TryDateSet(_additional.Text.Trim(),out var added)||
             recurrence is null&&(excluded.Length>0||added.Length>0))throw new ArgumentException(T("Μη έγκυρες ημερομηνίες ή απουσία RRULE.","Invalid dates or missing RRULE."));
         if(recurrence is not null)recurrence=recurrence with {ExcludedDates=excluded,AdditionalDates=added};
         bool yearly=_yearly.IsChecked==true;
-        if(recurrence is {Frequency:PersonalFrequency.Yearly,Interval:1,Count:null,Until:null,HasDateSets:false}&&!(d.Month==2&&d.Day==29)){yearly=true;recurrence=null;}
+        if(span is null&&recurrence is {Frequency:PersonalFrequency.Yearly,Interval:1,Count:null,Until:null,HasDateSets:false,HasSelectors:false}&&!(d.Month==2&&d.Day==29)){yearly=true;recurrence=null;}
         var e=new PersonalEvent(_editing??Guid.NewGuid(),d,_title.Text.Trim(),(PersonalEventKind)Math.Max(0,_kind.SelectedIndex),yearly,_notes.Text){Span=span,Recurrence=recurrence};
         _snapshot=_store.Save(ExpectedRevision(),_snapshot.Events.Where(x=>x.Id!=e.Id).Append(e));Clear();Refresh();_status.Text=T("Αποθηκεύτηκε.","Saved.");
     });

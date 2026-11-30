@@ -147,7 +147,7 @@ public static class PersonalIcsImport
             string.IsNullOrWhiteSpace(id.Value)||id.Value.Length>512||id.Value.Any(char.IsControl)||
             !p.TryGetValue("DTSTART",out var start)||
             !p.TryGetValue("SUMMARY",out var summary)||!summary.Header.Equals("SUMMARY",StringComparison.OrdinalIgnoreCase))return false;
-        PersonalEventSpan? span=null;
+        PersonalEventSpan? span=null;string? sourceZone=null;
         if(Date(start,"DTSTART",out var date))
         {
             if(p.TryGetValue("DTEND",out var end))
@@ -172,18 +172,18 @@ public static class PersonalIcsImport
             var last=date;var finish=begin;
             if(p.TryGetValue("DTEND",out var end)&&(!Stamp(end,"DTEND",allowKnownZones,out last,out finish,out var endUtc,out var endZone)||endUtc!=utc||endZone!=zone))return false;
             if(last<date||last==date&&finish<begin)return false;
-            span=new(last,begin,finish,utc);
+            span=new(last,begin,finish,utc);sourceZone=zone;
         }
         bool yearly=false;PersonalRecurrence? recurrence=null;
         if(p.TryGetValue("RRULE",out var rule))
         {
-            if(span is not null||!allowSimpleYearly||!rule.Header.Equals("RRULE",StringComparison.OrdinalIgnoreCase)||
+            if((span is not null&&!allowExtended)||sourceZone is not null||!allowSimpleYearly||!rule.Header.Equals("RRULE",StringComparison.OrdinalIgnoreCase)||
                 !PersonalRecurrence.TryParse(rule.Value,date,out var parsed))return false;
             var excluded=p.TryGetValue("EXDATE",out var ex)?ex.Value:"";
             var added=p.TryGetValue("RDATE",out var add)?add.Value:"";
-            if(parsed is {Frequency:PersonalFrequency.Yearly,Interval:1,Count:null,Until:null}&&!(date.Month==2&&date.Day==29)&&excluded.Length==0&&added.Length==0)
+            if(span is null&&parsed is {Frequency:PersonalFrequency.Yearly,Interval:1,Count:null,Until:null,HasSelectors:false}&&!(date.Month==2&&date.Day==29)&&excluded.Length==0&&added.Length==0)
                 yearly=true; // existing equivalent v1 representation
-            else if(allowExtended&&parsed is not null)recurrence=parsed with {ExcludedDates=excluded,AdditionalDates=added};
+            else if(allowExtended&&parsed is not null&&!(span?.StartTime is not null&&(parsed.Until.HasValue||excluded.Length>0||added.Length>0)))recurrence=parsed with {ExcludedDates=excluded,AdditionalDates=added};
             else return false;
         }
         if(recurrence is null&&(p.ContainsKey("EXDATE")||p.ContainsKey("RDATE")))return false;

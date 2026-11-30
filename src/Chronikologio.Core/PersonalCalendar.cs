@@ -14,7 +14,10 @@ public sealed record PersonalEvent(Guid Id, DateOnly Date, string Title, Persona
     [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public PersonalRecurrence? Recurrence{get;init;}
 }
-public sealed record PersonalOccurrence(PersonalEvent Event, DateOnly Date);
+public sealed record PersonalOccurrence(PersonalEvent Event, DateOnly Date)
+{
+    public DateOnly? SeriesStart{get;init;}
+}
 public sealed record PersonalCalendarSnapshot(string Revision, IReadOnlyList<PersonalEvent> Events);
 
 /// <summary>Local-only private calendar. Never used by the public day store, feed or plugin widget.
@@ -39,7 +42,7 @@ public sealed class PersonalCalendar
             var bytes = new byte[(int)input.Length];
             input.ReadExactly(bytes);
             var doc = JsonSerializer.Deserialize<Document>(bytes) ?? throw new InvalidDataException("Invalid calendar.");
-            if (doc.Version is not (1 or 2 or 3 or 4) || doc.Version>=2&&!extended || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
+            if (doc.Version is not (1 or 2 or 3 or 4 or 5) || doc.Version>=2&&!extended || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
             Validate(doc.Events);
             if(doc.Version<RequiredVersion(doc.Events))throw new InvalidDataException("Extended event in older calendar schema.");
             return new(doc.Revision,Array.AsReadOnly(doc.Events));
@@ -49,7 +52,7 @@ public sealed class PersonalCalendar
         catch (JsonException ex) { throw new InvalidDataException("Personal calendar cannot be read; original preserved.",ex); }
     }
 
-    private static int RequiredVersion(IEnumerable<PersonalEvent> events)=>events.Any(e=>e.Recurrence?.HasDateSets==true)?4:events.Any(e=>e.Recurrence is not null)?3:events.Any(e=>e.Span is not null)?2:1;
+    private static int RequiredVersion(IEnumerable<PersonalEvent> events)=>events.Any(e=>e.Recurrence?.HasSelectors==true||e.Recurrence is not null&&e.Span is not null)?5:events.Any(e=>e.Recurrence?.HasDateSets==true)?4:events.Any(e=>e.Recurrence is not null)?3:events.Any(e=>e.Span is not null)?2:1;
     private static void Validate(IReadOnlyCollection<PersonalEvent> events)
     {
         if (events.Count > MaxEvents) throw new InvalidDataException("Too many personal events.");
@@ -60,7 +63,7 @@ public sealed class PersonalCalendar
                 e.Title.Length > MaxTitle || e.Title.Any(char.IsControl) || e.Notes is null ||
                 e.Notes.Length > MaxNotes || !Enum.IsDefined(e.Kind))
                 throw new InvalidDataException("Invalid or duplicate personal event.");
-            if(e.Recurrence is { } recurrence&&(e.Yearly||e.Span is not null||!recurrence.IsValid(e.Date)))
+            if(e.Recurrence is { } recurrence&&(e.Yearly||!recurrence.IsValid(e.Date)||e.Span?.StartTime is not null&&(recurrence.Until.HasValue||recurrence.HasDateSets)))
                 throw new InvalidDataException("Invalid personal recurrence.");
             if(e.Span is { } span)
             {
@@ -217,7 +220,17 @@ public sealed class PersonalCalendar
         var result = new List<PersonalOccurrence>();
         foreach (var e in events)
         {
-            DateOnly? date = e.Recurrence is { } recurrence ? recurrence.Next(e.Date,reference) : e.Yearly ? CalendarTools.TryNextAnniversary(e.Date,reference) : e.Span is { } span&&span.EndDate>=reference ? (e.Date>=reference?e.Date:reference) : e.Date >= reference ? e.Date : null;
+            if(e.Recurrence is { } recurrence)
+            {
+                int duration=(e.Span?.EndDate.DayNumber??e.Date.DayNumber)-e.Date.DayNumber;
+                var earliest=DateOnly.FromDayNumber(Math.Max(0,reference.DayNumber-duration));
+                var start=recurrence.Next(e.Date,earliest);
+                if(start is { } hit&&(long)hit.DayNumber+duration<=DateOnly.MaxValue.DayNumber&&
+                    !(e.Span is {StartTime:null}&&(long)hit.DayNumber+duration==DateOnly.MaxValue.DayNumber))
+                    result.Add(new(e,hit<reference?reference:hit){SeriesStart=hit});
+                continue;
+            }
+            DateOnly? date = e.Yearly ? CalendarTools.TryNextAnniversary(e.Date,reference) : e.Span is { } span&&span.EndDate>=reference ? (e.Date>=reference?e.Date:reference) : e.Date >= reference ? e.Date : null;
             if (date.HasValue) result.Add(new(e,date.Value));
         }
         return result.OrderBy(x=>x.Date).ThenBy(x=>x.Event.Title,StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -252,7 +265,8 @@ public sealed class PersonalCalendar
         Line("BEGIN:VCALENDAR"); Line("VERSION:2.0"); Line("PRODID:-//GS App Labs//Chronikologio//EN"); Line("CALSCALE:GREGORIAN");
         foreach (var x in occurrences.Take(MaxEvents))
         {
-            var eventDate=x.Event.Span is null?x.Date:x.Event.Date;
+            var eventDate=preserveRecurrence?x.Event.Date:x.SeriesStart??(x.Event.Span is null?x.Date:x.Event.Date);
+            var endDate=x.Event.Span is { } span?eventDate.AddDays(span.EndDate.DayNumber-x.Event.Date.DayNumber):eventDate;
             string date = eventDate.ToString("yyyyMMdd",CultureInfo.InvariantCulture);
             Line("BEGIN:VEVENT"); Line("UID:"+x.Event.Id.ToString("N")+"-"+date+"@chronikologio.local");
             Line("DTSTAMP:"+utcNow.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'",CultureInfo.InvariantCulture));
@@ -260,12 +274,12 @@ public sealed class PersonalCalendar
             {
                 string Stamp(DateOnly d,TimeOnly time)=>d.ToString("yyyyMMdd",CultureInfo.InvariantCulture)+"T"+time.ToString("HHmmss",CultureInfo.InvariantCulture)+(timed.Utc?"Z":"");
                 Line("DTSTART:"+Stamp(eventDate,begin));
-                Line("DTEND:"+Stamp(timed.EndDate,finish));
+                Line("DTEND:"+Stamp(endDate,finish));
             }
             else
             {
                 Line("DTSTART;VALUE=DATE:"+date);
-                var last=x.Event.Span?.EndDate??eventDate;
+                var last=endDate;
                 if(last!=DateOnly.MaxValue)Line("DTEND;VALUE=DATE:"+last.AddDays(1).ToString("yyyyMMdd",CultureInfo.InvariantCulture));
             }
             if(preserveRecurrence&&x.Event.Yearly)Line("RRULE:FREQ=YEARLY");

@@ -73,7 +73,7 @@ public sealed class PersonalIcsImportTests : IDisposable
             Event("b","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=DAILY;INTERVAL=2;UNTIL=20260329\r\n"),
             Event("c","DTSTART;VALUE=DATE:20240229","RRULE:FREQ=YEARLY;COUNT=2\r\n"),
             Event("d","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=WEEKLY;INTERVAL=2\r\n"),
-            Event("e","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=WEEKLY;BYDAY=MO,WE\r\n"),
+            Event("e","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=WEEKLY;BYDAY=1MO,WE\r\n"),
             Event("f","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=DAILY;COUNT=2;UNTIL=20260401\r\n"));
         Assert.Empty(PersonalIcsImport.Parse(input,true).Events);
         var preview=PersonalIcsImport.Parse(input,true,allowExtended:true);
@@ -150,6 +150,35 @@ public sealed class PersonalIcsImportTests : IDisposable
         var saved=store.MergeIcs(preview,"");var full=Path.Combine(_root,"full.ics");
         store.WriteFullIcs(full,DateTime.UtcNow);
         Assert.Equal(saved.Snapshot.Events,PersonalIcsImport.Read(full,allowExtended:true).Events);
+    }
+
+    [Fact]
+    public void SelectedWeekdaysMonthDaysAndRecurringSpansRoundTrip()
+    {
+        var input=Calendar(
+            Event("weekly","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE;COUNT=4\r\n"),
+            Event("monthly","DTSTART;VALUE=DATE:20260131","RRULE:FREQ=MONTHLY;BYMONTHDAY=-1,15;COUNT=3\r\n"),
+            Event("timed","DTSTART:20260325T090000Z","DTEND:20260325T103000Z\r\nRRULE:FREQ=WEEKLY;COUNT=3\r\n"),
+            Event("span","DTSTART;VALUE=DATE:20260325","DTEND;VALUE=DATE:20260328\r\nRRULE:FREQ=WEEKLY;COUNT=2\r\n"),
+            Event("bad","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=WEEKLY;BYDAY=MO\r\n"));
+        Assert.Empty(PersonalIcsImport.Parse(input,true).Events);
+        var preview=PersonalIcsImport.Parse(input,true,allowExtended:true);
+        Assert.Equal(1,preview.Skipped);Assert.Equal(4,preview.Events.Count);
+        var weekly=preview.Events[0];var monthly=preview.Events[1];
+        Assert.Equal(new DateOnly(2026,4,6),weekly.Recurrence!.Next(weekly.Date,new(2026,3,26)));
+        Assert.Equal(new DateOnly(2026,4,20),weekly.Recurrence.Next(weekly.Date,new(2026,4,9)));
+        Assert.Null(weekly.Recurrence.Next(weekly.Date,new(2026,4,21)));
+        Assert.Equal(new DateOnly(2026,2,15),monthly.Recurrence!.Next(monthly.Date,new(2026,2,1)));
+        Assert.Equal(new DateOnly(2026,2,28),monthly.Recurrence.Next(monthly.Date,new(2026,2,16)));
+        var occurrence=Assert.Single(PersonalCalendar.DueWithin(new[]{preview.Events[3]},new(2026,4,2),0));
+        Assert.Equal(new DateOnly(2026,4,1),occurrence.SeriesStart);
+        var timed=Assert.Single(PersonalCalendar.Upcoming(new[]{preview.Events[2]},new(2026,3,26)));
+        var concrete=PersonalCalendar.ExportIcs(new[]{timed},DateTime.UtcNow);
+        Assert.Contains("DTSTART:20260401T090000Z",concrete);Assert.Contains("DTEND:20260401T103000Z",concrete);
+        var store=new PersonalCalendar(Path.Combine(_root,"personal.json"),true);
+        var saved=store.MergeIcs(preview,"");
+        var full=Path.Combine(_root,"full.ics");store.WriteFullIcs(full,DateTime.UtcNow);
+        Assert.Equal(saved.Snapshot.Events,PersonalIcsImport.Read(full,true,allowExtended:true).Events);
     }
 
     [Fact]
