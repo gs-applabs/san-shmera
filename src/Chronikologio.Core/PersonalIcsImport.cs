@@ -5,7 +5,7 @@ using System.Text;
 namespace Chronikologio.Core;
 
 /// <summary>Conservative subset of iCalendar: single-day, all-day VEVENT records only.
-/// Never follows URLs, attachments, alarms, time zones or recurring rules.
+/// Never follows URLs, attachments, alarms or time zones. Explicit opt-in permits only simple yearly recurrence with matching date semantics.
 /// Unsupported events are counted, not converted into misleading dates.</summary>
 public static class PersonalIcsImport
 {
@@ -13,18 +13,18 @@ public static class PersonalIcsImport
     private const int MaxLineLength = 8192;
     public sealed record Preview(IReadOnlyList<PersonalEvent> Events, int Skipped);
 
-    public static Preview Read(string path)
+    public static Preview Read(string path,bool allowSimpleYearly=false)
     {
         using var stream = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if (stream.Length>MaxInputBytes) throw new InvalidDataException("ICS exceeds its size limit.");
         var bytes=new byte[(int)stream.Length];
         stream.ReadExactly(bytes);
         if(stream.ReadByte()!=-1)throw new InvalidDataException("ICS changed while reading.");
-        try { return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF')); }
+        try { return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'),allowSimpleYearly); }
         catch(DecoderFallbackException ex){throw new InvalidDataException("ICS is not valid UTF-8.",ex);}
     }
 
-    public static Preview Parse(string text)
+    public static Preview Parse(string text,bool allowSimpleYearly=false)
     {
         if(Encoding.UTF8.GetByteCount(text)>MaxInputBytes)throw new InvalidDataException("ICS exceeds its size limit.");
         var events=new List<PersonalEvent>();
@@ -67,7 +67,7 @@ public static class PersonalIcsImport
                     components.Pop()!=value.ToUpperInvariant())throw new InvalidDataException("Mismatched ICS component.");
                 if(value.Equals("VEVENT",StringComparison.OrdinalIgnoreCase))
                 {
-                    if(unsupported||!TryEvent(properties,out var entry,out var uid)){skipped++;continue;}
+                    if(unsupported||!TryEvent(properties,allowSimpleYearly,out var entry,out var uid)){skipped++;continue;}
                     if(!uids.Add(uid))throw new InvalidDataException("Repeated supported ICS UID.");
                     events.Add(entry);
                 }
@@ -79,10 +79,10 @@ public static class PersonalIcsImport
                 throw new InvalidDataException("Scheduling messages are not supported; import a published calendar instead.");
             if(components.Peek()!="VEVENT")continue;
             // Do not import recurrence, exceptions, cancellations, multi-day or timed events.
-            if(key is "RRULE" or "RDATE" or "EXDATE" or "EXRULE" or "RECURRENCE-ID" or "DURATION" or "ATTACH")
+            if((key=="RRULE"&&!allowSimpleYearly)||key is "RDATE" or "EXDATE" or "EXRULE" or "RECURRENCE-ID" or "DURATION" or "ATTACH")
                 unsupported=true;
             if(key=="STATUS"&&!value.Equals("CONFIRMED",StringComparison.OrdinalIgnoreCase))unsupported=true;
-            if(key is "UID" or "DTSTART" or "DTEND" or "SUMMARY")
+            if(key is "UID" or "DTSTART" or "DTEND" or "SUMMARY" or "RRULE")
                 if(!properties.TryAdd(key,(header,value)))throw new InvalidDataException("Repeated ICS property: "+key);
         }
         if(!calendarSeen||!calendarClosed||components.Count!=0)throw new InvalidDataException("Incomplete ICS calendar.");
@@ -111,7 +111,7 @@ public static class PersonalIcsImport
         if(hasLine)yield return current.ToString();
     }
 
-    private static bool TryEvent(Dictionary<string,(string Header,string Value)> p,out PersonalEvent entry,out string uid)
+    private static bool TryEvent(Dictionary<string,(string Header,string Value)> p,bool allowSimpleYearly,out PersonalEvent entry,out string uid)
     {
         entry=null!;uid="";
         if(!p.TryGetValue("UID",out var id)||!id.Header.Equals("UID",StringComparison.OrdinalIgnoreCase)||
@@ -119,6 +119,18 @@ public static class PersonalIcsImport
             !p.TryGetValue("DTSTART",out var start)||!Date(start,"DTSTART",out var date)||
             !p.TryGetValue("SUMMARY",out var summary)||!summary.Header.Equals("SUMMARY",StringComparison.OrdinalIgnoreCase))return false;
         if(p.TryGetValue("DTEND",out var end)&&(!Date(end,"DTEND",out var endDate)||date==DateOnly.MaxValue||endDate!=date.AddDays(1)))return false;
+        bool yearly=false;
+        if(p.TryGetValue("RRULE",out var rule))
+        {
+            // Feb 29 differs: the app clamps to Feb 28, while standard yearly
+            // recurrence skips absent dates. Never silently change that meaning.
+            if(!allowSimpleYearly||!rule.Header.Equals("RRULE",StringComparison.OrdinalIgnoreCase)||
+                date.Month==2&&date.Day==29)return false;
+            var parts=rule.Value.ToUpperInvariant().Split(';');
+            if(parts.Length is <1 or >2||parts.Distinct(StringComparer.Ordinal).Count()!=parts.Length||
+                !parts.Contains("FREQ=YEARLY")||parts.Any(x=>x is not ("FREQ=YEARLY" or "INTERVAL=1")))return false;
+            yearly=true;
+        }
         var title=Unescape(summary.Value);
         if(title is null||string.IsNullOrWhiteSpace(title)||title.Length>PersonalCalendar.MaxTitle||title.Any(char.IsControl))return false;
         uid=id.Value;
@@ -129,7 +141,7 @@ public static class PersonalIcsImport
             guid=own;
         else
             guid=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("Chronikologio/ICS/"+uid)).AsSpan(0,16));
-        entry=new PersonalEvent(guid,date,title.Trim(),PersonalEventKind.Other,false);
+        entry=new PersonalEvent(guid,date,title.Trim(),PersonalEventKind.Other,yearly);
         return true;
     }
 

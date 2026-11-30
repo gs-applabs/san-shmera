@@ -18,6 +18,7 @@ internal sealed class PersonalWorkspace : UserControl
     private readonly CheckBox _yearly=Check(T("Ετήσια επανάληψη","Annual recurrence")),_week=Check(T("Επόμενες 7 ημέρες","Next 7 days")),_upcoming=Check(T("Μόνο επόμενες καταχωρίσεις","Upcoming only"));
     private readonly ListBox _list=List(T("Προσωπικές εγγραφές","Personal entries"));
     private readonly TextBlock _status=Text(),_due=Text();
+    private readonly CheckBox _simpleYearly=Check(T("Απλές ετήσιες επαναλήψεις ICS","Simple yearly ICS recurrence"));
     private Guid? _editing;
     private sealed record Display(PersonalEvent Event,DateOnly Date){public string Label=>Civil(Date)+" · "+Event.Title;}
     public PersonalWorkspace(string path,string? legacyPath=null)
@@ -32,7 +33,7 @@ internal sealed class PersonalWorkspace : UserControl
             Row(Button(T("Επαναφόρτωση","Reload"),Reload),_upcoming,_week),_due,_status);
         var editor=new StackPanel();
         foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,_kind,_yearly,Text(T("Σημειώσεις","Notes")),_notes,
-            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),Clear),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),Row(Button(T("Εξαγωγή ICS","Export ICS"),Export),Button(T("Εισαγωγή ICS","Import ICS"),Import))})editor.Children.Add(e);
+            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),Clear),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,Row(Button(T("Εξαγωγή ICS","Export ICS"),Export),Button(T("Εισαγωγή ICS","Import ICS"),Import))})editor.Children.Add(e);
         if(_legacyPath is not null&&File.Exists(_legacyPath))editor.Children.Add(Button(T("Εισαγωγή παλαιού ημερολογίου","Import previous calendar"),ImportLegacy));
         page.Children.Add(Split(_list,Card(Scroll(editor))));Content=page;Reload();
     }
@@ -74,7 +75,7 @@ internal sealed class PersonalWorkspace : UserControl
     private void Export()=>Guard(()=>{if(_snapshot is null)return;if(Pick(true,"ICS (*.ics)|*.ics") is string p){_store.WriteUpcomingIcs(p,DateOnly.FromDateTime(DateTime.Today),DateTime.UtcNow);_status.Text=T("ICS χωρίς σημειώσεις αποθηκεύτηκε.","ICS saved without notes."); }});
     private void Apply(PersonalCalendar.ImportResult r){_snapshot=r.Snapshot;Clear();Refresh();_status.Text=$"{T("Προστέθηκαν","Added")} {r.Added} · {T("ίδια","Identical")} {r.Identical} · {T("συγκρούσεις","Conflicts")} {r.Conflicts}";}
     private void Merge()=>Guard(()=>{if(_snapshot is null)return;if(Pick(false,"JSON (*.json)|*.json") is string p&&MessageBox.Show(T("Συγχώνευση χωρίς αντικατάσταση;","Merge without overwriting?"),"JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
-    private void Import()=>Guard(()=>{if(_snapshot is null)return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p);if(MessageBox.Show($"{T("Εγγραφές","Entries")}: {preview.Events.Count}, {T("μη υποστηριζόμενες","unsupported")}: {preview.Skipped}. {T("Εισαγωγή τίτλων και ημερομηνιών;","Import titles and dates?")}","ICS",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeIcs(preview,_snapshot.Revision));});
+    private void Import()=>Guard(()=>{if(_snapshot is null)return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision));});
     private void ImportLegacy()=>Guard(()=>{
         if(_snapshot is null||_legacyPath is null||!File.Exists(_legacyPath))return;
         if(MessageBox.Show(Window.GetWindow(this),T("Αντιγραφή προσωπικών εγγραφών από την προηγούμενη εφαρμογή; Οι υπάρχουσες εγγραφές WPF και το αρχικό αρχείο διατηρούνται.","Copy private records from the previous application? Existing WPF records and the original file are preserved."),T("Μεταφορά ημερολογίου","Calendar migration"),MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
@@ -105,6 +106,8 @@ internal sealed class PersonalWorkspace : UserControl
             var ics=Path.Combine(testDir,"test.ics");_store.WriteUpcomingIcs(ics,new DateOnly(2026,1,1),DateTime.UtcNow);
             var preview=PersonalIcsImport.Read(ics);
             if(preview.Events.Count!=1||preview.Events[0].Title!="WPF edited fixture")throw new Exception("ICS roundtrip failed.");
+            var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview);try{if(!dialog.CanImport)throw new Exception("ICS preview disabled valid entries.");}finally{dialog.Close();}
+            var empty=new IcsPreviewWindow(Window.GetWindow(this),new PersonalIcsImport.Preview(Array.Empty<PersonalEvent>(),1));try{if(empty.CanImport)throw new Exception("Empty ICS preview enabled import.");}finally{empty.Close();}
         }
         finally{Directory.Delete(testDir,true);}
     }

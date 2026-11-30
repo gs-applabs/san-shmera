@@ -23,7 +23,7 @@ $previousVersion = '2.0.0-alpha.2'
 $privateFixture = Join-Path $settingsRoot 'personal-calendar.json'
 $privateBackup = if (Test-Path $privateFixture) { [IO.File]::ReadAllBytes($privateFixture) } else { $null }
 # Test byte-for-byte retention of an isolated private calendar, without importing any real data.
-'{"events":[]}' | Set-Content -LiteralPath $privateFixture -Encoding utf8
+'{"Version":1,"Revision":"fixture-alpha-upgrade","Events":[{"Id":"39dced17-9d79-4455-ad43-b1210e3c9f84","Date":"2026-03-25","Title":"Synthetic retention fixture","Kind":4,"Yearly":false,"Notes":"synthetic private note"}]}' | Set-Content -LiteralPath $privateFixture -Encoding utf8
 $privateHash = (Get-FileHash -LiteralPath $privateFixture).Hash
 function Invoke-Setup([string]$phase,[string]$installer=$setup,[string]$expectedVersion=$version) {
     $proc = Start-Process $installer -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/$phase.log`"") -PassThru -Wait

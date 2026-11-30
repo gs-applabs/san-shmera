@@ -32,6 +32,31 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void ExplicitOptInAcceptsOnlyEquivalentSimpleYearlyRecurrence()
+    {
+        var input=Calendar(
+            Event("a","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=YEARLY\r\n"),
+            Event("b","DTSTART;VALUE=DATE:20260326","RRULE:INTERVAL=1;FREQ=YEARLY\r\n"),
+            Event("c","DTSTART;VALUE=DATE:20240229","RRULE:FREQ=YEARLY\r\n"),
+            Event("d","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=YEARLY;COUNT=2\r\n"),
+            Event("e","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=YEARLY;INTERVAL=2\r\n"),
+            Event("f","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=YEARLY\r\nEXDATE;VALUE=DATE:20270325\r\n"),
+            Event("g","DTSTART;VALUE=DATE:20260325","RRULE:FREQ=MONTHLY\r\n"));
+        Assert.Empty(PersonalIcsImport.Parse(input).Events);
+        var preview=PersonalIcsImport.Parse(input,true);
+        Assert.Equal(5,preview.Skipped);
+        Assert.Equal(2,preview.Events.Count);
+        Assert.All(preview.Events,e=>Assert.True(e.Yearly));
+        Assert.Equal(new DateOnly(2027,3,25),PersonalCalendar.Upcoming(preview.Events,new DateOnly(2027,1,1))[0].Date);
+        var store=new PersonalCalendar(Path.Combine(_root,"personal.json"));
+        var first=store.MergeIcs(preview,"");
+        Assert.Equal(2,first.Added);
+        var again=store.MergeIcs(preview,first.Snapshot.Revision);
+        Assert.Equal(2,again.Identical);
+        Assert.Equal(0,again.Added);
+    }
+
+    [Fact]
     public void OwnExportRoundTripsWithoutDuplicatingOrReplacingExistingEntry()
     {
         var store=new PersonalCalendar(Path.Combine(_root,"personal.json"));
