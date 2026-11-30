@@ -9,7 +9,7 @@ permissions:
 jobs:
   preview:
     runs-on: windows-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
@@ -18,6 +18,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Validate PowerShell script syntax
+        shell: pwsh
+        run: |
+          foreach ($script in @('tools/build-wpf-preview.ps1','tools/test-wpf-installer.ps1')) {
+            $tokens=$null; $errors=$null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script).Path,[ref]$tokens,[ref]$errors)
+            if ($errors.Count -gt 0) { $errors | Out-String | Write-Host; throw "PowerShell syntax error in $script" }
+          }
       - name: Build preview independently of WinForms
         run: dotnet build src/Chronikologio.Wpf -c Release
       - name: Run real-library WPF smoke
@@ -52,12 +60,43 @@ jobs:
           if (!$compiler) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno setup installation failed' } }
           ./tools/build-wpf-preview.ps1 -InstallerOnly
       - name: Download certified previous Program Files installer
+        id: baseline
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           name: heritage-preview-installer
           run-id: 46352194284
           github-token: ${{ github.token }}
           path: previous-heritage
+      - name: Checkout certified alpha.2 source if artifact unavailable
+        if: steps.baseline.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          ref: 1801170fd1f101e3e6c7012a7e1235511ebd826a
+          path: previous-heritage-source
+          persist-credentials: false
+      - name: Rebuild previous installer from pinned source
+        if: steps.baseline.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $target=Join-Path $PWD 'previous-heritage'
+          $source=Join-Path $PWD 'previous-heritage-source'
+          $actual=git -C $source rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne '1801170fd1f101e3e6c7012a7e1235511ebd826a') { throw 'Baseline source SHA mismatch' }
+          Push-Location $source
+          try {
+            ./tools/build-wpf-preview.ps1
+            if ($LASTEXITCODE -ne 0) { throw 'Baseline rebuild failed' }
+            New-Item -ItemType Directory -Force $target | Out-Null
+            Copy-Item 'Output/ChronikologioHeritagePreviewSetup.exe' $target -Force
+            Copy-Item 'Output/ChronikologioHeritagePreviewSetup.exe.sha256' $target -Force
+          } finally { Pop-Location }
+      - name: Record previous installer provenance
+        shell: pwsh
+        run: |
+          $dir=New-Item -ItemType Directory -Force 'wpf-installer-audit'
+          $path=Join-Path $dir.FullName 'baseline.json'
+          @{sourceSha='1801170fd1f101e3e6c7012a7e1235511ebd826a';artifactRun=46352194284;downloadOutcome='${{ steps.baseline.outcome }}';sha256=(Get-FileHash 'previous-heritage/ChronikologioHeritagePreviewSetup.exe').Hash} | ConvertTo-Json | Set-Content $path
       - name: Installed WPF E2E and ten-minute resource gate
         shell: pwsh
         run: ./tools/test-wpf-installer.ps1
