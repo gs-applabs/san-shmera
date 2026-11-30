@@ -11,6 +11,7 @@ internal sealed class PersonalWorkspace : UserControl
 {
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly PersonalCalendar _store;
+    private readonly Chronikologio.Ics.IcsArchive _archive;
     private readonly string? _legacyPath;
     private PersonalCalendarSnapshot? _snapshot;
     private readonly TextBox _title=Input(T("Τίτλος","Title"),160,280),_date=Input(T("Ημερομηνία","Date"),10,150),_notes=Input(T("Σημειώσεις","Notes"),1000,280);
@@ -64,7 +65,7 @@ internal sealed class PersonalWorkspace : UserControl
     }
     public PersonalWorkspace(string path,string? legacyPath=null,Func<bool>? confirmDiscard=null)
     {
-        _store=new PersonalCalendar(path,true);_legacyPath=legacyPath;_confirmDiscard=confirmDiscard;_date.Text=Civil(DateOnly.FromDateTime(DateTime.Today));
+        _store=new PersonalCalendar(path,true);_archive=new Chronikologio.Ics.IcsArchive(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!,"ics-series-archive"));_legacyPath=legacyPath;_confirmDiscard=confirmDiscard;_date.Text=Civil(DateOnly.FromDateTime(DateTime.Today));
         _notes.AcceptsReturn=true;_notes.TextWrapping=TextWrapping.Wrap;_notes.MinHeight=90;
         _list.DisplayMemberPath="Label";_list.SelectionChanged+=(_,_)=>Edit();_week.Checked+=(_,_)=>Refresh();_week.Unchecked+=(_,_)=>Refresh();
         _upcoming.IsChecked=true;
@@ -76,7 +77,7 @@ internal sealed class PersonalWorkspace : UserControl
         foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,Text(T("Προαιρετική λήξη (συμπεριλαμβάνεται για ολοήμερα)","Optional end (inclusive for all-day)")),_endDate,
             Text(T("Ώρες έναρξης/λήξης HH:mm ή HH:mm:ss (και οι δύο)","Start/end HH:mm or HH:mm:ss (both)")),Row(_startTime,_endTime,_utc),
             Text(T("Οι υπενθυμίσεις αφορούν την καταγεγραμμένη ημερομηνία, όχι την ακριβή ώρα. Οι ωριαίες επαναλήψεις UTC/χωρίς ζώνη δέχονται χρονικό UNTIL και EXDATE/RDATE στην ίδια ώρα έναρξης.","Reminders use recorded dates, not exact times. UTC/floating timed recurrence accepts date-time UNTIL and EXDATE/RDATE at the original start time.")),_kind,_yearly,Text(T("Προαιρετικό RRULE αντί ετήσιας επανάληψης","Optional RRULE instead of annual recurrence")),_rule,Text(T("π.χ. FREQ=MONTHLY;BYDAY=1MO;COUNT=10 (η έναρξη πρέπει να συμφωνεί)","e.g. FREQ=MONTHLY;BYDAY=1MO;COUNT=10 (start must match)")),Text(T("Εξαιρέσεις EXDATE / πρόσθετες RDATE (YYYYMMDD, ίδια ώρα έναρξης για ωριαία)","EXDATE exclusions / RDATE additions (YYYYMMDD, original start time for timed events)")),_excluded,_additional,Text(T("Σημειώσεις","Notes")),_notes,
-            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,_icsNotes,_knownZones,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import)),Row(Button(T("Σύνθετο ICS — συγκεκριμένες εμφανίσεις","Advanced ICS — concrete occurrences"),ImportAdvanced))})editor.Children.Add(e);
+            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,_icsNotes,_knownZones,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import)),Row(Button(T("Σύνθετο ICS — συγκεκριμένες εμφανίσεις","Advanced ICS — concrete occurrences"),ImportAdvanced)),Row(Button(T("Αρχειοθήκη σύνθετων σειρών ICS","Archived complex ICS series"),OpenArchive))})editor.Children.Add(e);
         if(_legacyPath is not null&&File.Exists(_legacyPath))editor.Children.Add(Button(T("Εισαγωγή παλαιού ημερολογίου","Import previous calendar"),ImportLegacy));
         page.Children.Add(Split(_list,Card(Scroll(editor))));Content=page;Reload();
     }
@@ -163,6 +164,12 @@ internal sealed class PersonalWorkspace : UserControl
     private void Apply(PersonalCalendar.ImportResult r){_snapshot=r.Snapshot;Clear();Refresh();_status.Text=$"{T("Προστέθηκαν","Added")} {r.Added} · {T("ίδια","Identical")} {r.Identical} · {T("συγκρούσεις","Conflicts")} {r.Conflicts}";}
     private void Merge()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"JSON (*.json)|*.json") is string p&&MessageBox.Show(T("Συγχώνευση χωρίς αντικατάσταση;","Merge without overwriting?"),"JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
     private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true,_icsNotes.IsChecked==true,true,_knownZones.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview,_snapshot);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision,dialog.SelectedIds));});
+    private void OpenArchive()=>Guard(()=>{
+        if(_snapshot is null||!ConfirmDiscard())return;
+        var dialog=new IcsArchiveWindow(Window.GetWindow(this),_archive,_snapshot,_icsNotes.IsChecked==true);
+        if(dialog.ShowDialog()==true&&dialog.SelectedPreview is { } preview)
+            Apply(_store.MergeIcs(preview,_snapshot.Revision,dialog.SelectedIds));
+    });
     private void ImportAdvanced()=>Guard(()=>{
         if(_snapshot is null||!ConfirmDiscard())return;
         var owner=Window.GetWindow(this);
@@ -244,6 +251,9 @@ internal sealed class PersonalWorkspace : UserControl
                 advancedDialog.RunSelectionSmoke();
             }
             finally{advancedDialog.Close();}
+            var archive=new Chronikologio.Ics.IcsArchive(Path.Combine(testDir,"archive"));
+            var archiveWindow=new IcsArchiveWindow(Window.GetWindow(this),archive,_snapshot,false);
+            try{archiveWindow.RunSmoke(advancedFile,new(2026,3,25));}finally{archiveWindow.Close();}
         }
         finally{Directory.Delete(testDir,true);}
         _title.Text="Extended fixture";_date.Text="25/03/2026";_endDate.Text="27/03/2026";_startTime.Text="09:00";_endTime.Text="10:30";_utc.IsChecked=true;Save();
