@@ -6,7 +6,7 @@ using Chronikologio.Core;
 
 namespace Chronikologio.Wpf;
 
-// Only official stable Heritage assets; launch requires an explicit user confirmation and a fresh verification.
+// Only official Heritage channel assets; launch requires an explicit user confirmation and a fresh verification.
 internal sealed class UpdateWorkspace : UserControl,IDisposable
 {
     private CancellationTokenSource? _work;
@@ -79,15 +79,16 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
         var cts=Begin();_status.Text=T("Έλεγχος…","Checking…");
         try
         {
-            var current=typeof(UpdateWorkspace).Assembly.GetName().Version??new Version(2,0,0);
-            var result=await new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).CheckAsync(current,manual:true,ct:cts.Token);
+            var assembly=typeof(UpdateWorkspace).Assembly;
+            var current=System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(assembly)?.InformationalVersion??"";
+            var result=await new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).CheckHeritageAsync(current,manual:true,ct:cts.Token);
             if(_disposed)return;
             cts.Token.ThrowIfCancellationRequested();
             _offer=result.Outcome==UpdateOutcome.Available?result.Update:null;
             _status.Text=result.Outcome switch
             {
                 UpdateOutcome.Available=>T("Διαθέσιμη έκδοση: ","Available release: ")+result.Update!.Tag,
-                UpdateOutcome.UpToDate=>T("Δεν βρέθηκε νεότερη σταθερή έκδοση.","No newer stable release found."),
+                UpdateOutcome.UpToDate=>T("Δεν βρέθηκε νεότερη έκδοση Heritage στις πρόσφατες δημοσιεύσεις.","No newer Heritage release found among recent releases."),
                 UpdateOutcome.NoInstaller=>T("Δεν βρέθηκε αξιόπιστο πακέτο Heritage.","No trusted Heritage package found."),
                 _=>T("Δεν ολοκληρώθηκε ο έλεγχος.","Check could not complete.")
             };

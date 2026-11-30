@@ -98,6 +98,7 @@ public sealed class UpdateChecker
     public static Version Norm(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
 
     public static string ApiUrl => $"https://api.github.com/repos/{Repository}/releases/latest";
+    public static string HeritageApiUrl => $"https://api.github.com/repos/{Repository}/releases?per_page=30";
 
     /// <summary>Only the files of the releases of our repository are accepted for download.</summary>
     public static bool IsTrustedDownloadUrl(string url) =>
@@ -109,7 +110,7 @@ public sealed class UpdateChecker
     {
         if (!IsTrustedDownloadUrl(url) || !Uri.TryCreate(url, UriKind.Absolute, out var u) ||
             !u.IsDefaultPort || u.UserInfo.Length != 0 || u.Query.Length != 0 || u.Fragment.Length != 0 ||
-            !TryParseTag(tag, out _)) return false;
+            !(asset == HeritageInstallerName || asset == HeritageInstallerName + ".sha256" ? HeritageVersion.TryParse(tag,out _) || TryParseTag(tag,out _) : TryParseTag(tag,out _))) return false;
         var suffix = "/releases/download/" + Uri.EscapeDataString(tag) + "/" + asset;
         return u.AbsolutePath == "/" + Repository + suffix || u.AbsolutePath == "/" + LegacyRepository + suffix;
     }
@@ -128,16 +129,27 @@ public sealed class UpdateChecker
     }
 
     /// <summary>Asks GitHub (when it is time) and says what was found. <paramref name="manual"/> = the user asked: no waiting time and a skipped version is shown again.</summary>
-    public async Task<UpdateCheckResult> CheckAsync(Version current, bool manual = false, DateTime? nowUtc = null, CancellationToken ct = default)
+    public Task<UpdateCheckResult> CheckAsync(Version current, bool manual = false, DateTime? nowUtc = null, CancellationToken ct = default)
+        => CheckInternalAsync(current,null,manual,nowUtc,ct);
+
+    public Task<UpdateCheckResult> CheckHeritageAsync(string currentTag, bool manual=false, DateTime? nowUtc=null, CancellationToken ct=default)
+    {
+        if(_installerName!=HeritageInstallerName||!HeritageVersion.TryParse(currentTag.Split('+')[0],out var current))
+            return Task.FromResult(new UpdateCheckResult(UpdateOutcome.BadAnswer,null,"invalid Heritage channel or current version"));
+        return CheckInternalAsync(current.Number,current,manual,nowUtc,ct);
+    }
+
+    private async Task<UpdateCheckResult> CheckInternalAsync(Version current, HeritageVersion? heritage, bool manual, DateTime? nowUtc, CancellationToken ct)
     {
         var now = nowUtc ?? DateTime.UtcNow;
-        var state = UpdateState.Load(_statePath);
+        var statePath=heritage.HasValue?_statePath+".release-list":_statePath;
+        var state = UpdateState.Load(statePath);
         if (!manual && state.LastCheckUtc != default && now - state.LastCheckUtc < MinInterval) return new UpdateCheckResult(UpdateOutcome.TooSoon);
 
         string json;
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, ApiUrl);
+            using var request = new HttpRequestMessage(HttpMethod.Get, heritage.HasValue?HeritageApiUrl:ApiUrl);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             request.Headers.UserAgent.ParseAdd("Chronikologio-UpdateCheck");
             if (state.ETag.Length > 0 && state.CachedJson.Length > 0) request.Headers.TryAddWithoutValidation("If-None-Match", state.ETag);
@@ -170,10 +182,10 @@ public sealed class UpdateChecker
         }
 
         state.LastCheckUtc = now;
-        var parsed = Parse(json, current, _installerName);
+        var parsed = heritage is { } preview?ParseHeritage(json,preview):Parse(json, current, _installerName);
         if (parsed.Outcome == UpdateOutcome.Available && !manual && parsed.Update!.Tag == state.SkippedTag)
             parsed = new UpdateCheckResult(UpdateOutcome.Skipped, parsed.Update);
-        state.Save(_statePath);
+        state.Save(statePath);
         return parsed;
     }
 
@@ -191,21 +203,52 @@ public sealed class UpdateChecker
             var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
             if (!TryParseTag(tag, out var version)) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "bad tag");
             if (Norm(version) <= Norm(current)) return new UpdateCheckResult(UpdateOutcome.UpToDate);
-            string installer = "", hash = ""; long size = 0;
-            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-                foreach (var a in assets.EnumerateArray())
-                {
-                    var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
-                    var url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                    if (name == installerName && url is not null) { installer = url; size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0; }
-                    else if (name == installerName + ".sha256" && url is not null) hash = url;
-                }
-            var page = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? "" : "";
-            var notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
-            if (!IsTrustedAssetUrl(installer, tag!, installerName) || !IsTrustedAssetUrl(hash, tag!, installerName + ".sha256")) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "no trusted installer and hash file");
-            return new UpdateCheckResult(UpdateOutcome.Available, new UpdateInfo(tag!, version, page, installer, hash, notes, size));
+            return ParseAssets(root,tag!,version,installerName);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException) { return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, ex.Message); }
+    }
+
+    private static UpdateCheckResult ParseAssets(JsonElement root,string tag,Version version,string installerName)
+    {
+        string installer = "", hash = ""; long size = 0;
+        if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+            foreach (var a in assets.EnumerateArray())
+            {
+                var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
+                var url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
+                if (name == installerName && url is not null) { installer = url; size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0; }
+                else if (name == installerName + ".sha256" && url is not null) hash = url;
+            }
+        var page = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? "" : "";
+        var notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
+        if (!IsTrustedAssetUrl(installer, tag, installerName) || !IsTrustedAssetUrl(hash, tag, installerName + ".sha256")) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "no trusted installer and hash file");
+        return new UpdateCheckResult(UpdateOutcome.Available, new UpdateInfo(tag, version, page, installer, hash, notes, size));
+    }
+
+    private static UpdateCheckResult ParseHeritage(string json,HeritageVersion current)
+    {
+        try
+        {
+            using var doc=JsonDocument.Parse(json);
+            if(doc.RootElement.ValueKind!=JsonValueKind.Array)return new(UpdateOutcome.BadAnswer,null,"not a release list");
+            UpdateInfo? best=null;HeritageVersion bestVersion=default;bool newer=false;
+            foreach(var root in doc.RootElement.EnumerateArray().Take(30))
+            {
+                if(root.ValueKind!=JsonValueKind.Object)continue;
+                if(!root.TryGetProperty("draft",out var draft)||draft.ValueKind!=JsonValueKind.False)continue;
+                if(!root.TryGetProperty("tag_name",out var tagValue)||tagValue.ValueKind!=JsonValueKind.String)continue;
+                var tag=tagValue.GetString()!;
+                if(!HeritageVersion.TryParse(tag,out var candidate)||candidate.CompareTo(current)<=0)continue;
+                if(!root.TryGetProperty("prerelease",out var pre)||pre.ValueKind!=(candidate.Stage==3?JsonValueKind.False:JsonValueKind.True))continue;
+                newer=true;
+                UpdateCheckResult result;
+                try{result=ParseAssets(root,tag,candidate.Number,HeritageInstallerName);}
+                catch(InvalidOperationException){continue;}
+                if(result.Update is { } update&&(best is null||candidate.CompareTo(bestVersion)>0)){best=update;bestVersion=candidate;}
+            }
+            return best is not null?new(UpdateOutcome.Available,best):new(newer?UpdateOutcome.NoInstaller:UpdateOutcome.UpToDate);
+        }
+        catch(JsonException ex){return new(UpdateOutcome.BadAnswer,null,ex.Message);}
     }
 
     /// <summary>The user chose "skip this version": it is not offered again (a manual check shows it anyway).</summary>
@@ -214,6 +257,7 @@ public sealed class UpdateChecker
         var state = UpdateState.Load(_statePath);
         state.SkippedTag = tag;
         state.Save(_statePath);
+        if(_installerName==HeritageInstallerName){var listState=UpdateState.Load(_statePath+".release-list");listState.SkippedTag=tag;listState.Save(_statePath+".release-list");}
     }
 }
 

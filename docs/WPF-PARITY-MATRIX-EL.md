@@ -80,3 +80,5 @@ GIGA 29: UI-10 real consumer contract passed; cooperative writer ownership and o
 GIGA 30: UI-14 atlas hit testing and keyboard navigation; museum reactive filtering, provenance display, source action guard; private genealogy clear. GIGA29 real consumer and loose smoke green, remaining gates pending. New CI pending.
 
 GIGA 31: UI-01 responsive header, active navigation accessibility and group expansion, UI-01/03 common workspace splitter; smoke assertions. GIGA30 WPF smoke and real Crawler contract passed, installed E2E pending. Upstream Opsis.UI failed and logs unavailable; actual DPI and final visual audit pending. New CI pending.
+
+GIGA 32: UI-10 Heritage prerelease discovery and numeric ordering, exact asset channel and hash, separate list cache; synthetic HTTP/download tests. Live release upgrade still pending, legacy stable unchanged. GIGA31 WPF smoke passed, installed E2E pending. New CI pending.

@@ -89,6 +89,44 @@ public sealed class UpdateTests : IDisposable
         Assert.EndsWith(UpdateChecker.HeritageInstallerName, result.Update!.InstallerUrl);
     }
 
+    private static string HeritageRelease(string tag,bool draft=false,bool pre=true)
+        =>Release(tag,draft,pre).Replace(UpdateChecker.InstallerName,UpdateChecker.HeritageInstallerName);
+
+    [Fact]
+    public async Task HeritageReleaseListOrdersNumericPrereleasesAndIgnoresDraftsAndOtherChannel()
+    {
+        var fake=new Fake{Reply=req=>{
+            Assert.Equal(UpdateChecker.HeritageApiUrl,req.RequestUri!.AbsoluteUri);
+            return Json("["+string.Join(",",new[]{HeritageRelease("v2.0.0-alpha.3"),HeritageRelease("v2.0.0-alpha.10"),HeritageRelease("v2.0.0-rc.1",draft:true),Release("v3.0.0"),HeritageRelease("v2.0.0-alpha.2")})+"]");
+        }};
+        var checker=new UpdateChecker(new HttpClient(fake),Path.Combine(_dir,"preview.json"),UpdateChecker.HeritageInstallerName);
+        var result=await checker.CheckHeritageAsync("2.0.0-alpha.2+abcdef",true);
+        Assert.Equal(UpdateOutcome.Available,result.Outcome);
+        Assert.Equal("v2.0.0-alpha.10",result.Update!.Tag);
+        var downloader=new UpdateInstaller(new HttpClient(Server(Hash(Installer),Installer)),UpdateChecker.HeritageInstallerName);
+        Assert.Equal(Hash(Installer),(await downloader.DownloadVerifiedAsync(result.Update,_dir)).Sha256);
+    }
+
+    [Fact]
+    public async Task HeritageStableWinsAndNoDowngradeOrMixedAssetIsOffered()
+    {
+        var fake=new Fake{Reply=_=>Json("["+HeritageRelease("v2.0.0",pre:false)+","+HeritageRelease("v2.0.0-rc.9")+"]")};
+        var checker=new UpdateChecker(new HttpClient(fake),Path.Combine(_dir,"preview.json"),UpdateChecker.HeritageInstallerName);
+        Assert.Equal("v2.0.0",(await checker.CheckHeritageAsync("2.0.0-beta.1",true)).Update!.Tag);
+        Assert.Equal(UpdateOutcome.UpToDate,(await checker.CheckHeritageAsync("2.0.0",true)).Outcome);
+        var mixed=HeritageRelease("v2.1.0-alpha.1").Replace(UpdateChecker.HeritageInstallerName+".sha256",UpdateChecker.InstallerName+".sha256");
+        fake.Reply=_=>Json("["+mixed+"]");
+        Assert.Equal(UpdateOutcome.NoInstaller,(await checker.CheckHeritageAsync("2.0.0",true)).Outcome);
+        Assert.Equal(UpdateOutcome.BadAnswer,(await checker.CheckHeritageAsync("invalid",true)).Outcome);
+    }
+
+    [Theory]
+    [InlineData("v2.0.0-alpha.01")]
+    [InlineData("v2.0.0-preview.1")]
+    [InlineData("v2.0.0-rc.0")]
+    [InlineData("v2.0.0-alpha.2+sha")]
+    public void UnsupportedHeritageTagsRejected(string tag)=>Assert.False(HeritageVersion.TryParse(tag,out _));
+
     [Fact]
     public void DraftsAndPreReleasesAreIgnored()
     {
