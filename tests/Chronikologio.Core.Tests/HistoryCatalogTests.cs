@@ -73,6 +73,34 @@ public sealed class HistoryCatalogTests
         finally{Directory.Delete(root,true);}
     }
     [Fact]
+    public void SharedSourcesAreExactSafeUrisAndExcludeSelectedRecord()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"chron-source-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            HistoricalEvent Event(int year,string title,params string[] urls)=>new(year,title,"Synthetic",null,"Fixture",Verification.Reviewed,urls.Select(url=>new SourceRef("test","Synthetic",url)).ToArray());
+            const string shared="https://example.invalid/archive/1";
+            var events=new[]{Event(1901,"Synthetic Alpha",shared),Event(1902,"Synthetic Beta",shared,shared),
+                Event(1903,"Synthetic Gamma",shared+"/other"),Event(1904,"Synthetic Delta","http://example.invalid/archive/1"),
+                Event(1905,"Synthetic Epsilon",shared)};
+            File.WriteAllText(Path.Combine(root,"01.json"),System.Text.Json.JsonSerializer.Serialize(new MonthFile("history","gregorian",1,new[]{new DayRecord(1,Events:events)}),DayStore.Json));
+            var store=DayStore.Load(root);Assert.Empty(store.Errors);
+            var catalog=new HistoryCatalog(store,"el");
+            var selected=Assert.Single(catalog.Search("Alpha","event",null,null,false).Entries);
+            var first=catalog.SameSource(selected.Key,0,1);
+            Assert.Equal(2,first.Total);
+            Assert.Equal(1902,Assert.Single(first.Entries).Year);
+            Assert.Equal(shared,Assert.Single(HistoryCatalog.SharedSourceUrls(selected,first.Entries[0])));
+            Assert.Equal(1905,Assert.Single(catalog.SameSource(selected.Key,1,1).Entries).Year);
+            Assert.Empty(catalog.SameSource(selected.Key,2,1).Entries);
+            Assert.Empty(catalog.SameSource("missing").Entries);
+            var unsafeEntry=Assert.Single(catalog.Search("Delta","event",null,null,false).Entries);
+            Assert.Empty(catalog.SameSource(unsafeEntry.Key).Entries);
+        }
+        finally{Directory.Delete(root,true);}
+    }
+    [Fact]
     public void NameReferencesAreCandidatesOnlyAndExcludeEventsAndSelectedRecord()
     {
         var catalog=new HistoryCatalog(DayStore.Load(FindData()),"el");

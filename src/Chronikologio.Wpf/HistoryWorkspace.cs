@@ -16,7 +16,7 @@ internal sealed class HistoryWorkspace : UserControl
     private readonly CheckBox _verified=Check(T("Επαληθευμένα","Verified"));
     private readonly ListBox _list=List(T("Ιστορική βιβλιοθήκη","History library"));
     private readonly TextBlock _detail=Text(),_status=Text();
-    private readonly Button _copy,_sources,_sameYear,_sameName,_atlas;
+    private readonly Button _copy,_sources,_sameYear,_sameName,_atlas,_sameSource;
     private readonly Action<string>? _searchAtlas;
     private readonly CataloguePager _pager;
     private readonly ComboBox _period=Combo(T("Χρονολογικό διάστημα","Date range"),new[]{T("Επιλέξτε διάστημα","Choose range"),T("Προ Χριστού","BCE"),"1–499","500–1499","1500–1799","1800–1899","1900–1999","2000–9999"},160);
@@ -40,9 +40,10 @@ internal sealed class HistoryWorkspace : UserControl
         _copy=Button(T("Αντιγραφή συνδέσμου","Copy link"),CopyLink);_sources=Button(T("Πηγές","Sources"),Sources);
         _sameYear=Button(T("Ίδιο έτος","Same year"),SameYear);
         _sameName=Button(T("Ίδιο όνομα","Same recorded name"),SameName);
+        _sameSource=Button(T("Κοινή πηγή","Shared source"),SameSource);
         var page=Page(T("Ιστορική βιβλιοθήκη","History library"),T("Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.","Dated records from the existing DayStore · negative years for BCE · verification as recorded."),
             Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(),true)),
-            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_atlas),Row(_period,Button(T("Εφαρμογή διαστήματος","Apply range"),ApplyPeriod)),Row(_theme,Button(T("Θεματικό χρονολόγιο","Topic timeline"),ApplyTheme)),_pager.View,_status);
+            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_sameSource,_atlas),Row(_period,Button(T("Εφαρμογή διαστήματος","Apply range"),ApplyPeriod)),Row(_theme,Button(T("Θεματικό χρονολόγιο","Topic timeline"),ApplyTheme)),_pager.View,_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         Refresh();
@@ -98,6 +99,7 @@ internal sealed class HistoryWorkspace : UserControl
         _sameName.IsEnabled=selected is not null&&(selected.Kind is "birth" or "death");
         _copy.IsEnabled=selected is not null&&HistoryLink.IsValidId(selected.Key);
         _sources.IsEnabled=selected is not null&&selected.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null);
+        _sameSource.IsEnabled=_sources.IsEnabled;
         _detail.Text=selected is HistoryCatalog.Entry e
             ?$"{e.Title}\n{e.Day:D2}/{e.Month:D2} · {e.Year?.ToString()??"—"} · {e.Region}\n{e.Status?.ToString()??T("Χωρίς ένδειξη","Not indicated")}\n\n{e.Summary}\n\n{e.Details}\n\nID: {e.Key}\n"+string.Join("\n",e.Sources.Select(s=>s.Citation+"\n"+s.Url))
             :T("Δεν επιλέχθηκε τεκμήριο.","No record selected.");
@@ -126,28 +128,32 @@ internal sealed class HistoryWorkspace : UserControl
         _kind.SelectedIndex=_region.SelectedIndex=_theme.SelectedIndex=_period.SelectedIndex=0;_verified.IsChecked=false;
         _timeline.IsChecked=true;Refresh();
     }
-    private void SameName()
+    private void SameName()=>ShowReferences(false);
+    private void SameSource()=>ShowReferences(true);
+    private void ShowReferences(bool bySource)
     {
-        if(_list.SelectedItem is not HistoryCatalog.Entry e||e.Kind is not ("birth" or "death"))return;
-        var list=List(T("Εγγραφές με ίδιο όνομα","Same-name records"));
+        if(_list.SelectedItem is not HistoryCatalog.Entry e)return;
+        if(bySource?!e.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null):e.Kind is not ("birth" or "death"))return;
+        var list=List(bySource?T("Εγγραφές με κοινή πηγή","Shared-source records"):T("Εγγραφές με ίδιο όνομα","Same-name records"));
         list.DisplayMemberPath=nameof(HistoryCatalog.Entry.ChronologyLabel);
         var status=Text();
-        var dialog=new Window{Title=T("Συσχετίσεις ονόματος","Name references"),Width=720,Height=520,MinWidth=400,MinHeight=300};
+        var dialog=new Window{Title=bySource?T("Κοινές πηγές","Shared sources"):T("Συσχετίσεις ονόματος","Name references"),Width=720,Height=520,MinWidth=400,MinHeight=300};
         DialogChrome.Attach(dialog,Window.GetWindow(this));
         var open=Button(T("Άνοιγμα τεκμηρίου","Open record"),()=>{if(list.SelectedItem is HistoryCatalog.Entry entry){dialog.Close();OpenEntry(entry.Key);}},true);
         open.IsEnabled=false;
-        list.SelectionChanged+=(_,_)=>open.IsEnabled=list.SelectedItem is HistoryCatalog.Entry;
+        var evidence=Text();
+        list.SelectionChanged+=(_,_)=>{open.IsEnabled=list.SelectedItem is HistoryCatalog.Entry;evidence.Text=bySource&&list.SelectedItem is HistoryCatalog.Entry other?string.Join("\n",HistoryCatalog.SharedSourceUrls(e,other)):"";};
         CataloguePager? pager=null;
         void Render()
         {
-            var result=_catalog.SameRecordedName(e.Key,pager!.Offset,CataloguePager.Size);
+            var result=bySource?_catalog.SameSource(e.Key,pager!.Offset,CataloguePager.Size):_catalog.SameRecordedName(e.Key,pager!.Offset,CataloguePager.Size);
             list.ItemsSource=result.Entries;list.SelectedIndex=result.Entries.Count==0?-1:0;
             open.IsEnabled=result.Entries.Count>0;
             pager.Update(result.Total,result.Entries.Count);
-            status.Text=result.Total==0?T("Δεν βρέθηκαν άλλες εγγραφές.","No other records found."):$"{result.Total} · "+T("Πιθανές συσχετίσεις ονόματος","Candidate name references");
+            status.Text=result.Total==0?T("Δεν βρέθηκαν άλλες εγγραφές.","No other records found."):$"{result.Total} · "+(bySource?T("Κοινές διευθύνσεις πηγής","Shared source URLs"):T("Πιθανές συσχετίσεις ονόματος","Candidate name references"));
         }
         pager=new CataloguePager(Render);
-        var page=Page(dialog.Title,T("Ακριβής αντιστοίχιση καταγεγραμμένου ονόματος, όχι πιστοποίηση ταυτότητας. Ελέγξτε τις χρονολογίες και τις πηγές.","Exact recorded-name match, not identity verification. Check dates and sources."),Row(open,Button(T("Κλείσιμο","Close"),dialog.Close)),pager.View,status);
+        var page=Page(dialog.Title,bySource?T("Κοινή διεύθυνση HTTPS, όχι απόδειξη ιστορικής σχέσης. Η πηγή μπορεί να περιλαμβάνει διαφορετικά τεκμήρια.","Shared HTTPS URL, not proof of a historical relationship. A source may cover unrelated records."):T("Ακριβής αντιστοίχιση καταγεγραμμένου ονόματος, όχι πιστοποίηση ταυτότητας. Ελέγξτε τις χρονολογίες και τις πηγές.","Exact recorded-name match, not identity verification. Check dates and sources."),Row(open,Button(T("Κλείσιμο","Close"),dialog.Close)),pager.View,status,evidence);
         page.Children.Add(list);dialog.Content=new Border{Padding=new Thickness(16),Child=page};Render();
         dialog.ShowDialog();
     }
@@ -183,7 +189,7 @@ internal sealed class HistoryWorkspace : UserControl
         if(_list.Items.Count!=1||((HistoryCatalog.Entry)_list.Items[0]).Key!=e.Key)throw new Exception("Exact history link failed.");
         _query.Text="";_kind.SelectedIndex=1;Refresh();
         if(_list.Items.Count==0||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Kind!="event"))throw new Exception("Kind filter failed.");
-        _from.Text="0";Refresh();if(_list.Items.Count!=0||_copy.IsEnabled||_sources.IsEnabled)throw new Exception("History invalid filter state failed.");
+        _from.Text="0";Refresh();if(_list.Items.Count!=0||_copy.IsEnabled||_sources.IsEnabled||_sameSource.IsEnabled)throw new Exception("History invalid filter state failed.");
         Reset();if(_list.Items.Count==0)throw new Exception("History reset failed.");
         _timeline.IsChecked=true;if(_list.DisplayMemberPath!=nameof(HistoryCatalog.Entry.ChronologyLabel)||!((HistoryCatalog.Entry)_list.Items[0]).ChronologyLabel.Contains(" · "))throw new Exception("Timeline display failed.");
         _timeline.IsChecked=false;if(_list.DisplayMemberPath!=nameof(HistoryCatalog.Entry.Title))throw new Exception("Timeline restore failed.");

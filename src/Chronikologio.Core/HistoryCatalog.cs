@@ -95,6 +95,29 @@ public sealed class HistoryCatalog
         }
         return new(total,rows.AsReadOnly());
     }
+    // Shared exact source URI is a navigation aid, not proof of a historical relationship.
+    private static HashSet<string> SourceKeys(Entry entry)=>entry.Sources.Select(s=>HistoryLink.SourceUri(s.Url))
+        .OfType<Uri>().Select(uri=>uri.AbsoluteUri).ToHashSet(StringComparer.Ordinal);
+    public static IReadOnlyList<string> SharedSourceUrls(Entry first,Entry second)
+    {
+        var keys=SourceKeys(first);keys.IntersectWith(SourceKeys(second));
+        return keys.OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+    }
+    public Page SameSource(string key,int offset=0,int limit=100)
+    {
+        if(offset<0||limit<1||limit>500)throw new ArgumentOutOfRangeException(nameof(limit));
+        var selected=FindById(key);
+        if(selected is null)return new(0,Array.Empty<Entry>());
+        var keys=SourceKeys(selected);
+        if(keys.Count==0)return new(0,Array.Empty<Entry>());
+        var rows=new List<Entry>(limit);int total=0;
+        foreach(var x in _entries)
+        {
+            if(x.Value.Key==key||!x.Value.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is Uri uri&&keys.Contains(uri.AbsoluteUri)))continue;
+            if(total++>=offset&&rows.Count<limit)rows.Add(x.Value);
+        }
+        return new(total,rows.AsReadOnly());
+    }
     public sealed record QuizQuestion(Entry Evidence,IReadOnlyList<int> Choices,int AnswerYear);
 
     /// <summary>Questions use only uniquely titled, explicitly verified, dated events with an HTTPS source.

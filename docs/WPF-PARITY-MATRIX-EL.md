@@ -156,3 +156,5 @@ FINAL GIGA 1E/F: UI-06 daily closed-app reminder implementation through per-user
 FINAL GIGA 1G/H: UI-06/13 actual scheduler registration gate green; exact-action/SID uninstall cleanup, foreign-task retention fixture, reconciliation of stale enabled preference. Actual notification execution and new installer CI pending.
 
 FINAL GIGA 1I: UI-05 independent 2026 USNO/NASA time fixtures, DST civil-day bounds, bilingual annual event labels and local/UTC display. Certification pending new CI; no claim of full astronomical accuracy.
+
+FINAL GIGA 1J/K: UI-07/14 transparent keyword topic timelines and shared exact HTTPS source navigation; existing index/pager/dialog reused, matched terms/URLs visible. Verified taxonomy and identity assignments remain pending source work; astronomical sample reference tests passed in Windows CI 46399662060. New CI pending.
