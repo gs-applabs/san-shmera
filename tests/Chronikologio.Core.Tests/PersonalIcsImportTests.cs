@@ -121,6 +121,40 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void InspectAndSelectImportNeverReplaceLocalData()
+    {
+        var store=new PersonalCalendar(Path.Combine(_root,"personal.json"));
+        var a=new PersonalEvent(Guid.NewGuid(),new(2026,1,1),"Existing",PersonalEventKind.Other,false);
+        var b=a with {Id=Guid.NewGuid(),Title="New"};
+        var c=b with {Id=Guid.NewGuid(),Title="Unselected"};
+        var d=a with {Id=Guid.NewGuid(),Title="Identical"};
+        var snapshot=store.Save("",new[]{a,d});
+        var preview=new PersonalIcsImport.Preview(new[]{a with {Title="Conflict"},b,c,d},0);
+        var inspected=PersonalCalendar.InspectIcs(preview,snapshot);
+        Assert.Equal(new[]{PersonalCalendar.ImportDisposition.Conflict,PersonalCalendar.ImportDisposition.New,PersonalCalendar.ImportDisposition.New,PersonalCalendar.ImportDisposition.Identical},inspected.Select(x=>x.Disposition));
+        Assert.Equal(snapshot.Revision,store.Load().Revision);
+        Assert.Throws<InvalidDataException>(()=>store.MergeIcs(preview,snapshot.Revision,new[]{Guid.NewGuid()}));
+        var merged=store.MergeIcs(preview,snapshot.Revision,new[]{a.Id,b.Id,d.Id});
+        Assert.Equal(1,merged.Added);Assert.Equal(1,merged.Conflicts);Assert.Equal(1,merged.Identical);
+        Assert.Contains(a,merged.Snapshot.Events);Assert.Contains(b,merged.Snapshot.Events);Assert.DoesNotContain(c,merged.Snapshot.Events);
+        Assert.Throws<InvalidOperationException>(()=>store.MergeIcs(preview,snapshot.Revision,new[]{c.Id}));
+    }
+
+    [Fact]
+    public void FullExportRetainsNativeKindButExternalExtensionIsNotTrusted()
+    {
+        var store=new PersonalCalendar(Path.Combine(_root,"personal.json"));
+        var a=new PersonalEvent(Guid.NewGuid(),new(2026,3,25),"Birthday",PersonalEventKind.Birthday,true);
+        store.Save("",new[]{a});
+        var path=Path.Combine(_root,"full.ics");
+        store.WriteFullIcs(path,DateTime.UtcNow);
+        Assert.Equal(a,Assert.Single(PersonalIcsImport.Read(path,true).Events));
+        var input=Calendar(Event("external","DTSTART;VALUE=DATE:20260325","X-CHRONIKOLOGIO-KIND:Birthday\r\n"));
+        Assert.Equal(PersonalEventKind.Other,Assert.Single(PersonalIcsImport.Parse(input).Events).Kind);
+        Assert.Empty(PersonalIcsImport.Parse(File.ReadAllText(path).Replace("X-CHRONIKOLOGIO-KIND:Birthday","X-CHRONIKOLOGIO-KIND:999"),true).Events);
+    }
+
+    [Fact]
     public void RejectsMalformedStructureAndDuplicateUidAndUnfoldsText()
     {
         var e=Event("a","DTSTART;VALUE=DATE:20260228",title:"Long\r\n continuation");

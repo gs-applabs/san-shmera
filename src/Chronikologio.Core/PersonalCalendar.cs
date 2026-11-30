@@ -145,6 +145,25 @@ public sealed class PersonalCalendar
         return MergeEntries(incoming.Events,expectedRevision);
     }
 
+    public enum ImportDisposition { New, Identical, Conflict }
+    public sealed record ImportCandidate(PersonalEvent Event,ImportDisposition Disposition);
+    /// <summary>Classify against the supplied local snapshot without modifying either collection.</summary>
+    public static IReadOnlyList<ImportCandidate> InspectIcs(PersonalIcsImport.Preview preview,PersonalCalendarSnapshot snapshot)
+    {
+        Validate(preview.Events);Validate(snapshot.Events);
+        var existing=snapshot.Events.ToDictionary(e=>e.Id);
+        return preview.Events.Select(e=>new ImportCandidate(e,
+            !existing.TryGetValue(e.Id,out var prior)?ImportDisposition.New:
+            prior==e?ImportDisposition.Identical:ImportDisposition.Conflict)).ToArray();
+    }
+    public ImportResult MergeIcs(PersonalIcsImport.Preview preview,string expectedRevision,IEnumerable<Guid> selectedIds)
+    {
+        Validate(preview.Events);
+        var ids=selectedIds.Take(MaxEvents+1).ToHashSet();
+        if(ids.Count>MaxEvents||!ids.IsSubsetOf(preview.Events.Select(e=>e.Id)))
+            throw new InvalidDataException("Invalid ICS selection.");
+        return MergeEntries(preview.Events.Where(e=>ids.Contains(e.Id)).ToArray(),expectedRevision);
+    }
     public ImportResult MergeIcs(PersonalIcsImport.Preview preview,string expectedRevision)
         => MergeEntries(preview.Events,expectedRevision);
 
@@ -217,6 +236,7 @@ public sealed class PersonalCalendar
             // RFC 5545 DATE without DTEND or DURATION defaults to one day, also at 9999-12-31.
             if (x.Date != DateOnly.MaxValue) Line("DTEND;VALUE=DATE:"+x.Date.AddDays(1).ToString("yyyyMMdd",CultureInfo.InvariantCulture));
             if(preserveRecurrence&&x.Event.Yearly)Line("RRULE:FREQ=YEARLY");
+            if(preserveRecurrence)Line("X-CHRONIKOLOGIO-KIND:"+x.Event.Kind.ToString());
             Line("SUMMARY:"+Escape(x.Event.Title));
             if (includeNotes && x.Event.Notes.Length>0) Line("DESCRIPTION:"+Escape(x.Event.Notes));
             Line("CLASS:PRIVATE"); Line("END:VEVENT");

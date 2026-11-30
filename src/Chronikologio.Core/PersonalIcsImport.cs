@@ -90,7 +90,7 @@ public static class PersonalIcsImport
             if((key=="RRULE"&&!allowSimpleYearly)||key is "RDATE" or "EXDATE" or "EXRULE" or "RECURRENCE-ID" or "ATTACH")
                 unsupported=true;
             if(key=="STATUS"&&!value.Equals("CONFIRMED",StringComparison.OrdinalIgnoreCase))unsupported=true;
-            if(key is "UID" or "DTSTART" or "DTEND" or "SUMMARY" or "RRULE" or "DURATION" || includeNotes&&key=="DESCRIPTION")
+            if(key is "UID" or "DTSTART" or "DTEND" or "SUMMARY" or "RRULE" or "DURATION" or "X-CHRONIKOLOGIO-KIND" || includeNotes&&key=="DESCRIPTION")
                 if(!properties.TryAdd(key,(header,value)))throw new InvalidDataException("Repeated ICS property: "+key);
         }
         if(!calendarSeen||!calendarClosed||components.Count!=0)throw new InvalidDataException("Incomplete ICS calendar.");
@@ -166,11 +166,20 @@ public static class PersonalIcsImport
         // The app's own exported occurrence ID retains the original event identity.
         var suffix="-"+date.ToString("yyyyMMdd",CultureInfo.InvariantCulture)+"@chronikologio.local";
         Guid guid;
+        var kind=PersonalEventKind.Other;
         if(uid.EndsWith(suffix,StringComparison.Ordinal)&&Guid.TryParseExact(uid[..^suffix.Length],"N",out var own)&&own!=Guid.Empty)
+        {
             guid=own;
+            if(p.TryGetValue("X-CHRONIKOLOGIO-KIND",out var category))
+            {
+                if(!category.Header.Equals("X-CHRONIKOLOGIO-KIND",StringComparison.OrdinalIgnoreCase)||
+                    !Enum.TryParse<PersonalEventKind>(category.Value,false,out kind)||!Enum.IsDefined(kind)||
+                    kind.ToString()!=category.Value)return false;
+            }
+        }
         else
             guid=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("Chronikologio/ICS/"+uid)).AsSpan(0,16));
-        entry=new PersonalEvent(guid,date,title.Trim(),PersonalEventKind.Other,yearly,notes);
+        entry=new PersonalEvent(guid,date,title.Trim(),kind,yearly,notes);
         return true;
     }
 
