@@ -24,6 +24,7 @@ public static class AdvancedIcsImport
         try{return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'),from,through,includeNotes);}
         catch(DecoderFallbackException ex){throw new InvalidDataException("ICS is not valid UTF-8.",ex);}
     }
+    internal static void ValidateOriginal(string text)=>Preflight(text);
     private static int Preflight(string text)
     {
         if(Encoding.UTF8.GetByteCount(text)>MaxBytes)throw new InvalidDataException("Advanced ICS exceeds 128 KiB.");

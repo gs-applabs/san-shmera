@@ -77,7 +77,7 @@ internal sealed class PersonalWorkspace : UserControl
         foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,Text(T("Προαιρετική λήξη (συμπεριλαμβάνεται για ολοήμερα)","Optional end (inclusive for all-day)")),_endDate,
             Text(T("Ώρες έναρξης/λήξης HH:mm ή HH:mm:ss (και οι δύο)","Start/end HH:mm or HH:mm:ss (both)")),Row(_startTime,_endTime,_utc),
             Text(T("Οι υπενθυμίσεις αφορούν την καταγεγραμμένη ημερομηνία, όχι την ακριβή ώρα. Οι ωριαίες επαναλήψεις UTC/χωρίς ζώνη δέχονται χρονικό UNTIL και EXDATE/RDATE στην ίδια ώρα έναρξης.","Reminders use recorded dates, not exact times. UTC/floating timed recurrence accepts date-time UNTIL and EXDATE/RDATE at the original start time.")),_kind,_yearly,Text(T("Προαιρετικό RRULE αντί ετήσιας επανάληψης","Optional RRULE instead of annual recurrence")),_rule,Text(T("π.χ. FREQ=MONTHLY;BYDAY=1MO;COUNT=10 (η έναρξη πρέπει να συμφωνεί)","e.g. FREQ=MONTHLY;BYDAY=1MO;COUNT=10 (start must match)")),Text(T("Εξαιρέσεις EXDATE / πρόσθετες RDATE (YYYYMMDD, ίδια ώρα έναρξης για ωριαία)","EXDATE exclusions / RDATE additions (YYYYMMDD, original start time for timed events)")),_excluded,_additional,Text(T("Σημειώσεις","Notes")),_notes,
-            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,_icsNotes,_knownZones,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import)),Row(Button(T("Σύνθετο ICS — συγκεκριμένες εμφανίσεις","Advanced ICS — concrete occurrences"),ImportAdvanced)),Row(Button(T("Αρχειοθήκη σύνθετων σειρών ICS","Archived complex ICS series"),OpenArchive))})editor.Children.Add(e);
+            Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),Row(Button(T("Πλήρες backup με ICS","Full backup with ICS"),BackupCombined),Button(T("Συγχώνευση πλήρους backup","Merge full backup"),MergeCombined)),_simpleYearly,_icsNotes,_knownZones,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import)),Row(Button(T("Σύνθετο ICS — συγκεκριμένες εμφανίσεις","Advanced ICS — concrete occurrences"),ImportAdvanced)),Row(Button(T("Αρχειοθήκη σύνθετων σειρών ICS","Archived complex ICS series"),OpenArchive))})editor.Children.Add(e);
         if(_legacyPath is not null&&File.Exists(_legacyPath))editor.Children.Add(Button(T("Εισαγωγή παλαιού ημερολογίου","Import previous calendar"),ImportLegacy));
         page.Children.Add(Split(_list,Card(Scroll(editor))));Content=page;Reload();
     }
@@ -164,6 +164,19 @@ internal sealed class PersonalWorkspace : UserControl
     private void Apply(PersonalCalendar.ImportResult r){_snapshot=r.Snapshot;Clear();Refresh();_status.Text=$"{T("Προστέθηκαν","Added")} {r.Added} · {T("ίδια","Identical")} {r.Identical} · {T("συγκρούσεις","Conflicts")} {r.Conflicts}";}
     private void Merge()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"JSON (*.json)|*.json") is string p&&MessageBox.Show(T("Συγχώνευση χωρίς αντικατάσταση;","Merge without overwriting?"),"JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
     private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true,_icsNotes.IsChecked==true,true,_knownZones.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview,_snapshot);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision,dialog.SelectedIds));});
+    private void BackupCombined()=>Guard(()=>{
+        if(_snapshot is null)return;
+        if(MessageBox.Show(Window.GetWindow(this),T("Το πλήρες backup περιέχει σημειώσεις και όλα τα ιδιωτικά μεταδεδομένα των πρωτοτύπων ICS χωρίς κρυπτογράφηση. Συνέχεια;","Full backup contains notes and all private original ICS metadata without encryption. Continue?"),"Backup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(Pick(true,"Chronikologio backup (*.json)|*.json") is string path)
+        {_archive.WriteCombinedBackup(_store,path);_status.Text=T("Πλήρες backup αποθηκεύτηκε.","Full backup saved.");}
+    });
+    private void MergeCombined()=>Guard(()=>{
+        if(_snapshot is null||!ConfirmDiscard())return;
+        if(Pick(false,"Chronikologio backup (*.json)|*.json") is not string path)return;
+        if(MessageBox.Show(Window.GetWindow(this),T("Συγχώνευση τοπικών εγγραφών και πρωτοτύπων χωρίς αντικατάσταση;","Merge local entries and original ICS without overwriting?"),"Backup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        var result=_archive.MergeCombinedBackup(_store,path,_snapshot.Revision);
+        Apply(result.Calendar);_status.Text+=" · "+T("Νέα πρωτότυπα: ","New originals: ")+result.OriginalsAdded+" · "+T("Ίδια πρωτότυπα: ","Identical originals: ")+result.OriginalsIdentical;
+    });
     private void OpenArchive()=>Guard(()=>{
         if(_snapshot is null||!ConfirmDiscard())return;
         var dialog=new IcsArchiveWindow(Window.GetWindow(this),_archive,_snapshot,_icsNotes.IsChecked==true);

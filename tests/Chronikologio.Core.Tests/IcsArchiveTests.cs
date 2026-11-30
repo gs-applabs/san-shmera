@@ -36,6 +36,51 @@ public sealed class IcsArchiveTests:IDisposable
         reopened.Remove(entry.Id);Assert.Empty(reopened.List());Assert.Equal(bytes,File.ReadAllBytes(exported));
     }
     [Fact]
+    public void CombinedBackupPreservesOriginalsAndMergesWithoutOverwrite()
+    {
+        var path=Source();var date=new DateOnly(2026,3,25);
+        var archive=new IcsArchive(Path.Combine(_root,"a"));
+        var entry=archive.Import(path,date,date);
+        var store=new PersonalCalendar(Path.Combine(_root,"first.json"),true);
+        var fixture=new PersonalEvent(Guid.NewGuid(),date,"Personal fixture",PersonalEventKind.Other,false,"Private");
+        store.Save("",new[]{fixture});
+        var backup=Path.Combine(_root,"combined.json");archive.WriteCombinedBackup(store,backup);
+        Assert.Throws<IOException>(()=>archive.WriteCombinedBackup(store,backup));
+        var target=new IcsArchive(Path.Combine(_root,"b"));var calendar=new PersonalCalendar(Path.Combine(_root,"second.json"),true);
+        var local=fixture with {Title="Local wins"};
+        var initial=calendar.Save("",new[]{local});
+        Assert.Throws<InvalidOperationException>(()=>target.MergeCombinedBackup(calendar,backup,""));
+        Assert.Empty(target.List());
+        var result=target.MergeCombinedBackup(calendar,backup,initial.Revision);
+        Assert.Equal(1,result.OriginalsAdded);Assert.Equal(1,result.Calendar.Conflicts);
+        Assert.Equal(local,Assert.Single(calendar.Load().Events));
+        Assert.Equal(entry,Assert.Single(target.List()));
+        var copy=Path.Combine(_root,"copy.ics");target.ExportOriginal(entry.Id,copy);
+        Assert.Equal(File.ReadAllBytes(path),File.ReadAllBytes(copy));
+        var repeat=target.MergeCombinedBackup(calendar,backup,calendar.Load().Revision);
+        Assert.Equal(0,repeat.OriginalsAdded);Assert.Equal(1,repeat.OriginalsIdentical);
+        var empty=new PersonalCalendar(Path.Combine(_root,"third.json"),true);
+        var restore=new IcsArchive(Path.Combine(_root,"c"));
+        Assert.Equal(1,restore.MergeCombinedBackup(empty,backup,"").Calendar.Added);
+        Assert.Equal(fixture,Assert.Single(empty.Load().Events));
+    }
+    [Fact]
+    public void ArchiveReminderOptInDeduplicatesImportedEventsAndReportsTampering()
+    {
+        var date=new DateOnly(2026,3,25);
+        var dir=Path.Combine(_root,"archive");var archive=new IcsArchive(dir);
+        var entry=archive.Import(Source(),date,date);
+        var empty=Array.Empty<PersonalEvent>();
+        Assert.Equal(0,archive.CountDue(empty,date,0,false).Today);
+        Assert.Equal(2,archive.CountDue(empty,date,0,true).Today);
+        var imported=archive.Preview(entry.Id,date,date).Events;
+        Assert.Equal(2,archive.CountDue(imported,date,0,true).Today);
+        Assert.Equal(4,archive.CountDue(imported,date,1,true).Total);
+        File.AppendAllText(Path.Combine(dir,entry.Id+".ics"),"tampered");
+        var partial=archive.CountDue(imported,date,0,true);
+        Assert.Equal(2,partial.Today);Assert.Equal(1,partial.Unavailable);
+    }
+    [Fact]
     public void RejectsTamperingTraversalAndInvalidInput()
     {
         var path=Source();var directory=Path.Combine(_root,"archive");var archive=new IcsArchive(directory);

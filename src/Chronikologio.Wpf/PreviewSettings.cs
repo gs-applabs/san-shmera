@@ -17,6 +17,7 @@ internal sealed class PreviewSettings
     public bool NavigationVisible{get;set;}=true;
     public bool PersonalStartupReminder{get;set;}
     public bool DailyPersonalReminder{get;set;}
+    public bool ArchivePersonalReminder{get;set;}
     public bool AutomaticPublicFeed{get;set;}
     public bool StartupUpdateCheck{get;set;}
     public double Width{get;set;}=1280;

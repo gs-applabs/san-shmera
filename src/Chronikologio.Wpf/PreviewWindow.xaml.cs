@@ -46,7 +46,7 @@ public partial class PreviewWindow : Window,IDisposable
         _model=new DayPreviewModel(store);
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
-        LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;DailyReminderPreference.IsChecked=settings.DailyPersonalReminder;
+        LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;DailyReminderPreference.IsChecked=settings.DailyPersonalReminder;ArchiveReminderPreference.IsChecked=settings.ArchivePersonalReminder;
         if(!smoke){Width=Math.Min(settings.Width,Math.Max(MinWidth,SystemParameters.WorkArea.Width));Height=Math.Min(settings.Height,Math.Max(MinHeight,SystemParameters.WorkArea.Height));WindowStartupLocation=WindowStartupLocation.CenterScreen;if(settings.Maximized)WindowState=WindowState.Maximized;}
         FeedPreference.IsChecked=settings.AutomaticPublicFeed;StartupUpdatePreference.IsChecked=settings.StartupUpdateCheck;
         _reading=settings.ReadingMode;SetNavigation(settings.NavigationVisible);ReadingSizePicker.SelectedIndex=settings.ReadingFontSize switch{17=>1,20=>2,_=>0};ApplyReadingSize();
@@ -270,12 +270,13 @@ public partial class PreviewWindow : Window,IDisposable
     private void RefreshReminder()
     {
         ReminderBanner.Visibility=Visibility.Collapsed;
+        ArchiveReminderPreference.Content=T("Συμπερίληψη αρχειοθετημένων σειρών στις υπενθυμίσεις","Include archived series in reminders");
         if(!_settings.PersonalStartupReminder)return;
         try
         {
             var today=DateOnly.FromDateTime(DateTime.Today);
-            var due=PersonalCalendar.DueWithin(new PersonalCalendar(_privatePath,true).Load().Events,today,6);
-            ReminderBanner.Content=T("Προσωπικές υπενθυμίσεις","Personal reminders")+": "+due.Count(x=>x.Date==today)+" / "+due.Count+" · "+T("σήμερα / 7 ημέρες","today / 7 days");
+            var due=DailyReminder.Summary(_privatePath,today,6,_settings.ArchivePersonalReminder);
+            ReminderBanner.Content=T("Προσωπικές υπενθυμίσεις","Personal reminders")+": "+due.Today+" / "+due.Total+" · "+T("σήμερα / 7 ημέρες","today / 7 days")+(due.Unavailable>0?" · "+T("Μερικά πρωτότυπα δεν αξιολογήθηκαν","Some originals could not be evaluated"):"");
             ReminderBanner.Visibility=Visibility.Visible;
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
@@ -284,6 +285,10 @@ public partial class PreviewWindow : Window,IDisposable
     private void ReminderChanged(object sender,RoutedEventArgs e)
     {
         if(!_ready)return;_settings.PersonalStartupReminder=ReminderPreference.IsChecked==true;RefreshReminder();SaveSettings();
+    }
+    private void ArchiveReminderChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;_settings.ArchivePersonalReminder=ArchiveReminderPreference.IsChecked==true;RefreshReminder();SaveSettings();
     }
     private void RefreshDailyReminderState()
     {
@@ -579,6 +584,11 @@ public partial class PreviewWindow : Window,IDisposable
         if(!PreviewSettings.Load(_settingsPath).DailyPersonalReminder)throw new Exception("Daily reminder opt-in failed.");
         DailyReminderPreference.IsChecked=false;DailyReminderChanged(this,new RoutedEventArgs());
         if(PreviewSettings.Load(_settingsPath).DailyPersonalReminder)throw new Exception("Daily reminder opt-out failed.");
+        if(ArchiveReminderPreference.IsChecked==true)throw new Exception("Archive reminders must be opt-in.");
+        ArchiveReminderPreference.IsChecked=true;ArchiveReminderChanged(this,new RoutedEventArgs());
+        if(!PreviewSettings.Load(_settingsPath).ArchivePersonalReminder)throw new Exception("Archive reminder opt-in failed.");
+        ArchiveReminderPreference.IsChecked=false;ArchiveReminderChanged(this,new RoutedEventArgs());
+        if(PreviewSettings.Load(_settingsPath).ArchivePersonalReminder)throw new Exception("Archive reminder opt-out failed.");
         if(DailyReminder.CountDue(Path.Combine(_smokeRoot!,"missing-reminder-calendar.json"),DateOnly.FromDateTime(DateTime.Today))!=0)throw new Exception("Empty daily reminder failed.");
         ImagePreference.IsChecked=false;
         if(PreviewSettings.Load(_settingsPath).ShowImages||FeatureImage.Source is not null||DetailImage.Source is not null)throw new Exception("Image preference failed.");

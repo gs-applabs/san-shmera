@@ -123,21 +123,26 @@ internal static class DailyReminder
         }
         catch(COMException ex) when((uint)ex.HResult==0x80070002u){return false;}
     }
-    internal static int CountDue(string calendarPath,DateOnly today)
-        =>PersonalCalendar.DueWithin(new PersonalCalendar(calendarPath,true).Load().Events,today,0).Count;
+    internal static Chronikologio.Ics.IcsArchive.ReminderSummary Summary(string calendarPath,DateOnly today,int daysAhead,bool includeArchive)
+    {
+        var archive=new Chronikologio.Ics.IcsArchive(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(calendarPath))!,"ics-series-archive"));
+        return archive.CountDue(new PersonalCalendar(calendarPath,true).Load().Events,today,daysAhead,includeArchive);
+    }
+    internal static int CountDue(string calendarPath,DateOnly today)=>Summary(calendarPath,today,0,false).Today;
     internal static void Run(Application app)
     {
         var settings=PreviewSettings.Load(PreviewSettings.DefaultPath);
         if(!settings.DailyPersonalReminder)return;
         var path=Path.Combine(Path.GetDirectoryName(PreviewSettings.DefaultPath)!,"personal-calendar.json");
         var today=DateOnly.FromDateTime(DateTime.Today);
-        var count=CountDue(path,today);if(count==0)return;
+        var due=Summary(path,today,0,settings.ArchivePersonalReminder);var count=due.Today;if(count==0&&due.Unavailable==0)return;
         Loc.Set(settings.Language);
         string T(string el,string en)=>Loc.Language=="en"?en:el;
         var window=new Window{Title=T("Προσωπικές υπενθυμίσεις","Personal reminders"),Width=420,Height=220,WindowStartupLocation=WindowStartupLocation.CenterScreen,ResizeMode=ResizeMode.NoResize};
         var page=new StackPanel{Margin=new Thickness(24)};
         page.Children.Add(Text(T("Σημερινές προσωπικές καταχωρίσεις: ","Personal entries due today: ")+count,20));
         page.Children.Add(Text(T("Ανοίξτε το Χρονοκολόγιο για λεπτομέρειες.","Open Chronikologio for details.")));
+        if(due.Unavailable>0)page.Children.Add(Text(T("Μερικά πρωτότυπα ICS δεν αξιολογήθηκαν.","Some ICS originals could not be evaluated.")));
         var close=new Button{Content=T("Κλείσιμο","Close"),Margin=new Thickness(0,12,0,0),Padding=new Thickness(12,6,12,6)};
         close.Click+=(_,_)=>window.Close();page.Children.Add(close);window.Content=page;
         var timer=new DispatcherTimer{Interval=TimeSpan.FromMinutes(1)};
