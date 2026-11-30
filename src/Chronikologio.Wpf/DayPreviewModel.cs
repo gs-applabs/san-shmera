@@ -12,6 +12,9 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     private DayStore _store;
     private DateOnly _date;
     private Record[] _all=[];
+    private Record[] _featured=[];
+    private int _featuredIndex;
+    private readonly Command _featuredPrevious,_featuredNext;
     private string _filter="";
     private string _section="all";
     private Record? _selected;
@@ -26,6 +29,8 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         _next=new Command(()=>ChangeDate(1),()=>_date<Max);
         Today=new Command(()=>SetDate(DateOnly.FromDateTime(DateTime.Today)));
         SelectSection=new Command(o=>{if(o is string s && s is "all" or "feast" or "event" or "birth" or "death" or "holiday" or "name" or "celebrations" or "people"){_section=s;RefreshFilter();}});
+        _featuredPrevious=new Command(()=>MoveFeatured(-1),()=>_featured.Length>1);
+        _featuredNext=new Command(()=>MoveFeatured(1),()=>_featured.Length>1);
         Reload();
     }
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -43,7 +48,17 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public int EventCount=>_all.Count(r=>r.Kind=="event");
     public int FeastCount=>_all.Count(r=>r.Kind=="feast"||r.Kind=="holiday");
     public int PeopleCount=>_all.Count(r=>r.Kind=="birth"||r.Kind=="death");
-    public Record? FeaturedRecord=>_all.FirstOrDefault(r=>r.Kind=="event"&&r.Images is {Count:>0})??_all.FirstOrDefault(r=>r.Kind=="event")??_all.FirstOrDefault();
+    public ICommand FeaturedPrevious=>_featuredPrevious;
+    public ICommand FeaturedNext=>_featuredNext;
+    public bool HasMultipleFeatured=>_featured.Length>1;
+    public string FeaturedPosition=>_featured.Length==0?"":$"{_featuredIndex+1} / {_featured.Length}";
+    public Record? FeaturedRecord=>_featured.Length==0?null:_featured[_featuredIndex];
+    private void MoveFeatured(int step)
+    {
+        if(_featured.Length<2)return;
+        _featuredIndex=(_featuredIndex+step+_featured.Length)%_featured.Length;
+        Notify(nameof(FeaturedRecord));Notify(nameof(FeaturedTitle));Notify(nameof(FeaturedPosition));
+    }
     public string FeaturedTitle=>FeaturedRecord?.Title ?? (Loc.Language=="en"?"No entries for this date":"Δεν υπάρχουν καταχωρίσεις για την ημέρα");
     public string CountLabel=>Loc.Language=="en"?$"{Records.Count} records":$"{Records.Count} καταχωρίσεις";
     public string Filter{get=>_filter;set{if(_filter==value)return;_filter=value??"";Notify();RefreshFilter();}}
@@ -73,6 +88,9 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         foreach(var p in day.People)list.Add(new("birth",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Birth · no separate verification flag":"Γέννηση · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
         foreach(var p in day.DeathList)list.Add(new("death",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Death · no separate verification flag":"Θάνατος · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
         _all=list.ToArray();Fasting=day.Fasting??"";
+        _featured=_all.Where(r=>r.Kind=="event").OrderByDescending(r=>r.Images is {Count:>0}).ToArray();
+        if(_featured.Length==0)_featured=_all.Take(1).ToArray();
+        _featuredIndex=0;Notify(nameof(FeaturedPosition));Notify(nameof(HasMultipleFeatured));_featuredPrevious.Refresh();_featuredNext.Refresh();
         Notify(nameof(EventCount));Notify(nameof(FeastCount));Notify(nameof(PeopleCount));Notify(nameof(FeaturedRecord));Notify(nameof(FeaturedTitle));Notify(nameof(Fasting));Notify(nameof(DateTitle));Notify(nameof(SelectedDate));RefreshFilter();
     }
     private void RefreshFilter()

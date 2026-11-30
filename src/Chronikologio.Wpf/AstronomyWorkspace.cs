@@ -12,6 +12,7 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
     private readonly TextBox _date=Input(T("Ημερομηνία","Date"),10);
     private readonly ComboBox _site=Combo(T("Τοποθεσία","Location"),new[]{T("Αθήνα","Athens"),T("Θεσσαλονίκη","Thessaloniki"),T("Πάτρα","Patras"),T("Ηράκλειο","Heraklion"),T("Λευκωσία","Nicosia"),T("Λεμεσός","Limassol")});
     private readonly TextBlock _daily=Text(),_status=Text();
+    private readonly MoonPhaseGraphic _moon=new();
     private readonly ListBox _annual=List(T("Ετήσια αστρονομικά φαινόμενα","Annual astronomical events"));
     private CancellationTokenSource? _work;
     private bool _disposed;
@@ -22,7 +23,8 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
         _site.SelectedIndex=Math.Max(0,Array.FindIndex(SkyCalendar.Sites.ToArray(),s=>s.Id==siteId));
         var page=Page(T("Αστρονομικό ημερολόγιο","Astronomical calendar"),T("Τοπικοί υπολογισμοί 1800–2100 · ενδεικτικές θέσεις στο επίπεδο της θάλασσας. Όχι πρόγνωση καιρού ή βοήθημα ναυσιπλοΐας.","Local calculations 1800–2100 · approximate sea-level positions. Not a weather forecast or navigational aid."),
             Row(_date,_site,Button(T("Ημέρα","Day"),Refresh,true),Button(T("Έτος","Year"),()=>_ = CalculateYearAsync()),Button(T("Ακύρωση","Cancel"),Cancel)),_status);
-        page.Children.Add(Split(Card(Scroll(_daily)),_annual));Content=page;
+        var dailyPanel=new StackPanel();dailyPanel.Children.Add(_moon);dailyPanel.Children.Add(_daily);
+        page.Children.Add(Split(Card(Scroll(dailyPanel)),_annual));Content=page;
         _date.TextChanged+=(_,_)=>Reset();_site.SelectionChanged+=(_,_)=>{Reset();if(_site.SelectedIndex>=0)_siteChanged?.Invoke(SkyCalendar.Sites[_site.SelectedIndex].Id);};Refresh();
     }
     private bool Inputs(out DateOnly date,out SkyCalendar.Site site)
@@ -32,12 +34,12 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
         _status.Text=T("Μη έγκυρη ημερομηνία ή εκτός 1800–2100.","Invalid date or outside 1800–2100.");return false;
     }
     private void Cancel(){var old=_work;_work=null;old?.Cancel();_status.Text=T("Ο υπολογισμός ακυρώθηκε.","Calculation cancelled.");}
-    private void Reset(){Cancel();_annual.ItemsSource=null;_daily.Text="";_status.Text=T("Επιλέξτε υπολογισμό.","Choose a calculation.");}
+    private void Reset(){Cancel();_annual.ItemsSource=null;_daily.Text="";_moon.Clear();_status.Text=T("Επιλέξτε υπολογισμό.","Choose a calculation.");}
     private void Refresh()
     {
         Reset();if(!Inputs(out var d,out var site))return;
         try{
-            var day=SkyCalendar.ForDay(d,site);
+            var day=SkyCalendar.ForDay(d,site);_moon.SetPhase(day.MoonPhaseDegrees,day.IlluminatedFraction);
             string Local(DateTime? t)=>t is DateTime value?SkyCalendar.Local(value,site).ToString("HH:mm"):"—";
             _daily.Text=$"{Civil(d)} · {site.Zone}\n\n{T("Ανατολή Ηλίου","Sunrise")}: {Local(day.SunriseUtc)}\n{T("Δύση Ηλίου","Sunset")}: {Local(day.SunsetUtc)}\n{T("Ανατολή Σελήνης","Moonrise")}: {Local(day.MoonriseUtc)}\n{T("Δύση Σελήνης","Moonset")}: {Local(day.MoonsetUtc)}\n{T("Φωτισμός Σελήνης","Moon illumination")}: {day.IlluminatedFraction:P1}\n{T("Φάση","Phase")}: {day.MoonPhaseDegrees:F1}°\n{T("Διάρκεια ημέρας","Day length")}: {day.Daylight?.ToString(@"hh\:mm")??"—"}";
             _status.Text=T("Τοπική ώρα · υπολογισμός από Astronomy Engine.","Local time · calculated by Astronomy Engine.");
@@ -78,6 +80,9 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
     {
         _date.Text="21/06/2026";Refresh();
         if(!_daily.Text.Contains(T("Ανατολή Ηλίου:","Sunrise:"))||!_daily.Text.Contains(T("Φωτισμός","Moon illumination")))throw new Exception("Daily astronomy failed.");
+        if(_moon.Visibility!=Visibility.Visible||_moon.Fraction<0||_moon.Fraction>1)throw new Exception("Moon schematic failed.");
+        _date.Text="invalid";if(_moon.Visibility!=Visibility.Collapsed)throw new Exception("Stale moon schematic.");
+        _date.Text="21/06/2026";Refresh();
         var rows=Annual(2026,SkyCalendar.Sites[0],CancellationToken.None);
         if(rows.Length<50||!rows.Any(x=>x.Contains("moon-")))throw new Exception("Annual astronomy failed.");
         _annual.ItemsSource=rows;
