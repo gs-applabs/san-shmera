@@ -82,6 +82,28 @@ public sealed class IcsArchive
     }
     public PersonalIcsImport.Preview Preview(string id,DateOnly from,DateOnly through,bool includeNotes=false)
         =>AdvancedIcsImport.Parse(Decode(ReadVerified(id)),from,through,includeNotes);
+    public string ReadForEdit(string id)=>Decode(ReadVerified(id));
+    // Replace only the explicitly selected, unchanged content-addressed original.
+    // Validate before touching disk; previously materialized personal events are not updated.
+    public Entry Replace(string expectedId,string text,DateOnly from,DateOnly through)
+    {
+        if(text is null||Encoding.UTF8.GetByteCount(text)>AdvancedIcsImport.MaxBytes)
+            throw new InvalidDataException("Edited ICS exceeds size limit.");
+        AdvancedIcsImport.Parse(text,from,through);
+        var bytes=new UTF8Encoding(false,true).GetBytes(text);
+        var id=Digest(bytes);
+        EnsureRoot();
+        using var gate=new FileStream(Path.Combine(_root,"archive.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+        var old=ReadVerified(expectedId);
+        if(Decode(old)==text)return new(expectedId,old.LongLength);
+        var existing=List();
+        if(existing.Any(e=>e.Id==id))throw new InvalidOperationException("Identical edited original is already archived.");
+        var path=PathFor(id);
+        WriteNew(path,bytes);
+        try{File.Delete(PathFor(expectedId));}
+        catch{File.Delete(path);throw;}
+        return new(id,bytes.LongLength);
+    }
     public void ExportOriginal(string id,string destination)
         =>WriteNew(Path.GetFullPath(destination),ReadVerified(id));
     public void Remove(string id)

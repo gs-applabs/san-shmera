@@ -62,7 +62,7 @@ public static class AdvancedIcsImport
             {
                 if(header!="END")throw new InvalidDataException("Invalid component header.");
                 if(depth==2&&value.Equals("VEVENT",StringComparison.OrdinalIgnoreCase))
-                {if(!seen.Contains("UID"))throw new InvalidDataException("Missing UID.");depth=1;}
+                {if(!seen.Contains("UID"))throw new InvalidDataException("Missing UID.");if(seen.Contains("RECURRENCE-ID")&&(rules>0||seen.Contains("RDATE")||seen.Contains("EXDATE")))throw new InvalidDataException("Detached component contains a recurrence rule or date set.");depth=1;}
                 else if(depth==1&&value.Equals("VCALENDAR",StringComparison.OrdinalIgnoreCase)){depth=0;closed=true;}
                 else throw new InvalidDataException("Mismatched component.");
                 continue;
@@ -75,7 +75,11 @@ public static class AdvancedIcsImport
                 if(key=="VERSION"&&value!="2.0")throw new InvalidDataException("Only ICS version 2.0 is supported.");
                 continue;
             }
-            if(key is "ATTACH" or "EXRULE"||header.Contains(";RANGE=",StringComparison.Ordinal))throw new InvalidDataException("Attachments, EXRULE and ranged overrides are unsupported.");
+            if(key is "ATTACH" or "EXRULE")throw new InvalidDataException("Attachments and EXRULE are unsupported.");
+            var rangeParameters=header.Split(';').Where(x=>x.StartsWith("RANGE=",StringComparison.Ordinal)).ToArray();
+            if(rangeParameters.Length>0&&(key!="RECURRENCE-ID"||rangeParameters.Length!=1||rangeParameters[0]!="RANGE=THISANDFUTURE"))
+                throw new InvalidDataException("Unsupported recurrence range.");
+            if(key is "RDATE" or "EXDATE")seen.Add(key);
             if(key=="UID"&&(header!="UID"||string.IsNullOrWhiteSpace(value)||value.Length>512||value.Any(char.IsControl)))throw new InvalidDataException("Invalid UID.");
             if(key=="STATUS"&&value.ToUpperInvariant() is not ("CONFIRMED" or "TENTATIVE" or "CANCELLED"))throw new InvalidDataException("Unknown event status.");
             if(key is "UID" or "DTSTART" or "DTEND" or "DURATION" or "SUMMARY" or "DESCRIPTION" or "RECURRENCE-ID" or "STATUS")
@@ -165,35 +169,71 @@ public static class AdvancedIcsImport
             foreach(var group in events.GroupBy(e=>e.Uid,StringComparer.Ordinal))
             {
                 if(string.IsNullOrWhiteSpace(group.Key)||group.Key.Length>512||group.Key.Any(char.IsControl))throw new InvalidDataException("Invalid UID.");
-                var masters=group.Where(e=>e.RecurrenceId is null).ToArray();
+                var masters=group.Where(e=>e.RecurrenceIdentifier is null).ToArray();
                 if(masters.Length!=1||masters[0].DtStart is not { } origin)throw new InvalidDataException("Missing or duplicate recurrence master.");
                 var master=masters[0];
                 if(Cancelled(master)){cancelled++;continue;}
                 var overrides=new Dictionary<string,CalendarEvent>(StringComparer.Ordinal);
-                foreach(var entry in group.Where(e=>e.RecurrenceId is not null))
+                var ranges=new Dictionary<string,(CalendarEvent Event,TimeSpan Shift,TimeSpan Duration)>(StringComparer.Ordinal);
+                foreach(var entry in group.Where(e=>e.RecurrenceIdentifier is not null))
                 {
-                    var rid=entry.RecurrenceId!;
+                    var identifier=entry.RecurrenceIdentifier!;
+                    var rid=identifier.StartTime;
                     if(rid.HasTime!=origin.HasTime||rid.TzId!=origin.TzId||!overrides.TryAdd(Key(rid),entry)||
                         entry.RecurrenceRules.Count>0||(!Cancelled(entry)&&entry.DtStart is null))
                         throw new InvalidDataException("Ambiguous detached occurrence.");
+                    if(identifier.Range==RecurrenceRange.ThisAndFuture)
+                    {
+                        // Explicit bounded subset: date-only, UTC or floating series.
+                        // A named local zone would require wall-clock transition rules.
+                        if(origin.HasTime&&!origin.IsUtc&&!origin.IsFloating)
+                            throw new InvalidDataException("Ranged local-zone overrides are unsupported.");
+                        var shift=TimeSpan.Zero;var duration=TimeSpan.Zero;
+                        if(!Cancelled(entry))
+                        {
+                            var changed=entry.GetOccurrences(options:options).Take(2).ToArray();
+                            if(changed.Length!=1)throw new InvalidDataException("Range override must be a single occurrence.");
+                            var begin=changed[0].Period.StartTime;var end=changed[0].Period.EffectiveEndTime??begin;
+                            if(begin.HasTime!=rid.HasTime||begin.TzId!=rid.TzId||end.HasTime!=rid.HasTime||end.TzId!=rid.TzId)
+                                throw new InvalidDataException("Incompatible range endpoint type.");
+                            shift=begin.Value-rid.Value;duration=end.Value-begin.Value;
+                            if(shift.Duration()>TimeSpan.FromDays(366)||duration<TimeSpan.Zero||duration>TimeSpan.FromDays(366))
+                                throw new InvalidDataException("Range shift or duration exceeds bounds.");
+                        }
+                        ranges.Add(Key(rid),(entry,shift,duration));
+                    }
+                    else if(identifier.Range!=RecurrenceRange.ThisInstance)throw new InvalidDataException("Unsupported recurrence range.");
                 }
                 var seen=new HashSet<string>(StringComparer.Ordinal);
                 var upper=through.AddDays(1);
+                int extra=ranges.Values.Select(r=>r.Shift<TimeSpan.Zero?(int)Math.Ceiling(-r.Shift.TotalDays):0).DefaultIfEmpty().Max();
+                upper=DateOnly.FromDayNumber(Math.Min(DateOnly.MaxValue.DayNumber,upper.DayNumber+extra));
                 foreach(var entry in overrides.Values)
-                    if(entry.RecurrenceId!.Date>upper)upper=entry.RecurrenceId.Date;
+                    if(entry.RecurrenceIdentifier!.StartTime.Date>upper)upper=entry.RecurrenceIdentifier.StartTime.Date;
+                (CalendarEvent Event,TimeSpan Shift,TimeSpan Duration)? active=null;
+                CalDateTime Shifted(CalDateTime original,DateTime value)=>new(DateOnly.FromDateTime(value),original.HasTime?TimeOnly.FromDateTime(value):null,original.TzId);
                 foreach(var occurrence in master.GetOccurrences(options:options))
                 {
                     if(++scanned>MaxScan)throw new InvalidDataException("Occurrence evaluation exceeds review limit.");
                     var start=occurrence.Period.StartTime;
                     if(start.Date>upper)break;
                     string key=Key(start);
-                    if(overrides.TryGetValue(key,out var replacement))
+                    if(ranges.TryGetValue(key,out var range)){seen.Add(key);active=range;}
+                    else if(overrides.TryGetValue(key,out var replacement))
                     {
                         seen.Add(key);
                         if(Cancelled(replacement)){cancelled++;continue;}
                         var replacementOccurrences=replacement.GetOccurrences(options:options).Take(2).ToArray();
                         if(replacementOccurrences.Length!=1)throw new InvalidDataException("Detached component is not a single occurrence.");
                         Add(replacement,replacementOccurrences[0],start);
+                        continue;
+                    }
+                    if(active is { } current)
+                    {
+                        if(Cancelled(current.Event)){cancelled++;continue;}
+                        var begin=start.Value+current.Shift;
+                        var period=new Period(Shifted(start,begin),Shifted(start,begin+current.Duration));
+                        Add(current.Event,new Occurrence(current.Event,period),start);
                     }
                     else Add(master,occurrence,start);
                 }

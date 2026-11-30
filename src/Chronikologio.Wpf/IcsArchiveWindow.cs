@@ -17,7 +17,7 @@ internal sealed class IcsArchiveWindow : Window
     private readonly ListBox _files=List(T("Αποθηκευμένα πρωτότυπα ICS","Archived ICS originals"));
     private readonly TextBox _from=Input(T("Από ημερομηνία","From date"),10,150),_through=Input(T("Έως ημερομηνία","Through date"),10,150);
     private readonly TextBlock _status=Text();
-    private readonly Button _preview,_export,_remove;
+    private readonly Button _preview,_export,_remove,_edit;
     internal PersonalIcsImport.Preview? SelectedPreview{get;private set;}
     internal IReadOnlyList<Guid> SelectedIds{get;private set;}=Array.Empty<Guid>();
     private sealed record RowItem(IcsArchive.Entry Entry)
@@ -35,12 +35,13 @@ internal sealed class IcsArchiveWindow : Window
         _files.DisplayMemberPath=nameof(RowItem.Label);
         _preview=Button(T("Εμφανίσεις / εισαγωγή","Occurrences / import"),Preview,true);
         _export=Button(T("Εξαγωγή πρωτοτύπου","Export original"),Export);
+        _edit=Button(T("Επεξεργασία σειράς ICS","Edit ICS series"),Edit);
         _remove=Button(T("Αφαίρεση πρωτοτύπου","Remove original"),Remove);
         _files.SelectionChanged+=(_,_)=>UpdateButtons();
         var close=Button(T("Κλείσιμο","Close"),Close);close.IsCancel=true;
         var page=Page(Title,T("Τα πρωτότυπα διατηρούν όλους τους κανόνες και τα ιδιωτικά μεταδεδομένα τους, χωρίς κρυπτογράφηση. Επιλέξτε διάστημα για προεπισκόπηση. Περιλαμβάνονται στο πλήρες backup με ICS και προαιρετικά στις υπενθυμίσεις (ημερομηνίες έναρξης). Δεν υπάρχει συγχρονισμός ή αυτόματη ενημέρωση.","Originals retain every rule and private metadata, unencrypted. Choose a date range to preview. Originals are included in full backup with ICS and optionally in reminders (start dates). No synchronization or automatic updates."),
             Text(T("Ημερομηνίες έναρξης (UTC για χρονισμένες ζώνες) — έως 366 ημέρες","Start dates (UTC for zoned times) — up to 366 days")),
-            Row(_from,_through),Row(Button(T("Προσθήκη πρωτοτύπου","Add original"),Add),Button(T("Ανανέωση","Refresh"),()=>Guard(()=>Reload())),_preview,_export,_remove,close),_status);
+            Row(_from,_through),Row(Button(T("Προσθήκη πρωτοτύπου","Add original"),Add),Button(T("Ανανέωση","Refresh"),()=>Guard(()=>Reload())),_preview,_edit,_export,_remove,close),_status);
         page.Children.Add(_files);Content=new Border{Padding=new Thickness(16),Child=page};Guard(()=>Reload());
     }
     private void SetRange(DateOnly a,DateOnly b){_from.Text=Civil(a);_through.Text=Civil(b);}
@@ -56,7 +57,7 @@ internal sealed class IcsArchiveWindow : Window
         try{action();}catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException)
         {_status.Text=ex.Message;}
     }
-    private void UpdateButtons(){_preview.IsEnabled=_export.IsEnabled=_remove.IsEnabled=Selected is not null;}
+    private void UpdateButtons(){_preview.IsEnabled=_edit.IsEnabled=_export.IsEnabled=_remove.IsEnabled=Selected is not null;}
     private void Reload(string? select=null)
     {
         _files.ItemsSource=null;UpdateButtons();
@@ -78,6 +79,41 @@ internal sealed class IcsArchiveWindow : Window
         var dialog=new IcsPreviewWindow(this,preview,_existing,true);
         if(dialog.ShowDialog()==true){SelectedPreview=preview;SelectedIds=dialog.SelectedIds;DialogResult=true;}
     });
+    private void Edit()=>Guard(()=>{
+        if(Selected is not { } entry)return;
+        var (a,b)=Range();
+        var original=_archive.ReadForEdit(entry.Id);
+        var window=new Window{Title=T("Επεξεργασία σύνθετου ICS","Edit complex ICS"),Width=850,Height=700,MinWidth=480,MinHeight=400};
+        DialogChrome.Attach(window,this);
+        var editor=Input(T("Πηγαίο κείμενο ICS","ICS source text"),AdvancedIcsImport.MaxBytes,600);
+        editor.Text=original;editor.AcceptsReturn=true;editor.AcceptsTab=true;editor.TextWrapping=TextWrapping.NoWrap;
+        editor.VerticalScrollBarVisibility=ScrollBarVisibility.Auto;editor.HorizontalScrollBarVisibility=ScrollBarVisibility.Auto;
+        var status=Text();string? validated=null;
+        var save=Button(T("Αποθήκευση αλλαγών","Save changes"),()=>{
+            if(validated!=editor.Text)return;
+            if(MessageBox.Show(window,T("Αντικατάσταση του επιλεγμένου πρωτοτύπου; Οι ήδη εισαχθείσες εμφανίσεις δεν ενημερώνονται. Εξαγάγετε προηγουμένως το πρωτότυπο εάν χρειάζεται.","Replace the selected original? Already imported occurrences are not updated. Export the original first if needed."),window.Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            try{var updated=_archive.Replace(entry.Id,editor.Text,a,b);Reload(updated.Id);window.DialogResult=true;}
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException){status.Text=ex.Message;}
+        },true);save.IsEnabled=false;
+        editor.TextChanged+=(_,_)=>{validated=null;save.IsEnabled=false;status.Text="";};
+        var validate=Button(T("Έλεγχος και προεπισκόπηση","Validate and preview"),()=>{
+            try
+            {
+                var preview=AdvancedIcsImport.Parse(editor.Text,a,b,_includeNotes);
+                var dialog=new IcsPreviewWindow(window,preview,_existing,true);
+                dialog.ShowDialog();validated=editor.Text;save.IsEnabled=true;
+                status.Text=T("Έγκυρες εμφανίσεις: ","Valid occurrences: ")+preview.Events.Count;
+            }
+            catch(Exception ex) when(ex is IOException or InvalidDataException or ArgumentException){status.Text=ex.Message;validated=null;save.IsEnabled=false;}
+        });
+        var cancel=Button(T("Ακύρωση","Cancel"),()=>window.DialogResult=false);cancel.IsCancel=true;
+        var layout=new DockPanel{Margin=new Thickness(16)};
+        var header=new StackPanel();
+        header.Children.Add(Text(T("Επεξεργασία κειμένου RFC 5545. Ο έλεγχος αφορά το επιλεγμένο διάστημα. Τα ήδη εισαχθέντα δεδομένα παραμένουν ανεξάρτητα.","RFC 5545 source editing. Validation covers the selected date range. Previously imported records remain independent.")));
+        header.Children.Add(Row(validate,save,cancel));header.Children.Add(status);
+        DockPanel.SetDock(header,Dock.Top);layout.Children.Add(header);layout.Children.Add(editor);window.Content=layout;
+        window.ShowDialog();
+    });
     private void Export()=>Guard(()=>{
         if(Selected is not { } entry)return;
         if(MessageBox.Show(this,T("Το πρωτότυπο περιέχει όλα τα ιδιωτικά μεταδεδομένα και δεν κρυπτογραφείται. Συνέχεια;","The original contains all private metadata and is unencrypted. Continue?"),Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
@@ -92,10 +128,10 @@ internal sealed class IcsArchiveWindow : Window
     });
     internal void RunSmoke(string source,DateOnly date)
     {
-        if(_files.Items.Count!=0||_preview.IsEnabled||_export.IsEnabled||_remove.IsEnabled)throw new Exception("Archive empty state failed.");
+        if(_files.Items.Count!=0||_preview.IsEnabled||_edit.IsEnabled||_export.IsEnabled||_remove.IsEnabled)throw new Exception("Archive empty state failed.");
         SetRange(date,date);
         var (a,b)=Range();var entry=_archive.Import(source,a,b);Reload(entry.Id);
-        if(_files.Items.Count!=1||Selected!=entry||!_preview.IsEnabled||!_export.IsEnabled||!_remove.IsEnabled)throw new Exception("Archive selection failed.");
+        if(_files.Items.Count!=1||Selected!=entry||!_preview.IsEnabled||!_edit.IsEnabled||!_export.IsEnabled||!_remove.IsEnabled)throw new Exception("Archive selection failed.");
         var preview=_archive.Preview(entry.Id,a,b);
         if(preview.Events.Count!=3)throw new Exception("Archived advanced ICS preview failed.");
         var output=source+".archive-copy";

@@ -81,6 +81,24 @@ public sealed class IcsArchiveTests:IDisposable
         Assert.Equal(2,partial.Today);Assert.Equal(1,partial.Unavailable);
     }
     [Fact]
+    public void EditingRequiresValidationAndPreservesOriginalOnFailure()
+    {
+        var path=Source();var date=new DateOnly(2026,3,25);
+        var archive=new IcsArchive(Path.Combine(_root,"archive"));
+        var entry=archive.Import(path,date,date);
+        var original=archive.ReadForEdit(entry.Id);
+        Assert.Equal(entry,archive.Replace(entry.Id,original,date,date));
+        Assert.Throws<InvalidDataException>(()=>archive.Replace(entry.Id,"invalid ICS",date,date));
+        Assert.Equal(original,archive.ReadForEdit(entry.Id));
+        var updated=archive.Replace(entry.Id,original.Replace("Archived fixture","Edited fixture").Replace("BYHOUR=9,15","BYHOUR=9,12,15"),date,date);
+        Assert.NotEqual(entry.Id,updated.Id);Assert.Equal(updated,Assert.Single(archive.List()));
+        var preview=archive.Preview(updated.Id,date,date);
+        Assert.Equal(3,preview.Events.Count);
+        Assert.All(preview.Events,e=>Assert.Equal("Edited fixture",e.Title));
+        Assert.ThrowsAny<IOException>(()=>archive.Replace(entry.Id,original,date,date));
+        Assert.Equal(updated,Assert.Single(archive.List()));
+    }
+    [Fact]
     public void RejectsTamperingTraversalAndInvalidInput()
     {
         var path=Source();var directory=Path.Combine(_root,"archive");var archive=new IcsArchive(directory);
