@@ -25,6 +25,6 @@ internal sealed class CataloguePager
         Total=total;_previous.IsEnabled=Offset>0;_next.IsEnabled=Offset+Size<total;
         _label.Text=count==0?$"0 / {total}":$"{Offset+1}–{Offset+count} / {total}";
     }
-    internal void NextForSmoke()=>_next.RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
-    internal void PreviousForSmoke()=>_previous.RaiseEvent(new System.Windows.RoutedEventArgs(Button.ClickEvent));
+    internal void NextForSmoke()=>_next.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+    internal void PreviousForSmoke()=>_previous.RaiseEvent(new System.Windows.RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
 }

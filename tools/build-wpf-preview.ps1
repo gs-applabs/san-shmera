@@ -30,5 +30,7 @@ if (Test-Path "$exe.sha256") { Remove-Item -LiteralPath "$exe.sha256" -Force }
 & $iscc /Q "/DHeritageVersion=$version" "/DHeritageFileVersion=$fileVersion" installer/ChronikologioHeritagePreview.iss
 if ($LASTEXITCODE -ne 0) { throw 'Inno compilation failed' }
 $actual = [Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path $exe).Path)
-if ($actual.FileVersion -ne $fileVersion) { throw 'Installer version does not match assembly' }
+$actualNumeric = '{0}.{1}.{2}.{3}' -f $actual.FileMajorPart,$actual.FileMinorPart,$actual.FileBuildPart,$actual.FilePrivatePart
+Write-Host "Installer version: numeric=$actualNumeric text=$($actual.FileVersion) product=$($actual.ProductVersion); expected=$fileVersion"
+if ([version]$actualNumeric -ne [version]$fileVersion) { throw "Installer numeric version mismatch: $actualNumeric vs $fileVersion" }
 (Get-FileHash $exe -Algorithm SHA256).Hash.ToLowerInvariant() + ' *ChronikologioHeritagePreviewSetup.exe' | Set-Content "$exe.sha256" -Encoding ascii

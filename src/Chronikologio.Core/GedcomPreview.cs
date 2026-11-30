@@ -15,6 +15,8 @@ public static partial class GedcomPreview
         public IReadOnlyList<Person> ParentsOf(string id)=>Resolve(Families.Where(f=>f.Children.Contains(id)).SelectMany(f=>f.Parents));
         public IReadOnlyList<Person> ChildrenOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Children));
         public IReadOnlyList<Person> PartnersOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Parents).Where(p=>p!=id));
+        // Shared family membership only; does not infer biological relationships.
+        public IReadOnlyList<Person> SiblingsOf(string id)=>Resolve(Families.Where(f=>f.Children.Contains(id)).SelectMany(f=>f.Children).Where(p=>p!=id));
         private IReadOnlyList<Person> Resolve(IEnumerable<string> ids)
         {
             var set=ids.ToHashSet(StringComparer.Ordinal);return People.Where(p=>set.Contains(p.Id)).ToArray();
