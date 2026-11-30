@@ -17,7 +17,7 @@ internal sealed class HistoryWorkspace : UserControl
     private readonly CheckBox _verified=Check(T("Επαληθευμένα","Verified"));
     private readonly ListBox _list=List(T("Ιστορική βιβλιοθήκη","History library"));
     private readonly TextBlock _detail=Text(),_status=Text();
-    private readonly Button _previous,_next;
+    private readonly Button _previous,_next,_copy,_sources;
     private int _offset;
     private static readonly string[] Kinds=["all","event","birth","death"];
     public HistoryWorkspace(DayStore store)
@@ -27,13 +27,15 @@ internal sealed class HistoryWorkspace : UserControl
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>ShowDetail();
         _previous=Button(T("Προηγούμενη","Previous"),()=>Refresh(Math.Max(0,_offset-PageSize)));
         _next=Button(T("Επόμενη","Next"),()=>Refresh(_offset+PageSize));
+        _copy=Button(T("Αντιγραφή συνδέσμου","Copy link"),CopyLink);_sources=Button(T("Πηγές","Sources"),Sources);
         var page=Page(T("Ιστορική βιβλιοθήκη","History library"),T("Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.","Dated records from the existing DayStore · negative years for BCE · verification as recorded."),
             Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(0),true)),
-            Row(_previous,_next,Button(T("Αντιγραφή συνδέσμου","Copy link"),CopyLink),Button(T("Πηγές","Sources"),Sources),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),_status);
+            Row(_previous,_next,_copy,_sources,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh(0);};
         Refresh(0);
     }
+    private void Reset(){_query.Text=_from.Text=_to.Text="";_kind.SelectedIndex=_region.SelectedIndex=0;_verified.IsChecked=false;Refresh(0);}
     private bool Bounds(out int? a,out int? b)
     {
         static bool Year(string s,out int? n){n=null;if(string.IsNullOrWhiteSpace(s))return true;if(!int.TryParse(s,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var y)||y==0||y< -99999||y>9999)return false;n=y;return true;}
@@ -58,7 +60,10 @@ internal sealed class HistoryWorkspace : UserControl
     }
     private void ShowDetail()
     {
-        _detail.Text=_list.SelectedItem is HistoryCatalog.Entry e
+        var selected=_list.SelectedItem as HistoryCatalog.Entry;
+        _copy.IsEnabled=selected is not null&&HistoryLink.IsValidId(selected.Key);
+        _sources.IsEnabled=selected is not null&&selected.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null);
+        _detail.Text=selected is HistoryCatalog.Entry e
             ?$"{e.Title}\n{e.Day:D2}/{e.Month:D2} · {e.Year?.ToString()??"—"} · {e.Region}\n{e.Status?.ToString()??T("Χωρίς ένδειξη","Not indicated")}\n\n{e.Summary}\n\n{e.Details}\n\nID: {e.Key}\n"+string.Join("\n",e.Sources.Select(s=>s.Citation+"\n"+s.Url))
             :T("Δεν επιλέχθηκε τεκμήριο.","No record selected.");
     }
@@ -103,7 +108,10 @@ internal sealed class HistoryWorkspace : UserControl
         if(_list.Items.Count!=1||((HistoryCatalog.Entry)_list.Items[0]).Key!=e.Key)throw new Exception("Exact history link failed.");
         _query.Text="";_kind.SelectedIndex=1;Refresh(0);
         if(_list.Items.Count==0||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Kind!="event"))throw new Exception("Kind filter failed.");
-        _kind.SelectedIndex=0;Refresh(0);
+        _from.Text="0";Refresh(0);if(_list.Items.Count!=0||_copy.IsEnabled||_sources.IsEnabled)throw new Exception("History invalid filter state failed.");
+        Reset();if(_list.Items.Count==0)throw new Exception("History reset failed.");
+        var questions=_catalog.CreateYearQuiz(3,new Random(42));if(questions.Count==0)throw new Exception("No verified quiz fixtures.");
+        var quiz=new QuizWindow(questions,Window.GetWindow(this));try{quiz.RunSmoke();}finally{quiz.Close();}
     }
 }
 
@@ -114,7 +122,7 @@ internal sealed class QuizWindow : Window
     private readonly TextBlock _prompt=Text("",21),_feedback=Text(),_score=Text();
     private readonly StackPanel _choices=new();
     private readonly Button _next;
-    private int _index,_correct;private bool _answered;
+    private int _index,_correct;private bool _answered,_finished;
     public QuizWindow(IReadOnlyList<HistoryCatalog.QuizQuestion> questions,Window? owner)
     {
         _questions=questions;Title=T("Κουίζ χρονολογιών","Year quiz");Width=640;Height=550;MinWidth=480;MinHeight=420;WindowStartupLocation=WindowStartupLocation.CenterOwner;
@@ -134,10 +142,16 @@ internal sealed class QuizWindow : Window
     }
     private void Answer(int year)
     {
-        if(_answered)return;_answered=true;var q=_questions[_index];if(year==q.AnswerYear)_correct++;
+        if(_answered||_finished)return;_answered=true;var q=_questions[_index];if(year==q.AnswerYear)_correct++;
         _score.Text=$"{_index+1}/{_questions.Count} · {T("Σωστές","Correct")}: {_correct}";
-        _feedback.Text=$"{T("Σωστή απάντηση","Correct answer")}: {q.AnswerYear}\n{q.Evidence.Summary}\n"+string.Join("\n",q.Evidence.Sources.Select(s=>s.Citation+" "+s.Url));
+        _feedback.Text=(year==q.AnswerYear?T("Σωστά!","Correct!"):T("Λάθος επιλογή.","Incorrect choice."))+"\n"+$"{T("Σωστή απάντηση","Correct answer")}: {q.AnswerYear}\n{q.Evidence.Summary}\n"+string.Join("\n",q.Evidence.Sources.Select(s=>s.Citation+" "+s.Url));
         foreach(UIElement e in _choices.Children)e.IsEnabled=false;_next.IsEnabled=true;
     }
-    private void Advance(){if(!_answered)return;if(++_index<_questions.Count)ShowQuestion();else{_prompt.Text=T("Ολοκληρώθηκε","Completed");_feedback.Text=$"{_correct}/{_questions.Count}";_choices.Children.Clear();_next.IsEnabled=false;}}
+    private void Advance(){if(!_answered||_finished)return;if(++_index<_questions.Count)ShowQuestion();else{_finished=true;_prompt.Text=T("Ολοκληρώθηκε","Completed");_feedback.Text=$"{_correct}/{_questions.Count}";_choices.Children.Clear();_next.IsEnabled=false;}}
+    internal void RunSmoke()
+    {
+        Advance();if(_index!=0||_next.IsEnabled)throw new Exception("Quiz advanced before answer.");
+        for(int i=0;i<_questions.Count;i++){Answer(_questions[i].AnswerYear);Answer(_questions[i].AnswerYear);if(_correct!=i+1||!_next.IsEnabled)throw new Exception("Quiz scoring failed.");Advance();}
+        Advance();Answer(0);if(!_finished||_index!=_questions.Count||_correct!=_questions.Count||_next.IsEnabled)throw new Exception("Quiz completion failed.");
+    }
 }

@@ -296,6 +296,7 @@ public partial class PreviewWindow : Window,IDisposable
         if(sample is null)throw new Exception("No image fixture in real library.");
         var thumb=SelectedImageWindow.Decode(_store.ReadImageBytes(sample),480);if(Math.Max(thumb.PixelWidth,thumb.PixelHeight)>480||!thumb.IsFrozen)throw new Exception("Thumbnail limit failed.");
         var decoded=SelectedImageWindow.Decode(_store.ReadImageBytes(sample));if(decoded.PixelWidth<=0||!decoded.IsFrozen)throw new Exception("Image decode failed.");
+        var viewer=new SelectedImageWindow(this,_store,new[]{sample,sample});try{viewer.RunSmoke();}finally{viewer.Close();}
         var calendar=ShowCalendar();calendar.RunSmoke();UpdateLayout();ShowDay();
         var astronomy=ShowAstronomy();astronomy.RunSmoke();ShowDay();
         var history=ShowHistory();history.RunSmoke();ShowDay();

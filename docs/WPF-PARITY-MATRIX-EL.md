@@ -62,3 +62,5 @@ MEGA 20: all five CI workflows passed on 548a809, including real alpha.1→alpha
 MEGA 21: UI-01/03 reading mode and splitter, UI-10 local non-sensitive diagnostics, UI-09 updated help and shared headings. New WPF ten-minute installed gate (previous ten-minute gate was WinForms). All five previous gates green; live release update, DPI review and upstream Opsis.UI failures remain open.
 
 MEGA 22: UI-02/07 calendar annual regional holidays and selected-year name/feast search, global holiday category, keyboard opening; actual data rules reused, official holiday verification remains open. New CI pending.
+
+MEGA 23: UI-03 image viewer bounded zoom and accessible navigation; UI-07 reset and selection guards; UI-08 feedback and completion smoke. MEGA22 loose/packed smoke and plugin gate passed; installed E2E ten-minute gate pending. New CI pending.
