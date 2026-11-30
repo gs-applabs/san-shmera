@@ -22,6 +22,7 @@ public partial class PreviewWindow : Window,IDisposable
     private bool _ready;
     private bool _changing;
     private bool _reading;
+    private PersonalWorkspace.Draft? _personalDraft;
     private CancellationTokenSource? _startupUpdate;
     private UpdateInfo? _startupOffer;
     private bool _disposed;
@@ -51,7 +52,7 @@ public partial class PreviewWindow : Window,IDisposable
         _reading=settings.ReadingMode;SetNavigation(settings.NavigationVisible);ReadingSizePicker.SelectedIndex=settings.ReadingFontSize switch{17=>1,20=>2,_=>0};ApplyReadingSize();
         _ready=true;ApplyShellLanguage();RefreshReminder();ConfigureFeed();
         Loaded+=StartStartupCheck;
-        Closing+=(_,_)=>{if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
+        Closing+=(_,e)=>{if(_smokeRoot is null&&(Workspace.Content is PersonalWorkspace personal?personal.IsDirty:_personalDraft is not null)&&MessageBox.Show(this,T("Υπάρχουν μη αποθηκευμένες αλλαγές στο προσωπικό ημερολόγιο. Έξοδος χωρίς αποθήκευση;","Unsaved personal calendar changes exist. Exit without saving?"),T("Χρονικολόγιο","Chronikologio"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes){e.Cancel=true;return;}if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();RefreshFilterCards();
 
@@ -112,6 +113,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void ClearWorkspace()
     {
         bool personal=Workspace.Content is PersonalWorkspace;
+        if(Workspace.Content is PersonalWorkspace editor)_personalDraft=editor.CaptureDraft();
         if(Workspace.Content is IDisposable disposable)disposable.Dispose();
         Workspace.Content=null;
         Workspace.BeginAnimation(OpacityProperty,null);
@@ -317,7 +319,13 @@ public partial class PreviewWindow : Window,IDisposable
         if(_model.Selected?.Images is {Count:>0} images)new SelectedImageWindow(this,_store,images).ShowDialog();
         else DayStatus.Text=T("Δεν υπάρχουν εικόνες για την επιλεγμένη εγγραφή.","No images for the selected record.");
     }
-    private PersonalWorkspace ShowPersonal()=>ShowWorkspace(new PersonalWorkspace(_privatePath,_smokeRoot is null?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","personal-calendar.json"):null));
+    private PersonalWorkspace ShowPersonal()
+    {
+        if(Workspace.Content is PersonalWorkspace current)return current;
+        var page=ShowWorkspace(new PersonalWorkspace(_privatePath,_smokeRoot is null?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","personal-calendar.json"):null));
+        if(_personalDraft is { } draft){page.RestoreDraft(draft);_personalDraft=null;}
+        return page;
+    }
     public bool OpenHistoryEntry(string link)=>HistoryLink.TryParse(link,out var id)&&ShowHistory().OpenEntry(id);
     private void OpenCalendar(object sender,RoutedEventArgs e)=>ShowCalendar();
     private void OpenAstronomy(object sender,RoutedEventArgs e)=>ShowAstronomy();
@@ -639,5 +647,5 @@ public partial class PreviewWindow : Window,IDisposable
         bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream=File.Create(Path.Combine(dir,name));encoder.Save(stream);
     }
-    public void Dispose(){if(_disposed)return;_disposed=true;Activated-=RefreshWindowsAppearance;Loaded-=StartStartupCheck;_startupUpdate?.Cancel();StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
+    public void Dispose(){if(_disposed)return;_disposed=true;Activated-=RefreshWindowsAppearance;Loaded-=StartStartupCheck;_startupUpdate?.Cancel();StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_personalDraft=null;_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
 }

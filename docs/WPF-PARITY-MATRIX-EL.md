@@ -110,3 +110,5 @@ GIGA 44: UI-01/09 common list item selected/focus states, existing native list s
 GIGA 45: UI-01/09 shared noneditable combo popup appearance and focus, native editable fallback, popup state smoke; UI-04 annual holiday year selection. GIGA41/42/43 full WPF CI green, GIGA44 installed gate pending. New CI pending; manual accessibility pending.
 
 GIGA 46: UI-01/09 shared DialogChrome for four dialog paths, owner resource release smoke; repair GIGA45 popup synchronization failure with explicit binding and dispatcher-aware state assertions. GIGA44 full WPF passed. New CI pending.
+
+GIGA 47: UI-06 prevent filter-induced edit ID loss, memory-only draft restoration and explicit discard confirmation; preserve original revision for writes, test same-ID edit. GIGA46 all six CI green. New CI pending.
