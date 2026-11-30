@@ -8,7 +8,7 @@ namespace Chronikologio.Wpf;
 
 public sealed class DayPreviewModel : INotifyPropertyChanged
 {
-    public sealed record Record(string Kind,string Title,string Detail,string Evidence,IReadOnlyList<ImageRef>? Images=null);
+    public sealed record Record(string Kind,string Title,string Detail,string Evidence,IReadOnlyList<ImageRef>? Images=null,IReadOnlyList<SourceRef>? Sources=null);
     private DayStore _store;
     private DateOnly _date;
     private Record[] _all=[];
@@ -62,9 +62,12 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public string FeaturedTitle=>FeaturedRecord?.Title ?? (Loc.Language=="en"?"No entries for this date":"Δεν υπάρχουν καταχωρίσεις για την ημέρα");
     public string CountLabel=>Loc.Language=="en"?$"{Records.Count} records":$"{Records.Count} καταχωρίσεις";
     public string Filter{get=>_filter;set{if(_filter==value)return;_filter=value??"";Notify();RefreshFilter();}}
+    public bool HasSelectedRecord=>Selected is not null;
+    public bool HasSelectedSources=>Selected?.Sources?.Any(s=>HistoryLink.SourceUri(s.Url) is not null)==true;
+    public IReadOnlyList<Record> AllRecords=>Array.AsReadOnly(_all);
     public bool HasSelectedImages=>Selected?.Images is {Count:>0};
     public string EmptyMessage=>Records.Count==0?(Loc.Language=="en"?"No matching daily records. Change the search or category.":"Δεν βρέθηκαν καταχωρίσεις. Αλλάξτε την αναζήτηση ή την κατηγορία."):"";
-    public Record? Selected{get=>_selected;set{if(ReferenceEquals(_selected,value))return;_selected=value;Notify();Notify(nameof(HasSelectedImages));}}
+    public Record? Selected{get=>_selected;set{if(ReferenceEquals(_selected,value))return;_selected=value;Notify();Notify(nameof(HasSelectedImages));Notify(nameof(HasSelectedRecord));Notify(nameof(HasSelectedSources));}}
     public void SetDate(DateOnly date)
     {
         if(date<Min||date>Max||date==_date)return;
@@ -80,11 +83,11 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         foreach(var h in day.HolidayList)list.Add(new("holiday",h.Name,h.Note??h.Place??"", Loc.Language=="en"?"Recorded holiday · official cross-check pending":"Καταγεγραμμένη αργία/εορτή · εκκρεμεί πλήρης επίσημη διασταύρωση"));
         foreach(var c in day.Commemorations)
         {
-            list.Add(new("feast",c.Title,c.Summary+"\n\n"+c.Details,Evidence(c.Status,c.Sources),c.Images));
+            list.Add(new("feast",c.Title,c.Summary+"\n\n"+c.Details,Evidence(c.Status,c.Sources),c.Images,c.Sources));
             foreach(var n in c.Names)
-                list.Add(new("name",n.Name,n.Etymology.Origin+" · "+n.Etymology.Meaning+"\n"+n.Etymology.Note+"\n"+string.Join(", ",n.Variants)+"\n"+c.Title,Evidence(c.Status,c.Sources)));
+                list.Add(new("name",n.Name,n.Etymology.Origin+" · "+n.Etymology.Meaning+"\n"+n.Etymology.Note+"\n"+string.Join(", ",n.Variants)+"\n"+c.Title,Evidence(c.Status,c.Sources),Sources:c.Sources));
         }
-        foreach(var e in day.Events)list.Add(new("event",(e.Year is int y?y.ToString(CultureInfo.InvariantCulture)+" · ":"")+e.Title,e.Summary+"\n\n"+e.Details,Evidence(e.Status,e.Sources),e.Images));
+        foreach(var e in day.Events)list.Add(new("event",(e.Year is int y?y.ToString(CultureInfo.InvariantCulture)+" · ":"")+e.Title,e.Summary+"\n\n"+e.Details,Evidence(e.Status,e.Sources),e.Images,e.Sources));
         foreach(var p in day.People)list.Add(new("birth",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Birth · no separate verification flag":"Γέννηση · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
         foreach(var p in day.DeathList)list.Add(new("death",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Death · no separate verification flag":"Θάνατος · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images));
         _all=list.ToArray();Fasting=day.Fasting??"";

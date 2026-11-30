@@ -70,3 +70,5 @@ MEGA 24: repair UI-08 test failure with explicit empty real catalogue case and i
 MEGA 25: UI-01/03/09 adjustable reading text and accessibility localization; UI-02/07 shared bounded annual projection reused during search. MEGA24 loose WPF smoke green; new CI pending, real DPI and visual audit still open.
 
 GIGA 26: UI-02 manual event carousel and UI-05 static lunar phase graphic migrated from legacy behavior, shared existing data/calculations. Smoke checks carousel and stale graphic reset. No new historical data; new CI pending.
+
+GIGA 27: UI-02 full day text; UI-07 source navigation and copy; UI-10 explicit public-only feed preview/publication, isolated smoke. Automatic production feed lifecycle and concurrent writer ownership still pending. No new historical data, no installer changes.

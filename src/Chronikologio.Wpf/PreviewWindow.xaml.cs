@@ -122,6 +122,19 @@ public partial class PreviewWindow : Window,IDisposable
         ReadingToggle.Content=_reading?T("Πλήρης επισκόπηση","Full overview"):T("Λειτουργία ανάγνωσης","Reading mode");
         System.Windows.Automation.AutomationProperties.SetItemStatus(ReadingToggle,_reading?T("Ενεργή","Active"):T("Ανενεργή","Inactive"));
     }
+    private void OpenFeed(object sender,RoutedEventArgs e)=>ShowWorkspace(new FeedWorkspace(_store));
+    private void OpenDayText(object sender,RoutedEventArgs e)=>ShowWorkspace(new DayTextWorkspace(_model.DateTitle,_model.Fasting,_model.AllRecords,_settings.ReadingFontSize));
+    private void CopyRecord(object sender,RoutedEventArgs e)
+    {
+        if(_model.Selected is not { } record)return;
+        try{Clipboard.SetText(DayTextWorkspace.Format(record));DayStatus.Text=T("Το τεκμήριο αντιγράφηκε.","Record copied.");}
+        catch(System.Runtime.InteropServices.ExternalException){DayStatus.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}
+    }
+    private void OpenDaySources(object sender,RoutedEventArgs e)
+    {
+        if(_model.Selected?.Sources is not { } sources)return;
+        ShowWorkspace(new EvidenceWorkspace(sources));
+    }
     private void OpenDiagnostics(object sender,RoutedEventArgs e)=>ShowWorkspace(new DiagnosticsWorkspace(_store,_settings.Theme));
     private void OpenHome(object sender,RoutedEventArgs e)
     {
@@ -238,7 +251,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Έλεγχος ενημερώσεων","Check for updates"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -315,7 +328,7 @@ public partial class PreviewWindow : Window,IDisposable
         var personal=ShowPersonal();personal.RunSmoke();ShowDay();
         _model.SelectSection.Execute("people");UpdateLayout();
         if(PeopleCard.BorderThickness.Left!=2||System.Windows.Automation.AutomationProperties.GetItemStatus(PeopleCard)!="Ενεργό φίλτρο")throw new Exception("Active filter accessibility failed.");
-        _model.Filter="unlikely-no-match-1";UpdateLayout();if(ImagesButton.IsEnabled)throw new Exception("Empty state image action enabled.");
+        _model.Filter="unlikely-no-match-1";UpdateLayout();if(ImagesButton.IsEnabled||CopyRecordButton.IsEnabled||DaySourcesButton.IsEnabled)throw new Exception("Empty state action enabled.");
         var featuredBefore=_model.FeaturedRecord;
         if(_model.HasMultipleFeatured){_model.FeaturedNext.Execute(null);if(ReferenceEquals(featuredBefore,_model.FeaturedRecord))throw new Exception("Featured carousel next failed.");_model.FeaturedPrevious.Execute(null);if(!ReferenceEquals(featuredBefore,_model.FeaturedRecord))throw new Exception("Featured carousel previous failed.");}
         OpenFeatured(this,new RoutedEventArgs());
@@ -352,6 +365,10 @@ public partial class PreviewWindow : Window,IDisposable
         ToggleReading(this,new RoutedEventArgs());if(PreviewSettings.Load(_settingsPath).ReadingMode||CounterGrid.Visibility!=Visibility.Visible)throw new Exception("Overview restore failed.");
         ToggleNavigation(this,new RoutedEventArgs());if(PreviewSettings.Load(_settingsPath).NavigationVisible||NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation preference failed.");
         ToggleNavigation(this,new RoutedEventArgs());if(!PreviewSettings.Load(_settingsPath).NavigationVisible)throw new Exception("Navigation preference restore failed.");
+        OpenDayText(this,new RoutedEventArgs());if(Workspace.Content is not DayTextWorkspace text||text.RecordCount!=_model.AllRecords.Count)throw new Exception("Full day text failed.");
+        if(!string.IsNullOrEmpty(dir))Capture(dir,"wpf-day-text.png");ShowDay();
+        OpenFeed(this,new RoutedEventArgs());if(Workspace.Content is not FeedWorkspace feed)throw new Exception("Feed navigation failed.");feed.RunSmoke(Path.Combine(_smokeRoot!,"feed-test"));
+        if(!string.IsNullOrEmpty(dir))Capture(dir,"wpf-feed.png");ShowDay();
         OpenDiagnostics(this,new RoutedEventArgs());if(Workspace.Content is not DiagnosticsWorkspace diagnostic||!diagnostic.HasLibrary)throw new Exception("Diagnostics navigation failed.");
         if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-diagnostics.png");}
         ShowDay();
