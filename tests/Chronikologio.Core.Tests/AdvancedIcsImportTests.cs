@@ -58,7 +58,13 @@ public sealed class AdvancedIcsImportTests
         Assert.All(rows,e=>Assert.True(e.Span!.Utc));
         Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text.Replace("20260328T090000","20260328T033000").Replace("20260328T100000","20260328T043000"),from,through));
         Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text.Replace("TZOFFSETTO:+0330","TZOFFSETTO:+0430"),from,through));
-        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text.Replace("COUNT=3","UNTIL=20260330T090000Z"),from,through));
+        var until=AdvancedIcsImport.Parse(text.Replace("COUNT=3","UNTIL=20260330T052959Z"),from,through);
+        Assert.Equal(2,until.Events.Count);
+        Assert.Equal(3,AdvancedIcsImport.Parse(text.Replace("COUNT=3","UNTIL=20260330T053000Z"),from,through).Events.Count);
+        var duration=text.Replace("DTEND;TZID=Custom/Fixture:20260328T100000","DURATION:PT1H");
+        Assert.Equal(rows,AdvancedIcsImport.Parse(duration,from,through).Events);
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(duration.Replace("20260328T090000","20260328T023000").Replace("PT1H","PT2H"),from,through));
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text.Replace("COUNT=3","UNTIL=20260330T090000"),from,through));
     }
     [Fact]
     public void NamedZoneRangeRetainsLocalClockAcrossDst()

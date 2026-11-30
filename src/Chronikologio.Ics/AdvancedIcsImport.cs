@@ -62,7 +62,7 @@ public static class AdvancedIcsImport
             {
                 if(header!="END")throw new InvalidDataException("Invalid component header.");
                 if(depth==2&&value.Equals("VEVENT",StringComparison.OrdinalIgnoreCase))
-                {if(!seen.Contains("UID"))throw new InvalidDataException("Missing UID.");if(seen.Contains("RECURRENCE-ID")&&(rules>0||seen.Contains("RDATE")||seen.Contains("EXDATE")))throw new InvalidDataException("Detached component contains a recurrence rule or date set.");depth=1;}
+                {if(!seen.Contains("UID"))throw new InvalidDataException("Missing UID.");if(seen.Contains("DTEND")&&seen.Contains("DURATION"))throw new InvalidDataException("DTEND and DURATION are mutually exclusive.");if(seen.Contains("RECURRENCE-ID")&&(rules>0||seen.Contains("RDATE")||seen.Contains("EXDATE")))throw new InvalidDataException("Detached component contains a recurrence rule or date set.");depth=1;}
                 else if(depth==1&&value.Equals("VCALENDAR",StringComparison.OrdinalIgnoreCase)){depth=0;closed=true;}
                 else throw new InvalidDataException("Mismatched component.");
                 continue;

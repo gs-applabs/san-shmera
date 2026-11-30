@@ -1,0 +1,137 @@
+using System.Globalization;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace Chronikologio.Ics;
+
+/// <summary>Edits only the selected master VEVENT RRULE, preserving all other source text.
+/// Final evaluation is mandatory before the archive accepts the candidate.</summary>
+public static class IcsRuleEditor
+{
+    public static IReadOnlyList<string> Fields {get;}=Array.AsReadOnly(new[]{"FREQ","INTERVAL","COUNT","UNTIL","WKST","BYDAY","BYMONTHDAY","BYMONTH","BYSETPOS","BYWEEKNO","BYYEARDAY","BYHOUR","BYMINUTE","BYSECOND"});
+    public static IReadOnlyList<string> Frequencies {get;}=Array.AsReadOnly(new[]{"DAILY","WEEKLY","MONTHLY","YEARLY","HOURLY","MINUTELY","SECONDLY"});
+    public sealed record Target(string Uid,string Summary,string Rule,int Offset,int Length,string Newline)
+    {
+        public string Label=>(Summary.Length==0?Uid:Summary)+" · "+(Rule.Length==0?"—":Rule);
+    }
+    private sealed record Line(int Offset,int Length,string Text,string Newline);
+    private static IEnumerable<Line> LogicalLines(string source)
+    {
+        Line? current=null;
+        foreach(Match match in Regex.Matches(source,@"[^\r\n]*(?:\r\n|\r|\n|$)"))
+        {
+            if(match.Length==0)continue;
+            string physical=match.Value,body=physical.TrimEnd('\r','\n'),newline=physical[body.Length..];
+            if(body.StartsWith(' ')||body.StartsWith('\t'))
+            {
+                if(current is null)throw new InvalidDataException("Invalid folded line.");
+                current=current with {Length=current.Length+match.Length,Text=current.Text+body[1..],Newline=newline};
+            }
+            else
+            {
+                if(current is not null)yield return current;
+                current=new(match.Index,match.Length,body,newline);
+            }
+        }
+        if(current is not null)yield return current;
+    }
+    public static IReadOnlyList<Target> Find(string source)
+    {
+        AdvancedIcsImport.ValidateOriginal(source);
+        var targets=new List<Target>();bool inside=false,detached=false;
+        string uid="",summary="";Line? rule=null;
+        foreach(var line in LogicalLines(source))
+        {
+            if(line.Text.Equals("BEGIN:VEVENT",StringComparison.OrdinalIgnoreCase))
+            {inside=true;detached=false;uid=summary="";rule=null;continue;}
+            if(!inside)continue;
+            if(line.Text.Equals("END:VEVENT",StringComparison.OrdinalIgnoreCase))
+            {
+                if(!detached)
+                    targets.Add(rule is null?new(uid,summary,"",line.Offset,0,line.Newline.Length==0?"\r\n":line.Newline):
+                        new(uid,summary,rule.Text[6..],rule.Offset,rule.Length,rule.Newline));
+                inside=false;continue;
+            }
+            int colon=line.Text.IndexOf(':');if(colon<=0)continue;
+            var header=line.Text[..colon];var key=header.Split(';')[0].ToUpperInvariant();var value=line.Text[(colon+1)..];
+            if(key=="UID")uid=value;
+            else if(key=="SUMMARY")summary=value;
+            else if(key=="RECURRENCE-ID")detached=true;
+            else if(key=="RRULE")
+            {if(!header.Equals("RRULE",StringComparison.OrdinalIgnoreCase)||rule is not null)throw new InvalidDataException("Unsupported RRULE header.");rule=line;}
+        }
+        return targets;
+    }
+    public static IReadOnlyDictionary<string,string> ReadFields(string rule)
+    {
+        var result=new Dictionary<string,string>(StringComparer.Ordinal);
+        if(rule.Length==0)return result;
+        foreach(var f in rule.ToUpperInvariant().Split(';'))
+        {
+            var p=f.Split('=',2);
+            if(p.Length!=2||!Fields.Contains(p[0])||p[1].Length==0||!result.TryAdd(p[0],p[1]))throw new InvalidDataException("Unsupported rule field.");
+        }
+        return result;
+    }
+    public static string Compose(IReadOnlyDictionary<string,string> input)
+    {
+        var values=new Dictionary<string,string>(StringComparer.Ordinal);
+        foreach(var (key,raw) in input)
+        {
+            if(!Fields.Contains(key))throw new InvalidDataException("Unknown rule field.");
+            var value=raw.Trim().ToUpperInvariant();
+            if(value.Length==0)continue;
+            if(value.Length>200||value.Any(c=>!char.IsAsciiLetterOrDigit(c)&&c is not (',' or '+' or '-')))throw new InvalidDataException("Invalid rule field: "+key);
+            values.Add(key,value);
+        }
+        if(values.Count==0)return "";
+        if(!values.TryGetValue("FREQ",out var freq)||!Frequencies.Contains(freq))throw new InvalidDataException("Select recurrence frequency.");
+        if(values.ContainsKey("COUNT")&&values.ContainsKey("UNTIL"))throw new InvalidDataException("COUNT and UNTIL are mutually exclusive.");
+        if(values.TryGetValue("WKST",out var wkst)&&!Regex.IsMatch(wkst,"^(MO|TU|WE|TH|FR|SA|SU)$"))throw new InvalidDataException("Invalid WKST.");
+        if(values.TryGetValue("UNTIL",out var until)&&!DateTime.TryParseExact(until,new[]{"yyyyMMdd","yyyyMMdd'T'HHmmss","yyyyMMdd'T'HHmmss'Z'"},CultureInfo.InvariantCulture,DateTimeStyles.None,out _))throw new InvalidDataException("Invalid UNTIL.");
+        if(values.TryGetValue("BYDAY",out var days))
+        {
+            var tokens=days.Split(',');
+            if(tokens.Distinct().Count()!=tokens.Length||tokens.Any(d=>!Regex.IsMatch(d,@"^(?:[+-]?(?:[1-9]|[1-4][0-9]|5[0-3]))?(MO|TU|WE|TH|FR|SA|SU)$")))throw new InvalidDataException("Invalid BYDAY.");
+        }
+        var bounds=new Dictionary<string,(int Min,int Max,bool NoZero,bool Single)>{
+            ["INTERVAL"]=(1,10000,true,true),["COUNT"]=(1,AdvancedIcsImport.MaxScan,true,true),
+            ["BYMONTHDAY"]=(-31,31,true,false),["BYMONTH"]=(1,12,true,false),["BYSETPOS"]=(-366,366,true,false),
+            ["BYWEEKNO"]=(-53,53,true,false),["BYYEARDAY"]=(-366,366,true,false),["BYHOUR"]=(0,23,false,false),
+            ["BYMINUTE"]=(0,59,false,false),["BYSECOND"]=(0,59,false,false)};
+        foreach(var (key,b) in bounds)
+        {
+            if(!values.TryGetValue(key,out var value))continue;
+            var tokens=value.Split(',');var numbers=new HashSet<int>();
+            if(b.Single&&tokens.Length!=1)throw new InvalidDataException("Invalid "+key);
+            foreach(var token in tokens)
+                if(!int.TryParse(token,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var number)||number<b.Min||number>b.Max||b.NoZero&&number==0||!numbers.Add(number))
+                    throw new InvalidDataException("Invalid "+key);
+        }
+        var rule=string.Join(";",Fields.Where(values.ContainsKey).Select(k=>k+"="+values[k]));
+        if(rule.Length>1024)throw new InvalidDataException("Rule too long.");
+        return rule;
+    }
+    public static string Replace(string source,Target target,IReadOnlyDictionary<string,string> fields)
+    {
+        if(!Find(source).Contains(target))throw new InvalidOperationException("The selected source rule changed.");
+        var rule=Compose(fields);
+        var oldFields=ReadFields(target.Rule);var newFields=ReadFields(rule);
+        if(oldFields.Count==newFields.Count&&oldFields.All(p=>newFields.TryGetValue(p.Key,out var value)&&value==p.Value))return source;
+        var replacement=new StringBuilder();
+        if(rule.Length>0)
+        {
+            var line="RRULE:"+rule;int offset=0;
+            while(offset<line.Length)
+            {
+                if(offset>0)replacement.Append(' ');
+                int count=Math.Min(offset==0?75:74,line.Length-offset);
+                replacement.Append(line,offset,count).Append(target.Newline.Length==0?"\r\n":target.Newline);
+                offset+=count;
+            }
+        }
+        var candidate=source[..target.Offset]+replacement.ToString()+source[(target.Offset+target.Length)..];
+        AdvancedIcsImport.ValidateOriginal(candidate);
+        return candidate;
+    }
+}

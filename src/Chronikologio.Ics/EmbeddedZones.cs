@@ -17,6 +17,14 @@ internal static class EmbeddedZones
                 throw new InvalidDataException("Embedded zone timestamp precedes supported rules or is ambiguous/invalid.");
             return TimeZoneInfo.ConvertTimeToUtc(value,Rules);
         }
+        internal string LocalUntil(string raw)
+        {
+            if(!DateTime.TryParseExact(raw,"yyyyMMdd'T'HHmmss'Z'",CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal|DateTimeStyles.AdjustToUniversal,out var utc))throw Invalid();
+            var local=TimeZoneInfo.ConvertTimeFromUtc(utc,Rules);
+            if(Utc(local)!=utc)throw Invalid();
+            return local.ToString("yyyyMMdd'T'HHmmss",CultureInfo.InvariantCulture);
+        }
     }
     internal sealed record Prepared(string Text,IReadOnlyDictionary<string,string> EventZones,IReadOnlyDictionary<string,Zone> Zones);
     private sealed record Observation(bool Daylight,DateTime Start,TimeSpan From,TimeSpan To,string? Rule);
@@ -137,13 +145,12 @@ internal static class EmbeddedZones
             int end=i+1;while(end<outside.Count&&!Is(outside[end],"END:VEVENT"))end++;
             if(end==outside.Count)throw Invalid();
             var component=outside.GetRange(i,end-i+1);
-            string? uid=null,zone=null;bool unzoned=false,unsupported=false;
+            string? uid=null,zone=null;bool unzoned=false;
             for(int j=1;j<component.Count-1;j++)
             {
                 var (header,value)=Split(component[j]);
                 var parameters=header.Split(';');string name=parameters[0].ToUpperInvariant();
                 if(name=="UID"&&parameters.Length==1)uid=value;
-                if(name=="DURATION"||name=="RRULE"&&value.Split(';').Any(v=>v.StartsWith("UNTIL=",StringComparison.OrdinalIgnoreCase)))unsupported=true;
                 if(name is not ("DTSTART" or "DTEND" or "RECURRENCE-ID" or "RDATE" or "EXDATE"))continue;
                 var tz=parameters.Skip(1).Where(p=>p.StartsWith("TZID=",StringComparison.OrdinalIgnoreCase)).ToArray();
                 if(tz.Length==1&&zones.ContainsKey(tz[0][5..]))
@@ -158,8 +165,32 @@ internal static class EmbeddedZones
             }
             if(zone is not null)
             {
-                if(uid is null||unzoned||unsupported||eventZones.TryGetValue(uid,out var old)&&old!=zone)throw Invalid();
+                if(uid is null||unzoned||eventZones.TryGetValue(uid,out var old)&&old!=zone)throw Invalid();
                 eventZones[uid]=zone;
+                // Convert only a UTC UNTIL whose wall-clock boundary is unambiguous.
+                // RDATE remains independent of the recurrence termination.
+                for(int j=1;j<component.Count-1;j++)
+                {
+                    var (header,value)=Split(component[j]);
+                    if(Is(header,"RRULE"))
+                    {
+                        var fields=value.Split(';');
+                        for(int k=0;k<fields.Length;k++)
+                            if(fields[k].StartsWith("UNTIL=",StringComparison.OrdinalIgnoreCase))
+                                fields[k]="UNTIL="+zones[zone].LocalUntil(fields[k][6..]);
+                        component[j]=header+":"+string.Join(";",fields);
+                    }
+                    else if(Is(header,"DURATION"))
+                    {
+                        // Bounded positive RFC duration, no months/years or mixed weeks.
+                        if(!Regex.IsMatch(value,@"^P(?:[0-9]{1,3}W|(?:[0-9]{1,3}D)?(?:T(?:[0-9]{1,3}H)?(?:[0-9]{1,3}M)?(?:[0-9]{1,3}S)?)?)$",RegexOptions.CultureInvariant)||
+                           value is "P" or "PT"||value.EndsWith('T'))throw Invalid();
+                        TimeSpan duration;
+                        try{duration=System.Xml.XmlConvert.ToTimeSpan(value.EndsWith('W')?"P"+(int.Parse(value[1..^1],CultureInfo.InvariantCulture)*7).ToString(CultureInfo.InvariantCulture)+"D":value);}
+                        catch(FormatException){throw Invalid();}
+                        if(duration<=TimeSpan.Zero||duration>TimeSpan.FromDays(366))throw Invalid();
+                    }
+                }
             }
             rewritten.AddRange(component);i=end;
         }

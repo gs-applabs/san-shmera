@@ -110,7 +110,15 @@ internal sealed class IcsArchiveWindow : Window
         var layout=new DockPanel{Margin=new Thickness(16)};
         var header=new StackPanel();
         header.Children.Add(Text(T("Επεξεργασία κειμένου RFC 5545. Ο έλεγχος αφορά το επιλεγμένο διάστημα. Τα ήδη εισαχθέντα δεδομένα παραμένουν ανεξάρτητα.","RFC 5545 source editing. Validation covers the selected date range. Previously imported records remain independent.")));
-        header.Children.Add(Row(validate,save,cancel));header.Children.Add(status);
+        var rules=Button(T("Γραφικός επεξεργαστής κανόνα","Visual recurrence editor"),()=>{
+            try
+            {
+                var dialog=new IcsRuleWindow(window,editor.Text,a,b);
+                if(dialog.ShowDialog()==true&&dialog.Candidate is string candidate)editor.Text=candidate;
+            }
+            catch(Exception ex) when(ex is IOException or InvalidDataException or ArgumentException or InvalidOperationException){status.Text=ex.Message;}
+        });
+        header.Children.Add(Row(rules,validate,save,cancel));header.Children.Add(status);
         DockPanel.SetDock(header,Dock.Top);layout.Children.Add(header);layout.Children.Add(editor);window.Content=layout;
         window.ShowDialog();
     });
@@ -132,6 +140,8 @@ internal sealed class IcsArchiveWindow : Window
         SetRange(date,date);
         var (a,b)=Range();var entry=_archive.Import(source,a,b);Reload(entry.Id);
         if(_files.Items.Count!=1||Selected!=entry||!_preview.IsEnabled||!_edit.IsEnabled||!_export.IsEnabled||!_remove.IsEnabled)throw new Exception("Archive selection failed.");
+        var ruleWindow=new IcsRuleWindow(this,_archive.ReadForEdit(entry.Id),a,b);
+        try{ruleWindow.RunSmoke();}finally{ruleWindow.Close();}
         var preview=_archive.Preview(entry.Id,a,b);
         if(preview.Events.Count!=3)throw new Exception("Archived advanced ICS preview failed.");
         var output=source+".archive-copy";
