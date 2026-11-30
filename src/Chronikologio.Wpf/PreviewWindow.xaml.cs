@@ -455,7 +455,13 @@ public partial class PreviewWindow : Window,IDisposable
         if(sample is null)throw new Exception("No image fixture in real library.");
         var thumb=SelectedImageWindow.Decode(_store.ReadImageBytes(sample),480);if(Math.Max(thumb.PixelWidth,thumb.PixelHeight)>480||!thumb.IsFrozen)throw new Exception("Thumbnail limit failed.");
         var decoded=SelectedImageWindow.Decode(_store.ReadImageBytes(sample));if(decoded.PixelWidth<=0||!decoded.IsFrozen)throw new Exception("Image decode failed.");
-        var viewer=new SelectedImageWindow(this,_store,new[]{sample,sample});try{viewer.RunSmoke();}finally{viewer.Close();}
+        var viewer=new SelectedImageWindow(this,_store,new[]{sample,sample});try
+        {
+            if(viewer.Owner!=this||viewer.ShowInTaskbar||!viewer.Resources.MergedDictionaries.Contains(Resources))throw new Exception("Dialog scope failed.");
+            viewer.RunSmoke();
+        }
+        finally{viewer.Close();}
+        if(viewer.Resources.MergedDictionaries.Contains(Resources))throw new Exception("Dialog resource scope retained after close.");
         var calendar=ShowCalendar();calendar.RunSmoke();UpdateLayout();ShowDay();
         var astronomy=ShowAstronomy();astronomy.RunSmoke();ShowDay();
         var history=ShowHistory();history.RunSmoke();if(System.Windows.Automation.AutomationProperties.GetItemStatus(NavHistory)!="Ενεργή ενότητα")throw new Exception("Active navigation failed.");ShowDay();
@@ -568,14 +574,18 @@ public partial class PreviewWindow : Window,IDisposable
             chrome.Background is not SolidColorBrush fill||TryFindResource("OpsisSurfaceBrush") is not SolidColorBrush surface||fill.Color!=surface.Color)
             throw new Exception("Shared combo template or popup palette failed.");
         int original=ThemePicker.SelectedIndex;
-        ThemePicker.IsDropDownOpen=true;
+        // Popup opening is deferred until Loaded and binding/layout dispatcher work.
+        void Drain(){Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);UpdateLayout();}
+        Drain();
+        ThemePicker.SetCurrentValue(ComboBox.IsDropDownOpenProperty,true);
         try
         {
-            UpdateLayout();
-            if(!popup.IsOpen||toggle.IsChecked!=true)throw new Exception("Combo popup synchronization failed.");
+            Drain();
+            if(!ThemePicker.IsDropDownOpen||!popup.IsOpen||toggle.IsChecked!=true)
+                throw new Exception($"Combo popup synchronization failed: loaded={ThemePicker.IsLoaded}, combo={ThemePicker.IsDropDownOpen}, popup={popup.IsOpen}, toggle={toggle.IsChecked}.");
         }
-        finally{ThemePicker.IsDropDownOpen=false;UpdateLayout();}
-        if(popup.IsOpen||ThemePicker.SelectedIndex!=original)throw new Exception("Combo close or selection retention failed.");
+        finally{ThemePicker.SetCurrentValue(ComboBox.IsDropDownOpenProperty,false);Drain();}
+        if(popup.IsOpen||toggle.IsChecked!=false||ThemePicker.SelectedIndex!=original)throw new Exception("Combo close or selection retention failed.");
     }
     private void AssertListSelection()
     {

@@ -22,10 +22,8 @@ internal sealed class SelectedImageWindow : Window
     private int _index;
     public SelectedImageWindow(Window owner,DayStore store,IReadOnlyList<ImageRef> images)
     {
-        _store=store;_images=images;Owner=owner;Title=Loc.Language=="en"?"Recorded images":"Καταγεγραμμένες εικόνες";
-        Width=850;Height=740;MinWidth=440;MinHeight=400;WindowStartupLocation=WindowStartupLocation.CenterOwner;
-        Resources.MergedDictionaries.Add(owner.Resources);
-        SetResourceReference(BackgroundProperty,"OpsisBackgroundBrush");SetResourceReference(ForegroundProperty,"OpsisTextBrush");
+        _store=store;_images=images;Title=Loc.Language=="en"?"Recorded images":"Καταγεγραμμένες εικόνες";
+        Width=850;Height=740;MinWidth=440;MinHeight=400;DialogChrome.Attach(this,owner);
         var dock=new DockPanel{Margin=new Thickness(16)};
         var info=new StackPanel();
         info.Children.Add(_credits);info.Children.Add(_status);
@@ -34,9 +32,9 @@ internal sealed class SelectedImageWindow : Window
         info.Children.Add(Row(_previous,_next,Button("−",()=>Zoom(_scale.ScaleX/1.25)),Button("+",()=>Zoom(_scale.ScaleX*1.25)),Button(T("Προσαρμογή","Fit"),()=>Zoom(1)),_copy,Button(T("Κλείσιμο","Close"),Close)));
         _image.LayoutTransform=_scale;_image.HorizontalAlignment=HorizontalAlignment.Center;_image.VerticalAlignment=VerticalAlignment.Center;
         System.Windows.Automation.AutomationProperties.SetName(_image,T("Εικόνα τεκμηρίου","Record image"));
-        PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Left){ShowAt(_index-1);e.Handled=true;}else if(e.Key==System.Windows.Input.Key.Right){ShowAt(_index+1);e.Handled=true;}else if(e.Key==System.Windows.Input.Key.Escape){Close();e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Left){ShowAt(_index-1);e.Handled=true;}else if(e.Key==System.Windows.Input.Key.Right){ShowAt(_index+1);e.Handled=true;}};
         DockPanel.SetDock(info,Dock.Bottom);dock.Children.Add(info);dock.Children.Add(new ScrollViewer{Content=_image,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});Content=dock;
-        Closed+=(_,_)=>{_image.Source=null;Resources.MergedDictionaries.Remove(owner.Resources);};
+        Closed+=(_,_)=>_image.Source=null;
         ShowAt(0);
     }
     internal static BitmapSource Decode(byte[] encoded,int maxEdge=0)

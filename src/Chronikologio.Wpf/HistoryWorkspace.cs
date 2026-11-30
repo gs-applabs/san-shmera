@@ -87,8 +87,7 @@ internal sealed class HistoryWorkspace : UserControl
         if(!entry.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null)){_status.Text=T("Δεν υπάρχουν έγκυρες HTTPS πηγές.","No valid HTTPS sources.");return;}
         var owner=Window.GetWindow(this);
         var w=new Window{Title=T("Πηγές τεκμηρίου","Record sources"),Width=680,Height=480,MinWidth=400,MinHeight=300,WindowStartupLocation=WindowStartupLocation.CenterOwner,ShowInTaskbar=false};
-        if(owner is not null){w.Owner=owner;w.Resources.MergedDictionaries.Add(owner.Resources);w.Closed+=(_,_)=>w.Resources.MergedDictionaries.Remove(owner.Resources);}
-        w.SetResourceReference(BackgroundProperty,"OpsisBackgroundBrush");w.SetResourceReference(ForegroundProperty,"OpsisTextBrush");
+        DialogChrome.Attach(w,owner);
         w.Content=new Border{Padding=new Thickness(16),Child=new EvidenceWorkspace(entry.Sources)};
         w.ShowDialog();
     }
@@ -152,9 +151,7 @@ internal sealed class QuizWindow : Window
     public QuizWindow(IReadOnlyList<HistoryCatalog.QuizQuestion> questions,Window? owner)
     {
         _questions=questions;Title=T("Κουίζ χρονολογιών","Year quiz");Width=640;Height=550;MinWidth=480;MinHeight=420;WindowStartupLocation=WindowStartupLocation.CenterOwner;
-        SetResourceReference(BackgroundProperty,"OpsisBackgroundBrush");SetResourceReference(ForegroundProperty,"OpsisTextBrush");
-        // A separate Window has no inherited resource scope; use the owner's existing palette.
-        if(owner is not null){Owner=owner;Resources.MergedDictionaries.Add(owner.Resources);Closed+=(_,_)=>Resources.MergedDictionaries.Remove(owner.Resources); }
+        DialogChrome.Attach(this,owner);
         _next=Button(T("Επόμενη","Next"),Advance,true);
         var p=new StackPanel{Margin=new Thickness(20)};
         foreach(var element in new UIElement[]{_score,_prompt,_choices,_feedback,Row(_next,Button(T("Κλείσιμο","Close"),Close))})p.Children.Add(element);
