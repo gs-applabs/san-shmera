@@ -45,6 +45,27 @@ public sealed class HistoryCatalogTests
         Assert.Throws<ArgumentException>(()=>catalog.Search("","all",2000,1900,false));
     }
     [Fact]
+    public void NameReferencesAreCandidatesOnlyAndExcludeEventsAndSelectedRecord()
+    {
+        var catalog=new HistoryCatalog(DayStore.Load(FindData()),"el");
+        var person=catalog.Search("","birth",null,null,false).Entries.First();
+        var name=TextNorm.Fold(person.Title);
+        var expected=new List<HistoryCatalog.Entry>();
+        for(int offset=0;;offset+=500)
+        {
+            var page=catalog.Search("","all",null,null,false,offset,500);
+            expected.AddRange(page.Entries.Where(e=>e.Key!=person.Key&&(e.Kind is "birth" or "death")&&TextNorm.Fold(e.Title)==name));
+            if(offset+500>=page.Total)break;
+        }
+        var actual=catalog.SameRecordedName(person.Key,0,1);
+        Assert.Equal(expected.Count,actual.Total);
+        Assert.Equal(expected.Take(1),actual.Entries);
+        Assert.Equal(expected.Skip(1).Take(1),catalog.SameRecordedName(person.Key,1,1).Entries);
+        Assert.Empty(catalog.SameRecordedName("missing").Entries);
+        var evt=catalog.Search("","event",null,null,false).Entries.First();
+        Assert.Empty(catalog.SameRecordedName(evt.Key).Entries);
+    }
+    [Fact]
     public void QuizUsesOnlyVerifiedDatedEventsAndDistinctAnswerYears()
     {
         var store=DayStore.Load(FindData());

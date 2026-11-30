@@ -55,6 +55,23 @@ public sealed class HistoryCatalog
         }
         return new(total,result.AsReadOnly());
     }
+    /// <summary>Candidate references by exact folded recorded name only. Never resolves identity.</summary>
+    public Page SameRecordedName(string key,int offset=0,int limit=100)
+    {
+        if(offset<0||limit<1||limit>500)throw new ArgumentOutOfRangeException(nameof(limit));
+        var selected=FindById(key);
+        if(selected is null||selected.Kind is not ("birth" or "death"))return new(0,Array.Empty<Entry>());
+        var name=TextNorm.Fold(selected.Title);
+        if(string.IsNullOrWhiteSpace(name))return new(0,Array.Empty<Entry>());
+        var rows=new List<Entry>(limit);int total=0;
+        foreach(var x in _entries)
+        {
+            var e=x.Value;
+            if(e.Key==key||e.Kind is not ("birth" or "death")||TextNorm.Fold(e.Title)!=name)continue;
+            if(total++>=offset&&rows.Count<limit)rows.Add(e);
+        }
+        return new(total,rows.AsReadOnly());
+    }
     public sealed record QuizQuestion(Entry Evidence,IReadOnlyList<int> Choices,int AnswerYear);
 
     /// <summary>Questions use only uniquely titled, explicitly verified, dated events with an HTTPS source.

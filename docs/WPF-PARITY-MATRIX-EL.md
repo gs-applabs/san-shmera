@@ -142,3 +142,5 @@ GIGA 60: UI-14 fix probable Windows checkout EOL conversion of Met JSON with exa
 GIGA 61: global search full pagination, one shared CataloguePager, active query/category snapshot and bounded display details; real-library navigation smoke. GIGA60 offline data and loose WPF gates passed; exact-head CI pending.
 
 GIGA 62: name search partial/exact, variants, full shared pagination, stable submitted filters, clear and empty action state; real annual projection smoke. GIGA61 real-library WPF smoke passed. New CI pending.
+
+GIGA 63: history context same year and exact recorded-name candidate references, bilingual WPF actions, existing pagination, no identity inference, Core and WPF smoke. New CI pending.
