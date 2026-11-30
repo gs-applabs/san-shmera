@@ -4,7 +4,7 @@ using System.Text;
 
 namespace Chronikologio.Core;
 
-/// <summary>Conservative subset of iCalendar: single-day, all-day VEVENT records only.
+/// <summary>Conservative subset of iCalendar; optional one-off all-day spans and UTC/floating timestamps.
 /// Never follows URLs, attachments, alarms or time zones. Explicit opt-in permits only simple yearly recurrence with matching date semantics.
 /// Optional local notes import and equivalent one-day duration. Unsupported events are counted, not converted into misleading dates.</summary>
 public static class PersonalIcsImport
@@ -13,18 +13,18 @@ public static class PersonalIcsImport
     private const int MaxLineLength = 8192;
     public sealed record Preview(IReadOnlyList<PersonalEvent> Events, int Skipped);
 
-    public static Preview Read(string path,bool allowSimpleYearly=false,bool includeNotes=false)
+    public static Preview Read(string path,bool allowSimpleYearly=false,bool includeNotes=false,bool allowExtended=false)
     {
         using var stream = new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if (stream.Length>MaxInputBytes) throw new InvalidDataException("ICS exceeds its size limit.");
         var bytes=new byte[(int)stream.Length];
         stream.ReadExactly(bytes);
         if(stream.ReadByte()!=-1)throw new InvalidDataException("ICS changed while reading.");
-        try { return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'),allowSimpleYearly,includeNotes); }
+        try { return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'),allowSimpleYearly,includeNotes,allowExtended); }
         catch(DecoderFallbackException ex){throw new InvalidDataException("ICS is not valid UTF-8.",ex);}
     }
 
-    public static Preview Parse(string text,bool allowSimpleYearly=false,bool includeNotes=false)
+    public static Preview Parse(string text,bool allowSimpleYearly=false,bool includeNotes=false,bool allowExtended=false)
     {
         if(Encoding.UTF8.GetByteCount(text)>MaxInputBytes)throw new InvalidDataException("ICS exceeds its size limit.");
         var candidates=new List<(string Uid,PersonalEvent Entry)>();
@@ -68,7 +68,7 @@ public static class PersonalIcsImport
                     components.Pop()!=value.ToUpperInvariant())throw new InvalidDataException("Mismatched ICS component.");
                 if(value.Equals("VEVENT",StringComparison.OrdinalIgnoreCase))
                 {
-                    if(unsupported||!TryEvent(properties,allowSimpleYearly,includeNotes,out var entry,out var uid))
+                    if(unsupported||!TryEvent(properties,allowSimpleYearly,includeNotes,allowExtended,out var entry,out var uid))
                     {
                         // A detached exception, cancellation or unsupported component
                         // sharing a UID makes its otherwise supported master ambiguous.
@@ -129,23 +129,46 @@ public static class PersonalIcsImport
         if(hasLine)yield return current.ToString();
     }
 
-    private static bool TryEvent(Dictionary<string,(string Header,string Value)> p,bool allowSimpleYearly,bool includeNotes,out PersonalEvent entry,out string uid)
+    private static bool TryEvent(Dictionary<string,(string Header,string Value)> p,bool allowSimpleYearly,bool includeNotes,bool allowExtended,out PersonalEvent entry,out string uid)
     {
         entry=null!;uid="";
         if(!p.TryGetValue("UID",out var id)||!id.Header.Equals("UID",StringComparison.OrdinalIgnoreCase)||
             string.IsNullOrWhiteSpace(id.Value)||id.Value.Length>512||id.Value.Any(char.IsControl)||
-            !p.TryGetValue("DTSTART",out var start)||!Date(start,"DTSTART",out var date)||
+            !p.TryGetValue("DTSTART",out var start)||
             !p.TryGetValue("SUMMARY",out var summary)||!summary.Header.Equals("SUMMARY",StringComparison.OrdinalIgnoreCase))return false;
-        if(p.TryGetValue("DTEND",out var end)&&(!Date(end,"DTEND",out var endDate)||date==DateOnly.MaxValue||endDate!=date.AddDays(1)))return false;
-        if(p.TryGetValue("DURATION",out var duration)&&
-            (p.ContainsKey("DTEND")||!duration.Header.Equals("DURATION",StringComparison.OrdinalIgnoreCase)||
-             !duration.Value.Equals("P1D",StringComparison.OrdinalIgnoreCase)))return false;
+        PersonalEventSpan? span=null;
+        if(Date(start,"DTSTART",out var date))
+        {
+            if(p.TryGetValue("DTEND",out var end))
+            {
+                if(!Date(end,"DTEND",out var exclusive)||exclusive<=date)return false;
+                var last=exclusive.AddDays(-1);
+                if(last!=date){if(!allowExtended)return false;span=new(last);}
+            }
+            if(p.TryGetValue("DURATION",out var duration))
+            {
+                if(p.ContainsKey("DTEND")||!duration.Header.Equals("DURATION",StringComparison.OrdinalIgnoreCase))return false;
+                var value=duration.Value.ToUpperInvariant();
+                if(value.Length<3||value[0]!='P'||value[^1]!='D'||
+                    !int.TryParse(value.AsSpan(1,value.Length-2),NumberStyles.None,CultureInfo.InvariantCulture,out var days)||days<1||
+                    (long)date.DayNumber+days>DateOnly.MaxValue.DayNumber)return false;
+                if(days!=1){if(!allowExtended)return false;span=new(date.AddDays(days-1));}
+            }
+        }
+        else
+        {
+            if(!allowExtended||p.ContainsKey("DURATION")||!Stamp(start,"DTSTART",out date,out var begin,out var utc))return false;
+            var last=date;var finish=begin;
+            if(p.TryGetValue("DTEND",out var end)&&(!Stamp(end,"DTEND",out last,out finish,out var endUtc)||endUtc!=utc))return false;
+            if(last<date||last==date&&finish<begin)return false;
+            span=new(last,begin,finish,utc);
+        }
         bool yearly=false;
         if(p.TryGetValue("RRULE",out var rule))
         {
             // Feb 29 differs: the app clamps to Feb 28, while standard yearly
             // recurrence skips absent dates. Never silently change that meaning.
-            if(!allowSimpleYearly||!rule.Header.Equals("RRULE",StringComparison.OrdinalIgnoreCase)||
+            if(span is not null||!allowSimpleYearly||!rule.Header.Equals("RRULE",StringComparison.OrdinalIgnoreCase)||
                 date.Month==2&&date.Day==29)return false;
             var parts=rule.Value.ToUpperInvariant().Split(';');
             if(parts.Length is <1 or >2||parts.Distinct(StringComparer.Ordinal).Count()!=parts.Length||
@@ -179,10 +202,18 @@ public static class PersonalIcsImport
         }
         else
             guid=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("Chronikologio/ICS/"+uid)).AsSpan(0,16));
-        entry=new PersonalEvent(guid,date,title.Trim(),kind,yearly,notes);
+        entry=new PersonalEvent(guid,date,title.Trim(),kind,yearly,notes){Span=span};
         return true;
     }
 
+    private static bool Stamp((string Header,string Value) p,string name,out DateOnly date,out TimeOnly time,out bool utc)
+    {
+        date=default;time=default;utc=p.Value.EndsWith("Z",StringComparison.Ordinal);
+        if(!p.Header.Equals(name,StringComparison.OrdinalIgnoreCase)&&!p.Header.Equals(name+";VALUE=DATE-TIME",StringComparison.OrdinalIgnoreCase))return false;
+        var raw=utc?p.Value[..^1]:p.Value;
+        if(!DateTime.TryParseExact(raw,"yyyyMMdd'T'HHmmss",CultureInfo.InvariantCulture,DateTimeStyles.None,out var value))return false;
+        date=DateOnly.FromDateTime(value);time=TimeOnly.FromDateTime(value);return true;
+    }
     private static bool Date((string Header,string Value) p,string name,out DateOnly date)
     {
         date=default;

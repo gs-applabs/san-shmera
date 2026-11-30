@@ -274,7 +274,7 @@ public partial class PreviewWindow : Window,IDisposable
         try
         {
             var today=DateOnly.FromDateTime(DateTime.Today);
-            var due=PersonalCalendar.DueWithin(new PersonalCalendar(_privatePath).Load().Events,today,6);
+            var due=PersonalCalendar.DueWithin(new PersonalCalendar(_privatePath,true).Load().Events,today,6);
             ReminderBanner.Content=T("Προσωπικές υπενθυμίσεις","Personal reminders")+": "+due.Count(x=>x.Date==today)+" / "+due.Count+" · "+T("σήμερα / 7 ημέρες","today / 7 days");
             ReminderBanner.Visibility=Visibility.Visible;
         }

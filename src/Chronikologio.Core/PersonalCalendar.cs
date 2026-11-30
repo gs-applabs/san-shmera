@@ -5,7 +5,13 @@ using System.Text.Json;
 namespace Chronikologio.Core;
 
 public enum PersonalEventKind { Birthday, NameDay, Anniversary, Reminder, Other }
-public sealed record PersonalEvent(Guid Id, DateOnly Date, string Title, PersonalEventKind Kind, bool Yearly, string Notes = "");
+// EndDate is inclusive for all-day spans, and the end timestamp date for timed spans.
+public sealed record PersonalEventSpan(DateOnly EndDate,TimeOnly? StartTime=null,TimeOnly? EndTime=null,bool Utc=false);
+public sealed record PersonalEvent(Guid Id, DateOnly Date, string Title, PersonalEventKind Kind, bool Yearly, string Notes = "")
+{
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public PersonalEventSpan? Span{get;init;}
+}
 public sealed record PersonalOccurrence(PersonalEvent Event, DateOnly Date);
 public sealed record PersonalCalendarSnapshot(string Revision, IReadOnlyList<PersonalEvent> Events);
 
@@ -17,11 +23,12 @@ public sealed class PersonalCalendar
     private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private sealed record Document(int Version, string Revision, PersonalEvent[] Events);
     private readonly string _path;
-    public PersonalCalendar(string path) => _path = Path.GetFullPath(path);
+    private readonly bool _extended;
+    public PersonalCalendar(string path,bool allowExtended=false){_path=Path.GetFullPath(path);_extended=allowExtended;}
 
-    public PersonalCalendarSnapshot Load() => ReadSnapshot(_path, true);
+    public PersonalCalendarSnapshot Load() => ReadSnapshot(_path,true,_extended);
 
-    private static PersonalCalendarSnapshot ReadSnapshot(string path, bool allowMissing)
+    private static PersonalCalendarSnapshot ReadSnapshot(string path,bool allowMissing,bool extended)
     {
         try
         {
@@ -30,8 +37,9 @@ public sealed class PersonalCalendar
             var bytes = new byte[(int)input.Length];
             input.ReadExactly(bytes);
             var doc = JsonSerializer.Deserialize<Document>(bytes) ?? throw new InvalidDataException("Invalid calendar.");
-            if (doc.Version != 1 || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
+            if (doc.Version is not (1 or 2) || doc.Version==2&&!extended || string.IsNullOrEmpty(doc.Revision) || doc.Events is null) throw new InvalidDataException("Unsupported calendar.");
             Validate(doc.Events);
+            if(doc.Version==1&&doc.Events.Any(e=>e.Span is not null))throw new InvalidDataException("Extended event in legacy calendar.");
             return new(doc.Revision,Array.AsReadOnly(doc.Events));
         }
         catch (FileNotFoundException) when (allowMissing) { return new("",Array.Empty<PersonalEvent>()); }
@@ -49,6 +57,14 @@ public sealed class PersonalCalendar
                 e.Title.Length > MaxTitle || e.Title.Any(char.IsControl) || e.Notes is null ||
                 e.Notes.Length > MaxNotes || !Enum.IsDefined(e.Kind))
                 throw new InvalidDataException("Invalid or duplicate personal event.");
+            if(e.Span is { } span)
+            {
+                if(e.Yearly||span.EndDate<e.Date||span.StartTime.HasValue!=span.EndTime.HasValue||
+                    (!span.StartTime.HasValue&&(span.Utc||span.EndDate==e.Date||span.EndDate==DateOnly.MaxValue))||
+                    (span.StartTime.HasValue&&(span.EndDate==e.Date&&span.EndTime<span.StartTime||
+                     span.StartTime.Value.Ticks%TimeSpan.TicksPerSecond!=0||span.EndTime!.Value.Ticks%TimeSpan.TicksPerSecond!=0)))
+                    throw new InvalidDataException("Invalid extended personal event.");
+            }
         }
     }
 
@@ -58,12 +74,14 @@ public sealed class PersonalCalendar
     {
         var items = events.Take(MaxEvents+1).ToArray();
         Validate(items);
+        var version=items.Any(e=>e.Span is not null)?2:1;
+        if(version==2&&!_extended)throw new InvalidDataException("Extended events require Heritage calendar.");
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         using var gate = new FileStream(_path+".lock",FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
         if (!string.Equals(Load().Revision,expectedRevision,StringComparison.Ordinal))
             throw new InvalidOperationException("The personal calendar was changed elsewhere. Reload before saving.");
         var revision = Guid.NewGuid().ToString("N");
-        var data = JsonSerializer.SerializeToUtf8Bytes(new Document(1,revision,items),JsonOptions);
+        var data = JsonSerializer.SerializeToUtf8Bytes(new Document(version,revision,items),JsonOptions);
         if (data.Length > MaxBytes) throw new InvalidDataException("Personal calendar exceeds its size limit.");
         var temp = _path+"."+revision+".tmp";
         try
@@ -87,7 +105,7 @@ public sealed class PersonalCalendar
             string.Equals(destination,_path+".lock",StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Choose a separate backup file.");
         var snapshot = Load();
-        var data = JsonSerializer.SerializeToUtf8Bytes(new Document(1,
+        var data = JsonSerializer.SerializeToUtf8Bytes(new Document(snapshot.Events.Any(e=>e.Span is not null)?2:1,
             string.IsNullOrEmpty(snapshot.Revision) ? Guid.NewGuid().ToString("N") : snapshot.Revision,
             snapshot.Events.ToArray()),JsonOptions);
         if (data.Length > MaxBytes) throw new InvalidDataException("Backup exceeds its size limit.");
@@ -141,7 +159,7 @@ public sealed class PersonalCalendar
     public sealed record ImportResult(PersonalCalendarSnapshot Snapshot,int Added,int Identical,int Conflicts);
     public ImportResult MergeBackup(string source,string expectedRevision)
     {
-        var incoming = ReadSnapshot(Path.GetFullPath(source),false);
+        var incoming = ReadSnapshot(Path.GetFullPath(source),false,_extended);
         return MergeEntries(incoming.Events,expectedRevision);
     }
 
@@ -194,7 +212,7 @@ public sealed class PersonalCalendar
         var result = new List<PersonalOccurrence>();
         foreach (var e in events)
         {
-            DateOnly? date = e.Yearly ? CalendarTools.TryNextAnniversary(e.Date,reference) : e.Date >= reference ? e.Date : null;
+            DateOnly? date = e.Yearly ? CalendarTools.TryNextAnniversary(e.Date,reference) : e.Span is { } span&&span.EndDate>=reference ? (e.Date>=reference?e.Date:reference) : e.Date >= reference ? e.Date : null;
             if (date.HasValue) result.Add(new(e,date.Value));
         }
         return result.OrderBy(x=>x.Date).ThenBy(x=>x.Event.Title,StringComparer.CurrentCultureIgnoreCase).ToArray();
@@ -229,12 +247,22 @@ public sealed class PersonalCalendar
         Line("BEGIN:VCALENDAR"); Line("VERSION:2.0"); Line("PRODID:-//GS App Labs//Chronikologio//EN"); Line("CALSCALE:GREGORIAN");
         foreach (var x in occurrences.Take(MaxEvents))
         {
-            string date = x.Date.ToString("yyyyMMdd",CultureInfo.InvariantCulture);
+            var eventDate=x.Event.Span is null?x.Date:x.Event.Date;
+            string date = eventDate.ToString("yyyyMMdd",CultureInfo.InvariantCulture);
             Line("BEGIN:VEVENT"); Line("UID:"+x.Event.Id.ToString("N")+"-"+date+"@chronikologio.local");
             Line("DTSTAMP:"+utcNow.ToUniversalTime().ToString("yyyyMMdd'T'HHmmss'Z'",CultureInfo.InvariantCulture));
-            Line("DTSTART;VALUE=DATE:"+date);
-            // RFC 5545 DATE without DTEND or DURATION defaults to one day, also at 9999-12-31.
-            if (x.Date != DateOnly.MaxValue) Line("DTEND;VALUE=DATE:"+x.Date.AddDays(1).ToString("yyyyMMdd",CultureInfo.InvariantCulture));
+            if(x.Event.Span is { StartTime:TimeOnly begin,EndTime:TimeOnly finish } timed)
+            {
+                string Stamp(DateOnly d,TimeOnly time)=>d.ToString("yyyyMMdd",CultureInfo.InvariantCulture)+"T"+time.ToString("HHmmss",CultureInfo.InvariantCulture)+(timed.Utc?"Z":"");
+                Line("DTSTART:"+Stamp(eventDate,begin));
+                Line("DTEND:"+Stamp(timed.EndDate,finish));
+            }
+            else
+            {
+                Line("DTSTART;VALUE=DATE:"+date);
+                var last=x.Event.Span?.EndDate??eventDate;
+                if(last!=DateOnly.MaxValue)Line("DTEND;VALUE=DATE:"+last.AddDays(1).ToString("yyyyMMdd",CultureInfo.InvariantCulture));
+            }
             if(preserveRecurrence&&x.Event.Yearly)Line("RRULE:FREQ=YEARLY");
             if(preserveRecurrence)Line("X-CHRONIKOLOGIO-KIND:"+x.Event.Kind.ToString());
             Line("SUMMARY:"+Escape(x.Event.Title));

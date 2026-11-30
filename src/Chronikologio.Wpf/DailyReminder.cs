@@ -124,7 +124,7 @@ internal static class DailyReminder
         catch(COMException ex) when((uint)ex.HResult==0x80070002u){return false;}
     }
     internal static int CountDue(string calendarPath,DateOnly today)
-        =>PersonalCalendar.DueWithin(new PersonalCalendar(calendarPath).Load().Events,today,0).Count;
+        =>PersonalCalendar.DueWithin(new PersonalCalendar(calendarPath,true).Load().Events,today,0).Count;
     internal static void Run(Application app)
     {
         var settings=PreviewSettings.Load(PreviewSettings.DefaultPath);

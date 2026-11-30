@@ -162,3 +162,5 @@ FINAL GIGA 1J/K: UI-07/14 transparent keyword topic timelines and shared exact H
 FINAL GIGA 1L: UI-07/14 single shared pager upgraded with first/last/direct jump, validation and accessible page number; applies to history, atlas, museum, name/global search and genealogy reference dialogs. Atlas WPF regression added. New CI pending.
 
 FINAL GIGA 1M/N: UI-06 selective ICS import and conflict preview, stable local type for full export, existing private data retained. Core regressions and WPF selection smoke. Timed/multi-day/complex recurrence remains open; no schema migration yet.
+
+FINAL GIGA 1 functional consolidation: UI-06 extended one-off UTC/floating and all-day spans, v1/v2 storage guard, WPF editor/preview and date-based reminders, old storage protected. Complex recurrence, TZID and actual notification E2E remain open; verified taxonomy/identity requires phase 2 source evidence. Candidate freeze and exact CI required before closing stage.

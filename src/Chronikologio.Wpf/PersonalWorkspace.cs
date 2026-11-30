@@ -14,6 +14,8 @@ internal sealed class PersonalWorkspace : UserControl
     private readonly string? _legacyPath;
     private PersonalCalendarSnapshot? _snapshot;
     private readonly TextBox _title=Input(T("Τίτλος","Title"),160,280),_date=Input(T("Ημερομηνία","Date"),10,150),_notes=Input(T("Σημειώσεις","Notes"),1000,280);
+    private readonly TextBox _endDate=Input(T("Τελική ημερομηνία","End date"),10,150),_startTime=Input(T("Ώρα έναρξης","Start time"),8,100),_endTime=Input(T("Ώρα λήξης","End time"),8,100);
+    private readonly CheckBox _utc=Check(T("Ώρες UTC","UTC times"));
     private readonly ComboBox _kind=Combo(T("Είδος","Kind"),new[]{T("Γενέθλια","Birthday"),T("Ονομαστική εορτή","Name day"),T("Επέτειος","Anniversary"),T("Υπενθύμιση","Reminder"),T("Άλλο","Other")});
     private readonly CheckBox _yearly=Check(T("Ετήσια επανάληψη","Annual recurrence")),_week=Check(T("Επόμενες 7 ημέρες","Next 7 days")),_upcoming=Check(T("Μόνο επόμενες καταχωρίσεις","Upcoming only"));
     private readonly ListBox _list=List(T("Προσωπικές εγγραφές","Personal entries"));
@@ -21,18 +23,18 @@ internal sealed class PersonalWorkspace : UserControl
     private readonly CheckBox _simpleYearly=Check(T("Απλές ετήσιες επαναλήψεις ICS","Simple yearly ICS recurrence"));
     private readonly CheckBox _icsNotes=Check(T("Σημειώσεις σε εισαγωγή / πλήρη εξαγωγή ICS","Notes in ICS import / full export"));
     private Guid? _editing;
-    internal sealed record EditorState(Guid? Id,string Title,string Date,string Notes,int Kind,bool Yearly);
+    internal sealed record EditorState(Guid? Id,string Title,string Date,string Notes,int Kind,bool Yearly,string EndDate="",string StartTime="",string EndTime="",bool Utc=false);
     internal sealed record Draft(EditorState Current,EditorState Baseline,string Revision);
     private EditorState? _baseline;
     private string? _draftRevision;
     private bool _changingSelection;
     private readonly Func<bool>? _confirmDiscard;
-    private EditorState Current()=>new(_editing,_title.Text,_date.Text,_notes.Text,_kind.SelectedIndex,_yearly.IsChecked==true);
+    private EditorState Current()=>new(_editing,_title.Text,_date.Text,_notes.Text,_kind.SelectedIndex,_yearly.IsChecked==true,_endDate.Text,_startTime.Text,_endTime.Text,_utc.IsChecked==true);
     internal bool IsDirty=>_baseline is not null&&Current()!=_baseline;
     internal Draft? CaptureDraft()=>IsDirty&&_baseline is not null&&_snapshot is not null?new(Current(),_baseline,_draftRevision??_snapshot.Revision):null;
     private void SetEditor(EditorState state)
     {
-        _editing=state.Id;_title.Text=state.Title;_date.Text=state.Date;_notes.Text=state.Notes;_kind.SelectedIndex=state.Kind;_yearly.IsChecked=state.Yearly;
+        _editing=state.Id;_title.Text=state.Title;_date.Text=state.Date;_notes.Text=state.Notes;_kind.SelectedIndex=state.Kind;_yearly.IsChecked=state.Yearly;_endDate.Text=state.EndDate;_startTime.Text=state.StartTime;_endTime.Text=state.EndTime;_utc.IsChecked=state.Utc;
     }
     internal void RestoreDraft(Draft draft)
     {
@@ -46,10 +48,14 @@ internal sealed class PersonalWorkspace : UserControl
         try{_list.SelectedItem=_list.Items.Cast<Display>().FirstOrDefault(d=>d.Event.Id==_editing);}
         finally{_changingSelection=false;}
     }
-    private sealed record Display(PersonalEvent Event,DateOnly Date){public string Label=>Civil(Date)+" · "+Event.Title;}
+    private sealed record Display(PersonalEvent Event,DateOnly Date){public string Label=>Civil(Date)+" · "+Event.Title+SpanLabel(Event);}
+    private static string Clock(TimeOnly? t)=>t?.ToString("HH:mm:ss",System.Globalization.CultureInfo.InvariantCulture)??"";
+    internal static string SpanLabel(PersonalEvent e)=>e.Span is not { } span?"":span.StartTime.HasValue?
+        $" · {Civil(e.Date)} {Clock(span.StartTime)} → {Civil(span.EndDate)} {Clock(span.EndTime)} · "+(span.Utc?"UTC":T("Χωρίς ζώνη","Floating")):
+        $" · {Civil(e.Date)} – {Civil(span.EndDate)}";
     public PersonalWorkspace(string path,string? legacyPath=null,Func<bool>? confirmDiscard=null)
     {
-        _store=new PersonalCalendar(path);_legacyPath=legacyPath;_confirmDiscard=confirmDiscard;_date.Text=Civil(DateOnly.FromDateTime(DateTime.Today));
+        _store=new PersonalCalendar(path,true);_legacyPath=legacyPath;_confirmDiscard=confirmDiscard;_date.Text=Civil(DateOnly.FromDateTime(DateTime.Today));
         _notes.AcceptsReturn=true;_notes.TextWrapping=TextWrapping.Wrap;_notes.MinHeight=90;
         _list.DisplayMemberPath="Label";_list.SelectionChanged+=(_,_)=>Edit();_week.Checked+=(_,_)=>Refresh();_week.Unchecked+=(_,_)=>Refresh();
         _upcoming.IsChecked=true;
@@ -58,7 +64,9 @@ internal sealed class PersonalWorkspace : UserControl
         var page=Page(T("Προσωπικό ημερολόγιο","Personal calendar"),T("Δοκιμαστικός τοπικός φάκελος WPF, χωριστός από το παραγωγικό ημερολόγιο. Χωρίς cloud, κρυπτογράφηση ή δημόσια ροή.","Separate local WPF preview folder. No cloud, encryption or public feed."),
             Row(Button(T("Επαναφόρτωση","Reload"),Reload),_upcoming,_week),_due,_status);
         var editor=new StackPanel();
-        foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,_kind,_yearly,Text(T("Σημειώσεις","Notes")),_notes,
+        foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,Text(T("Προαιρετική λήξη (συμπεριλαμβάνεται για ολοήμερα)","Optional end (inclusive for all-day)")),_endDate,
+            Text(T("Ώρες έναρξης/λήξης HH:mm ή HH:mm:ss (και οι δύο)","Start/end HH:mm or HH:mm:ss (both)")),Row(_startTime,_endTime,_utc),
+            Text(T("Οι υπενθυμίσεις αφορούν την καταγεγραμμένη ημερομηνία, όχι την ακριβή ώρα. Επανάληψη μόνο για μονοήμερα ολοήμερα γεγονότα.","Reminders use recorded dates, not exact times. Recurrence only for single-day all-day events.")),_kind,_yearly,Text(T("Σημειώσεις","Notes")),_notes,
             Row(Button(T("Αποθήκευση","Save"),Save,true),Button(T("Νέα","New"),()=>{if(ConfirmDiscard())Clear();}),Button(T("Διαγραφή","Delete"),Delete)),Row(Button("Backup JSON",Backup),Button(T("Συγχώνευση JSON","Merge JSON"),Merge)),_simpleYearly,_icsNotes,Row(Button(T("Εξαγωγή επόμενων ICS","Export upcoming ICS"),Export),Button(T("Εξαγωγή όλων ICS","Export all ICS"),ExportFull),Button(T("Εισαγωγή ICS","Import ICS"),Import))})editor.Children.Add(e);
         if(_legacyPath is not null&&File.Exists(_legacyPath))editor.Children.Add(Button(T("Εισαγωγή παλαιού ημερολογίου","Import previous calendar"),ImportLegacy));
         page.Children.Add(Split(_list,Card(Scroll(editor))));Content=page;Reload();
@@ -85,7 +93,7 @@ internal sealed class PersonalWorkspace : UserControl
     {
         if(_changingSelection||_list.SelectedItem is not Display d||d.Event.Id==_editing)return;
         if(!ConfirmDiscard()){SyncSelection();return;}var e=d.Event;
-        SetEditor(new(e.Id,e.Title,Civil(e.Date),e.Notes,(int)e.Kind,e.Yearly));_baseline=Current();_draftRevision=null;
+        SetEditor(new(e.Id,e.Title,Civil(e.Date),e.Notes,(int)e.Kind,e.Yearly,e.Span is { } span?Civil(span.EndDate):"",Clock(e.Span?.StartTime),Clock(e.Span?.EndTime),e.Span?.Utc==true));_baseline=Current();_draftRevision=null;
     }
     private void Clear()
     {
@@ -96,7 +104,21 @@ internal sealed class PersonalWorkspace : UserControl
     private void Save()=>Guard(()=>{
         if(_snapshot is null)throw new InvalidOperationException(T("Επαναφορτώστε πρώτα.","Reload first."));
         if(!CalendarTools.TryParseCivilDate(_date.Text,out var d))throw new ArgumentException(T("Μη έγκυρη ημερομηνία.","Invalid date."));
-        var e=new PersonalEvent(_editing??Guid.NewGuid(),d,_title.Text.Trim(),(PersonalEventKind)Math.Max(0,_kind.SelectedIndex),_yearly.IsChecked==true,_notes.Text);
+        var last=d;
+        if(!string.IsNullOrWhiteSpace(_endDate.Text)&&!CalendarTools.TryParseCivilDate(_endDate.Text,out last))
+            throw new ArgumentException(T("Μη έγκυρη λήξη.","Invalid end date."));
+        PersonalEventSpan? span=null;
+        if(!string.IsNullOrWhiteSpace(_startTime.Text)||!string.IsNullOrWhiteSpace(_endTime.Text))
+        {
+            var formats=new[]{"HH:mm","HH:mm:ss"};
+            if(!TimeOnly.TryParseExact(_startTime.Text.Trim(),formats,System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out var start)||
+               !TimeOnly.TryParseExact(_endTime.Text.Trim(),formats,System.Globalization.CultureInfo.InvariantCulture,System.Globalization.DateTimeStyles.None,out var end))
+                throw new ArgumentException(T("Συμπληρώστε και τις δύο έγκυρες ώρες.","Enter both valid times."));
+            span=new(last,start,end,_utc.IsChecked==true);
+        }
+        else if(last!=d)span=new(last);
+        if(_utc.IsChecked==true&&span?.StartTime is null)throw new ArgumentException(T("Η επιλογή UTC απαιτεί ώρες.","UTC requires times."));
+        var e=new PersonalEvent(_editing??Guid.NewGuid(),d,_title.Text.Trim(),(PersonalEventKind)Math.Max(0,_kind.SelectedIndex),_yearly.IsChecked==true,_notes.Text){Span=span};
         _snapshot=_store.Save(ExpectedRevision(),_snapshot.Events.Where(x=>x.Id!=e.Id).Append(e));Clear();Refresh();_status.Text=T("Αποθηκεύτηκε.","Saved.");
     });
     private void Delete()=>Guard(()=>{
@@ -123,7 +145,7 @@ internal sealed class PersonalWorkspace : UserControl
     });
     private void Apply(PersonalCalendar.ImportResult r){_snapshot=r.Snapshot;Clear();Refresh();_status.Text=$"{T("Προστέθηκαν","Added")} {r.Added} · {T("ίδια","Identical")} {r.Identical} · {T("συγκρούσεις","Conflicts")} {r.Conflicts}";}
     private void Merge()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"JSON (*.json)|*.json") is string p&&MessageBox.Show(T("Συγχώνευση χωρίς αντικατάσταση;","Merge without overwriting?"),"JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
-    private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true,_icsNotes.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview,_snapshot);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision,dialog.SelectedIds));});
+    private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true,_icsNotes.IsChecked==true,true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview,_snapshot);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision,dialog.SelectedIds));});
     private void ImportLegacy()=>Guard(()=>{
         if(_snapshot is null||_legacyPath is null||!File.Exists(_legacyPath)||!ConfirmDiscard())return;
         if(MessageBox.Show(Window.GetWindow(this),T("Αντιγραφή προσωπικών εγγραφών από την προηγούμενη εφαρμογή; Οι υπάρχουσες εγγραφές WPF και το αρχικό αρχείο διατηρούνται.","Copy private records from the previous application? Existing WPF records and the original file are preserved."),T("Μεταφορά ημερολογίου","Calendar migration"),MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
@@ -168,5 +190,13 @@ internal sealed class PersonalWorkspace : UserControl
             try{if(selective.SelectedIds.Count!=1||selective.SelectedIds.Contains(fullPreview.Events[0].Id))throw new Exception("Existing ICS entry selectable.");selective.RunSelectionSmoke();}finally{selective.Close();}
         }
         finally{Directory.Delete(testDir,true);}
+        _title.Text="Extended fixture";_date.Text="25/03/2026";_endDate.Text="27/03/2026";_startTime.Text="09:00";_endTime.Text="10:30";_utc.IsChecked=true;Save();
+        var extended=_snapshot!.Events.Single(x=>x.Title=="Extended fixture");
+        if(extended.Span is not {Utc:true,EndDate:var end}||end!=new DateOnly(2026,3,27))throw new Exception("Extended calendar save failed: "+_status.Text);
+        Reload();_list.SelectedItem=_list.Items.Cast<Display>().Single(x=>x.Event.Id==extended.Id);
+        if(_startTime.Text!="09:00:00"||_endTime.Text!="10:30:00"||!_utc.IsChecked.GetValueOrDefault())throw new Exception("Extended calendar edit failed.");
+        _title.Text="Extended edited";Save();
+        if(_snapshot.Events.Single(x=>x.Id==extended.Id).Span!=extended.Span)throw new Exception("Extended event data lost during edit.");
+        _snapshot=_store.Save(_snapshot.Revision,_snapshot.Events.Where(e=>e.Id!=extended.Id));Clear();Refresh();
     }
 }

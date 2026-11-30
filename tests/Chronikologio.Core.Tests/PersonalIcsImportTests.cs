@@ -32,6 +32,40 @@ public sealed class PersonalIcsImportTests : IDisposable
     }
 
     [Fact]
+    public void ExtendedOneOffEventsPreserveRangeAndTimeWithoutLegacyDataLoss()
+    {
+        var input=Calendar(
+            Event("a","DTSTART;VALUE=DATE:20260325","DTEND;VALUE=DATE:20260328\r\n"),
+            Event("b","DTSTART:20260325T090000Z","DTEND:20260325T103000Z\r\n"),
+            Event("c","DTSTART:20260325T080000","DTEND:20260326T090000\r\n"),
+            Event("d","DTSTART;TZID=Europe/Athens:20260325T080000"),
+            Event("e","DTSTART:20260325T090000Z","DTEND:20260325T080000Z\r\n"),
+            Event("f","DTSTART;VALUE=DATE:20260325","DURATION:P3D\r\n"));
+        Assert.Empty(PersonalIcsImport.Parse(input).Events);
+        var preview=PersonalIcsImport.Parse(input,allowExtended:true);
+        Assert.Equal(2,preview.Skipped);Assert.Equal(4,preview.Events.Count);
+        Assert.Equal(new DateOnly(2026,3,27),preview.Events[0].Span!.EndDate);
+        Assert.Equal(new TimeOnly(9,0),preview.Events[1].Span!.StartTime);
+        Assert.True(preview.Events[1].Span!.Utc);
+        Assert.False(preview.Events[2].Span!.Utc);
+        var path=Path.Combine(_root,"personal.json");
+        var store=new PersonalCalendar(path,true);
+        var saved=store.MergeIcs(preview,"");
+        Assert.Equal(4,saved.Added);
+        var bytes=File.ReadAllBytes(path);
+        Assert.Throws<InvalidDataException>(()=>new PersonalCalendar(path).Load());
+        Assert.Throws<InvalidDataException>(()=>new PersonalCalendar(path).Save(saved.Snapshot.Revision,Array.Empty<PersonalEvent>()));
+        Assert.Equal(bytes,File.ReadAllBytes(path));
+        Assert.Equal(3,PersonalCalendar.DueWithin(saved.Snapshot.Events,new(2026,3,26),0).Count);
+        var full=Path.Combine(_root,"full.ics");
+        store.WriteFullIcs(full,DateTime.UtcNow);
+        var roundtrip=PersonalIcsImport.Read(full,allowExtended:true);
+        Assert.Equal(saved.Snapshot.Events,roundtrip.Events);
+        var backup=Path.Combine(_root,"backup.json");store.WriteBackup(backup);
+        Assert.Equal(saved.Snapshot.Events,new PersonalCalendar(backup,true).Load().Events);
+    }
+
+    [Fact]
     public void NotesAreOptInAndOneDayDurationIsEquivalent()
     {
         var input=Calendar(
