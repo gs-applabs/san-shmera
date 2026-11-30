@@ -11,6 +11,9 @@ internal sealed class CalendarBrowser : UserControl
     private readonly Action<DateOnly> _open;
     private readonly Calendar _calendar=new(){DisplayDateStart=new DateTime(1900,1,1),DisplayDateEnd=new DateTime(2099,12,31)};
     private readonly TextBlock _summary=Text();
+    private readonly ListBox _holidays=List(T("Αργίες και μνήμες έτους","Annual holidays and remembrance"));
+    private readonly ContentControl _left=new();
+    private sealed record HolidayRow(Holiday Holiday){public string Label=>$"{Civil(Holiday.Date)} · {Holiday.Name}";}
     private DateOnly _selected;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public CalendarBrowser(DayStore store,DateOnly selected,Action<DateOnly> open)
@@ -22,14 +25,22 @@ internal sealed class CalendarBrowser : UserControl
         _calendar.HorizontalAlignment=HorizontalAlignment.Center;_calendar.VerticalAlignment=VerticalAlignment.Top;
         _calendar.SelectedDatesChanged+=(_,_)=>{if(_calendar.SelectedDate is DateTime d){_selected=DateOnly.FromDateTime(d);Refresh();}};
         var page=Page(T("Ημερολόγιο","Calendar"),T("Μήνας και έτος · επιλέξτε ημερομηνία για την πλήρη ημερήσια προβολή.","Month and year · select a date to open its daily overview."),
-            Row(Button(T("Μήνας","Month"),()=>_calendar.DisplayMode=CalendarMode.Month),Button(T("Έτος","Year"),()=>_calendar.DisplayMode=CalendarMode.Year),
+            Row(Button(T("Μήνας","Month"),()=>ShowCalendar(CalendarMode.Month)),Button(T("Έτος","Year"),()=>ShowCalendar(CalendarMode.Year)),Button(T("Αργίες έτους","Annual holidays"),ShowHolidays),
                 Button(T("Σήμερα","Today"),()=>Select(DateOnly.FromDateTime(DateTime.Today))),Button(T("Άνοιγμα ημέρας","Open day"),()=>_open(_selected),true)));
-        page.Children.Add(Split(Card(_calendar),Card(Scroll(_summary))));Content=page;Refresh();
+        _holidays.DisplayMemberPath="Label";_holidays.SelectionChanged+=(_,_)=>{if(_holidays.SelectedItem is HolidayRow row){_selected=row.Holiday.Date;Refresh();}};
+        _holidays.MouseDoubleClick+=(_,_)=>{if(_holidays.SelectedItem is HolidayRow)_open(_selected);};
+        _left.Content=_calendar;page.Children.Add(Split(Card(_left),Card(Scroll(_summary))));Content=page;Refresh();
+    }
+    private void ShowCalendar(CalendarMode mode){_left.Content=_calendar;_calendar.DisplayDate=_selected.ToDateTime(TimeOnly.MinValue);_calendar.SelectedDate=_calendar.DisplayDate;_calendar.DisplayMode=mode;}
+    private void ShowHolidays()
+    {
+        _holidays.ItemsSource=Holidays.ForYear(_selected.Year,_store.Region).Select(h=>new HolidayRow(h)).ToArray();
+        _left.Content=_holidays;
     }
     private void Select(DateOnly d)
     {
         if(d.Year<1900||d.Year>2099)return;
-        _calendar.DisplayMode=CalendarMode.Month;_calendar.DisplayDate=d.ToDateTime(TimeOnly.MinValue);_calendar.SelectedDate=_calendar.DisplayDate;
+        _left.Content=_calendar;_calendar.DisplayMode=CalendarMode.Month;_calendar.DisplayDate=d.ToDateTime(TimeOnly.MinValue);_calendar.SelectedDate=_calendar.DisplayDate;
     }
     private void Refresh()
     {
@@ -46,5 +57,8 @@ internal sealed class CalendarBrowser : UserControl
         if(_selected!=new DateOnly(2024,2,29)||_summary.Text.Length<20)throw new Exception("Calendar leap-day selection failed.");
         _calendar.DisplayMode=CalendarMode.Year;if(_calendar.DisplayMode!=CalendarMode.Year)throw new Exception("Year mode failed.");
         _calendar.DisplayMode=CalendarMode.Month;
+        ShowHolidays();if(_holidays.Items.Count!=Holidays.ForYear(2024,_store.Region).Count)throw new Exception("Annual holidays list failed.");
+        _holidays.SelectedIndex=0;if(_holidays.SelectedItem is not HolidayRow row||_selected!=row.Holiday.Date)throw new Exception("Annual holiday selection failed.");
+        ShowCalendar(CalendarMode.Month);
     }
 }
