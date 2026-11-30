@@ -535,6 +535,7 @@ public partial class PreviewWindow : Window,IDisposable
         {
             ThemePicker.SelectedIndex=i;
             UpdateLayout();AssertListSelection();
+            OpenSettings(this,new RoutedEventArgs());UpdateLayout();AssertComboAppearance();ShowDay();
             if(string.IsNullOrEmpty(dir))continue;
             Directory.CreateDirectory(dir);
             Capture(dir,$"wpf-theme-{i}.png");
@@ -557,6 +558,24 @@ public partial class PreviewWindow : Window,IDisposable
         if(!string.IsNullOrEmpty(dir)){DailyRecords.ScrollIntoView(DailyRecords.SelectedItem);UpdateLayout();Capture(dir,"wpf-list-selection.png");}
         if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(ShortcutGrid.Columns!=2)throw new Exception("Compact shortcut layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);}
         AssertHeaderLayout();
+    }
+    private void AssertComboAppearance()
+    {
+        ThemePicker.ApplyTemplate();UpdateLayout();
+        if(ThemePicker.Template.FindName("DropToggle",ThemePicker) is not System.Windows.Controls.Primitives.ToggleButton toggle||
+            ThemePicker.Template.FindName("PART_Popup",ThemePicker) is not System.Windows.Controls.Primitives.Popup popup||
+            ThemePicker.Template.FindName("PopupChrome",ThemePicker) is not Border chrome||
+            chrome.Background is not SolidColorBrush fill||TryFindResource("OpsisSurfaceBrush") is not SolidColorBrush surface||fill.Color!=surface.Color)
+            throw new Exception("Shared combo template or popup palette failed.");
+        int original=ThemePicker.SelectedIndex;
+        ThemePicker.IsDropDownOpen=true;
+        try
+        {
+            UpdateLayout();
+            if(!popup.IsOpen||toggle.IsChecked!=true)throw new Exception("Combo popup synchronization failed.");
+        }
+        finally{ThemePicker.IsDropDownOpen=false;UpdateLayout();}
+        if(popup.IsOpen||ThemePicker.SelectedIndex!=original)throw new Exception("Combo close or selection retention failed.");
     }
     private void AssertListSelection()
     {

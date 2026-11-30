@@ -106,3 +106,5 @@ GIGA 42: UI-02 restore interactive daily historical year sequence, source numeri
 GIGA 43: UI-09 system appearance preference, focus-return refresh, high-contrast refresh and Ctrl+T parity; preserve existing Opsis palette scope and no polling; 44 capture expectations. New CI pending.
 
 GIGA 44: UI-01/09 common list item selected/focus states, existing native list semantics retained, actual container visual-state smoke and 45 capture matrix. GIGA39/40 full WPF passed, GIGA43 Windows/footprint passed. Upstream shared controls still blocked by failed CI; local vendor change only. New CI pending.
+
+GIGA 45: UI-01/09 shared noneditable combo popup appearance and focus, native editable fallback, popup state smoke; UI-04 annual holiday year selection. GIGA41/42/43 full WPF CI green, GIGA44 installed gate pending. New CI pending; manual accessibility pending.
