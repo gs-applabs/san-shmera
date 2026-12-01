@@ -1,6 +1,12 @@
 # ΧΡΟΝΙΚΟΛΟΓΙΟ — Ενιαίο roadmap και handoff
 
-## Ενεργό handoff — FINAL GIGA 2 (01/12/2026)
+## Ενεργό handoff — FINAL GIGA 2 / GIGA 3 (01/12/2026)
+
+
+### GIGA 3 — graphical genealogy, alongside outstanding GIGA 2 rights decisions
+GIGA2 fe7497a: derivative queue 46590678946 PASS: 591 source-specific review tasks from 736 local paths, 145 duplicate references avoided; priorities 8 restrictions / 21 attribution-license / 453 unknown artist / 109 other; zero path or cross-source hash conflicts. Synaxarion 46590679091 PASS: 3450 rows, 3450 unique IDs, all 3450 explicit unwritten-life placeholders. Permission/independent alternative remains required before public distribution. At last check 18/20 CI success, two prolonged gates still running. No inferred rights approval.
+GIGA3 UI-14: add bounded graphical GEDCOM relationship diagram using existing document and Generations traversal, no new parser or store. Root + up to 59 other people, 1–4 generations, actual explicit parent-child edges only, stable ordinal truncation, omitted count and complete existing paged generation list. OpsisUI-styled node buttons with literal birth/death dates and explicit IDs; ancestors/descendants switching, scroll, zoom, reset, keyboard focus/click opens person, modal owner resources and private data remain in memory. Add graph projection tests and actual WPF control smoke for selection and navigation. The graph is a bounded relationship view, not a fully editable family tree or verified biological ancestry; print/export, full graph visual navigation, physical screen-reader/DPI and visual review remain open. No new corpus, no public feed, no legacy ABI change. New CI pending.
+
 
 
 ### GIGA 2 — certified 19/19, permanent evidence promotion and actionable review queues

@@ -113,7 +113,7 @@
       "datasetVersion": null,
       "termsUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "licenseEvidence": "File-level reuse conditions vary; inspect actual file description, source, authorship, attribution and license. No blanket rights approval.",
-      "nextAction": "546/546 source groups permanently retained and verified; 736 distinct local paths, all byte differences; 518 public domain, 18 CC BY, 10 CC0 source declarations; 443 missing/unknown artists, 8 restrictions. Promote final exact blobs and generate prioritized source-page + local SHA256 review queue with reverified local bytes. No derivative clearance or release approval.",
+      "nextAction": "All 546 queued source pages and 736 distinct local paths verified. Offline source+hash grouping PASS: 591 review tasks, 145 duplicate references avoided; priority counts 8 restrictions, 21 attribution/license, 453 unknown artist, 109 other; zero cross-source hash/path conflicts. Human derivative identification/attribution and clearance remain. Do not re-fetch source metadata.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
       "reviewedTitleCount": 18,
@@ -141,7 +141,9 @@
       "finalArtifactId": 15453818683,
       "finalArtifactSha256": "e6fdc352b4dfacef9cea714d05c9329feb1a4cae48fd1e935d5fa108c618503e",
       "finalRetentionRunId": 46583925475,
-      "finalRetainedBranch": "evidence/giga2-46579465038"
+      "finalRetainedBranch": "evidence/giga2-46579465038",
+      "derivativeQueueRunId": 46590678946,
+      "derivativeQueueArtifactId": 15459356259
     },
     {
       "id": "EXT-05",
@@ -240,7 +242,9 @@
       "datasetVersion": null,
       "termsUrl": null,
       "licenseEvidence": "Permission for redistribution of existing collected saint biographies not established; separate factual calendar dates/names from protected text and database selection.",
-      "nextAction": "Generate exact file-hash and row-category inventory without copying restricted text. Permission request draft docs/SYNAXARION-PERMISSION-EL.md; not sent. Need documented grant or independently sourced alternative before public distribution."
+      "nextAction": "Scope audit PASS: all 3450 restricted source rows have distinct source IDs and explicit unwritten-life placeholder, no other summaries. Dataset selection/rights remain unresolved; permission draft not sent. Do not claim redistribution clearance or copy the text.",
+      "scopeRunId": 46590679091,
+      "scopeArtifactId": 15458758190
     },
     {
       "id": "EXT-11",
