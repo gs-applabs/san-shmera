@@ -12,6 +12,24 @@ public sealed class MuseumCatalogTests
         Assert.Single(c.Items);Assert.Equal(1,c.Excluded);Assert.Single(c.Search("fixture","Test"));Assert.Empty(c.Search("fixture","Other"));
         Assert.Null(Assert.Single(Parse(Item.Replace("images.metmuseum.org","example.invalid")).Items).ImageUrl);
     }
+    [Fact] public void RejectsWrongIdTypesAndAmbiguousRightsMetadata()
+    {
+        foreach(var value in new[]{"\"123\"","null","true","{}","[]","123.5"})
+            Assert.Throws<InvalidDataException>(()=>Parse(Item.Replace("\"objectID\":123","\"objectID\":"+value)));
+        Assert.Throws<InvalidDataException>(()=>Parse(Item.Replace("\"isPublicDomain\":true","\"isPublicDomain\":false,\"isPublicDomain\":true")));
+        Assert.Throws<InvalidDataException>(()=>Parse(Item.Replace("\"objectID\":123","\"objectID\":124,\"objectID\":123")));
+        Assert.Throws<InvalidDataException>(()=>Parse("["+string.Join(",",Enumerable.Repeat("{}",MuseumCatalog.MaxObjects+1))+"]"));
+    }
+    [Fact] public void CombinedRecordedFacetsAndPagination()
+    {
+        var rows=Enumerable.Range(1,205).Select(i=>new{objectID=i,isPublicDomain=true,title="Synthetic",department=i<=105?"A":"B",culture=i%2==0?"Greek":"Roman",medium=i%3==0?"Marble":"Bronze",objectURL="https://www.metmuseum.org/art/collection/search/"+i});
+        var c=MuseumCatalog.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(rows));
+        var page=c.SearchPage("","A",0,10,"Greek","Marble");
+        Assert.Equal(17,page.Total);Assert.Equal(10,page.Rows.Count);
+        Assert.All(page.Rows,x=>{Assert.Equal("Greek",x.Culture);Assert.Equal("Marble",x.Medium);Assert.Equal("A",x.Department);});
+        Assert.Equal(7,c.SearchPage("","A",10,10,"Greek","Marble").Rows.Count);
+        Assert.Empty(c.SearchPage("","A",0,10,"Unknown","Marble").Rows);
+    }
     [Fact] public void RejectsWrongIdentityAndDuplicates()
     {
         Assert.Throws<InvalidDataException>(()=>Parse(Item.Replace("search/123","search/124")));

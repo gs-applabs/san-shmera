@@ -30,7 +30,69 @@ public class FeedExchangeTests
         Assert.Equal("2026-03-25", days[0].GetProperty("date").GetString());
         Assert.NotEmpty(days[0].GetProperty("lines").EnumerateArray());
         Assert.All(days.EnumerateArray().SelectMany(d => d.GetProperty("lines").EnumerateArray()), l => Assert.False(string.IsNullOrWhiteSpace(l.GetString())));
-        Assert.True(System.Text.Encoding.UTF8.GetByteCount(json) < 256 * 1024);   // the Crawler refuses bigger files
+        Assert.True(System.Text.Encoding.UTF8.GetByteCount(json) <= FeedExchange.MaxFeedBytes);   // the Crawler refuses bigger files
+    }
+
+    [Fact]
+    public void WireDateUsesGregorianCalendarRegardlessOfProcessCulture()
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");
+            using var doc = JsonDocument.Parse(FeedExchange.Build(Store, Day));
+            Assert.Equal("2026-03-25", doc.RootElement.GetProperty("days")[0].GetProperty("date").GetString());
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = before; }
+    }
+
+    [Fact]
+    public void OversizedOrCorruptExistingFileIsReplacedWithCanonicalUtf8()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "chron-feed-repair-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, FeedExchange.FileName);
+            File.WriteAllBytes(path, new byte[FeedExchange.MaxFeedBytes + 1]);
+            Assert.True(FeedExchange.TryWrite(Store, Day, dir));
+            var expected = File.ReadAllBytes(path);
+            Assert.InRange(expected.Length, 1, FeedExchange.MaxFeedBytes);
+            var corrupt = (byte[])expected.Clone();
+            corrupt[0] = 0;
+            File.WriteAllBytes(path, corrupt);
+            Assert.True(FeedExchange.TryWrite(Store, Day, dir));
+            Assert.Equal(expected, File.ReadAllBytes(path));
+            Assert.False(FeedExchange.TryWrite(Store, Day, dir));
+            Assert.Empty(Directory.GetFiles(dir, "*.tmp"));
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void OversizedNewPayloadDoesNotReplaceLastUsableFeed()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "chron-feed-budget-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var data = Path.Combine(dir, "data");
+            Directory.CreateDirectory(data);
+            // A synthetic oversized name; ticker policy intentionally does not truncate name-day lines.
+            File.WriteAllText(Path.Combine(data, "saints-test.tsv"),
+                "03-25|Synthetic feast|Synthetic summary|" + new string('A', FeedExchange.MaxFeedBytes + 1) + "~~~");
+            var oversized = DayStore.Load(data);
+            Assert.True(System.Text.Encoding.UTF8.GetByteCount(FeedExchange.Build(oversized, Day)) > FeedExchange.MaxFeedBytes);
+            var feed = Path.Combine(dir, "feeds");
+            using var publisher = new FeedPublication(feed);
+            Assert.Equal(FeedWriteResult.Written, publisher.Publish(Store, Day));
+            var path = Path.Combine(feed, FeedExchange.FileName);
+            var previous = File.ReadAllBytes(path);
+            Assert.Equal(FeedWriteResult.Unavailable, publisher.Publish(oversized, Day));
+            Assert.Equal(previous, File.ReadAllBytes(path));
+            Assert.Empty(Directory.GetFiles(feed, "*.tmp"));
+        }
+        finally { Directory.Delete(dir, true); }
     }
 
     [Fact]
@@ -46,6 +108,26 @@ public class FeedExchangeTests
             Assert.Empty(Directory.GetFiles(dir, "*.tmp"));
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public void CooperativePublisherRetainsOwnershipUntilDisposed()
+    {
+        var dir=Path.Combine(Path.GetTempPath(),"chron-lease-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var first=new FeedPublication(dir);
+            using var second=new FeedPublication(dir);
+            Assert.Equal(FeedWriteResult.Written,first.Publish(Store,Day));
+            Assert.True(first.HasOwnership);
+            Assert.Equal(FeedWriteResult.Busy,second.Publish(Store,Day.AddDays(1)));
+            Assert.False(second.HasOwnership);
+            Assert.Equal(FeedWriteResult.Unchanged,first.Publish(Store,Day));
+            first.Dispose();
+            Assert.Equal(FeedWriteResult.Written,second.Publish(Store,Day.AddDays(1)));
+            Assert.Equal(FeedWriteResult.Unavailable,first.Publish(Store,Day));
+        }
+        finally { if(Directory.Exists(dir))Directory.Delete(dir,true); }
     }
 
     [Fact]

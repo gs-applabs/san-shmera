@@ -13,6 +13,28 @@ public sealed class AtlasCatalogTests
         var c=Parse(Header+Row);var p=Assert.Single(c.Places);
         Assert.Equal("rough",p.Precision);Assert.Equal("Fixture, only",p.Title);Assert.Single(c.Search("Fixture",-100));Assert.Empty(c.Search("",101));Assert.Equal(64,c.Sha256.Length);
     }
+    [Fact] public void MalformedQuotedHeaderIsReportedAsInvalidData()
+    {
+        Assert.Throws<InvalidDataException>(()=>Parse("\"unterminated"));
+        Assert.Throws<InvalidDataException>(()=>Parse(Header+"\"unterminated"));
+    }
+    [Fact] public void RollingGisHeaderWithoutDatesPreservesUnknownBounds()
+    {
+        const string header="created,description,details,provenance,title,uri,id,representative_latitude,representative_longitude,bounding_box_wkt,location_precision\n";
+        var c=Parse(header+"2026-01-01T00:00:00Z,synthetic,,fixture,Fixture,https://pleiades.stoa.org/places/123,123,37,23,,rough\n"+
+            "2026-01-01T00:00:00Z,synthetic,,fixture,Unlocated,https://pleiades.stoa.org/places/124,124,,,,rough\n");
+        Assert.Equal(2,c.Places.Count);
+        Assert.False(c.HasTemporalBounds);
+        Assert.All(c.Places,p=>{Assert.Null(p.After);Assert.Null(p.Before);});
+        Assert.Null(c.Places[1].Latitude);
+        Assert.Empty(c.Search("",-100));
+        Assert.Single(c.Search("124"));
+        Assert.True(Parse(Header+Row).HasTemporalBounds);
+    }
+    [Fact] public void RejectsIncompleteTemporalSchema()
+    {
+        Assert.Throws<InvalidDataException>(()=>Parse(Header.Replace(",year_before_which","")+Row.Replace(",-500,100",",-500")));
+    }
     [Fact] public void RejectsInvalidCoordinatesAndIdentity()
     {
         Assert.Throws<InvalidDataException>(()=>Parse(Header+Row.Replace(",37,23,",",91,23,")));

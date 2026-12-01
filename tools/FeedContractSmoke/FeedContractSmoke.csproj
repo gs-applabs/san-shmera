@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <CrawlerRoot Condition="'$(CrawlerRoot)' == ''">$(MSBuildThisFileDirectory)../../crawler-contract</CrawlerRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Chronikologio.Core/Chronikologio.Core.csproj" />
+    <Compile Include="$(CrawlerRoot)/src/OpsisNewsCrawler.Windows/FamilyFeedBridge.cs" Link="FamilyFeedBridge.cs" />
+    <Compile Include="$(CrawlerRoot)/src/OpsisNewsCrawler.Core/BoundedLocalFile.cs" Link="BoundedLocalFile.cs" />
+    <Reference Include="OpsisNewsCrawler.Plugin.Abstractions">
+      <HintPath>$(CrawlerRoot)/libs/OpsisNewsCrawler.Plugin.Abstractions.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

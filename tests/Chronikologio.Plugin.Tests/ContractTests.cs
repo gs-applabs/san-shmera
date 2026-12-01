@@ -27,6 +27,15 @@ public class ContractTests
     }
 
     [Fact]
+    public void PluginEntrypointHasStableAssemblyAndFileVersion()
+    {
+        var assembly = typeof(ChronikologioPlugin).Assembly;
+        Assert.Equal("Chronikologio.OpsisPlugin", assembly.GetName().Name);
+        Assert.Equal(new Version(1, 0, 0, 0), assembly.GetName().Version);
+        Assert.Equal("1.0.0.0", System.Diagnostics.FileVersionInfo.GetVersionInfo(assembly.Location).FileVersion);
+    }
+
+    [Fact]
     public void ThePluginImplementsTheNewInterfacesAndPointsToItsReleases()
     {
         var plugin = new ChronikologioPlugin();

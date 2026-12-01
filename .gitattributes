@@ -1,0 +1,8 @@
+# Source snapshots are byte-for-byte evidence. Never normalize their line endings.
+# Keep these exact original blobs on Windows and Unix; manifest SHA-256 covers raw bytes.
+/cultural-data/places.csv -text
+/cultural-data/coastline.shp -text
+/cultural-data/met.json -text
+/source-evidence/giga2-46505903627/** -text
+/source-evidence/giga2-46571820545/** -text
+/source-evidence/giga2-46574317994/** -text

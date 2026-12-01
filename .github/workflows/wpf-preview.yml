@@ -1,27 +1,129 @@
 name: WPF desktop preview
 on:
   pull_request:
-    paths: ['src/Chronikologio.Wpf/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml']
+    paths: ['src/Chronikologio.Wpf/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 jobs:
   preview:
     runs-on: windows-latest
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate PowerShell script syntax
+        shell: pwsh
+        run: |
+          foreach ($script in @('tools/build-wpf-preview.ps1','tools/test-wpf-installer.ps1')) {
+            $tokens=$null; $errors=$null
+            [void][System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script).Path,[ref]$tokens,[ref]$errors)
+            if ($errors.Count -gt 0) { $errors | Out-String | Write-Host; throw "PowerShell syntax error in $script" }
+          }
       - name: Build preview independently of WinForms
         run: dotnet build src/Chronikologio.Wpf -c Release
+      - name: Validate retained cultural snapshot offline
+        shell: pwsh
+        run: |
+          $env:CHRON_RETAINED_CULTURAL_ROOT = (Resolve-Path cultural-data).Path
+          dotnet test tests/Chronikologio.Core.Tests -c Release --filter "FullyQualifiedName~ExternalSourceStagingTests.RetainedSnapshot" --logger "console;verbosity=detailed"
+          if ($LASTEXITCODE -ne 0) { throw 'Retained cultural snapshot validation failed' }
       - name: Run real-library WPF smoke
         shell: pwsh
         run: |
           $env:CHRON_WPF_RENDER_DIR = Join-Path $PWD 'wpf-render'
+          $env:CHRON_VERIFY_CULTURAL_PACK = '1'
           dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
           if ($LASTEXITCODE -ne 0) { throw 'WPF preview smoke failed' }
-          if (@(Get-ChildItem wpf-render/*.png).Count -ne 22) { throw 'Expected twenty-two WPF preview captures' }
+          $themes = @('dark','light','midnight','forest','dawn','contrast','heritage-dark','heritage-light','system')
+          $expected = @('wpf-astronomy.png','wpf-history.png','wpf-personal.png','wpf-month.png','wpf-names.png','wpf-global.png','wpf-genealogy.png','wpf-atlas-fixture.png','wpf-museum-fixture.png','wpf-en-cy.png','wpf-compact.png','wpf-settings.png','wpf-help.png','wpf-updates.png','wpf-calendar-en.png','wpf-compact-sidebar.png','wpf-reading.png','wpf-diagnostics.png','wpf-day-text.png','wpf-feed.png','wpf-list-selection.png')
+          for ($i=0; $i -lt $themes.Count; $i++) { $expected += "wpf-theme-$i.png","wpf-calendar-$i.png" }
+          foreach ($theme in @('heritage-dark','heritage-light')) { foreach ($dpi in @(120,144,192)) { $expected += "wpf-scale-$theme-$dpi.png" } }
+          foreach ($name in $expected) {
+            $file = Join-Path $env:CHRON_WPF_RENDER_DIR $name
+            if (!(Test-Path $file) -or (Get-Item $file).Length -lt 100) { throw "Missing or empty capture: $name" }
+          }
+          if (@(Get-ChildItem wpf-render/*.png).Count -ne $expected.Count) { throw 'Unexpected WPF capture count' }
+          python tools/check-wpf-scale.py wpf-render
+          if ($LASTEXITCODE -ne 0) { throw 'WPF render scale validation failed' }
+      - name: Publish and test packed WPF preview
+        shell: pwsh
+        run: |
+          ./tools/build-wpf-preview.ps1 -SkipInstaller
+          if ($LASTEXITCODE -ne 0) { throw 'Preview publish failed' }
+          Remove-Item Env:CHRON_WPF_RENDER_DIR -ErrorAction SilentlyContinue
+          dotnet dist-wpf/app/Chronikologio.Wpf.Preview.dll --smoke (Resolve-Path dist-wpf/app/data).Path
+          if ($LASTEXITCODE -ne 0) { throw 'Packed preview smoke failed' }
+      - name: Validate isolated Windows reminder task registration
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path dist-wpf/app/Chronikologio.Wpf.Preview.exe).Path
+          $process = Start-Process -FilePath $exe -ArgumentList '--smoke-reminder-task' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Reminder task validation failed: $($process.ExitCode)" }
+      - name: Compile isolated Inno preview installer
+        shell: pwsh
+        run: |
+          $compiler = @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and (Test-Path $_) } | ForEach-Object { Get-ChildItem $_ -Directory -Filter 'Inno Setup*' -ErrorAction SilentlyContinue } | ForEach-Object { Join-Path $_.FullName 'ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$compiler) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno setup installation failed' } }
+          ./tools/build-wpf-preview.ps1 -InstallerOnly
+      - name: Download certified previous Program Files installer
+        id: baseline
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: heritage-preview-installer
+          run-id: 46352194284
+          github-token: ${{ github.token }}
+          path: previous-heritage
+      - name: Checkout certified alpha.2 source if artifact unavailable
+        if: steps.baseline.outcome == 'failure'
+        uses: actions/checkout@v4
+        with:
+          ref: 1801170fd1f101e3e6c7012a7e1235511ebd826a
+          path: previous-heritage-source
+          persist-credentials: false
+      - name: Rebuild previous installer from pinned source
+        if: steps.baseline.outcome == 'failure'
+        shell: pwsh
+        run: |
+          $target=Join-Path $PWD 'previous-heritage'
+          $source=Join-Path $PWD 'previous-heritage-source'
+          $actual=git -C $source rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne '1801170fd1f101e3e6c7012a7e1235511ebd826a') { throw 'Baseline source SHA mismatch' }
+          Push-Location $source
+          try {
+            ./tools/build-wpf-preview.ps1
+            if ($LASTEXITCODE -ne 0) { throw 'Baseline rebuild failed' }
+            New-Item -ItemType Directory -Force $target | Out-Null
+            Copy-Item 'Output/ChronikologioHeritagePreviewSetup.exe' $target -Force
+            Copy-Item 'Output/ChronikologioHeritagePreviewSetup.exe.sha256' $target -Force
+          } finally { Pop-Location }
+      - name: Record previous installer provenance
+        shell: pwsh
+        run: |
+          $dir=New-Item -ItemType Directory -Force 'wpf-installer-audit'
+          $path=Join-Path $dir.FullName 'baseline.json'
+          @{sourceSha='1801170fd1f101e3e6c7012a7e1235511ebd826a';artifactRun=46352194284;downloadOutcome='${{ steps.baseline.outcome }}';sha256=(Get-FileHash 'previous-heritage/ChronikologioHeritagePreviewSetup.exe').Hash} | ConvertTo-Json | Set-Content $path
+      - name: Installed WPF E2E and ten-minute resource gate
+        shell: pwsh
+        run: ./tools/test-wpf-installer.ps1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: heritage-installer-audit
+          path: wpf-installer-audit/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        with:
+          name: heritage-preview-installer
+          path: Output/ChronikologioHeritagePreviewSetup.exe*
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:

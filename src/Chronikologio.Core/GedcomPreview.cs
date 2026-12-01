@@ -8,13 +8,52 @@ namespace Chronikologio.Core;
 public static partial class GedcomPreview
 {
     public const int MaxBytes=8*1024*1024, MaxPeople=10000, MaxFamilies=10000;
-    public sealed record Person(string Id,string Name,string Birth,string Death);
+    public sealed record Person(string Id,string Name,string Birth,string Death)
+    {
+        // Explicit private record identifier distinguishes homonyms; no inferred identity.
+        public string DisplayLabel=>string.IsNullOrWhiteSpace(Name)?Id:$"{Name} ({Id})";
+    }
     public sealed record Family(string Id,IReadOnlyList<string> Parents,IReadOnlyList<string> Children);
     public sealed record Document(IReadOnlyList<Person> People,IReadOnlyList<Family> Families,int IgnoredLines)
     {
         public IReadOnlyList<Person> ParentsOf(string id)=>Resolve(Families.Where(f=>f.Children.Contains(id)).SelectMany(f=>f.Parents));
         public IReadOnlyList<Person> ChildrenOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Children));
         public IReadOnlyList<Person> PartnersOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Parents).Where(p=>p!=id));
+        // Shared family membership only; does not infer biological relationships.
+        public IReadOnlyList<Person> SiblingsOf(string id)=>Resolve(Families.Where(f=>f.Children.Contains(id)).SelectMany(f=>f.Children).Where(p=>p!=id));
+        public sealed record GenerationMember(Person Person,int Generation)
+        {
+            public string DisplayLabel=>$"{Generation} · {Person.DisplayLabel}";
+        }
+        // Breadth-first traversal of explicit family edges; each person appears once
+        // at minimum recorded distance. Never infer biological parentage.
+        public IReadOnlyList<GenerationMember> Generations(string id,bool ancestors)
+        {
+            var people=People.ToDictionary(p=>p.Id,StringComparer.Ordinal);
+            if(!people.ContainsKey(id))return Array.Empty<GenerationMember>();
+            var edges=new Dictionary<string,List<string>>(StringComparer.Ordinal);
+            foreach(var family in Families)
+                foreach(var parent in family.Parents)
+                    foreach(var child in family.Children)
+                    {
+                        var from=ancestors?child:parent;var to=ancestors?parent:child;
+                        if(!edges.TryGetValue(from,out var list))edges[from]=list=new();
+                        list.Add(to);
+                    }
+            var seen=new HashSet<string>(StringComparer.Ordinal){id};
+            var queue=new Queue<(string Id,int Depth)>();queue.Enqueue((id,0));
+            var result=new List<GenerationMember>();
+            while(queue.TryDequeue(out var current))
+            {
+                if(!edges.TryGetValue(current.Id,out var next))continue;
+                foreach(var target in next)
+                {
+                    if(!people.TryGetValue(target,out var person)||!seen.Add(target))continue;
+                    var depth=current.Depth+1;result.Add(new(person,depth));queue.Enqueue((target,depth));
+                }
+            }
+            return result.AsReadOnly();
+        }
         private IReadOnlyList<Person> Resolve(IEnumerable<string> ids)
         {
             var set=ids.ToHashSet(StringComparer.Ordinal);return People.Where(p=>set.Contains(p.Id)).ToArray();

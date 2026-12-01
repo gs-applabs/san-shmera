@@ -8,6 +8,8 @@ namespace Chronikologio.Core;
 public sealed class MuseumCatalog
 {
     public const int MaxBytes=32*1024*1024,MaxObjects=10000;
+    public const string BaseReviewSha="e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e";
+    public const string ExpansionReviewSha="c7eed19b40bd946d1abef96c3942e750535ad0cc13949947b610158d47943392";
     public sealed record Item(int Id,string Title,string Department,string Culture,string Date,string Medium,string Credit,string ObjectUrl,string? ImageUrl);
     public IReadOnlyList<Item> Items{get;}
     public int Excluded{get;}
@@ -17,7 +19,9 @@ public sealed class MuseumCatalog
     {
         using var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if(s.Length>MaxBytes)throw new InvalidDataException("Museum input too large.");
-        var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);return Parse(bytes);
+        var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);
+        if(s.ReadByte()!=-1)throw new InvalidDataException("Museum file changed while reading.");
+        return Parse(bytes);
     }
     public static MuseumCatalog Parse(byte[] bytes)
     {
@@ -26,12 +30,19 @@ public sealed class MuseumCatalog
         {
             using var doc=JsonDocument.Parse(bytes,new JsonDocumentOptions{MaxDepth=32});
             var root=doc.RootElement;
+            if(root.ValueKind==JsonValueKind.Array&&root.GetArrayLength()>MaxObjects)
+                throw new InvalidDataException("Too many museum records.");
             var rows=root.ValueKind==JsonValueKind.Array?root.EnumerateArray().ToArray():new[]{root};
-            if(rows.Length>MaxObjects)throw new InvalidDataException("Too many museum records.");
             var list=new List<Item>();var ids=new HashSet<int>();int excluded=0;
             foreach(var row in rows)
             {
-                if(row.ValueKind!=JsonValueKind.Object||!row.TryGetProperty("objectID",out var idValue)||!idValue.TryGetInt32(out var id)||id<=0||!ids.Add(id))throw new InvalidDataException("Invalid/duplicate object ID.");
+                if(row.ValueKind!=JsonValueKind.Object)throw new InvalidDataException("Invalid museum object.");
+                // Reject ambiguous provenance, identifiers and rights flags instead of accepting the last duplicate JSON key.
+                var keys=new HashSet<string>(StringComparer.Ordinal);
+                foreach(var property in row.EnumerateObject())
+                    if(!keys.Add(property.Name))throw new InvalidDataException("Duplicate museum field: "+property.Name);
+                if(!row.TryGetProperty("objectID",out var idValue)||idValue.ValueKind!=JsonValueKind.Number||
+                    !idValue.TryGetInt32(out var id)||id<=0||!ids.Add(id))throw new InvalidDataException("Invalid/duplicate object ID.");
                 if(!row.TryGetProperty("isPublicDomain",out var pd)||pd.ValueKind!=JsonValueKind.True){excluded++;continue;}
                 string S(string key)
                 {
@@ -49,10 +60,31 @@ public sealed class MuseumCatalog
             return new(list.ToArray(),excluded,Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
         }catch(JsonException e){throw new InvalidDataException("Invalid museum JSON.",e);}
     }
+    public static MuseumCatalog CombinePinned(MuseumCatalog original,MuseumCatalog additional)
+    {
+        if(original.Sha256!=BaseReviewSha||additional.Sha256!=ExpansionReviewSha||
+           original.Excluded!=0||additional.Excluded!=0)throw new InvalidDataException("Unrecognized museum review snapshot.");
+        var items=original.Items.Concat(additional.Items).ToArray();
+        if(items.Length>MaxObjects||items.Select(x=>x.Id).Distinct().Count()!=items.Length)
+            throw new InvalidDataException("Duplicate museum review object ID.");
+        // This is a digest of the two source hashes, not a third source file.
+        var sha=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(original.Sha256+additional.Sha256))).ToLowerInvariant();
+        return new(items,0,sha);
+    }
     private static bool Allowed(string value,string host)=>Uri.TryCreate(value,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&uri.Host==host&&uri.IsDefaultPort&&uri.UserInfo.Length==0&&uri.Fragment.Length==0&&uri.Query.Length==0;
-    public IReadOnlyList<Item> Search(string query,string department="",int limit=100)
+    public IReadOnlyList<Item> Search(string query,string department="",int limit=100)=>SearchPage(query,department,0,limit).Rows;
+    public (IReadOnlyList<Item> Rows,int Total) SearchPage(string query,string department,int offset,int limit=100,string culture="",string medium="")
     {
         if(limit is <1 or >500)throw new ArgumentOutOfRangeException(nameof(limit));
-        return Items.Where(x=>(department.Length==0||x.Department==department)&&(query.Length==0||new[]{x.Title,x.Culture,x.Date,x.Medium,x.Id.ToString()}.Any(s=>s.Contains(query,StringComparison.OrdinalIgnoreCase)))).Take(limit).ToArray();
+        if(offset<0)throw new ArgumentOutOfRangeException(nameof(offset));
+        var rows=new List<Item>(limit);int total=0;
+        foreach(var x in Items)
+        {
+            if(department.Length>0&&x.Department!=department||culture.Length>0&&x.Culture!=culture||medium.Length>0&&x.Medium!=medium)continue;
+            if(query.Length>0&&!x.Title.Contains(query,StringComparison.OrdinalIgnoreCase)&&!x.Culture.Contains(query,StringComparison.OrdinalIgnoreCase)&&
+                !x.Date.Contains(query,StringComparison.OrdinalIgnoreCase)&&!x.Medium.Contains(query,StringComparison.OrdinalIgnoreCase)&&!x.Id.ToString().Contains(query,StringComparison.OrdinalIgnoreCase))continue;
+            if(total++>=offset&&rows.Count<limit)rows.Add(x);
+        }
+        return (rows.AsReadOnly(),total);
     }
 }

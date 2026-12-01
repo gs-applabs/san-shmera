@@ -11,7 +11,45 @@ internal sealed class AtlasMap:FrameworkElement
     private IReadOnlyList<AtlasCatalog.Place> _places=[];
     private AtlasCatalog.Place? _selected;
     private double _zoom=1,_lon=0,_lat=0;
-    internal void SetPlaces(IReadOnlyList<AtlasCatalog.Place> places){_places=places;InvalidateVisual();}
+    internal event Action<AtlasCatalog.Place>? PlacePicked;
+    public AtlasMap(){Focusable=true;}
+    internal void SetPlaces(IReadOnlyList<AtlasCatalog.Place> places){_places=places;_selected=null;InvalidateVisual();}
+    private double Scale=>Math.Min(ActualWidth/360,ActualHeight/180)*_zoom;
+    private Point Project(double x,double y)=>new(ActualWidth/2+(x-_lon)*Scale,ActualHeight/2-(y-_lat)*Scale);
+    internal AtlasCatalog.Place? Pick(Point at)
+    {
+        if(Scale<=0)return null;
+        return _places.Where(p=>p.Latitude.HasValue&&p.Longitude.HasValue)
+            .Select(p=>(Place:p,Distance:(Project(p.Longitude!.Value,p.Latitude!.Value)-at).LengthSquared))
+            .Where(p=>p.Distance<=100).OrderBy(p=>p.Distance).Select(p=>p.Place).FirstOrDefault();
+    }
+    protected override void OnMouseLeftButtonDown(System.Windows.Input.MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);Focus();
+        if(Pick(e.GetPosition(this)) is { } place){PlacePicked?.Invoke(place);e.Handled=true;}
+    }
+    protected override void OnKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        double step=30/_zoom;
+        switch(e.Key)
+        {
+            case System.Windows.Input.Key.Left:_lon=Math.Clamp(_lon-step,-180,180);break;
+            case System.Windows.Input.Key.Right:_lon=Math.Clamp(_lon+step,-180,180);break;
+            case System.Windows.Input.Key.Up:_lat=Math.Clamp(_lat+step,-90,90);break;
+            case System.Windows.Input.Key.Down:_lat=Math.Clamp(_lat-step,-90,90);break;
+            case System.Windows.Input.Key.Home:Reset();break;
+            default:return;
+        }
+        InvalidateVisual();e.Handled=true;
+    }
+    internal void RunSmoke(AtlasCatalog.Place place)
+    {
+        Measure(new Size(400,300));Arrange(new Rect(0,0,400,300));CenterSelected();
+        if(place.Longitude is not double lon||place.Latitude is not double lat||Pick(Project(lon,lat))?.Id!=place.Id)
+            throw new Exception("Atlas map hit test failed.");
+        Reset();
+    }
     internal void SetCoast(IReadOnlyList<Coastline.Point[]> lines){_lines=lines;InvalidateVisual();}
     internal void Select(AtlasCatalog.Place? p){_selected=p;InvalidateVisual();}
     internal void CenterSelected(){if(_selected?.Longitude is double x&&_selected.Latitude is double y){_lon=x;_lat=y;_zoom=Math.Max(4,_zoom);InvalidateVisual();}}
@@ -24,8 +62,7 @@ internal sealed class AtlasMap:FrameworkElement
         if(w<1||h<1)return;
         var bounds=new Rect(0,0,w,h);
         dc.DrawRectangle(B("OpsisBackgroundBrush",Brushes.Black),null,bounds);dc.PushClip(new RectangleGeometry(bounds));
-        double scale=Math.Min(w/360,h/180)*_zoom;
-        Point P(double x,double y)=>new(w/2+(x-_lon)*scale,h/2-(y-_lat)*scale);
+        Point P(double x,double y)=>Project(x,y);
         var grid=new Pen(B("OpsisBorderBrush",Brushes.Gray),0.7);
         for(int x=-180;x<=180;x+=30)dc.DrawLine(grid,P(x,-90),P(x,90));
         for(int y=-90;y<=90;y+=30)dc.DrawLine(grid,P(-180,y),P(180,y));
