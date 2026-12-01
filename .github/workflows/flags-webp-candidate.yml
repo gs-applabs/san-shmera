@@ -1,17 +1,21 @@
 name: Certify remaining national flags WebP
 on:
-  push:
-    branches: [assets/flag-webp-candidate]
+  pull_request:
+    branches: [feat/wpf-heritage-shell]
+    paths: ['tools/convert_flags_webp.py','tools/FlagWebpSmoke/**','.github/workflows/flags-webp-candidate.yml']
 permissions:
   contents: read
 jobs:
   flags:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'assets/flag-webp-candidate'
     runs-on: windows-latest
     timeout-minutes: 15
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -43,8 +47,14 @@ jobs:
           git add -- src/Chronikologio.UI/Flags
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch=assets/webp-flags-verified
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git fetch origin "refs/heads/$branch"
+            git diff --cached --exit-code FETCH_HEAD -- src/Chronikologio.UI/Flags
+            exit 0
+          fi
           git commit -m "Retain pixel-identical WebP flags certified against WinForms rendering"
-          git push origin HEAD:refs/heads/assets/webp-flags-verified
+          git push origin "HEAD:refs/heads/$branch"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
