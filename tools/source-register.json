@@ -110,7 +110,7 @@
       "datasetVersion": null,
       "termsUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "licenseEvidence": "File-level reuse conditions vary; inspect actual file description, source, authorship, attribution and license. No blanket rights approval.",
-      "nextAction": "318/546 groups retained; 228 eligible remain. One explicitly requested, bounded next batch (100 titles maximum) triggered only on PR synchronization from f789484c, or explicit workflow_dispatch; shared concurrency, no auto retry, stop on HTTP 429/API errors. Retain actual result before advancing. No release approval.",
+      "nextAction": "Fourth batch completed: 100 additional distinct groups, 134 local byte mismatches, total 418/546 retrieved, 563 comparisons, 128 eligible remain. Verify five upstream responses and retain exact fourth checkpoint before collecting final 128, one bounded request sequence with spacing and stop on provider errors. Permanent fourth retention pending. No derivative clearance.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
       "reviewedTitleCount": 18,
@@ -130,7 +130,10 @@
       "partialArtifactId": 15452441298,
       "partialArtifactSha256": "ef90741a737dd099e2ec1b5d6856654b18ca09942bc0a22b0009defe18121a69",
       "partialRetentionRunId": 46575318726,
-      "partialRetainedBranch": "evidence/giga2-46574317994"
+      "partialRetainedBranch": "evidence/giga2-46574317994",
+      "fourthReviewRunId": 46578493114,
+      "fourthArtifactId": 15454067138,
+      "fourthArtifactSha256": "d1c006a99cb84c9234bb5d24577c69a30a2704045482609a7cedbb2aa5ef59e2"
     },
     {
       "id": "EXT-05",

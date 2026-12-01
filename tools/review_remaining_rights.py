@@ -57,9 +57,12 @@ def main():
     report=audit(Path("data"))
     selected,total,other=select(report,previous)
     if total!=228 or sorted(selected)!=json.loads((third/"remaining-titles.json").read_bytes()):raise ValueError("Remaining queue changed; review before resuming")
-    # A small deliberate batch per explicitly requested run. Never re-request
-    # a retained title or immediately retry after an upstream 429.
-    selected=dict(list(selected.items())[:100])
+    from retain_fourth_rights import verify_fourth, DEST
+    previous+=verify_fourth()
+    if len({r["pageId"] for r in previous})!=418:raise ValueError("Duplicate fourth batch pages")
+    selected,total,other=select(report,previous)
+    if total!=128 or other or sorted(selected)!=json.loads((DEST/"remaining-titles.json").read_bytes()):raise ValueError("Final queue changed")
+    # Final bounded set, no automatic retry after upstream errors.
     OUT.mkdir(parents=True,exist_ok=False)
     save(OUT,"manual-source-queue.json",other)
     titles=list(selected);rows=[];batches=[];seen={r["pageId"] for r in previous}
@@ -87,7 +90,7 @@ def main():
             rows.extend(safe)
         except (OSError,ValueError,TypeError,KeyError,AttributeError) as ex:
             status="blocked-partial";reason=str(ex)[:500];break
-        time.sleep(5)
+        time.sleep(8)
     summary={"checkedAt":datetime.now(timezone.utc).isoformat(),"status":status,"reason":reason,
              "publicReleaseApproved":False,"sourceQueueCount":report["sourceReviewQueueCount"],
              "previouslyRetainedPages":len(previous),"remainingEligibleTitles":total,

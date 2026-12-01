@@ -21,13 +21,13 @@ jobs:
       - name: Test review queue and duplicate exclusions
         run: python -m unittest discover -s tools -p test_review_remaining_rights.py
       - name: Retrieve remaining eligible metadata only
-        if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.before == 'f789484c180835822cbcdfc5ab2bc7277a3d2c3e' && github.head_ref == 'feat/wpf-heritage-shell')
+        if: github.event_name == 'workflow_dispatch'
         run: python tools/review_remaining_rights.py
       - name: Verify unchanged original corpus
         if: always()
         run: test -z "$(git status --porcelain -- cultural-data source-evidence data)"
       - uses: actions/upload-artifact@v4
-        if: always() && (github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && github.event.action == 'synchronize' && github.event.before == 'f789484c180835822cbcdfc5ab2bc7277a3d2c3e' && github.head_ref == 'feat/wpf-heritage-shell'))
+        if: always() && github.event_name == 'workflow_dispatch'
         with:
           name: giga2-remaining-rights
           path: source-staging/remaining-rights/
