@@ -1,17 +1,17 @@
-name: Stage lossless WebP migration
+name: Verify lossless WebP migration
 on:
   pull_request:
-    paths: ['tools/stage_webp_migration.py','tools/test_stage_webp_migration.py','tools/apply_screenshot_webp.py','.github/workflows/stage-webp-migration.yml']
+    paths: ['tools/stage_webp_migration.py','tools/test_stage_webp_migration.py','tools/apply_screenshot_webp.py','docs/product-snapshots/**','docs/SHOWCASE.md','README.md','.github/workflows/stage-webp-migration.yml']
 permissions:
   contents: read
 jobs:
   migrate:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -19,30 +19,16 @@ jobs:
         run: python -m pip install Pillow==12.2.0
       - name: Verify lossless and transparent pixel handling
         run: python -m unittest discover -s tools -p test_stage_webp_migration.py
-      - name: Stage all tracked nontechnical PNG files
+      - name: Verify all promoted screenshots against original commit
+        run: python tools/apply_screenshot_webp.py --verify-only
+      - name: Inventory remaining nontechnical PNG files without editing
         run: python tools/stage_webp_migration.py --out source-staging/webp-migration
       - name: Verify tracked files unchanged
         if: always()
         run: git diff --exit-code
-      - name: Apply exact screenshot migration in isolated checkout
-        if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
-        run: |
-          python tools/apply_screenshot_webp.py --stage source-staging/webp-migration
-          git add -- README.md docs/SHOWCASE.md docs/product-snapshots
-          git diff --cached --stat
-          branch=assets/webp-screenshots-giga2
-          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
-            git fetch origin "refs/heads/$branch"
-            git diff --cached --exit-code FETCH_HEAD -- README.md docs/SHOWCASE.md docs/product-snapshots
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Migrate 14 verified presentation screenshots to lossless WebP"
-          git push origin "HEAD:refs/heads/$branch"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: webp-migration-candidate
+          name: remaining-webp-migration-inventory
           path: source-staging/webp-migration/
           if-no-files-found: warn

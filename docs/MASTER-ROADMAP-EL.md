@@ -3,6 +3,12 @@
 ## Ενεργό handoff — FINAL GIGA 2 (01/12/2026)
 
 
+### GIGA 2 — certified screenshot promotion and one bounded rights batch
+Run 46577452219 PASS (job 142403395099), isolated assets/webp-screenshots-giga2 branch verified. Promote 14 exact lossless WebP blobs, remove corresponding 14 PNGs from current tree (originals in Git history), promote exact README/showcase/index links and migration manifest. 800529 -> 416494 bytes (384035 bytes saved, 47.97% reduction), exact RGBA. Replace write-capable migration CI with read-only verification against pinned original Git commit, actual hashes, decoded pixels and references; inventory remaining flags only. Technical PNG installer input retained, two flag PNGs still need independent transfer-curve and WinForms decoder review. Previous f789484c 11/15 CI successful, four in progress and no failures at initial check. No full release certification claimed.
+Rights: 318 retained groups, 228 remaining. One bounded next 100-title run authorized by continuation; PR synchronize from exact prior SHA or explicit workflow_dispatch only, serialized and stop on upstream errors. No bypass and no repeat requests after this synchronization. Actual retrieval and further retention pending. Remaining: 128 or more groups after next batch depending on response, derivative verification and clearance, saints dataset, atlas attribution/delta, external sources. No public release approval.
+
+
+
 ### GIGA 2 — corrective certification checkpoint
 343ccab: 14 screenshots actually encoded losslessly with exact RGBA equality, total WebP 416494 bytes (run 46576871481); application step rejected its own audit-only filename pins. Fix allowlist to recognize the migration tool as audit-only, never rewrite its pins; update only actual documentation references, require both index and showcase (README only if actual match). Two flags still blocked on unspecified transfer curve. WPF compile errors in CalendarBrowser.cs line 18 affected three gates; replace invalid escaped string interpolation with straightforward concatenation. No source requests added. Third partial evidence verification 46576871636 PASS, 318/546 retained. New SHA needs certification; 228 remaining eligible groups not retrieved in PR test-only workflow. No public release clearance.
 

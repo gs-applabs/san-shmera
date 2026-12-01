@@ -110,7 +110,7 @@
       "datasetVersion": null,
       "termsUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "licenseEvidence": "File-level reuse conditions vary; inspect actual file description, source, authorship, attribution and license. No blanket rights approval.",
-      "nextAction": "318 of 546 groups permanently retained and verified (46575318726 PASS); 429 local comparisons, 228 remaining eligible. Exact third snapshot promoted to development, verify offline before bounded manual dispatch; no derivative or public release approval.",
+      "nextAction": "318/546 groups retained; 228 eligible remain. One explicitly requested, bounded next batch (100 titles maximum) triggered only on PR synchronization from f789484c, or explicit workflow_dispatch; shared concurrency, no auto retry, stop on HTTP 429/API errors. Retain actual result before advancing. No release approval.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
       "reviewedTitleCount": 18,

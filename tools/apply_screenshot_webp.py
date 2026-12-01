@@ -56,5 +56,43 @@ def apply(root,stage):
     record={"purpose":"lossless-screenshot-migration","originalCommit":"6d197ad5b88fe62fe48adb0092a1bd7f94117de1","originalsPreservedInGitHistory":True,"files":[r for _,_,_,r in prepared]}
     (root/"docs/product-snapshots/webp-migration.json").write_text(json.dumps(record,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     print(f"Migrated 14 screenshots with exact decoded equality and updated {len(modified)} reference files.")
+def verify(root):
+    """Verify promoted WebP against pinned original PNGs in Git history, not against itself."""
+    import io
+    import subprocess
+    from PIL import Image
+    root=root.resolve()
+    folder=root/"docs/product-snapshots"
+    record=json.loads((folder/"webp-migration.json").read_text(encoding="utf-8"))
+    if record.get("originalCommit")!="6d197ad5b88fe62fe48adb0092a1bd7f94117de1" or record.get("originalsPreservedInGitHistory") is not True:
+        raise ValueError("Invalid migration provenance")
+    rows={Path(r["source"]).name:r for r in record["files"]}
+    if len(record["files"])!=14 or set(rows)!=set(EXPECTED):raise ValueError("Unexpected screenshot manifest")
+    oldbytes=newbytes=0
+    for name,expected in EXPECTED.items():
+        row=rows[name]
+        oldpath="docs/product-snapshots/"+name
+        newpath=str(Path(oldpath).with_suffix(".webp").as_posix())
+        if row["source"]!=oldpath or row["candidate"]!=newpath or row["rgbaVerified"] is not True:raise ValueError("Invalid migration mapping")
+        if (root/oldpath).exists():raise ValueError("Duplicate legacy screenshot remains")
+        target=root/newpath
+        if target.is_symlink() or not target.is_file():raise ValueError("Missing or linked WebP")
+        old=subprocess.check_output(["git","-C",str(root),"show",record["originalCommit"]+":"+oldpath])
+        new=target.read_bytes()
+        if sha(old)!=expected or sha(new)!=row["candidateSha256"] or len(new)!=row["candidateBytes"] or len(old)!=row["originalBytes"]:raise ValueError("Screenshot hash mismatch")
+        with Image.open(io.BytesIO(old)) as a, Image.open(io.BytesIO(new)) as b:
+            if a.format!="PNG" or b.format!="WEBP" or a.size!=b.size or a.convert("RGBA").tobytes()!=b.convert("RGBA").tobytes():
+                raise ValueError("Screenshot decoded pixels changed")
+        for p in REFERENCES:
+            data=(root/p).read_bytes()
+            if name.encode() in data:raise ValueError("Stale screenshot reference in "+p)
+        for p in ("docs/SHOWCASE.md","docs/product-snapshots/README.md"):
+            if Path(newpath).name.encode() not in (root/p).read_bytes():raise ValueError("Missing screenshot reference")
+        oldbytes+=len(old);newbytes+=len(new)
+    print(json.dumps({"verified":14,"originalBytes":oldbytes,"webpBytes":newbytes,"reductionBytes":oldbytes-newbytes},indent=2))
+
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,default=Path("."));p.add_argument("--stage",type=Path,required=True);a=p.parse_args();apply(a.root,a.stage)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,default=Path("."));p.add_argument("--stage",type=Path);p.add_argument("--verify-only",action="store_true");a=p.parse_args()
+    if a.verify_only:verify(a.root)
+    elif a.stage:apply(a.root,a.stage)
+    else:p.error("--stage or --verify-only required")
