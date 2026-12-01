@@ -1,0 +1,30 @@
+name: Review exact Pleiades atlas changes
+on:
+  pull_request:
+    paths: ['tools/review_atlas_delta.py','.github/workflows/atlas-delta-review.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  atlas:
+    if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Review pinned old and new records including credit lines
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/gs-applabs/san-shmera/actions/artifacts/15420317246/zip > "$RUNNER_TEMP/atlas.zip"
+          python tools/review_atlas_delta.py "$RUNNER_TEMP/atlas.zip" --out source-staging/atlas-delta-review/records.json
+          test -z "$(git status --porcelain -- cultural-data data source-evidence)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pleiades-31-record-review
+          path: source-staging/atlas-delta-review/
+          if-no-files-found: warn

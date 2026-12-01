@@ -1,4 +1,4 @@
-name: Preserve fourth rights batch and finish source review
+name: Verify fourth rights checkpoint
 on:
   pull_request:
     paths: ['tools/retain_fourth_rights.py','.github/workflows/retain-fourth-rights.yml']
@@ -12,9 +12,6 @@ jobs:
     if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions:
-      contents: write
-      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -22,39 +19,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Fetch and verify archived batch
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/gs-applabs/san-shmera/actions/artifacts/15454067138/zip > "$RUNNER_TEMP/fourth.zip"
-          python tools/retain_fourth_rights.py "$RUNNER_TEMP/fourth.zip"
-      - name: Preserve exact checkpoint on isolated branch
-        run: |
-          test -z "$(git status --porcelain -- cultural-data data source-evidence/giga2-46505903627 source-evidence/giga2-46571820545 source-evidence/giga2-46574317994)"
-          branch=evidence/giga2-46578493114
-          git add -- source-evidence/giga2-46578493114
-          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
-            git fetch origin "refs/heads/$branch"
-            git diff --cached --exit-code FETCH_HEAD -- source-evidence/giga2-46578493114
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Preserve exact fourth Commons review checkpoint"
-          git push origin "HEAD:refs/heads/$branch"
-      - name: Collect only final 128 source groups, once
-        if: github.event.action == 'synchronize' && github.event.before == '96c620ef4869f96d2ffda7e85bf0de394cf92995' && github.run_attempt == 1
-        run: python tools/review_remaining_rights.py
+      - name: Verify permanent fourth checkpoint offline
+        run: python tools/retain_fourth_rights.py --verify-only
       - name: Verify originals unchanged
-        if: always()
-        run: |
-          python tools/retain_fourth_rights.py --verify-only
-          test -z "$(git status --porcelain -- cultural-data data source-evidence)"
+        run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: giga2-final-rights-review
           path: |
             source-evidence/giga2-46578493114/
-            source-staging/remaining-rights/
           if-no-files-found: warn

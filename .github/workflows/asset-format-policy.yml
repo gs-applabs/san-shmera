@@ -19,7 +19,7 @@ jobs:
       - name: Test asset policy
         run: python -m unittest discover -s tools -p test_audit_asset_formats.py
       - name: Audit tracked runtime and presentation media
-        run: python tools/audit_asset_formats.py
+        run: python tools/audit_asset_formats.py --strict
       - uses: actions/upload-artifact@v4
         if: always()
         with:
