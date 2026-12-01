@@ -3,6 +3,12 @@
 ## Ενεργό handoff — FINAL GIGA 2 (01/12/2026)
 
 
+### GIGA 2 — Actual asset audit and rate-limit checkpoint
+Asset CI 46574318156 PASS: 3267 WebP, 17 PNG (859677 bytes), no nontechnical video files reported, 579 duplicate extra media files, 0 blocking format changes. 99.48% WebP by count, not full decoder QA. New isolated lossless PNG conversion staging uses pinned Pillow, checks exact RGBA including alpha, preserves supported ICC/EXIF/XMP, records other metadata and all filename references, refuses animation/unsupported color modes/collisions. Original tracked assets unchanged; actual conversion counts and reference migration pending. Strict release gate still required.
+Rights run 46574317994 stopped legitimately at HTTP 429 (Retry-After 24), 200 new distinct resolved groups, 274 local byte differences, 318/546 examined, 429 total comparisons, 228 remaining eligible, 0 manual source groups at this point. Partial artifact 15452441298 SHA-256 ef90741a737dd099e2ec1b5d6856654b18ca09942bc0a22b0009defe18121a69. New retention workflow verifies exact artifact, raw batches, projections and local bytes then preserves checkpoint on isolated branch. No source requests in this retention step. Remaining review now manual-dispatch only, requires pinned partial snapshot and excludes all 318, cap 100 with spacing; no bypass or automatic retry. Previous expanded re-fetch 46574317884 failed upstream API; replace redundant re-fetch with offline regression on already pinned 25/39 records. Expanded permanent verification 46574318028 PASS. Remaining public clearance, 228 groups, 17 PNG migration/reference QA, atlas, GR/CY holidays, Synaxarion, authorized other sources. New CI pending.
+
+
+
 ### GIGA 2 — Ενεργή κατάσταση: ενσωμάτωση και πολιτική assets
 
 - Run 46572721288 PASS, job 142387517562: exact expansion retained on evidence/giga2-46571820545; combined offline Core and WPF tests for 25 authority candidates and 39 Met objects passed. Promote the five exact Git blobs (manifest + four files) to development without reserialization. New read-only retained verification pins sizes/hashes and fails on mutation; no repeat download of expiring artifacts or write permission. Prior candidate 7eb046d 9/11 CI PASS, 2 in progress at last check.

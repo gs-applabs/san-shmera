@@ -1,0 +1,30 @@
+name: Stage lossless WebP migration
+on:
+  pull_request:
+    paths: ['tools/stage_webp_migration.py','tools/test_stage_webp_migration.py','.github/workflows/stage-webp-migration.yml']
+permissions:
+  contents: read
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install pinned image encoder for isolated build
+        run: python -m pip install Pillow==12.2.0
+      - name: Verify lossless and transparent pixel handling
+        run: python -m unittest discover -s tools -p test_stage_webp_migration.py
+      - name: Stage all tracked nontechnical PNG files
+        run: python tools/stage_webp_migration.py --out source-staging/webp-migration
+      - name: Verify tracked files unchanged
+        if: always()
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: webp-migration-candidate
+          path: source-staging/webp-migration/
+          if-no-files-found: warn

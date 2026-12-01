@@ -110,7 +110,7 @@
       "datasetVersion": null,
       "termsUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "licenseEvidence": "File-level reuse conditions vary; inspect actual file description, source, authorship, attribution and license. No blanket rights approval.",
-      "nextAction": "118 source groups and 155 local comparisons already retrieved; expanded 100 declarations include 97 Public domain and 3 CC0. Declarations do not clear derivatives. New bounded remaining-rights review excludes both retained title sets, requests up to 450 remaining eligible titles, records unavailable/non-Commons groups and local byte checks. Actual new counts pending.",
+      "nextAction": "318 of 546 groups examined, 429 local byte comparisons; additional 200 source groups and 274 local comparisons retained as CI artifact 15452441298, stopped by HTTP 429 Retry-After=24. Preserve exact partial results before any new collection. Remaining 228 eligible groups, explicit bounded 100-title run only after retention; no derivative or public release approval.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
       "reviewedTitleCount": 18,
@@ -125,7 +125,10 @@
       "expansionRunId": 46571820545,
       "expansionArtifactId": 15450298648,
       "expandedRetentionRunId": 46572721288,
-      "expandedRetainedBranch": "evidence/giga2-46571820545"
+      "expandedRetainedBranch": "evidence/giga2-46571820545",
+      "partialRunId": 46574317994,
+      "partialArtifactId": 15452441298,
+      "partialArtifactSha256": "ef90741a737dd099e2ec1b5d6856654b18ca09942bc0a22b0009defe18121a69"
     },
     {
       "id": "EXT-05",

@@ -1,4 +1,4 @@
-name: GIGA 2 expanded cultural source review
+name: GIGA 2 expanded cultural source regression
 on:
   pull_request:
     paths: ['tools/expand_giga2_review.py','tools/test_expand_giga2_review.py','.github/workflows/giga2-expanded-review.yml']
@@ -20,17 +20,15 @@ jobs:
           dotnet-version: '11.0.x'
       - name: Validate expansion safeguards
         run: python -m unittest discover -s tools -p test_expand_giga2_review.py
-      - name: Fetch and validate independent source batches
-        run: python tools/expand_giga2_review.py
-      - name: Validate new museum sample with actual Core parser
-        if: always()
+      - name: Verify the already retained expansion without repeat requests
+        run: python tools/retain_giga2_expanded.py --verify-only --out source-evidence/giga2-46571820545
+      - name: Validate retained combined catalogues with actual Core parser
+        if: success()
         shell: pwsh
         run: |
-          if (Test-Path source-staging/expanded-review/museum/met.json) {
-            $env:CHRON_SOURCE_STAGING=(Resolve-Path source-staging/expanded-review/museum).Path
-            dotnet test tests/Chronikologio.Core.Tests -c Release --filter "FullyQualifiedName~ExternalSourceStagingTests.MuseumActual" --logger "console;verbosity=detailed"
-            if ($LASTEXITCODE -ne 0) { throw 'New museum parser failed' }
-          }
+          $env:CHRON_VERIFY_EXPANDED_EVIDENCE='1'
+          dotnet test tests/Chronikologio.Core.Tests -c Release --filter "FullyQualifiedName~ExpandedEvidenceTests"
+          if ($LASTEXITCODE -ne 0) { throw 'Retained catalogue parser failed' }
       - name: Verify originals unchanged
         if: always()
         shell: pwsh
@@ -39,9 +37,3 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Retained evidence changed' }
           $changes=git status --porcelain -- cultural-data source-evidence data
           if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Original corpus changed' }
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: giga2-expanded-review
-          path: source-staging/expanded-review/
-          if-no-files-found: warn

@@ -41,8 +41,23 @@ def main():
     verify_retained(FIRST);verify_expanded(SECOND)
     previous=json.loads((FIRST/"commons-rights-index.json").read_bytes())+json.loads((SECOND/"commons-rights-index.json").read_bytes())
     if len(previous)!=118 or len({r["pageId"] for r in previous})!=118:raise ValueError("Invalid previous review")
+    third=Path("source-evidence/giga2-46574317994")
+    # Resume only after the actual partial batch is permanently retained.
+    raw=(third/"commons-evidence.json").read_bytes()
+    from retain_giga2_evidence import digest
+    if digest(raw)!="51b650e62d8d6897fc95f94ca4ca02345381de753c4c2d1248eaeac25c2a5f3d":
+        raise ValueError("Partial snapshot mismatch")
+    partial=json.loads(raw)
+    if len(partial)!=200 or any(r.get("status")!="evidence-only" or r.get("publicReleaseApproved") is not False for r in partial):
+        raise ValueError("Invalid partial snapshot")
+    previous+=partial
+    if len({r["pageId"] for r in previous})!=318:raise ValueError("Duplicate partial pages")
     report=audit(Path("data"))
     selected,total,other=select(report,previous)
+    if total!=228:raise ValueError("Remaining queue changed; review before resuming")
+    # A small deliberate batch per explicitly requested run. Never re-request
+    # a retained title or immediately retry after an upstream 429.
+    selected=dict(list(selected.items())[:100])
     OUT.mkdir(parents=True,exist_ok=False)
     save(OUT,"manual-source-queue.json",other)
     titles=list(selected);rows=[];batches=[];seen={r["pageId"] for r in previous}
@@ -70,13 +85,13 @@ def main():
             rows.extend(safe)
         except (OSError,ValueError,TypeError,KeyError,AttributeError) as ex:
             status="blocked-partial";reason=str(ex)[:500];break
-        time.sleep(2)
+        time.sleep(5)
     summary={"checkedAt":datetime.now(timezone.utc).isoformat(),"status":status,"reason":reason,
              "publicReleaseApproved":False,"sourceQueueCount":report["sourceReviewQueueCount"],
-             "previouslyRetainedPages":118,"remainingEligibleTitles":total,
+             "previouslyRetainedPages":len(previous),"remainingEligibleTitles":total,
              "requestedTitles":len(selected),"examinedTitles":len(rows),
              "resolvedTitles":sum(r["status"]=="evidence-only" for r in rows),
-             "additionalDistinctPages":len(seen)-118,
+             "additionalDistinctPages":len(seen)-len(previous),
              "unresolvedTitles":sum(r["status"]!="evidence-only" for r in rows),
              "manualSourceGroups":len(other),"eligibleTitlesNotExamined":total-len(rows),
              "localByteChecks":dict(Counter(c["status"] for r in rows for c in r.get("localByteChecks",[]))),
