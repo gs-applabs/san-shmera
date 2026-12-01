@@ -1,0 +1,30 @@
+name: GIGA 2 remaining image source evidence
+on:
+  pull_request:
+    paths: ['tools/review_remaining_rights.py','tools/test_review_remaining_rights.py','.github/workflows/giga2-remaining-rights.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rights:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test review queue and duplicate exclusions
+        run: python -m unittest discover -s tools -p test_review_remaining_rights.py
+      - name: Retrieve remaining eligible metadata only
+        run: python tools/review_remaining_rights.py
+      - name: Verify unchanged original corpus
+        if: always()
+        run: test -z "$(git status --porcelain -- cultural-data source-evidence data)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: giga2-remaining-rights
+          path: source-staging/remaining-rights/
+          if-no-files-found: warn

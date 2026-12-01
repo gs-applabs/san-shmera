@@ -18,6 +18,31 @@ FILES={
     "museum/met.json":"c7eed19b40bd946d1abef96c3942e750535ad0cc13949947b610158d47943392",
     "commons/commons-evidence.json":"c2180e54c0858f57f00f900eea1cd110b0a145d6c9ea18cef9ca673f30e1f029"}
 RAW=("608a8986ab75c58ccfef9680ad663f509281d1dc2eea7a7c396b341d34efe80d","ce0cbbad57025c13c18d44e9fadb600d2d7f7557dbb11bfbf4663d77a4d99e25","0508ccadb4319f9cda9b3c30c8fe2c76932c91de0ebc33058cd97a7c09b1f5db","cf3302959b29bd8ecd539a4837bb2350051e52c903a6b023d55f862de59618b1")
+RETAINED_FILES={
+    "authority-candidates.json":(2478985,FILES["authority/candidates.json"]),
+    "commons-rights-index.json":(137917,"db999f960aa87aba89398bd934d9a996111ff28e1bf1c26daa2a2cf3b4bc5db9"),
+    "met.json":(15325,FILES["museum/met.json"]),
+    "pleiades-field-delta.json":(15180,"9482f603e3e25528fce06e043bde1628d822538c9ca2322e70ff6b8b0f576dd8")}
+def verify_expanded(root):
+    root=Path(root)
+    if root.is_symlink() or not root.is_dir() or {p.name for p in root.iterdir()}!=set(RETAINED_FILES)|{"manifest.json"}:
+        raise ValueError("Invalid expanded evidence directory")
+    def read(name,limit):
+        p=root/name
+        if p.is_symlink() or not p.is_file():raise ValueError("Missing or linked evidence file")
+        with p.open("rb") as stream:data=stream.read(limit+1)
+        if len(data)>limit:raise ValueError("Oversized evidence file: "+name)
+        return data
+    manifest=json.loads(read("manifest.json",65536))
+    expected={"schemaVersion":1,"purpose":"review-only","runId":RUN,"artifactId":ARTIFACT,"artifactSha256":SHA,
+              "publicReleaseApproved":False,"identityAssignmentApproved":False,
+              "files":[{"file":k,"bytes":size,"sha256":hash_} for k,(size,hash_) in sorted(RETAINED_FILES.items())]}
+    if manifest!=expected:raise ValueError("Expanded evidence manifest mismatch")
+    for name,(size,hash_) in RETAINED_FILES.items():
+        data=read(name,size)
+        if len(data)!=size or digest(data)!=hash_:raise ValueError("Expanded evidence bytes mismatch: "+name)
+    return manifest
+
 def checked_zip(path,expected):
     path=Path(path)
     if path.stat().st_size>64*1024*1024 or digest(path.read_bytes())!=expected:raise ValueError("Artifact digest mismatch")
@@ -86,4 +111,7 @@ def retain(expanded,first,output):
             stage.rename(output)
     print(json.dumps({"authority":len(people),"museum":len(museum),"commons":len(stripped),"changedPlaces":len(delta),"changedFields":sorted({c["field"] for row in delta for c in row["fields"]})},indent=2))
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("expanded");p.add_argument("first");p.add_argument("--out",required=True);a=p.parse_args();retain(a.expanded,a.first,a.out)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("expanded",nargs="?");p.add_argument("first",nargs="?");p.add_argument("--out",required=True);p.add_argument("--verify-only",action="store_true");a=p.parse_args()
+    if a.verify_only:print(json.dumps(verify_expanded(a.out),indent=2))
+    elif a.expanded and a.first:retain(a.expanded,a.first,a.out)
+    else:p.error("two artifacts required unless --verify-only")
