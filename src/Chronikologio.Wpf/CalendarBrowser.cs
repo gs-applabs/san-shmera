@@ -15,7 +15,7 @@ internal sealed class CalendarBrowser : UserControl
     private readonly ContentControl _left=new();
     private readonly ComboBox _holidayYear=Combo(T("Έτος αργιών","Holiday year"),Enumerable.Range(1900,200).Select(y=>y.ToString(System.Globalization.CultureInfo.InvariantCulture)),100);
     private bool _changingYear;
-    private sealed record HolidayRow(Holiday Holiday){public string Label=>$"{Civil(Holiday.Date)} · {Holiday.Name}";}
+    private sealed record HolidayRow(Holiday Holiday,string Region){public string Label=>$"{Civil(Holiday.Date)} · {Holiday.Name} · {HolidayEvidence.For(Holiday,Region).Label(Loc.Language==\"en\")}";}
     private DateOnly _selected;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public CalendarBrowser(DayStore store,DateOnly selected,Action<DateOnly> open)
@@ -48,7 +48,7 @@ internal sealed class CalendarBrowser : UserControl
     {
         if(_holidayYear.SelectedIndex<0)return;
         int year=1900+_holidayYear.SelectedIndex;
-        _holidays.ItemsSource=Holidays.ForYear(year,_store.Region).Select(h=>new HolidayRow(h)).ToArray();
+        _holidays.ItemsSource=Holidays.ForYear(year,_store.Region).Select(h=>new HolidayRow(h,_store.Region)).ToArray();
         _holidays.SelectedIndex=_holidays.Items.Count>0?0:-1;
     }
     private void Select(DateOnly d)
@@ -61,7 +61,7 @@ internal sealed class CalendarBrowser : UserControl
         var day=_store.GetDay(_selected);
         _summary.Text=_selected.ToString("D",Loc.Culture)+"\n\n"+T("Εορτές","Feasts")+": "+day.Commemorations.Count+
             "\n"+T("Ονομαστικές εορτές","Name days")+": "+string.Join(", ",day.Names.Select(n=>n.Name).Distinct())+
-            "\n"+T("Αργίες","Holidays")+": "+string.Join(", ",day.HolidayList.Select(h=>h.Name))+
+            "\n"+T("Αργίες","Holidays")+": "+string.Join("\n",day.HolidayList.Select(h=>h.Name+" · "+HolidayEvidence.For(h,_store.Region).Label(Loc.Language=="en")+(HolidayEvidence.For(h,_store.Region).Url is string url?"\n"+url:"")))+
             "\n"+T("Γεγονότα","Events")+": "+day.Events.Count+"\n"+T("Γεννήσεις","Births")+": "+day.People.Count+
             "\n"+T("Θάνατοι","Deaths")+": "+day.DeathList.Count+"\n"+day.Fasting;
     }

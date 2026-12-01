@@ -1,7 +1,7 @@
-name: Preserve GIGA 2 partial rights evidence
+name: Verify GIGA 2 partial rights evidence
 on:
   pull_request:
-    paths: ['tools/retain_partial_rights.py','.github/workflows/retain-partial-rights.yml']
+    paths: ['tools/retain_partial_rights.py','source-evidence/giga2-46574317994/**','.github/workflows/retain-partial-rights.yml']
 permissions:
   contents: read
 jobs:
@@ -9,9 +9,6 @@ jobs:
     if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -19,26 +16,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Fetch exact archived partial result
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api repos/gs-applabs/san-shmera/actions/artifacts/15452441298/zip > "$RUNNER_TEMP/partial.zip"
-      - name: Verify raw batches, local hashes and queue
-        run: python tools/retain_partial_rights.py "$RUNNER_TEMP/partial.zip"
-      - name: Preserve on isolated branch without replacing originals
-        run: |
-          test -z "$(git status --porcelain -- cultural-data data source-evidence/giga2-46505903627 source-evidence/giga2-46571820545)"
-          branch=evidence/giga2-46574317994
-          git add -- source-evidence/giga2-46574317994
-          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
-            git fetch origin "refs/heads/$branch"
-            git diff --cached --exit-code FETCH_HEAD -- source-evidence/giga2-46574317994
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Preserve 200 verified source groups from rate-limited review"
-          git push origin "HEAD:refs/heads/$branch"
+      - name: Verify permanent partial evidence offline
+        run: python tools/retain_partial_rights.py --verify-only
+      - name: Verify original corpus unchanged
+        run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
       - uses: actions/upload-artifact@v4
         with:
           name: giga2-partial-rights-retained

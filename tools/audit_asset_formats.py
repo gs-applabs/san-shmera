@@ -20,6 +20,8 @@ def exception(name):
         return "upstream-vendor/test-fixture/original-evidence"
     if p.suffix.lower() in TECH:
         return "technical-icon/cursor/vector"
+    if name=="src/Chronikologio.Windows/chronikologio-256.png":
+        return "technical-installer-icon-generator-input"
     if p.parts[0]=="installer" and p.suffix.lower()==".bmp":
         return "Inno-Setup-bitmap"
     return None

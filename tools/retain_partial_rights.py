@@ -27,6 +27,27 @@ RAW=("299565780319522c457d27c803961dbc2e3090e2f6e14788ebdb1e2c8f3ad47a",
 FIRST=Path("source-evidence/giga2-46505903627")
 SECOND=Path("source-evidence/giga2-46571820545")
 DEST=Path("source-evidence/giga2-46574317994")
+PARTIAL_FILES={"commons-evidence.json":(465657,ROWS_SHA),"remaining-titles.json":(10235,"0213bbdda4078d3124a8ff0251d2327de5923a4797b9d83f40969b768f40dcba")}
+def verify_partial(root):
+    root=Path(root)
+    if root.is_symlink() or not root.is_dir() or {p.name for p in root.iterdir()}!=set(PARTIAL_FILES)|{"manifest.json"}:
+        raise ValueError("Invalid partial evidence directory")
+    def read(name,limit):
+        p=root/name
+        if p.is_symlink() or not p.is_file():raise ValueError("Missing or linked evidence file")
+        with p.open("rb") as stream:data=stream.read(limit+1)
+        if len(data)>limit:raise ValueError("Oversized evidence file")
+        return data
+    manifest=json.loads(read("manifest.json",65536))
+    expected={"schemaVersion":1,"purpose":"review-only","runId":RUN,"artifactId":ARTIFACT,"artifactSha256":ZIP_SHA,
+        "publicReleaseApproved":False,"sourceStatus":"blocked-partial-http-429","reviewed":200,"remaining":228,
+        "files":[{"file":k,"sha256":hash_,"bytes":size} for k,(size,hash_) in sorted(PARTIAL_FILES.items())]}
+    if manifest!=expected:raise ValueError("Partial manifest mismatch")
+    for name,(size,hash_) in PARTIAL_FILES.items():
+        data=read(name,size)
+        if len(data)!=size or digest(data)!=hash_:raise ValueError("Partial evidence hash mismatch")
+    return manifest
+
 def validate_rows(rows,previous,queue):
     seen={r["pageId"] for r in previous}
     if len(seen)!=118 or len(rows)!=200:raise ValueError("Unexpected coverage")
@@ -79,4 +100,7 @@ def retain(archive,dest):
             path.rename(dest)
         print("Verified 200 additional groups; 228 remain. No release approval.")
 if __name__=="__main__":
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument("archive");p.add_argument("--out",type=Path,default=DEST);a=p.parse_args();retain(a.archive,a.out)
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("archive",nargs="?");p.add_argument("--out",type=Path,default=DEST);p.add_argument("--verify-only",action="store_true");a=p.parse_args()
+    if a.verify_only:print(json.dumps(verify_partial(a.out),indent=2))
+    elif a.archive:retain(a.archive,a.out)
+    else:p.error("archive required unless --verify-only")

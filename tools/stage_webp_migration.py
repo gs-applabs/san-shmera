@@ -19,7 +19,14 @@ def convert(raw):
         if im.format!="PNG" or im.width*im.height>PIXELS or getattr(im,"n_frames",1)!=1:raise ValueError("Non-static or oversized PNG")
         if im.mode not in ("1","L","LA","P","RGB","RGBA"):raise ValueError("Unsupported PNG depth or mode")
         if any(key in im.info for key in ("gamma","chromaticity","srgb")) and not im.info.get("icc_profile"):
-            raise ValueError("Color profile requires independent review")
+            # Explicit sRGB plus canonical PNG gamma/chromaticity is unambiguous.
+            # WebP without an ICC profile uses sRGB. Other PNG transfer functions
+            # (including flags with chromaticity only) require independent review.
+            gamma=im.info.get("gamma")
+            chroma=im.info.get("chromaticity")
+            expected=(0.3127,0.329,0.64,0.33,0.3,0.6,0.15,0.06)
+            if im.info.get("srgb") not in (0,1,2,3) or (gamma is not None and abs(gamma-0.45455)>0.00001) or (chroma is not None and (len(chroma)!=8 or any(abs(a-b)>0.00001 for a,b in zip(chroma,expected)))):
+                raise ValueError("Color profile requires independent review")
         rgba=im.convert("RGBA")
         out=io.BytesIO()
         metadata={key:im.info[key] for key in ("icc_profile","exif","xmp") if isinstance(im.info.get(key),bytes)}
@@ -73,6 +80,6 @@ def plan(root,out):
                 "files":rows,"note":"References are filename matches, not proof all runtime references are known. Do not delete originals or promote candidates before reference/rights review."}
         (stage/"manifest.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
         stage.rename(out)
-    print(json.dumps({k:v for k,v in report.items() if k!="files"},indent=2))
+    print(json.dumps(report,indent=2,ensure_ascii=True))
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,default=Path("."));p.add_argument("--out",type=Path,required=True);a=p.parse_args();plan(a.root,a.out)

@@ -43,6 +43,8 @@ def main():
     if len(previous)!=118 or len({r["pageId"] for r in previous})!=118:raise ValueError("Invalid previous review")
     third=Path("source-evidence/giga2-46574317994")
     # Resume only after the actual partial batch is permanently retained.
+    from retain_partial_rights import verify_partial
+    verify_partial(third)
     raw=(third/"commons-evidence.json").read_bytes()
     from retain_giga2_evidence import digest
     if digest(raw)!="51b650e62d8d6897fc95f94ca4ca02345381de753c4c2d1248eaeac25c2a5f3d":
@@ -54,7 +56,7 @@ def main():
     if len({r["pageId"] for r in previous})!=318:raise ValueError("Duplicate partial pages")
     report=audit(Path("data"))
     selected,total,other=select(report,previous)
-    if total!=228:raise ValueError("Remaining queue changed; review before resuming")
+    if total!=228 or sorted(selected)!=json.loads((third/"remaining-titles.json").read_bytes()):raise ValueError("Remaining queue changed; review before resuming")
     # A small deliberate batch per explicitly requested run. Never re-request
     # a retained title or immediately retry after an upstream 429.
     selected=dict(list(selected.items())[:100])

@@ -110,7 +110,7 @@
       "datasetVersion": null,
       "termsUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "licenseEvidence": "File-level reuse conditions vary; inspect actual file description, source, authorship, attribution and license. No blanket rights approval.",
-      "nextAction": "318 of 546 groups examined, 429 local byte comparisons; additional 200 source groups and 274 local comparisons retained as CI artifact 15452441298, stopped by HTTP 429 Retry-After=24. Preserve exact partial results before any new collection. Remaining 228 eligible groups, explicit bounded 100-title run only after retention; no derivative or public release approval.",
+      "nextAction": "318 of 546 groups permanently retained and verified (46575318726 PASS); 429 local comparisons, 228 remaining eligible. Exact third snapshot promoted to development, verify offline before bounded manual dispatch; no derivative or public release approval.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
       "reviewedTitleCount": 18,
@@ -128,7 +128,9 @@
       "expandedRetainedBranch": "evidence/giga2-46571820545",
       "partialRunId": 46574317994,
       "partialArtifactId": 15452441298,
-      "partialArtifactSha256": "ef90741a737dd099e2ec1b5d6856654b18ca09942bc0a22b0009defe18121a69"
+      "partialArtifactSha256": "ef90741a737dd099e2ec1b5d6856654b18ca09942bc0a22b0009defe18121a69",
+      "partialRetentionRunId": 46575318726,
+      "partialRetainedBranch": "evidence/giga2-46574317994"
     },
     {
       "id": "EXT-05",
@@ -202,12 +204,18 @@
       "access": "official-reference",
       "status": "pending",
       "accessBlocker": null,
-      "reviewedOn": "2026-11-30",
+      "reviewedOn": "2026-12-01",
       "datasetVersion": null,
       "termsUrl": null,
       "licenseEvidence": "Greek Labour Inspectorate lists statutory mandatory holidays under Labour Law; CySEC lists its own public holidays, not a universal Cyprus private-sector schedule.",
-      "nextAction": "Cross-check app calendar per jurisdiction and year; distinguish statutory employment, bank, public office, customary and remembrance dates.",
-      "cyprusReferenceUrl": "https://www.cysec.gov.cy/en-GB/cysec/about-us/public-holidays/"
+      "nextAction": "2026 reference scope reviewed against Ministry of Labour (9 statutory GR rules), Decentralized Administration of Crete (GR public-service and four local holidays), CySEC official 2026 list and Central Bank of Cyprus 2026 bank holidays. WPF shows source scope and distinguishes projections. Verify annual ministerial transfers, additional local and historical rules, CY private-sector and later-year scope independently.",
+      "cyprusReferenceUrl": "https://www.cysec.gov.cy/en-GB/cysec/about-us/public-holidays/",
+      "reviewSources": [
+        "https://ypergasias.gov.gr/ergasiakes-scheseis/atomikes-ergasiakes-scheseis/chronika-oria-ergasias/",
+        "https://www.apdkritis.gov.gr/el/%CE%B1%CF%81%CE%B3%CE%AF%CE%B5%CF%82",
+        "https://www.cysec.gov.cy/el-GR/cysec/about-us/public-holidays/",
+        "https://www.centralbank.cy/images/media/pdf/Bank-Holidays-%202026-ENG.pdf"
+      ]
     },
     {
       "id": "EXT-10",
