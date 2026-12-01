@@ -8,6 +8,7 @@ namespace Chronikologio.Core;
 public sealed class AuthorityReview
 {
     public const string SnapshotSha="9c252c675fd557e073fc4f14a580a7939c7a100f17b2cc59219af515b1e47a76";
+    public const string ExpansionSha="1dcbfb105a33035060d5d03f3978772aa631a248082da7a029fdba827d1eb80a";
     public const int MaxBytes=8*1024*1024;
     public sealed record Claim(string Property,string Rank,string Value,int? Precision,string Calendar,int References,int Qualifiers,string StatementId);
     public sealed record Person(string Id,long Revision,string Greek,string English,IReadOnlyList<Claim> Claims)
@@ -41,10 +42,20 @@ public sealed class AuthorityReview
         using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if(stream.Length<=0||stream.Length>MaxBytes)throw new InvalidDataException("Invalid authority file length.");
         var bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);
-        if(stream.ReadByte()!=-1||!Convert.ToHexString(SHA256.HashData(bytes)).Equals(SnapshotSha,StringComparison.OrdinalIgnoreCase))
+        var hash=Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
+        if(stream.ReadByte()!=-1||hash is not (SnapshotSha or ExpansionSha))
             throw new InvalidDataException("Authority snapshot hash mismatch.");
         return Parse(bytes);
     }
+    public static AuthorityReview Combine(AuthorityReview first,AuthorityReview additional)
+    {
+        var people=first.People.Concat(additional.People).ToArray();
+        if(people.Length>500||people.Select(p=>p.Id).Distinct(StringComparer.Ordinal).Count()!=people.Length)
+            throw new InvalidDataException("Duplicate or oversized combined authority catalogue.");
+        return new AuthorityReview(Array.AsReadOnly(people));
+    }
+    public static AuthorityReview ReadCombined(string first,string additional)
+        =>Combine(ReadPinned(first),ReadPinned(additional));
     internal static AuthorityReview Parse(byte[] bytes)
     {
         if(bytes.Length<=0||bytes.Length>MaxBytes)throw new InvalidDataException("Invalid authority file length.");

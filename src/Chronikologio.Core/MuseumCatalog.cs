@@ -8,6 +8,8 @@ namespace Chronikologio.Core;
 public sealed class MuseumCatalog
 {
     public const int MaxBytes=32*1024*1024,MaxObjects=10000;
+    public const string BaseReviewSha="e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e";
+    public const string ExpansionReviewSha="c7eed19b40bd946d1abef96c3942e750535ad0cc13949947b610158d47943392";
     public sealed record Item(int Id,string Title,string Department,string Culture,string Date,string Medium,string Credit,string ObjectUrl,string? ImageUrl);
     public IReadOnlyList<Item> Items{get;}
     public int Excluded{get;}
@@ -57,6 +59,17 @@ public sealed class MuseumCatalog
             }
             return new(list.ToArray(),excluded,Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
         }catch(JsonException e){throw new InvalidDataException("Invalid museum JSON.",e);}
+    }
+    public static MuseumCatalog CombinePinned(MuseumCatalog original,MuseumCatalog additional)
+    {
+        if(original.Sha256!=BaseReviewSha||additional.Sha256!=ExpansionReviewSha||
+           original.Excluded!=0||additional.Excluded!=0)throw new InvalidDataException("Unrecognized museum review snapshot.");
+        var items=original.Items.Concat(additional.Items).ToArray();
+        if(items.Length>MaxObjects||items.Select(x=>x.Id).Distinct().Count()!=items.Length)
+            throw new InvalidDataException("Duplicate museum review object ID.");
+        // This is a digest of the two source hashes, not a third source file.
+        var sha=Convert.ToHexString(SHA256.HashData(System.Text.Encoding.ASCII.GetBytes(original.Sha256+additional.Sha256))).ToLowerInvariant();
+        return new(items,0,sha);
     }
     private static bool Allowed(string value,string host)=>Uri.TryCreate(value,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&uri.Host==host&&uri.IsDefaultPort&&uri.UserInfo.Length==0&&uri.Fragment.Length==0&&uri.Query.Length==0;
     public IReadOnlyList<Item> Search(string query,string department="",int limit=100)=>SearchPage(query,department,0,limit).Rows;

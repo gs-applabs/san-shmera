@@ -1,0 +1,68 @@
+name: Retain GIGA 2 expanded evidence and verify offline catalogues
+on:
+  pull_request:
+    paths: ['tools/retain_giga2_expanded.py','tools/test_retain_giga2_expanded.py','.github/workflows/retain-giga2-expanded.yml']
+permissions:
+  contents: read
+jobs:
+  retain:
+    if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Test field delta and retention safeguards
+        run: python -m unittest discover -s tools -p test_retain_giga2_expanded.py
+      - name: Fetch two exact artifacts
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/gs-applabs/san-shmera/actions/artifacts/15450298648/zip > "$RUNNER_TEMP/expanded.zip"
+          gh api repos/gs-applabs/san-shmera/actions/artifacts/15420317246/zip > "$RUNNER_TEMP/first.zip"
+      - name: Validate and preserve exact expansion
+        shell: bash
+        run: |
+          python tools/retain_giga2_expanded.py "$RUNNER_TEMP/expanded.zip" "$RUNNER_TEMP/first.zip" --out source-evidence/giga2-46571820545
+      - name: Test combined actual catalogues
+        shell: pwsh
+        run: |
+          $env:CHRON_VERIFY_EXPANDED_EVIDENCE='1'
+          dotnet test tests/Chronikologio.Core.Tests -c Release --filter "FullyQualifiedName~ExpandedEvidenceTests"
+          if ($LASTEXITCODE -ne 0) { throw 'Expanded Core parser failed' }
+          $env:CHRON_VERIFY_CULTURAL_PACK='1'
+          dotnet run --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
+          if ($LASTEXITCODE -ne 0) { throw 'Expanded WPF smoke failed' }
+      - name: Retain on isolated branch
+        shell: bash
+        run: |
+          test -z "$(git status --porcelain -- cultural-data data source-evidence/giga2-46505903627)"
+          branch=evidence/giga2-46571820545
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git fetch origin "refs/heads/$branch"
+            git add -- source-evidence/giga2-46571820545
+            git diff --cached --exit-code FETCH_HEAD -- source-evidence/giga2-46571820545
+            exit 0
+          fi
+          git add -- source-evidence/giga2-46571820545
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Retain validated expanded authority, museum, rights and atlas field evidence"
+          git push origin "HEAD:refs/heads/$branch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: giga2-expanded-retained
+          path: source-evidence/giga2-46571820545/
+          if-no-files-found: warn

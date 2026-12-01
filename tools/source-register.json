@@ -14,7 +14,7 @@
       "datasetVersion": "Rolling GIS snapshot candidate; v4.1 archival release remains separate",
       "termsUrl": "https://pleiades.stoa.org/downloads",
       "licenseEvidence": "Official downloads and citation guidance confirm CC BY 3.0. The exact rolling GIS snapshot is retained with source provenance and SHA-256; verify contributor-level attribution before distribution.",
-      "nextAction": "Review 31 changed records against exact retained snapshot; no addition/removal. Do not replace before attribution and record-level review.",
+      "nextAction": "Review 31 changed records against exact retained snapshot; no addition/removal. Do not replace before attribution and record-level review. Field-level delta of all 31 changed records will be derived from exact pinned old and new bytes; no replacement.",
       "archiveSha256": "2f5fb39157446baae68ab67dff41b855a3cdd0e0c3395362b4673692251fb7f8",
       "artifactName": "cultural-development-pack (15358544552)",
       "reviewer": null,
@@ -79,7 +79,7 @@
       "datasetVersion": "Bounded wbgetentities review, per-entity lastrevid and raw SHA-256",
       "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "licenseEvidence": "Structured data in the main, Property, Lexeme and EntitySchema namespaces is CC0. Other content is not automatically CC0.",
-      "nextAction": "Five exact authority candidates retained and available for offline review. Verify local identity mapping independently before any merge. New expansion requests 20 distinct QID candidates in four bounded batches; actual retrieval and mapping pending.",
+      "nextAction": "Five exact authority candidates retained and available for offline review. Verify local identity mapping independently before any merge. New expansion requests 20 distinct QID candidates in four bounded batches; actual retrieval and mapping pending. 20 new distinct candidates retrieved in successful run 46571820545, artifact 15450298648; combined offline catalogue 25 is implemented, exact retention and WPF certification pending.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "9b5fb43419451885b16acfbc808d13c4df0f2fe1d1bb5dca1ad4b31a5b5d8e19",
       "sampleCount": 5,
@@ -90,7 +90,9 @@
       "latestArtifactId": 15420317246,
       "latestArtifactSha256": "a5a7b8350efb2cc44b31d64fc42a6c19979a2719fd81b7e0a654b3d00f1fda10",
       "retentionRunId": 46569243155,
-      "retainedBranch": "evidence/giga2-46505903627"
+      "retainedBranch": "evidence/giga2-46505903627",
+      "expansionRunId": 46571820545,
+      "expansionArtifactId": 15450298648
     },
     {
       "id": "EXT-04",
@@ -104,7 +106,7 @@
       "datasetVersion": null,
       "termsUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "licenseEvidence": "File-level reuse conditions vary; inspect actual file description, source, authorship, attribution and license. No blanket rights approval.",
-      "nextAction": "18 source groups retained; 24 local files differ from original bytes. Review derivative equivalence, authors, attribution and rights per file; no release approval. New review requests up to 100 additional eligible file-page groups, excluding retained titles; original-byte checks are evidence only.",
+      "nextAction": "18 source groups retained; 24 local files differ from original bytes. Review derivative equivalence, authors, attribution and rights per file; no release approval. New review requests up to 100 additional eligible file-page groups, excluding retained titles; original-byte checks are evidence only. 100 new groups resolved; 131 local derivatives differ in bytes. Total 118 of 546 groups examined; 428 remain. No redistribution clearance.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
       "reviewedTitleCount": 18,
@@ -115,7 +117,9 @@
       "latestArtifactId": 15420317246,
       "latestArtifactSha256": "a5a7b8350efb2cc44b31d64fc42a6c19979a2719fd81b7e0a654b3d00f1fda10",
       "retentionRunId": 46569243155,
-      "retainedBranch": "evidence/giga2-46505903627"
+      "retainedBranch": "evidence/giga2-46505903627",
+      "expansionRunId": 46571820545,
+      "expansionArtifactId": 15450298648
     },
     {
       "id": "EXT-05",
@@ -129,8 +133,10 @@
       "datasetVersion": null,
       "termsUrl": "https://www.metmuseum.org/policies/image-resources",
       "licenseEvidence": "Official Met Open Access policy confirms CC0 for eligible public-domain images and basic collection data. Retained eight-object sample includes metadata only and original credit lines.",
-      "nextAction": "Review exact eight eligible object records and retained hash; no image bytes or distribution approval. New review requests up to 32 additional search hits over four pages, excluding existing IDs and requiring explicit public-domain eligibility; actual count and independent Core validation pending.",
-      "sampleSha256": "e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e"
+      "nextAction": "Review exact eight eligible object records and retained hash; no image bytes or distribution approval. New review requests up to 32 additional search hits over four pages, excluding existing IDs and requiring explicit public-domain eligibility; actual count and independent Core validation pending. 31 additional unique explicitly public-domain metadata records passed actual Core parser; combined offline review of 39 implemented, retention and WPF certification pending.",
+      "sampleSha256": "e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e",
+      "expansionRunId": 46571820545,
+      "expansionArtifactId": 15450298648
     },
     {
       "id": "EXT-06",

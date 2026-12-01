@@ -11,6 +11,8 @@ internal sealed class MuseumWorkspace:UserControl
     private MuseumCatalog? _catalog;
     private string _attribution="";
     private bool _verifiedPack;
+    private bool _combinedReview;
+    private readonly string? _expansionPath;
     private readonly CataloguePager _pager;
     private string _activeQuery="",_activeDepartment="",_activeCulture="",_activeMedium="";
     private bool _changing;
@@ -22,8 +24,9 @@ internal sealed class MuseumWorkspace:UserControl
     private readonly ListBox _list=List(T("Αντικείμενα","Objects"));
     private readonly TextBlock _detail=Text(),_status=Text(),_source=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
-    public MuseumWorkspace(string? root=null)
+    public MuseumWorkspace(string? root=null,string? expansionPath=null)
     {
+        _expansionPath=expansionPath;
         _pager=new CataloguePager(RenderPage);_evidence=Button(T("Πηγή αντικειμένου","Object source"),OpenEvidence);_evidence.IsEnabled=false;
         _copy.Content=T("Αντιγραφή πηγής","Copy source");_copy.IsEnabled=false;_copy.SetResourceReference(StyleProperty,"OpsisWpfButton");_copy.Click+=(_,_)=>Copy();
         var page=Page(T("Μουσειακή συλλογή","Museum collection"),
@@ -44,7 +47,17 @@ internal sealed class MuseumWorkspace:UserControl
         try
         {
             var entry=CulturalPack.Find(root,"met.json",MuseumCatalog.MaxBytes);
-            if(entry is not null){var catalog=MuseumCatalog.Parse(CulturalPack.ReadVerified(entry,MuseumCatalog.MaxBytes));_attribution=entry.Attribution+" · "+entry.License;_verifiedPack=true;Set(catalog);}
+            if(entry is not null)
+            {
+                var catalog=MuseumCatalog.Parse(CulturalPack.ReadVerified(entry,MuseumCatalog.MaxBytes));
+                _attribution=entry.Attribution+" · "+entry.License;_verifiedPack=true;_combinedReview=false;
+                if(_expansionPath is not null&&File.Exists(_expansionPath)&&catalog.Sha256==MuseumCatalog.BaseReviewSha)
+                {
+                    catalog=MuseumCatalog.CombinePinned(catalog,MuseumCatalog.Read(_expansionPath));
+                    _combinedReview=true;_attribution+=" · "+T("Επέκταση Met 31 εγγραφών · τεκμήρια υπό αξιολόγηση","Met 31-record expansion · review evidence only");
+                }
+                Set(catalog);
+            }
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException or ArgumentException){_status.Text=ex.Message;}
     }
@@ -52,7 +65,7 @@ internal sealed class MuseumWorkspace:UserControl
     {
         var picker=new OpenFileDialog{Filter="Met JSON (*.json)|*.json",CheckFileExists=true};
         if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
-        try{var catalog=MuseumCatalog.Read(picker.FileName);_attribution=T("Τοπικό αρχείο · εκκρεμεί έλεγχος προέλευσης","Local file · provenance review pending");_verifiedPack=false;Set(catalog); }
+        try{var catalog=MuseumCatalog.Read(picker.FileName);_attribution=T("Τοπικό αρχείο · εκκρεμεί έλεγχος προέλευσης","Local file · provenance review pending");_verifiedPack=false;_combinedReview=false;Set(catalog); }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){_status.Text=ex.Message;}
     }
     private void Set(MuseumCatalog c)
@@ -63,7 +76,7 @@ internal sealed class MuseumWorkspace:UserControl
     private void Refresh()
     {
         if(_catalog is null)return;
-        _source.Text=_attribution+" · SHA256: "+_catalog.Sha256;
+        _source.Text=_attribution+(_combinedReview?" · Combined SHA256: ":" · SHA256: ")+_catalog.Sha256;
         _activeQuery=_query.Text.Trim();_activeDepartment=_department.SelectedIndex>0?_department.SelectedItem as string??"":"";
         _activeCulture=_culture.SelectedIndex>0?_culture.SelectedItem as string??"":"";
         _activeMedium=_medium.SelectedIndex>0?_medium.SelectedItem as string??"":"";
@@ -80,7 +93,7 @@ internal sealed class MuseumWorkspace:UserControl
     private void Detail()
     {
         _evidence.IsEnabled=_copy.IsEnabled=_list.SelectedItem is MuseumCatalog.Item item&&HistoryLink.SourceUri(item.ObjectUrl) is not null;
-        _detail.Text=_list.SelectedItem is MuseumCatalog.Item p?$"{p.Title}\n{p.Department} · {p.Culture}\n{p.Date}\n{p.Medium}\n\n{p.Credit}\n{p.ObjectUrl}\n\nMet ID: {p.Id}\n{_attribution}\n{(_verifiedPack?T("Δηλωμένο public domain · SHA-256 συμφωνεί με το manifest, όχι ανεξάρτητη πιστοποίηση δικαιωμάτων.","Declared public domain · SHA-256 matches manifest, not independent rights certification."):T("Δηλωμένο public domain · η προέλευση του τοπικού αρχείου δεν έχει επαληθευτεί.","Declared public domain · local file provenance not verified."))}":"";
+        _detail.Text=_list.SelectedItem is MuseumCatalog.Item p?$"{p.Title}\n{p.Department} · {p.Culture}\n{p.Date}\n{p.Medium}\n\n{p.Credit}\n{p.ObjectUrl}\n\nMet ID: {p.Id}\n{_attribution}\n{(_combinedReview?T("Δύο ακριβή στιγμιότυπα Met · όχι έγκριση διανομής.","Two pinned Met snapshots · not distribution approval."):_verifiedPack?T("Δηλωμένο public domain · SHA-256 συμφωνεί με το manifest, όχι ανεξάρτητη πιστοποίηση δικαιωμάτων.","Declared public domain · SHA-256 matches manifest, not independent rights certification."):T("Δηλωμένο public domain · η προέλευση του τοπικού αρχείου δεν έχει επαληθευτεί.","Declared public domain · local file provenance not verified."))}":"";
     }
     private void Copy()
     {
@@ -89,6 +102,7 @@ internal sealed class MuseumWorkspace:UserControl
     }
     internal void AssertPackLoaded(string root)
     {
+        if(Environment.GetEnvironmentVariable("CHRON_VERIFY_EXPANDED_EVIDENCE")=="1"&&(!_combinedReview||_catalog?.Items.Count!=39))throw new Exception("Expanded museum review not loaded.");
         if(CulturalPack.Find(root,"met.json",MuseumCatalog.MaxBytes) is not null &&
             (_catalog is null||_catalog.Items.Count==0||_list.Items.Count==0))
             throw new Exception("Pack museum did not load into the actual WPF view.");
@@ -96,7 +110,7 @@ internal sealed class MuseumWorkspace:UserControl
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_query)=="Search"&&System.Windows.Automation.AutomationProperties.GetName(_department)=="Department";
     internal void RunSmoke()
     {
-        _attribution="SYNTHETIC PROVENANCE";_verifiedPack=false;Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));
+        _attribution="SYNTHETIC PROVENANCE";_verifiedPack=false;_combinedReview=false;Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));
         if(_list.Items.Count!=1||!_detail.Text.Contains("SYNTHETIC")||!_copy.IsEnabled||!_evidence.IsEnabled)throw new Exception("Museum display failed.");
         var source=_source.Text;_status.Text="SYNTHETIC ACTION STATUS";if(_source.Text!=source||!source.Contains("SYNTHETIC PROVENANCE"))throw new Exception("Museum provenance lost on action.");
         _query.Text="nonexistent";Refresh();if(_source.Text!=source)throw new Exception("Museum provenance lost on empty filter.");if(_list.Items.Count!=0||_copy.IsEnabled||_evidence.IsEnabled)throw new Exception("Museum filter failed.");ClearFilters();if(_list.Items.Count!=1)throw new Exception("Museum reset failed.");

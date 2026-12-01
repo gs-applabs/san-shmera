@@ -350,7 +350,7 @@ public partial class PreviewWindow : Window,IDisposable
     private NameSearchWorkspace ShowNames()=>ShowWorkspace(new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
     private GlobalSearchWorkspace ShowGlobal()=>ShowWorkspace(new GlobalSearchWorkspace(_store,CurrentDate.Year,NavigateDate,OpenHistoryEntry));
     private string CulturalRoot=>_smokeRoot is not null&&Environment.GetEnvironmentVariable("CHRON_SOURCE_REVIEW_CULTURAL_ROOT") is {Length:>0} reviewRoot?Path.GetFullPath(reviewRoot):Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"cultural-data");
-    private MuseumWorkspace ShowMuseum()=>ShowWorkspace(new MuseumWorkspace(CulturalRoot));
+    private MuseumWorkspace ShowMuseum()=>ShowWorkspace(new MuseumWorkspace(CulturalRoot,Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46571820545","met.json")));
     private void OpenMuseum(object sender,RoutedEventArgs e)=>ShowMuseum();
     private AtlasWorkspace ShowAtlas()=>ShowWorkspace(new AtlasWorkspace(CulturalRoot,term=>ShowHistory().SearchForTerm(term)));
     private void OpenAtlas(object sender,RoutedEventArgs e)=>ShowAtlas();

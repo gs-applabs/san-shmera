@@ -27,12 +27,22 @@ internal sealed class AuthorityReviewWindow:Window
             Row(Button(T("Άνοιγμα τεκμηρίων JSON","Open evidence JSON"),Open),_query,Button(T("Αναζήτηση","Search"),Refresh,true),Button(T("Όλοι","All"),()=>{_query.Text="";Refresh();}),_source,Button(T("Κλείσιμο","Close"),Close)),_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=new Border{Padding=new Thickness(16),Child=page};
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
-        if(path is not null&&File.Exists(path))Load(path);
+        if(path is not null&&File.Exists(path))Load(path,true);
         else _status.Text=T("Επιλέξτε το πιστοποιημένο authority-candidates.json.","Choose the pinned authority-candidates.json.");
     }
-    private void Load(string path)
+    private void Load(string path,bool defaultCatalogue=false)
     {
-        try{_review=AuthorityReview.ReadPinned(path);Refresh();}
+        try
+        {
+            _review=AuthorityReview.ReadPinned(path);
+            if(defaultCatalogue)
+            {
+                var parent=Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(path)))!;
+                var extra=Path.Combine(parent,"giga2-46571820545","authority-candidates.json");
+                if(File.Exists(extra))_review=AuthorityReview.ReadCombined(path,extra);
+            }
+            Refresh();
+        }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException){_review=null;Refresh();_status.Text=ex.Message;}
     }
     private void Open()
@@ -64,7 +74,8 @@ internal sealed class AuthorityReviewWindow:Window
     }
     internal void RunSmoke()
     {
-        if(_review?.People.Count!=5)throw new Exception("Pinned authority review failed.");
+        var expected=Environment.GetEnvironmentVariable("CHRON_VERIFY_EXPANDED_EVIDENCE")=="1"?25:(_review?.People.Count==25?25:5);
+        if(_review?.People.Count!=expected)throw new Exception("Pinned authority review failed.");
         _query.Text="Q868";Refresh();
         if(_list.Items.Count!=1||!_source.IsEnabled||!_detail.Text.Contains("Q868"))throw new Exception("Authority selection failed.");
         _query.Text="nonexistent-fixture";Refresh();
