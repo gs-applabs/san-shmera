@@ -3,6 +3,11 @@
 ## Ενεργό handoff — FINAL GIGA 2 (01/12/2026)
 
 
+### GIGA 2 — corrective certification checkpoint
+343ccab: 14 screenshots actually encoded losslessly with exact RGBA equality, total WebP 416494 bytes (run 46576871481); application step rejected its own audit-only filename pins. Fix allowlist to recognize the migration tool as audit-only, never rewrite its pins; update only actual documentation references, require both index and showcase (README only if actual match). Two flags still blocked on unspecified transfer curve. WPF compile errors in CalendarBrowser.cs line 18 affected three gates; replace invalid escaped string interpolation with straightforward concatenation. No source requests added. Third partial evidence verification 46576871636 PASS, 318/546 retained. New SHA needs certification; 228 remaining eligible groups not retrieved in PR test-only workflow. No public release clearance.
+
+
+
 ### GIGA 2 — Permanent partial checkpoint, holidays and WebP color correction
 Run 46575318726 PASS (job 142396227915): 200 actual Commons rows retained permanently; promote exact manifest, evidence and remaining queue blobs. 318/546 groups retained, 429 local comparisons, 228 eligible remain. Verification now offline with pinned size/hash and queue checks, no repeat artifact fetch. Explicit manual dispatch for next 100 only, no automatic re-fetch; source approval still pending. Previous 6d197ad 11/15 CI successful, four still running at initial check.
 WebP migration 46575318577 PASS staging but 0/17 conversions, all blocked by color rule. Actual downloaded artifact 15452407847 identifies 14 presentation screenshots, 2 flags and 1 technical installer icon PNG. Inspected sample screenshots and icon explicit sRGB/gAMA=45455, flags cHRM without declared transfer curve. Support explicit sRGB plus matching gamma/primaries; reject unknown transfer. Exact lossless screenshot migration verifies 14 original SHA-256 pins, candidate decoded equality and three documented reference files, preserves original commit history and publishes isolated assets/webp-screenshots-giga2 branch only after success. Technical icon generator input explicitly exempt (System.Drawing installer generation); flag conversion/decoder and color verification pending. No new conversion success claimed yet.

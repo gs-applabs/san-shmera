@@ -9,6 +9,7 @@ from stage_webp_migration import plan,convert,sha
 from audit_asset_formats import git
 
 REFERENCES={"README.md","docs/SHOWCASE.md","docs/product-snapshots/README.md"}
+AUDIT_ONLY={"tools/apply_screenshot_webp.py"}
 EXPECTED={
 "details-dark-0325.png":"641df2c227eb88d473490515d5902d84bae2719b19a37a337311bcd98ed31e0b",
 "details-dark-0709.png":"7cf53f086804115a4bb470e6020a3a658651f3f91ef456a2ca05b125d56d1e8a",
@@ -36,7 +37,7 @@ def apply(root,stage):
         row=selected[name];source=root/"docs/product-snapshots"/name
         target=source.with_suffix(".webp")
         original=source.read_bytes()
-        if sha(original)!=expected or target.exists() or row.get("status")!="staged-lossless" or not set(row["references"])<=REFERENCES:
+        if sha(original)!=expected or target.exists() or row.get("status")!="staged-lossless" or not set(row["references"])<=REFERENCES|AUDIT_ONLY:
             raise ValueError("Unexpected original or reference: "+name)
         candidate=(stage/row["candidate"]).read_bytes()
         actual,_,_=convert(original)
@@ -48,12 +49,12 @@ def apply(root,stage):
         updated=old
         for source,target,_,_ in prepared:updated=updated.replace(source.name.encode(),target.name.encode())
         if old!=updated:modified[p]=updated
-    if len(modified)!=3:raise ValueError("Expected three reference files")
+    if not {root/"docs/SHOWCASE.md",root/"docs/product-snapshots/README.md"}<=modified.keys():raise ValueError("Expected screenshot index and showcase references")
     for source,target,candidate,_ in prepared:target.write_bytes(candidate)
     for p,updated in modified.items():p.write_bytes(updated)
     for source,_,_,_ in prepared:source.unlink()
     record={"purpose":"lossless-screenshot-migration","originalCommit":"6d197ad5b88fe62fe48adb0092a1bd7f94117de1","originalsPreservedInGitHistory":True,"files":[r for _,_,_,r in prepared]}
     (root/"docs/product-snapshots/webp-migration.json").write_text(json.dumps(record,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-    print("Migrated 14 screenshots with exact decoded equality and updated 3 reference files.")
+    print(f"Migrated 14 screenshots with exact decoded equality and updated {len(modified)} reference files.")
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,default=Path("."));p.add_argument("--stage",type=Path,required=True);a=p.parse_args();apply(a.root,a.stage)

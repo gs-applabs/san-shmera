@@ -15,7 +15,10 @@ internal sealed class CalendarBrowser : UserControl
     private readonly ContentControl _left=new();
     private readonly ComboBox _holidayYear=Combo(T("Έτος αργιών","Holiday year"),Enumerable.Range(1900,200).Select(y=>y.ToString(System.Globalization.CultureInfo.InvariantCulture)),100);
     private bool _changingYear;
-    private sealed record HolidayRow(Holiday Holiday,string Region){public string Label=>$"{Civil(Holiday.Date)} · {Holiday.Name} · {HolidayEvidence.For(Holiday,Region).Label(Loc.Language==\"en\")}";}
+    private sealed record HolidayRow(Holiday Holiday,string Region)
+    {
+        public string Label=>Civil(Holiday.Date)+" · "+Holiday.Name+" · "+HolidayEvidence.For(Holiday,Region).Label(Loc.Language=="en");
+    }
     private DateOnly _selected;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public CalendarBrowser(DayStore store,DateOnly selected,Action<DateOnly> open)
