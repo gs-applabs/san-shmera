@@ -14,8 +14,8 @@
 
 <table>
 <tr>
-<td width="50%" valign="top"><a href="docs/SHOWCASE.md"><img src="docs/product-snapshots/window-day-light.png" alt="window day light" width="100%"/></a><br/><sub>window day light</sub></td>
-<td width="50%" valign="top"><a href="docs/SHOWCASE.md"><img src="docs/product-snapshots/window-day-dark.png" alt="window day dark" width="100%"/></a><br/><sub>window day dark</sub></td>
+<td width="50%" valign="top"><a href="docs/SHOWCASE.md"><img src="docs/product-snapshots/window-day-light.webp" alt="window day light" width="100%"/></a><br/><sub>window day light</sub></td>
+<td width="50%" valign="top"><a href="docs/SHOWCASE.md"><img src="docs/product-snapshots/window-day-dark.webp" alt="window day dark" width="100%"/></a><br/><sub>window day dark</sub></td>
 </tr>
 </table>
 
