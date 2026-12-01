@@ -20,6 +20,29 @@ HASHES={
     "cultural-data/coastline.shp":"797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26",
     "cultural-data/met.json":"e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e"}
 LIMIT=32*1024*1024
+RETAINED={
+    "authority-candidates.json":(253779,"9c252c675fd557e073fc4f14a580a7939c7a100f17b2cc59219af515b1e47a76"),
+    "commons-rights-index.json":(18817,"71b9da5081e908403a31e21d2aa2c2ce83861907ce4bf8aa1e727bd44f96a641"),
+    "pleiades-delta.json":(736,"68085505f3b810d3eb35af426cff42178850ad1fb1ee106d88a8359893554d50")}
+def verify_retained(root):
+    root=Path(root)
+    if root.is_symlink() or not root.is_dir():raise ValueError("Invalid retained directory")
+    if {p.name for p in root.iterdir()}!=set(RETAINED)|{"manifest.json"}:raise ValueError("Unexpected retained files")
+    def read(name,limit):
+        p=root/name
+        if p.is_symlink() or not p.is_file() or p.stat().st_size>limit:raise ValueError("Invalid retained file: "+name)
+        with p.open("rb") as stream:data=stream.read(limit+1)
+        if len(data)>limit:raise ValueError("Oversized retained file")
+        return data
+    manifest=json.loads(read("manifest.json",65536))
+    expected={"schemaVersion":1,"purpose":"review-only","publicReleaseApproved":False,
+              "identityAssignmentApproved":False,"runId":RUN,"artifactId":ARTIFACT,"artifactSha256":SHA,
+              "upstreamMemberHashes":HASHES,"files":[{"file":name,"bytes":size,"sha256":hash_} for name,(size,hash_) in sorted(RETAINED.items())]}
+    if manifest!=expected:raise ValueError("Retained manifest mismatch")
+    for name,(size,hash_) in RETAINED.items():
+        data=read(name,size)
+        if len(data)!=size or digest(data)!=hash_:raise ValueError("Retained bytes mismatch: "+name)
+    return manifest
 def digest(b):return hashlib.sha256(b).hexdigest()
 def json_bytes(value):return (json.dumps(value,ensure_ascii=False,indent=2,sort_keys=True)+"\n").encode()
 def member(archive,suffix):
@@ -132,5 +155,8 @@ def retain(zip_path,old_places,out):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("zip",type=Path);p.add_argument("--old",type=Path,default=Path("cultural-data/places.csv"));p.add_argument("--out",type=Path,required=True)
-    a=p.parse_args();retain(a.zip,a.old,a.out)
+    p.add_argument("zip",type=Path,nargs="?");p.add_argument("--verify-only",action="store_true");p.add_argument("--old",type=Path,default=Path("cultural-data/places.csv"));p.add_argument("--out",type=Path,required=True)
+    a=p.parse_args()
+    if a.verify_only:print(json.dumps(verify_retained(a.out),indent=2))
+    elif a.zip is not None:retain(a.zip,a.old,a.out)
+    else:p.error("zip required unless --verify-only")

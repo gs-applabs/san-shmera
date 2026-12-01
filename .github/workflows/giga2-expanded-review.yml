@@ -1,0 +1,47 @@
+name: GIGA 2 expanded cultural source review
+on:
+  pull_request:
+    paths: ['tools/expand_giga2_review.py','tools/test_expand_giga2_review.py','.github/workflows/giga2-expanded-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  expand:
+    if: github.event_name == 'workflow_dispatch' || (github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Validate expansion safeguards
+        run: python -m unittest discover -s tools -p test_expand_giga2_review.py
+      - name: Fetch and validate independent source batches
+        run: python tools/expand_giga2_review.py
+      - name: Validate new museum sample with actual Core parser
+        if: always()
+        shell: pwsh
+        run: |
+          if (Test-Path source-staging/expanded-review/museum/met.json) {
+            $env:CHRON_SOURCE_STAGING=(Resolve-Path source-staging/expanded-review/museum).Path
+            dotnet test tests/Chronikologio.Core.Tests -c Release --filter "FullyQualifiedName~ExternalSourceStagingTests.MuseumActual" --logger "console;verbosity=detailed"
+            if ($LASTEXITCODE -ne 0) { throw 'New museum parser failed' }
+          }
+      - name: Verify originals unchanged
+        if: always()
+        shell: pwsh
+        run: |
+          python tools/retain_giga2_evidence.py --verify-only --out source-evidence/giga2-46505903627
+          if ($LASTEXITCODE -ne 0) { throw 'Retained evidence changed' }
+          $changes=git status --porcelain -- cultural-data source-evidence data
+          if ($LASTEXITCODE -ne 0 -or $changes) { throw 'Original corpus changed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: giga2-expanded-review
+          path: source-staging/expanded-review/
+          if-no-files-found: warn

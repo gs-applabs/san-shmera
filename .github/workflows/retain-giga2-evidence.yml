@@ -9,9 +9,6 @@ jobs:
     if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -21,27 +18,10 @@ jobs:
           python-version: '3.12'
       - name: Test evidence retention safeguards
         run: python -m unittest discover -s tools -p test_retain_giga2_evidence.py
-      - name: Fetch exact certified review artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Verify permanent retained evidence, no remote mutation
         run: |
-          gh api repos/gs-applabs/san-shmera/actions/artifacts/15420317246/zip > "$RUNNER_TEMP/giga2.zip"
-          echo "a5a7b8350efb2cc44b31d64fc42a6c19979a2719fd81b7e0a654b3d00f1fda10  $RUNNER_TEMP/giga2.zip" | sha256sum -c -
-      - name: Validate evidence and compare retained snapshot
-        run: |
-          python tools/retain_giga2_evidence.py "$RUNNER_TEMP/giga2.zip" --out source-evidence/giga2-46505903627
-          test -z "$(git status --porcelain -- cultural-data)"
-      - name: Publish isolated evidence branch only
-        run: |
-          branch=evidence/giga2-46505903627
-          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
-            echo "Evidence branch already exists; refusing to overwrite"; exit 1
-          fi
-          git add -- source-evidence/giga2-46505903627
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Retain pinned GIGA 2 authority evidence and Pleiades delta"
-          git push origin "HEAD:refs/heads/$branch"
+          python tools/retain_giga2_evidence.py --verify-only --out source-evidence/giga2-46505903627
+          test -z "$(git status --porcelain -- cultural-data source-evidence)"
       - uses: actions/upload-artifact@v4
         with:
           name: giga2-retained-evidence

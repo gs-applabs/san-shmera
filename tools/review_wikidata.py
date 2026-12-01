@@ -16,13 +16,13 @@ def unique_pairs(pairs):
         result[key]=value
     return result
 
-def project(raw):
+def project(raw,ids=IDS):
     if not raw or len(raw)>MAX_BYTES: raise ValueError("Invalid upstream length")
     root=json.loads(raw,object_pairs_hook=unique_pairs)
     entities=root["entities"]
-    if not isinstance(entities,dict) or set(entities)!=set(IDS): raise ValueError("Unexpected Wikidata entity set")
+    if not isinstance(entities,dict) or set(entities)!=set(ids): raise ValueError("Unexpected Wikidata entity set")
     rows=[]
-    for qid in IDS:
+    for qid in ids:
         entity=entities[qid]
         if entity.get("id")!=qid or entity.get("type")!="item" or "missing" in entity: raise ValueError("Invalid Wikidata identity")
         revision=entity.get("lastrevid")

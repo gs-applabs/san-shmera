@@ -79,7 +79,7 @@
       "datasetVersion": "Bounded wbgetentities review, per-entity lastrevid and raw SHA-256",
       "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "licenseEvidence": "Structured data in the main, Property, Lexeme and EntitySchema namespaces is CC0. Other content is not automatically CC0.",
-      "nextAction": "Five exact authority candidates retained and available for offline review. Verify local identity mapping independently before any merge.",
+      "nextAction": "Five exact authority candidates retained and available for offline review. Verify local identity mapping independently before any merge. New expansion requests 20 distinct QID candidates in four bounded batches; actual retrieval and mapping pending.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "9b5fb43419451885b16acfbc808d13c4df0f2fe1d1bb5dca1ad4b31a5b5d8e19",
       "sampleCount": 5,
@@ -104,7 +104,7 @@
       "datasetVersion": null,
       "termsUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "licenseEvidence": "File-level reuse conditions vary; inspect actual file description, source, authorship, attribution and license. No blanket rights approval.",
-      "nextAction": "18 source groups retained; 24 local files differ from original bytes. Review derivative equivalence, authors, attribution and rights per file; no release approval.",
+      "nextAction": "18 source groups retained; 24 local files differ from original bytes. Review derivative equivalence, authors, attribution and rights per file; no release approval. New review requests up to 100 additional eligible file-page groups, excluding retained titles; original-byte checks are evidence only.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
       "reviewedTitleCount": 18,
@@ -129,7 +129,7 @@
       "datasetVersion": null,
       "termsUrl": "https://www.metmuseum.org/policies/image-resources",
       "licenseEvidence": "Official Met Open Access policy confirms CC0 for eligible public-domain images and basic collection data. Retained eight-object sample includes metadata only and original credit lines.",
-      "nextAction": "Review exact eight eligible object records and retained hash; no image bytes or distribution approval.",
+      "nextAction": "Review exact eight eligible object records and retained hash; no image bytes or distribution approval. New review requests up to 32 additional search hits over four pages, excluding existing IDs and requiring explicit public-domain eligibility; actual count and independent Core validation pending.",
       "sampleSha256": "e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e"
     },
     {

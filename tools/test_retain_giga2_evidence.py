@@ -1,9 +1,19 @@
 import io
 import unittest
 import zipfile
-from retain_giga2_evidence import compare_places, member, review_commons, local_identity
+from retain_giga2_evidence import compare_places, member, review_commons, local_identity, verify_retained
 
 class EvidenceTests(unittest.TestCase):
+    def test_real_retained_snapshot_and_modified_manifest(self):
+        import shutil, tempfile, json
+        from pathlib import Path
+        root=Path(__file__).resolve().parents[1]/"source-evidence/giga2-46505903627"
+        self.assertFalse(verify_retained(root)["publicReleaseApproved"])
+        with tempfile.TemporaryDirectory() as temp:
+            copy=Path(temp)/"copy";shutil.copytree(root,copy)
+            manifest=copy/"manifest.json";data=json.loads(manifest.read_text())
+            data["publicReleaseApproved"]=True;manifest.write_text(json.dumps(data))
+            with self.assertRaises(ValueError):verify_retained(copy)
     def test_compare_by_id_not_line_order(self):
         old=b"id,title,provenance,uri\n1,A,p,u\n2,B,p,u\n3,C,p,u\n"
         new=b"id,title,provenance,uri\n2,B,p,u\n1,A,changed,u\n4,D,p,u\n"
