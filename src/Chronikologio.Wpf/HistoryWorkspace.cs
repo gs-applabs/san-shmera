@@ -18,6 +18,7 @@ internal sealed class HistoryWorkspace : UserControl
     private readonly TextBlock _detail=Text(),_status=Text();
     private readonly Button _copy,_sources,_sameYear,_sameName,_atlas,_sameSource;
     private readonly Action<string>? _searchAtlas;
+    private readonly string? _authorityPath;
     private readonly CataloguePager _pager;
     private readonly ComboBox _period=Combo(T("Χρονολογικό διάστημα","Date range"),new[]{T("Επιλέξτε διάστημα","Choose range"),T("Προ Χριστού","BCE"),"1–499","500–1499","1500–1799","1800–1899","1900–1999","2000–9999"},160);
     private static readonly (int From,int To)[] Periods=[(-99999,-1),(1,499),(500,1499),(1500,1799),(1800,1899),(1900,1999),(2000,9999)];
@@ -26,9 +27,9 @@ internal sealed class HistoryWorkspace : UserControl
     private sealed record Filters(string Query,string Kind,int? From,int? To,bool Verified,string Region,string Theme="");
     private Filters? _active;
     private static readonly string[] Kinds=["all","event","birth","death"];
-    public HistoryWorkspace(DayStore store,Action<string>? searchAtlas=null)
+    public HistoryWorkspace(DayStore store,Action<string>? searchAtlas=null,string? authorityPath=null)
     {
-        _searchAtlas=searchAtlas;
+        _searchAtlas=searchAtlas;_authorityPath=authorityPath;
         _atlas=Button(T("Αναζήτηση στον άτλαντα","Search atlas"),SearchAtlas);_atlas.IsEnabled=false;
         _atlas.ToolTip=T("Αναζήτηση του ενεργού όρου ως ονόματος τόπου, όχι πιστοποιημένη γεωγραφική σύνδεση.","Search the submitted term as a place name, not a verified geographic link.");
         _catalog=new HistoryCatalog(store,Loc.Language);
@@ -43,7 +44,7 @@ internal sealed class HistoryWorkspace : UserControl
         _sameSource=Button(T("Κοινή πηγή","Shared source"),SameSource);
         var page=Page(T("Ιστορική βιβλιοθήκη","History library"),T("Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.","Dated records from the existing DayStore · negative years for BCE · verification as recorded."),
             Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(),true)),
-            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_sameSource,_atlas),Row(_period,Button(T("Εφαρμογή διαστήματος","Apply range"),ApplyPeriod)),Row(_theme,Button(T("Θεματικό χρονολόγιο","Topic timeline"),ApplyTheme)),_pager.View,_status);
+            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_sameSource,_atlas,Button(T("Ιστορικές ταυτότητες","Historical identities"),ShowAuthority)),Row(_period,Button(T("Εφαρμογή διαστήματος","Apply range"),ApplyPeriod)),Row(_theme,Button(T("Θεματικό χρονολόγιο","Topic timeline"),ApplyTheme)),_pager.View,_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         Refresh();
@@ -127,6 +128,13 @@ internal sealed class HistoryWorkspace : UserControl
         _query.Text="";_from.Text=_to.Text=year.ToString(CultureInfo.InvariantCulture);
         _kind.SelectedIndex=_region.SelectedIndex=_theme.SelectedIndex=_period.SelectedIndex=0;_verified.IsChecked=false;
         _timeline.IsChecked=true;Refresh();
+    }
+    private void ShowAuthority()
+    {
+        var entry=_list.SelectedItem as HistoryCatalog.Entry;
+        var query=entry?.Kind is "birth" or "death"?entry.Title:"";
+        var dialog=new AuthorityReviewWindow(Window.GetWindow(this),_authorityPath,query);
+        dialog.ShowDialog();
     }
     private void SameName()=>ShowReferences(false);
     private void SameSource()=>ShowReferences(true);
@@ -227,6 +235,11 @@ internal sealed class HistoryWorkspace : UserControl
             _pager.PreviousForSmoke();if(_pager.Offset!=0)throw new Exception("History previous page failed.");
             Refresh();if(_pager.Total!=0||_list.Items.Count!=0)throw new Exception("New filter did not reset page.");
             Reset();
+        }
+        if(_authorityPath is not null&&System.IO.File.Exists(_authorityPath))
+        {
+            var authority=new AuthorityReviewWindow(Window.GetWindow(this),_authorityPath,"");
+            try{authority.RunSmoke();}finally{authority.Close();}
         }
         var questions=_catalog.CreateYearQuiz(3,new Random(42));
         if(questions.Count==0)

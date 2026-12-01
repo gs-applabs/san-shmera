@@ -344,7 +344,7 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate,_store.Region));
     private AstronomyWorkspace ShowAstronomy()=>ShowWorkspace(new AstronomyWorkspace(CurrentDate,_settings.AstronomySite=="auto"?(_store.Region=="cy"?"nicosia":"athens"):_settings.AstronomySite,site=>{_settings.AstronomySite=site;SaveSettings();}));
-    private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store,term=>ShowAtlas().SearchForTerm(term)));
+    private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store,term=>ShowAtlas().SearchForTerm(term),Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46505903627","authority-candidates.json")));
     private void NavigateDate(DateOnly d){_model.SetDate(d);_model.SelectSection.Execute("all");_model.Filter="";ShowDay();}
     private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
     private NameSearchWorkspace ShowNames()=>ShowWorkspace(new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));

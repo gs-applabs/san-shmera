@@ -14,7 +14,7 @@
       "datasetVersion": "Rolling GIS snapshot candidate; v4.1 archival release remains separate",
       "termsUrl": "https://pleiades.stoa.org/downloads",
       "licenseEvidence": "Official downloads and citation guidance confirm CC BY 3.0. The exact rolling GIS snapshot is retained with source provenance and SHA-256; verify contributor-level attribution before distribution.",
-      "nextAction": "Retained 42,439 places; exact snapshot and offline WPF verified. Prepare attribution notice and review contributor-level provenance; no public distribution authorization. Latest staged snapshot differs by SHA-256; compare records by ID before replacing exact retained corpus.",
+      "nextAction": "Review 31 changed records against exact retained snapshot; no addition/removal. Do not replace before attribution and record-level review.",
       "archiveSha256": "2f5fb39157446baae68ab67dff41b855a3cdd0e0c3395362b4673692251fb7f8",
       "artifactName": "cultural-development-pack (15358544552)",
       "reviewer": null,
@@ -40,7 +40,16 @@
       "citationUrl": "https://pleiades.stoa.org/help/how-to-cite-pleiades",
       "creditsUrl": "https://pleiades.stoa.org/credits",
       "latestReviewMemberSha256": "3baeb602f9376d933722e563f154bdf5f3e8b078ec350e4e49cb99bec2d13ccd",
-      "latestValidatedRunId": 46505903627
+      "latestValidatedRunId": 46505903627,
+      "retentionRunId": 46569243155,
+      "delta": {
+        "oldCount": 42439,
+        "newCount": 42439,
+        "changed": 31,
+        "unchanged": 42408,
+        "added": 0,
+        "removed": 0
+      }
     },
     {
       "id": "EXT-02",
@@ -70,7 +79,7 @@
       "datasetVersion": "Bounded wbgetentities review, per-entity lastrevid and raw SHA-256",
       "termsUrl": "https://www.wikidata.org/wiki/Wikidata:Licensing",
       "licenseEvidence": "Structured data in the main, Property, Lexeme and EntitySchema namespaces is CC0. Other content is not automatically CC0.",
-      "nextAction": "Five actual authority candidates retrieved and validated in run 46424401294. Preserve exact evidence artifact and independently review local record mapping before merging. Pinned retention workflow prepares evidence branch; permanent retention is pending successful execution.",
+      "nextAction": "Five exact authority candidates retained and available for offline review. Verify local identity mapping independently before any merge.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "9b5fb43419451885b16acfbc808d13c4df0f2fe1d1bb5dca1ad4b31a5b5d8e19",
       "sampleCount": 5,
@@ -79,7 +88,9 @@
       "sampleSha256": "9c252c675fd557e073fc4f14a580a7939c7a100f17b2cc59219af515b1e47a76",
       "latestValidatedRunId": 46505903627,
       "latestArtifactId": 15420317246,
-      "latestArtifactSha256": "a5a7b8350efb2cc44b31d64fc42a6c19979a2719fd81b7e0a654b3d00f1fda10"
+      "latestArtifactSha256": "a5a7b8350efb2cc44b31d64fc42a6c19979a2719fd81b7e0a654b3d00f1fda10",
+      "retentionRunId": 46569243155,
+      "retainedBranch": "evidence/giga2-46505903627"
     },
     {
       "id": "EXT-04",
@@ -93,7 +104,7 @@
       "datasetVersion": null,
       "termsUrl": "https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia",
       "licenseEvidence": "File-level reuse conditions vary; inspect actual file description, source, authorship, attribution and license. No blanket rights approval.",
-      "nextAction": "All 18 high-priority source groups resolved to original Commons file metadata in run 46424401294; compare local assets against source and review actual rights before approval. Pinned retention workflow prepares evidence branch; permanent retention is pending successful execution.",
+      "nextAction": "18 source groups retained; 24 local files differ from original bytes. Review derivative equivalence, authors, attribution and rights per file; no release approval.",
       "validatedRunId": 46424401294,
       "upstreamSha256": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
       "reviewedTitleCount": 18,
@@ -102,7 +113,9 @@
       "artifactUrl": "https://github.com/gs-applabs/san-shmera/actions/runs/46424401294/artifacts/15379274928",
       "latestValidatedRunId": 46505903627,
       "latestArtifactId": 15420317246,
-      "latestArtifactSha256": "a5a7b8350efb2cc44b31d64fc42a6c19979a2719fd81b7e0a654b3d00f1fda10"
+      "latestArtifactSha256": "a5a7b8350efb2cc44b31d64fc42a6c19979a2719fd81b7e0a654b3d00f1fda10",
+      "retentionRunId": 46569243155,
+      "retainedBranch": "evidence/giga2-46505903627"
     },
     {
       "id": "EXT-05",
