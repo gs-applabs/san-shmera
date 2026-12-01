@@ -1,47 +1,29 @@
-name: Permanently retain final Commons evidence
+name: Verify complete Commons evidence and derivative queue
 on:
   pull_request:
-    paths: ['tools/retain_final_rights.py','.github/workflows/retain-final-rights.yml','source-evidence/giga2-46579465038/**']
+    paths: ['tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
 permissions:
   contents: read
 jobs:
-  retain:
-    if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
+  verify:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Fetch pinned final artifact and verify exact review coverage
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api repos/gs-applabs/san-shmera/actions/artifacts/15453818683/zip > "$RUNNER_TEMP/final.zip"
-          python tools/retain_final_rights.py "$RUNNER_TEMP/final.zip"
-      - name: Publish reviewed evidence without altering original data
-        run: |
-          test -z "$(git status --porcelain -- cultural-data data source-evidence/giga2-46505903627 source-evidence/giga2-46571820545 source-evidence/giga2-46574317994 source-evidence/giga2-46578493114)"
-          git add -- source-evidence/giga2-46579465038
-          branch=evidence/giga2-46579465038
-          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
-            git fetch origin "refs/heads/$branch"
-            git diff --cached --exit-code FETCH_HEAD -- source-evidence/giga2-46579465038
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Retain final exact Commons evidence and combined coverage report"
-          git push origin "HEAD:refs/heads/$branch"
+      - name: Verify permanent final evidence offline
+        run: python tools/retain_final_rights.py --verify-only
+      - name: Test source-specific hash grouping and mutation detection
+        run: python -m unittest discover -s tools -p test_build_derivative_review_queue.py
+      - name: Build exact local derivative review queue
+        run: python tools/build_derivative_review_queue.py --out source-staging/derivative-review/queue.json
+      - name: Verify original corpus unchanged
+        run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: giga2-final-commons-retained
-          path: source-evidence/giga2-46579465038/
+          name: commons-derivative-review-queue
+          path: source-staging/derivative-review/
           if-no-files-found: warn
