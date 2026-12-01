@@ -33,6 +33,25 @@ public class FeedExchangeTests
         Assert.True(System.Text.Encoding.UTF8.GetByteCount(json) < 256 * 1024);   // the Crawler refuses bigger files
     }
 
+    [Theory]
+    [InlineData("ar-SA")]
+    [InlineData("th-TH")]
+    [InlineData("el-GR")]
+    public void ExchangeDatesRemainGregorianIsoUnderDifferentCalendars(string culture)
+    {
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
+            using var doc = JsonDocument.Parse(FeedExchange.Build(Store, Day));
+            var dates = doc.RootElement.GetProperty("days").EnumerateArray()
+                .Select(d => d.GetProperty("date").GetString()).ToArray();
+            Assert.Equal(Enumerable.Range(0, FeedExchange.DaysAhead)
+                .Select(i => Day.AddDays(i).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)), dates);
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = before; }
+    }
+
     [Fact]
     public void ConcurrentPublishLeavesValidJsonAndNoTemporaryFiles()
     {

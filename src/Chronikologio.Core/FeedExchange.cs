@@ -39,7 +39,8 @@ public static class FeedExchange
             {
                 var date = from.AddDays(i);
                 w.WriteStartObject();
-                w.WriteString("date", date.ToString("yyyy-MM-dd"));
+                // Schema 1 uses Gregorian ISO dates, independent of the UI culture/calendar.
+                w.WriteString("date", date.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture));
                 w.WriteStartArray("lines");
                 foreach (var item in SanSimeraFeed.BuildForTicker(store, date).Take(12))
                     if (!string.IsNullOrWhiteSpace(item.Text)) w.WriteStringValue(item.Text);
