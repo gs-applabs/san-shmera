@@ -134,4 +134,83 @@ public static class IcsRuleEditor
         AdvancedIcsImport.ValidateOriginal(candidate);
         return candidate;
     }
+
+    public sealed record ExceptionTarget(string Uid,string RecurrenceId,string Summary,string Start,string End,string Status,
+        bool HasStart,bool HasEnd,int ComponentOffset,string SourceHash)
+    {
+        public string Label=>Uid+" · "+RecurrenceId+" · "+Summary;
+    }
+    private static string SourceHash(string source)=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(source)));
+    private static (string Header,string Value) Property(Line line)
+    {
+        int colon=line.Text.IndexOf(':');
+        return colon<=0?("",""):(line.Text[..colon],line.Text[(colon+1)..]);
+    }
+    private static IEnumerable<List<Line>> Components(string source)
+    {
+        List<Line>? rows=null;
+        foreach(var line in LogicalLines(source))
+        {
+            if(line.Text.Equals("BEGIN:VEVENT",StringComparison.OrdinalIgnoreCase))rows=new(){line};
+            else if(rows is not null)
+            {
+                rows.Add(line);
+                if(line.Text.Equals("END:VEVENT",StringComparison.OrdinalIgnoreCase)){yield return rows;rows=null;}
+            }
+        }
+    }
+    private static string PropertyKey(Line line)=>Property(line).Header.Split(';')[0].ToUpperInvariant();
+    public static IReadOnlyList<ExceptionTarget> FindExceptions(string source)
+    {
+        AdvancedIcsImport.ValidateOriginal(source);
+        var hash=SourceHash(source);
+        var result=new List<ExceptionTarget>();
+        foreach(var rows in Components(source))
+        {
+            Line? Get(string key)=>rows.SingleOrDefault(l=>PropertyKey(l)==key);
+            string Value(string key)=>Get(key) is { } line?Property(line).Value:"";
+            var rid=Get("RECURRENCE-ID");
+            if(rid is null)continue;
+            result.Add(new(Value("UID"),rid.Text,Value("SUMMARY"),Value("DTSTART"),Value("DTEND"),Value("STATUS"),
+                Get("DTSTART") is not null,Get("DTEND") is not null,rows[0].Offset,hash));
+        }
+        return result.AsReadOnly();
+    }
+    public static string ReplaceException(string source,ExceptionTarget target,string start,string end,string status)
+    {
+        if(!FindExceptions(source).Contains(target))throw new InvalidOperationException("The selected exception source changed.");
+        if(status is not ("" or "CONFIRMED" or "TENTATIVE" or "CANCELLED"))throw new InvalidDataException("Invalid exception status.");
+        var rows=Components(source).Single(x=>x[0].Offset==target.ComponentOffset);
+        var edits=new List<(int Offset,int Length,string Text)>();
+        void Update(string key,string previous,string value,bool existing,bool isDate)
+        {
+            if(previous==value)return;
+            var line=rows.SingleOrDefault(l=>PropertyKey(l)==key);
+            if(isDate)
+            {
+                // Preserve VALUE/TZID and the timestamp kind; no new endpoint property.
+                if(!existing||line is null||value.Length!=previous.Length||
+                    !DateTime.TryParseExact(value,new[]{"yyyyMMdd","yyyyMMdd'T'HHmmss","yyyyMMdd'T'HHmmss'Z'"},CultureInfo.InvariantCulture,DateTimeStyles.None,out _)||
+                    previous.EndsWith('Z')!=value.EndsWith('Z'))throw new InvalidDataException("Invalid or incompatible exception timestamp.");
+            }
+            if(line is not null)
+            {
+                var nl=line.Newline.Length==0?"\r\n":line.Newline;
+                edits.Add((line.Offset,line.Length,value.Length==0?"":Property(line).Header+":"+value+nl));
+            }
+            else if(value.Length!=0)
+            {
+                var last=rows[^1];var nl=last.Newline.Length==0?"\r\n":last.Newline;
+                edits.Add((last.Offset,0,key+":"+value+nl));
+            }
+        }
+        Update("DTSTART",target.Start,start,target.HasStart,true);
+        Update("DTEND",target.End,end,target.HasEnd,true);
+        Update("STATUS",target.Status,status,true,false);
+        var candidate=source;
+        foreach(var edit in edits.OrderByDescending(e=>e.Offset))
+            candidate=candidate[..edit.Offset]+edit.Text+candidate[(edit.Offset+edit.Length)..];
+        AdvancedIcsImport.ValidateOriginal(candidate);
+        return candidate;
+    }
 }

@@ -2,6 +2,13 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL completion — visual exception editor and certification freeze (02/12/2026)
+
+- b73aaf0 exact focused ICS run 46856663091 job 143374904036: 67/67 PASS, zero failures/skips. Full Windows/installer/resource gates were still in progress at checkpoint.
+- Add graphical editor for existing detached VEVENT exceptions: edit existing DTSTART/DTEND in their original timestamp type, set/remove STATUS, preserve RECURRENCE-ID, UID, TZID, DURATION, notes and unrelated bytes, validate source and selected range before saving via existing archive workflow. Stale source SHA rejected. Six new parameterized Core cases and WPF smoke. Creating new exceptions graphically and arbitrary mixed historical recurrence remain separate limitations.
+- Windows and long-resource concurrency keyed by exact SHA, so new commits cannot cancel older running certification. WPF gate explicitly includes ICS changes. Do not call a cancelled run passed. No public release authorized: 591 derivative identity tasks, 3450 restricted Synaxarion rows, 15 atlas review cases, full rights and remaining parity/recovery requirements remain. Freeze candidate for CI before further feature additions; no percentage inferred from test count. No user data or original corpus modified.
+
+
 ### GIGA 2 / ICS functional follow-up — exact DTEND anchor duration (02/12/2026)
 
 - eb4ca56: 19/22 CI PASS, 3 in progress, no failures at checkpoint. Dedicated exact-SHA ICS run 46855646118 job 143371378161 PASS: 58 passed, 0 failed, 0 skipped. The previous explicit DURATION changes are thus certified by targeted tests.

@@ -1,7 +1,7 @@
 name: WPF desktop preview
 on:
   pull_request:
-    paths: ['src/Chronikologio.Wpf/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
+    paths: ['src/Chronikologio.Wpf/**', 'src/Chronikologio.Ics/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
   workflow_dispatch:
 permissions:
   contents: read

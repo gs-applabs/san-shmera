@@ -118,7 +118,15 @@ internal sealed class IcsArchiveWindow : Window
             }
             catch(Exception ex) when(ex is IOException or InvalidDataException or ArgumentException or InvalidOperationException){status.Text=ex.Message;}
         });
-        header.Children.Add(Row(rules,validate,save,cancel));header.Children.Add(status);
+        var exceptions=Button(T("Εξαιρέσεις επανάληψης","Recurrence exceptions"),()=>{
+            try
+            {
+                var dialog=new IcsExceptionWindow(window,editor.Text,a,b);
+                if(dialog.ShowDialog()==true&&dialog.Candidate is string candidate)editor.Text=candidate;
+            }
+            catch(Exception ex) when(ex is IOException or InvalidDataException or ArgumentException or InvalidOperationException){status.Text=ex.Message;}
+        });
+        header.Children.Add(Row(rules,exceptions,validate,save,cancel));header.Children.Add(status);
         DockPanel.SetDock(header,Dock.Top);layout.Children.Add(header);layout.Children.Add(editor);window.Content=layout;
         window.ShowDialog();
     });
@@ -143,6 +151,9 @@ internal sealed class IcsArchiveWindow : Window
         // The archive window is not shown in this headless smoke path. Use its already shown shell owner.
         var ruleWindow=new IcsRuleWindow(Owner,_archive.ReadForEdit(entry.Id),a,b);
         try{ruleWindow.RunSmoke();}finally{ruleWindow.Close();}
+        var synthetic="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Synthetic//EN\r\nBEGIN:VEVENT\r\nUID:exception\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260325T090000Z\r\nRRULE:FREQ=DAILY;COUNT=2\r\nSUMMARY:Master\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:exception\r\nDTSTAMP:20260101T000000Z\r\nRECURRENCE-ID:20260326T090000Z\r\nDTSTART:20260326T100000Z\r\nSUMMARY:Moved\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        var exceptionWindow=new IcsExceptionWindow(Owner,synthetic,new(2026,3,25),new(2026,3,26));
+        try{exceptionWindow.RunSmoke();}finally{exceptionWindow.Close();}
         var preview=_archive.Preview(entry.Id,a,b);
         if(preview.Events.Count!=3)throw new Exception("Archived advanced ICS preview failed.");
         var output=source+".archive-copy";
