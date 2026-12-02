@@ -23,31 +23,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ] || git diff-tree --no-commit-id --name-only -r HEAD | grep -Eq '^tools/(commons-original-pilot\.json|commons_original_pilot\.py); then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "run=false" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: actions/setup-python@v5
-        if: steps.scope.outputs.run == 'true'
-        with:
-          python-version: '3.12'
-      - name: Verify offline bounds and build exact queue
-        if: steps.scope.outputs.run == 'true'
-        run: |
-          python -m pip install Pillow==12.2.0
-          python -m unittest discover -s tools -p test_commons_original_pilot.py
-          python tools/build_derivative_review_queue.py --out source-staging/original-pilot/queue.json
-      - name: Retrieve exact small original batch and compare
-        if: steps.scope.outputs.run == 'true'
-        run: python tools/commons_original_pilot.py source-staging/original-pilot/queue.json --out source-staging/original-pilot/report.json
-      - uses: actions/upload-artifact@v4
-        if: always() && steps.scope.outputs.run == 'true'
-        with:
-          name: commons-original-pilot-report
-          path: source-staging/original-pilot/report.json
-          if-no-files-found: warn
-; then
+          if [ "$EVENT" = workflow_dispatch ] || git diff-tree --no-commit-id --name-only -r HEAD | grep -Eq '^tools/(commons-original-pilot\.json|commons_original_pilot\.py|test_commons_original_pilot\.py)$' || git diff-tree --no-commit-id --name-only -r HEAD | grep -Fxq '.github/workflows/commons-original-pilot.yml'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
