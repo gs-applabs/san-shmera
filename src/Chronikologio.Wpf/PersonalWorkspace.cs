@@ -172,9 +172,13 @@ internal sealed class PersonalWorkspace : UserControl
     });
     private void MergeCombined()=>Guard(()=>{
         if(_snapshot is null||!ConfirmDiscard())return;
-        if(Pick(false,"Chronikologio backup (*.json)|*.json") is not string path)return;
-        if(MessageBox.Show(Window.GetWindow(this),T("Συγχώνευση τοπικών εγγραφών και πρωτοτύπων χωρίς αντικατάσταση;","Merge local entries and original ICS without overwriting?"),"Backup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        var result=_archive.MergeCombinedBackup(_store,path,_snapshot.Revision);
+        var pending=_archive.HasPendingCombinedBackup;
+        string? path=pending?null:Pick(false,"Chronikologio backup (*.json)|*.json");
+        if(!pending&&path is null)return;
+        var message=pending?T("Βρέθηκε ημιτελής εισαγωγή πλήρους backup. Συνέχιση χωρίς αντικατάσταση τρεχουσών εγγραφών;","An interrupted full backup import was found. Resume without overwriting current entries?"):
+            T("Συγχώνευση τοπικών εγγραφών και πρωτοτύπων χωρίς αντικατάσταση;","Merge local entries and original ICS without overwriting?");
+        if(MessageBox.Show(Window.GetWindow(this),message,"Backup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        var result=pending?_archive.ResumeCombinedBackup(_store,_snapshot.Revision):_archive.MergeCombinedBackup(_store,path!,_snapshot.Revision);
         Apply(result.Calendar);_status.Text+=" · "+T("Νέα πρωτότυπα: ","New originals: ")+result.OriginalsAdded+" · "+T("Ίδια πρωτότυπα: ","Identical originals: ")+result.OriginalsIdentical;
     });
     private void OpenArchive()=>Guard(()=>{

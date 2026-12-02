@@ -114,4 +114,63 @@ public sealed class IcsArchiveTests:IDisposable
         Assert.Throws<InvalidDataException>(()=>fresh.Import(path,day,day));
         Assert.Empty(fresh.List());
     }
+
+    [Theory]
+    [InlineData(false,false)]
+    [InlineData(true,false)]
+    [InlineData(true,true)]
+    public void InterruptedReplacementRecoversAtEveryDurableStage(bool newWritten,bool oldRemoved)
+    {
+        var dir=Path.Combine(_root,"archive");var archive=new IcsArchive(dir);var day=new DateOnly(2026,3,25);
+        var entry=archive.Import(Source(),day,day);
+        var updated=System.Text.Encoding.UTF8.GetBytes(archive.ReadForEdit(entry.Id).Replace("Archived fixture","Recovered fixture"));
+        var id=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(updated)).ToLowerInvariant();
+        var pending=Path.Combine(dir,"replacement.pending.json");
+        File.WriteAllBytes(pending,System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(new{OldId=entry.Id,NewId=id,Bytes=updated}));
+        if(newWritten)File.WriteAllBytes(Path.Combine(dir,id+".ics"),updated);
+        if(oldRemoved)File.Delete(Path.Combine(dir,entry.Id+".ics"));
+        var reopened=new IcsArchive(dir);
+        Assert.Equal(id,Assert.Single(reopened.List()).Id);
+        Assert.False(File.Exists(pending));
+        Assert.False(File.Exists(Path.Combine(dir,entry.Id+".ics")));
+        Assert.All(reopened.Preview(id,day,day).Events,e=>Assert.Equal("Recovered fixture",e.Title));
+    }
+    [Fact]
+    public void CorruptReplacementJournalPreservesOriginal()
+    {
+        var dir=Path.Combine(_root,"archive");var archive=new IcsArchive(dir);var day=new DateOnly(2026,3,25);
+        var entry=archive.Import(Source(),day,day);
+        File.WriteAllText(Path.Combine(dir,"replacement.pending.json"),"{}");
+        Assert.Throws<InvalidDataException>(()=>archive.List());
+        Assert.True(File.Exists(Path.Combine(dir,entry.Id+".ics")));
+    }
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void InterruptedCombinedBackupResumesWithoutOverwriting(bool archiveAlreadyWritten)
+    {
+        var day=new DateOnly(2026,3,25);var path=Source();
+        var sourceArchive=new IcsArchive(Path.Combine(_root,"source"));
+        var entry=sourceArchive.Import(path,day,day);
+        var sourceCalendar=new PersonalCalendar(Path.Combine(_root,"source.json"),true);
+        var fixture=new PersonalEvent(Guid.NewGuid(),day,"Original",PersonalEventKind.Other,false);
+        sourceCalendar.Save("",new[]{fixture});
+        var backup=Path.Combine(_root,"full.json");sourceArchive.WriteCombinedBackup(sourceCalendar,backup);
+        var dir=Path.Combine(_root,"target");Directory.CreateDirectory(dir);
+        var localCalendar=new PersonalCalendar(Path.Combine(_root,"target.json"),true);
+        var local=fixture with {Title="Local edit"};
+        var revision=localCalendar.Save("",new[]{local}).Revision;
+        File.Copy(backup,Path.Combine(dir,"combined.pending.json"));
+        if(archiveAlreadyWritten)File.Copy(path,Path.Combine(dir,entry.Id+".ics"));
+        File.Delete(backup);
+        var reopened=new IcsArchive(dir);
+        Assert.True(reopened.HasPendingCombinedBackup);
+        Assert.Throws<InvalidOperationException>(()=>reopened.List());
+        Assert.Throws<InvalidOperationException>(()=>reopened.ResumeCombinedBackup(localCalendar,"stale"));
+        var result=reopened.ResumeCombinedBackup(localCalendar,revision);
+        Assert.Equal(archiveAlreadyWritten?0:1,result.OriginalsAdded);
+        Assert.Equal(local,Assert.Single(localCalendar.Load().Events));
+        Assert.Equal(entry,Assert.Single(reopened.List()));
+        Assert.False(reopened.HasPendingCombinedBackup);
+    }
 }

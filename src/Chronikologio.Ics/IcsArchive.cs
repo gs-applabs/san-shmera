@@ -42,7 +42,57 @@ public sealed class IcsArchive
         try{return new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF');}
         catch(DecoderFallbackException ex){throw new InvalidDataException("Invalid ICS UTF-8.",ex);}
     }
+    private string ReplacementPath=>Path.Combine(_root,"replacement.pending.json");
+    private string CombinedPath=>Path.Combine(_root,"combined.pending.json");
+    public bool HasPendingCombinedBackup=>File.Exists(CombinedPath);
+    private sealed record Replacement(string OldId,string NewId,byte[] Bytes);
+    private FileStream LockArchive()
+    {
+        EnsureRoot();
+        var path=Path.Combine(_root,"archive.lock");
+        if(File.Exists(path))RejectLink(path);
+        return new FileStream(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+    }
+    private void CheckCombined()
+    {
+        if(HasPendingCombinedBackup)throw new InvalidOperationException("Interrupted combined backup: resume it in Personal Calendar before using the archive.");
+    }
+    private static byte[] ReadBounded(string path,int max)
+    {
+        RejectLink(path);
+        using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
+        if(stream.Length<=0||stream.Length>max)throw new InvalidDataException("Invalid transaction file size.");
+        var bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);
+        if(stream.ReadByte()!=-1)throw new InvalidDataException("Transaction file changed during read.");
+        return bytes;
+    }
+    private void RecoverReplacement()
+    {
+        if(!File.Exists(ReplacementPath))return;
+        Replacement pending;
+        try{pending=JsonSerializer.Deserialize<Replacement>(ReadBounded(ReplacementPath,2*AdvancedIcsImport.MaxBytes))??throw new InvalidDataException("Invalid replacement journal.");}
+        catch(JsonException ex){throw new InvalidDataException("Invalid replacement journal.",ex);}
+        if(!ValidId(pending.OldId)||!ValidId(pending.NewId)||pending.OldId==pending.NewId||
+           pending.Bytes is null||pending.Bytes.Length==0||pending.Bytes.Length>AdvancedIcsImport.MaxBytes||
+           Digest(pending.Bytes)!=pending.NewId)throw new InvalidDataException("Invalid replacement journal identity.");
+        AdvancedIcsImport.ValidateOriginal(Decode(pending.Bytes));
+        var oldPath=PathFor(pending.OldId);var newPath=PathFor(pending.NewId);
+        bool hasOld=File.Exists(oldPath),hasNew=File.Exists(newPath);
+        if(!hasOld&&!hasNew)throw new InvalidDataException("Both replacement originals are missing.");
+        if(hasOld)_=ReadVerified(pending.OldId);
+        if(hasNew)_=ReadVerified(pending.NewId);
+        else WriteNew(newPath,pending.Bytes);
+        if(hasOld)File.Delete(oldPath);
+        File.Delete(ReplacementPath);
+    }
     public IReadOnlyList<Entry> List()
+    {
+        if(!Directory.Exists(_root))return Array.Empty<Entry>();
+        using var gate=LockArchive();
+        RecoverReplacement();CheckCombined();
+        return ListUnlocked();
+    }
+    private IReadOnlyList<Entry> ListUnlocked()
     {
         if(!Directory.Exists(_root))return Array.Empty<Entry>();
         RejectLink(_root);
@@ -65,9 +115,9 @@ public sealed class IcsArchive
         var bytes=ReadBytes(source);
         AdvancedIcsImport.Parse(Decode(bytes),from,through);
         var id=Digest(bytes);
-        EnsureRoot();
-        using var gate=new FileStream(Path.Combine(_root,"archive.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-        var existing=List();
+        using var gate=LockArchive();
+        RecoverReplacement();CheckCombined();
+        var existing=ListUnlocked();
         if(existing.FirstOrDefault(e=>e.Id==id) is { } same)return same;
         if(existing.Count>=MaxFiles)throw new InvalidDataException("Archive is full.");
         WriteNew(PathFor(id),bytes);
@@ -80,9 +130,16 @@ public sealed class IcsArchive
         if(Digest(bytes)!=id)throw new InvalidDataException("Archived ICS hash mismatch.");
         return bytes;
     }
+    private byte[] ReadStable(string id)
+    {
+        _=PathFor(id);
+        using var gate=LockArchive();
+        RecoverReplacement();CheckCombined();
+        return ReadVerified(id);
+    }
     public PersonalIcsImport.Preview Preview(string id,DateOnly from,DateOnly through,bool includeNotes=false)
-        =>AdvancedIcsImport.Parse(Decode(ReadVerified(id)),from,through,includeNotes);
-    public string ReadForEdit(string id)=>Decode(ReadVerified(id));
+        =>AdvancedIcsImport.Parse(Decode(ReadStable(id)),from,through,includeNotes);
+    public string ReadForEdit(string id)=>Decode(ReadStable(id));
     // Replace only the explicitly selected, unchanged content-addressed original.
     // Validate before touching disk; previously materialized personal events are not updated.
     public Entry Replace(string expectedId,string text,DateOnly from,DateOnly through)
@@ -92,24 +149,22 @@ public sealed class IcsArchive
         AdvancedIcsImport.Parse(text,from,through);
         var bytes=new UTF8Encoding(false,true).GetBytes(text);
         var id=Digest(bytes);
-        EnsureRoot();
-        using var gate=new FileStream(Path.Combine(_root,"archive.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+        using var gate=LockArchive();
+        RecoverReplacement();CheckCombined();
         var old=ReadVerified(expectedId);
         if(Decode(old)==text)return new(expectedId,old.LongLength);
-        var existing=List();
+        var existing=ListUnlocked();
         if(existing.Any(e=>e.Id==id))throw new InvalidOperationException("Identical edited original is already archived.");
-        var path=PathFor(id);
-        WriteNew(path,bytes);
-        try{File.Delete(PathFor(expectedId));}
-        catch{File.Delete(path);throw;}
+        WriteNew(ReplacementPath,JsonSerializer.SerializeToUtf8Bytes(new Replacement(expectedId,id,bytes)));
+        RecoverReplacement();
         return new(id,bytes.LongLength);
     }
     public void ExportOriginal(string id,string destination)
-        =>WriteNew(Path.GetFullPath(destination),ReadVerified(id));
+        =>WriteNew(Path.GetFullPath(destination),ReadStable(id));
     public void Remove(string id)
     {
-        EnsureRoot();
-        using var gate=new FileStream(Path.Combine(_root,"archive.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+        using var gate=LockArchive();
+        RecoverReplacement();CheckCombined();
         ReadVerified(id);File.Delete(PathFor(id));
     }
     // Combined export is a distinct format, never a live calendar document.
@@ -120,14 +175,14 @@ public sealed class IcsArchive
     public sealed record BundleMerge(PersonalCalendar.ImportResult Calendar,int OriginalsAdded,int OriginalsIdentical);
     public void WriteCombinedBackup(PersonalCalendar calendar,string destination)
     {
-        EnsureRoot();
-        using var gate=new FileStream(Path.Combine(_root,"archive.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
+        using var gate=LockArchive();
+        RecoverReplacement();CheckCombined();
         var temp=Path.Combine(_root,Guid.NewGuid().ToString("N")+".calendar.tmp");
         try
         {
             calendar.WriteBackup(temp);
             var data=File.ReadAllBytes(temp);
-            var originals=List().Select(e=>new Original(e.Id,ReadVerified(e.Id))).ToArray();
+            var originals=ListUnlocked().Select(e=>new Original(e.Id,ReadVerified(e.Id))).ToArray();
             var bytes=JsonSerializer.SerializeToUtf8Bytes(new Bundle(BundleFormat,1,data,originals));
             if(bytes.Length>MaxBundleBytes)throw new InvalidDataException("Combined backup exceeds size limit.");
             WriteNew(Path.GetFullPath(destination),bytes);
@@ -136,10 +191,23 @@ public sealed class IcsArchive
     }
     public BundleMerge MergeCombinedBackup(PersonalCalendar calendar,string source,string expectedRevision)
     {
-        using var stream=new FileStream(source,FileMode.Open,FileAccess.Read,FileShare.Read);
-        if(stream.Length<=0||stream.Length>MaxBundleBytes)throw new InvalidDataException("Invalid combined backup size.");
-        var bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);
-        if(stream.ReadByte()!=-1)throw new InvalidDataException("Combined backup changed during read.");
+        var bytes=ReadBounded(source,MaxBundleBytes);
+        using var gate=LockArchive();
+        RecoverReplacement();
+        if(HasPendingCombinedBackup&&!bytes.SequenceEqual(ReadBounded(CombinedPath,MaxBundleBytes)))
+            throw new InvalidOperationException("Resume the existing combined backup before importing another.");
+        return MergeCombinedLocked(calendar,bytes,expectedRevision);
+    }
+    // Explicit recovery is non-destructive and idempotent. Local values win, even
+    // when the calendar was edited since interruption. No network or silent replay.
+    public BundleMerge ResumeCombinedBackup(PersonalCalendar calendar,string expectedRevision)
+    {
+        using var gate=LockArchive();
+        RecoverReplacement();
+        return MergeCombinedLocked(calendar,ReadBounded(CombinedPath,MaxBundleBytes),expectedRevision);
+    }
+    private BundleMerge MergeCombinedLocked(PersonalCalendar calendar,byte[] bytes,string expectedRevision)
+    {
         Bundle bundle;
         try{bundle=JsonSerializer.Deserialize<Bundle>(bytes)??throw new InvalidDataException("Invalid combined backup.");}
         catch(JsonException ex){throw new InvalidDataException("Invalid combined backup JSON.",ex);}
@@ -153,31 +221,21 @@ public sealed class IcsArchive
                 throw new InvalidDataException("Invalid archived original in combined backup.");
             AdvancedIcsImport.ValidateOriginal(Decode(original.Bytes));
         }
-        EnsureRoot();
-        using var gate=new FileStream(Path.Combine(_root,"archive.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
-        var existing=List().Select(e=>e.Id).ToHashSet(StringComparer.Ordinal);
+        var existing=ListUnlocked().Select(e=>e.Id).ToHashSet(StringComparer.Ordinal);
         var additions=bundle.Originals.Where(e=>!existing.Contains(e.Id)).ToArray();
         if(existing.Count+additions.Length>MaxFiles)throw new InvalidDataException("Archive capacity exceeded.");
         var temp=Path.Combine(_root,Guid.NewGuid().ToString("N")+".calendar.tmp");
-        var written=new List<string>();
         try
         {
             WriteNew(temp,bundle.Calendar);
-            // Validate the entire incoming calendar before changing either store.
             _=new PersonalCalendar(temp,true).Load();
             if(calendar.Load().Revision!=expectedRevision)throw new InvalidOperationException("Reload before importing.");
-            foreach(var item in additions)
-            {
-                var path=PathFor(item.Id);WriteNew(path,item.Bytes);written.Add(path);
-            }
+            // Publish the exact recovery input before either durable store changes.
+            if(!HasPendingCombinedBackup)WriteNew(CombinedPath,bytes);
             var merged=calendar.MergeBackup(temp,expectedRevision);
+            foreach(var item in additions)WriteNew(PathFor(item.Id),item.Bytes);
+            File.Delete(CombinedPath);
             return new(merged,additions.Length,bundle.Originals.Length-additions.Length);
-        }
-        catch
-        {
-            // Existing data is never overwritten. Undo additions on ordinary failure.
-            foreach(var path in written)File.Delete(path);
-            throw;
         }
         finally{File.Delete(temp);}
     }
@@ -192,7 +250,7 @@ public sealed class IcsArchive
         var archived=new Dictionary<Guid,DateOnly>();var ambiguous=new HashSet<Guid>();int unavailable=0;
         IReadOnlyList<Entry> sources;
         try{sources=List();}
-        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException or InvalidOperationException)
         {return new(due.Count(x=>x.Date==today),due.Count,1);}
         foreach(var source in sources)
         {
@@ -206,7 +264,7 @@ public sealed class IcsArchive
                     archived[e.Id]=e.Date;
                 }
             }
-            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException){unavailable++;}
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException or InvalidOperationException){unavailable++;}
         }
         return new(due.Count(x=>x.Date==today)+archived.Values.Count(x=>x==today),due.Count+archived.Count,unavailable+ambiguous.Count);
     }

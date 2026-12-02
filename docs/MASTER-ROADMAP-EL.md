@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL stabilization — durable archive recovery (02/12/2026)
+
+- bc2e787 focused ICS run 46857350480 job 143377246237 PASS 73/73, zero failures/skips. Windows run 46857350403 PASS. 20/22 successful, WPF and resource gates pending at observation.
+- Archive replacement now writes a bounded validated journal before mutation, preserves original until the new hash is verified, resumes after each durable stage under archive lock; corrupt journals fail closed. Combined backup import stores exact approved input before changes, merges local calendar first, adds immutable originals, clears journal only after completion; explicit recovery from Personal Workspace merge button with current revision and local-wins policy, no original backup file needed. Archive operations blocked while a combined import remains pending; no silent replay. Six added regression cases cover staged interruption, invalid journal and idempotent replay. Unencrypted journal is temporary private data; power-loss/directory metadata durability and real process termination test not yet proven. This is recoverable multi-file replay, not an atomic cross-file transaction. New CI pending; no public release or original corpus changes.
+
+
 ### FINAL completion — visual exception editor and certification freeze (02/12/2026)
 
 - b73aaf0 exact focused ICS run 46856663091 job 143374904036: 67/67 PASS, zero failures/skips. Full Windows/installer/resource gates were still in progress at checkpoint.
