@@ -374,4 +374,44 @@ public sealed class AdvancedIcsImportTests
         var day=new DateOnly(2026,4,14);
         Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(PeriodCalendar(period),day,day.AddDays(4)));
     }
+
+    private static string FiniteHistory(string daylightRule="FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15;COUNT=2",
+        string standardRule="FREQ=YEARLY;BYMONTH=10;BYMONTHDAY=15;UNTIL=20261015T010000Z")
+        =>"BEGIN:VTIMEZONE\r\nTZID:Custom/History\r\n"+
+            "BEGIN:STANDARD\r\nDTSTART:20250101T000000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0200\r\nEND:STANDARD\r\n"+
+            "BEGIN:DAYLIGHT\r\nDTSTART:20250415T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0300\r\nRRULE:"+daylightRule+"\r\nRDATE:20260415T030000,20270415T030000\r\nEND:DAYLIGHT\r\n"+
+            "BEGIN:STANDARD\r\nDTSTART:20251015T040000\r\nTZOFFSETFROM:+0300\r\nTZOFFSETTO:+0200\r\nRRULE:"+standardRule+"\r\nRDATE:20271015T040000\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+    [Fact]
+    public void EmbeddedFiniteHistoricalRulesMergeWithRdatesAndDeduplicate()
+    {
+        var zone=FiniteHistory();
+        var day=new DateOnly(2026,4,14);
+        var rows=AdvancedIcsImport.Parse(HistoricalCalendar(zone),day,day.AddDays(2)).Events;
+        Assert.Equal(new[]{new TimeOnly(7,0),new TimeOnly(6,0),new TimeOnly(6,0)},rows.Select(e=>e.Span!.StartTime!.Value));
+        var autumn=new DateOnly(2027,10,14);
+        var winter=AdvancedIcsImport.Parse(HistoricalCalendar(zone,"20271014T090000","20271014T100000"),autumn,autumn.AddDays(2)).Events;
+        Assert.Equal(new[]{new TimeOnly(6,0),new TimeOnly(7,0),new TimeOnly(7,0)},winter.Select(e=>e.Span!.StartTime!.Value));
+        var after=new DateOnly(2028,4,15);
+        var fixedRows=AdvancedIcsImport.Parse(HistoricalCalendar(zone,"20280415T090000","20280415T100000"),after,after.AddDays(2)).Events;
+        Assert.All(fixedRows,e=>Assert.Equal(new TimeOnly(7,0),e.Span!.StartTime!.Value));
+    }
+    [Theory]
+    [InlineData("FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15;COUNT=0")]
+    [InlineData("FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15;COUNT=129")]
+    [InlineData("FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15;COUNT=2;UNTIL=20270415T010000Z")]
+    [InlineData("FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15;UNTIL=20240415T010000Z")]
+    [InlineData("FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15;UNTIL=20270415T010000")]
+    [InlineData("FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15;UNTIL=24000415T010000Z")]
+    public void EmbeddedFiniteHistoryRejectsUnboundedOrInvalidTermination(string rule)
+    {
+        var day=new DateOnly(2026,4,14);
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(HistoricalCalendar(FiniteHistory(rule)),day,day.AddDays(2)));
+    }
+    [Fact]
+    public void EmbeddedFiniteHistoryRejectsMissingOffsetTransition()
+    {
+        var day=new DateOnly(2026,4,14);
+        var zone=FiniteHistory(standardRule:"FREQ=YEARLY;BYMONTH=10;BYMONTHDAY=15;UNTIL=20261015T005959Z");
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(HistoricalCalendar(zone),day,day.AddDays(2)));
+    }
 }

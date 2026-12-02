@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL stabilization — finite historical VTIMEZONE RRULE + RDATE (02/12/2026)
+
+- d5aa0a6 focused ICS job 46861586540 still queued at start; 90633da exact focused gate previously certified 87/87 plus six process-kill cases. Do not count unexecuted tests as passing.
+- Expand explicitly finite annual historical observances using COUNT or UTC UNTIL, exact fixed or ordinal weekday transition selectors, deduplicate RDATE/DTSTART overlaps within each observation, validate full UTC offset chain and retain explicit terminal offset. Limit 128 onsets, reject unbounded mixed histories, unsupported selectors, invalid termination and contradictory transitions. Eight new regression cases. Existing infinite two-observance annual model unchanged. Full RFC and historical unbounded mixed recurrence remain unsupported. No changes to data or private stores.
+
+
 ### FINAL stabilization — embedded RDATE PERIOD (02/12/2026)
 
 - 90633da exact focused ICS run 46861132373 job 143390408935: 87/87 unit PASS and 6/6 actual process-kill recovery PASS, no failures or skips. WPF graphical gate pending.

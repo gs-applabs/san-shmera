@@ -138,16 +138,70 @@ internal static class EmbeddedZones
            (week==5?start.Day+7<=DateTime.DaysInMonth(start.Year,month):(start.Day-1)/7+1!=week))throw Invalid();
         return TimeZoneInfo.TransitionTime.CreateFloatingDateRule(clock,month,week,day);
     }
+    // Expand only explicitly finite, exact annual rules. No guessed historical
+    // transitions or silent truncation. DTSTART counts as the first recurrence.
+    private static IEnumerable<DateTime> FiniteDates(Observation o)
+    {
+        if(o.Rule is null){yield return o.Start;yield break;}
+        var fields=new Dictionary<string,string>(StringComparer.Ordinal);
+        foreach(var f in o.Rule.ToUpperInvariant().Split(';'))
+        {
+            var p=f.Split('=',2);
+            if(p.Length!=2||!fields.TryAdd(p[0],p[1]))throw Invalid();
+        }
+        bool hasCount=fields.Remove("COUNT",out var countText),hasUntil=fields.Remove("UNTIL",out var untilText);
+        if(hasCount==hasUntil)throw Invalid();
+        int count=128;DateTime? until=null;
+        if(hasCount)
+        {
+            if(!int.TryParse(countText,NumberStyles.None,CultureInfo.InvariantCulture,out count)||count<1||count>128)throw Invalid();
+        }
+        else
+        {
+            if(!DateTime.TryParseExact(untilText,"yyyyMMdd'T'HHmmss'Z'",CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal|DateTimeStyles.AdjustToUniversal,out var limit)||
+                limit<DateTime.SpecifyKind(o.Start-o.From,DateTimeKind.Utc))throw Invalid();
+            until=limit;
+        }
+        var transition=Transition(o with{Rule=string.Join(";",fields.Select(p=>p.Key+"="+p.Value))});
+        int emitted=0;
+        for(int year=o.Start.Year;year<=9999;year++)
+        {
+            int month=transition.Month;
+            int day=transition.Day;
+            if(!transition.IsFixedDateRule)
+            {
+                if(transition.Week==5)
+                {
+                    int last=DateTime.DaysInMonth(year,month);
+                    var lastDate=new DateTime(year,month,last);
+                    day=last-((7+(int)lastDate.DayOfWeek-(int)transition.DayOfWeek)%7);
+                }
+                else
+                {
+                    var first=new DateTime(year,month,1);
+                    day=1+((7+(int)transition.DayOfWeek-(int)first.DayOfWeek)%7)+7*(transition.Week-1);
+                }
+            }
+            var date=new DateTime(year,month,day).Add(transition.TimeOfDay.TimeOfDay);
+            if(until.HasValue&&DateTime.SpecifyKind(date-o.From,DateTimeKind.Utc)>until.Value)yield break;
+            if(emitted>=128)throw Invalid();
+            yield return date;
+            emitted++;
+            if(hasCount&&emitted==count)yield break;
+        }
+        if(hasCount&&emitted!=count)throw Invalid();
+    }
     private static Zone Build(string id,List<Observation> rows)
     {
         if(rows.Count==0)throw Invalid();
         if(rows.Count==1&&!rows[0].Daylight&&rows[0].From==rows[0].To&&rows[0].Rule is null&&rows[0].Dates.Length==0)
             return new(TimeZoneInfo.CreateCustomTimeZone(id,rows[0].To,id,id),rows[0].Start);
-        // An explicitly enumerated timeline is a separate, bounded model.
-        // Mixing an unexpanded recurrence with explicit historical dates is refused.
-        if(rows.All(o=>o.Rule is null))
+        // An explicitly enumerated timeline may also include finite annual rules.
+        // Unbounded mixed histories remain unsupported rather than being truncated.
+        if(rows.All(o=>o.Rule is null||o.Rule.Split(';').Any(f=>f.StartsWith("COUNT=",StringComparison.OrdinalIgnoreCase)||f.StartsWith("UNTIL=",StringComparison.OrdinalIgnoreCase))))
         {
-            var entries=rows.SelectMany(o=>o.Dates.Append(o.Start).Distinct().Select(d=>
+            var entries=rows.SelectMany(o=>o.Dates.Concat(FiniteDates(o)).Distinct().Select(d=>
                 new Onset(DateTime.SpecifyKind(d-o.From,DateTimeKind.Utc),o.From,o.To)))
                 .OrderBy(o=>o.Utc).ToArray();
             if(entries.Length>128)throw Invalid();
