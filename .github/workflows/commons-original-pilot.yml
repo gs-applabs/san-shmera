@@ -1,7 +1,7 @@
 name: Bounded Commons original pilot
 on:
   pull_request:
-    paths: ['tools/cumulative_commons_pilots.py','tools/test_cumulative_commons_pilots.py','tools/next_commons_pilot.py','tools/test_next_commons_pilot.py','tools/commons_original_pilot.py','tools/commons-original-pilot.json','tools/test_commons_original_pilot.py','.github/workflows/commons-original-pilot.yml']
+    paths: ['tools/multi_commons_pilot.py','tools/test_multi_commons_pilot.py','tools/cumulative_commons_pilots.py','tools/test_cumulative_commons_pilots.py','tools/next_commons_pilot.py','tools/test_next_commons_pilot.py','tools/commons_original_pilot.py','tools/commons-original-pilot.json','tools/test_commons_original_pilot.py','.github/workflows/commons-original-pilot.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   pilot:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -39,6 +39,7 @@ jobs:
           python -m pip install Pillow==12.2.0
           python -m unittest discover -s tools -p test_commons_original_pilot.py
           python -m unittest discover -s tools -p test_next_commons_pilot.py
+          python -m unittest discover -s tools -p test_multi_commons_pilot.py
           python tools/build_derivative_review_queue.py --out source-staging/original-pilot/queue.json
       - name: Validate earlier reports and deterministic disjoint next batch
         if: steps.scope.outputs.run == 'true'
@@ -56,15 +57,23 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15623407685/zip" > "$third"
           fi
           python tools/cumulative_commons_pilots.py source-staging/original-pilot/queue.json "$archive" "$third" --out source-staging/original-pilot/prior-combined.json --next-plan source-staging/original-pilot/fourth-plan.json
-      - name: Retrieve exact small original batch and compare
+      - name: Verify fourth report and retrieve up to two bounded disjoint batches
         if: steps.scope.outputs.run == 'true'
-        run: python tools/commons_original_pilot.py source-staging/original-pilot/queue.json --plan source-staging/original-pilot/fourth-plan.json --out source-staging/original-pilot/report.json
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          archive=source-evidence/commons-pilot-46942091594/pilot-reports.zip
+          if [ ! -f "$archive" ]; then
+            archive=source-staging/original-pilot/fourth-pilot.zip
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15638137674/zip" > "$archive"
+          fi
+          python tools/multi_commons_pilot.py source-staging/original-pilot/queue.json source-staging/original-pilot/prior-combined.json source-staging/original-pilot/fourth-plan.json "$archive" --out source-staging/original-pilot/multi --retrieve
       - uses: actions/upload-artifact@v4
         if: always() && steps.scope.outputs.run == 'true'
         with:
           name: commons-original-pilot-report
           path: |
-            source-staging/original-pilot/report.json
+            source-staging/original-pilot/multi/
             source-staging/original-pilot/prior-combined.json
             source-staging/original-pilot/fourth-plan.json
           if-no-files-found: warn

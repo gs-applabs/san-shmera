@@ -7,7 +7,9 @@ from commons_original_pilot import plan, MAX_PAGES, MAX_BYTES, MAX_TOTAL
 from derivative_review_ledger import index_queue, load, sha
 from retain_original_pilot import QUEUE_SHA
 
-def select(raw, completed):
+def select(raw, completed, budget=MAX_TOTAL):
+    if type(budget) is not int or not 0<=budget<=MAX_TOTAL:
+        raise ValueError("Invalid selection budget")
     groups=defaultdict(list)
     for task in index_queue(raw).values():
         groups[task["sourcePageId"]].append(task)
@@ -25,7 +27,7 @@ def select(raw, completed):
     selected=[]; total=0
     for p in sorted(candidates,key=lambda p:(p["bytes"],p["pageId"])):
         if len(selected)==MAX_PAGES:break
-        if total+p["bytes"]<=MAX_TOTAL:
+        if total+p["bytes"]<=budget:
             selected.append(p);total+=p["bytes"]
     if selected:plan(raw,selected)
     return selected,len(candidates)

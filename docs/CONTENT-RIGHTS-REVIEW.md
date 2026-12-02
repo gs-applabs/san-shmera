@@ -138,3 +138,5 @@ The report-only ZIP is pinned to source-evidence/commons-pilot-46910414107/pilot
 The third pilot plan excludes all 32 prior compared pages; the deterministic selector independently checks the exact queue, selects at most 24 eligible JPEG source pins within the existing byte budget, and requires the committed plan to agree before retrieval. Third-batch comparison is pending; no identity or distribution decisions are made.
 
 Third pilot: 60 cumulative tasks across 56 pages, all differing decoded samples; no identity decision. Fourth bounded plan derives from validated third report and excludes all 56 pages. Third report retention and fourth acquisition require new exact CI verification.
+
+Fourth successful pilot adds 26 tasks, cumulative 86 tasks across 80 source pages and 110 local references. The next acquisition is limited to two serial disjoint batches with a shared 4 MiB original-byte budget. No release approval. Fourth retention and new acquisition require exact CI confirmation.

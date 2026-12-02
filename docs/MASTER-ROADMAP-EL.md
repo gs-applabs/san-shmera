@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — fourth certified report, two-batch bounded acquisition (02/12/2026)
+
+- b6aab90b exact check-runs endpoint: 21/23 jobs successful, two running (desktop/resource and WPF preview), no failed checks at observation; workflow list returned only external staging, so check-run detail used. Fourth pilot 46942091594 job 143679233257 PASS 14/14 unit cases, 24 originals, 26 different-decoded-pixels, 565 original-not-supplied, no provider stop. Exact artifact 15638137674 SHA256 68227502319c4099756d7fe79e44de866652181e3127f0f65cb1f4aef148593a. Cumulative 80 pages, 86/591 tasks, 110 references, 505 pending. Third report permanently committed by bot dbade75a (only ZIP); no exact checks on bot head at observation.
+- New fourth report verifier checks pinned archive, prior report, exact fourth plan, original hashes, full coverage and non-overlap. Reuse scoped retention job for fourth archive. Extend deterministic selector with shared byte budget and plan up to two serial batches of at most 24 pages each, total at most 4 MiB across both, stop on first provider error (existing no retry/2-second delay). Three additional synthetic tests. New acquisition only from pilot input changes or explicit dispatch; previous 80 pages excluded. New exact CI and actual further coverage pending; no new corpus, WPF, ICS, installer or rights decisions.
+
+
 ### FINAL acceptance — third pilot certified, fourth bounded batch (02/12/2026)
 
 - 83a70f94 exact 23/23 CI PASS including Windows 46912819874, WPF 46912819536, ICS 46912819679, resource 46912819428. Third pilot 46912819783 job 143575675767 PASS 14/14 unit tests, 24 originals downloaded, 28 different-decoded-pixels, 563 original-not-supplied, no provider stop. Exact artifact 15623407685 SHA256 183d47c622273dc9b14459002910589755a4a51070f7600115b45465818f2c91 independently downloaded and inspected. Cumulative 56 distinct pages, 60/591 tasks, 78 references, 531 pending; no identity or rights decisions.
