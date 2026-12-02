@@ -6,57 +6,57 @@ Actual WinForms calendar, detail and main-window renderings with representative 
 
 ### details-dark-0325.png
 
-![details-dark-0325.png](details-dark-0325.png)
+![details-dark-0325.png](details-dark-0325.webp)
 
 ### details-dark-0709.png
 
-![details-dark-0709.png](details-dark-0709.png)
+![details-dark-0709.png](details-dark-0709.webp)
 
 ### details-dark-1206.png
 
-![details-dark-1206.png](details-dark-1206.png)
+![details-dark-1206.png](details-dark-1206.webp)
 
 ### details-light-0325.png
 
-![details-light-0325.png](details-light-0325.png)
+![details-light-0325.png](details-light-0325.webp)
 
 ### details-light-0709.png
 
-![details-light-0709.png](details-light-0709.png)
+![details-light-0709.png](details-light-0709.webp)
 
 ### details-light-1206.png
 
-![details-light-1206.png](details-light-1206.png)
+![details-light-1206.png](details-light-1206.webp)
 
 ### panel-dark-0325.png
 
-![panel-dark-0325.png](panel-dark-0325.png)
+![panel-dark-0325.png](panel-dark-0325.webp)
 
 ### panel-dark-0709.png
 
-![panel-dark-0709.png](panel-dark-0709.png)
+![panel-dark-0709.png](panel-dark-0709.webp)
 
 ### panel-dark-1206.png
 
-![panel-dark-1206.png](panel-dark-1206.png)
+![panel-dark-1206.png](panel-dark-1206.webp)
 
 ### panel-light-0325.png
 
-![panel-light-0325.png](panel-light-0325.png)
+![panel-light-0325.png](panel-light-0325.webp)
 
 ### panel-light-0709.png
 
-![panel-light-0709.png](panel-light-0709.png)
+![panel-light-0709.png](panel-light-0709.webp)
 
 ### panel-light-1206.png
 
-![panel-light-1206.png](panel-light-1206.png)
+![panel-light-1206.png](panel-light-1206.webp)
 
 ### window-day-dark.png
 
-![window-day-dark.png](window-day-dark.png)
+![window-day-dark.png](window-day-dark.webp)
 
 ### window-day-light.png
 
-![window-day-light.png](window-day-light.png)
+![window-day-light.png](window-day-light.webp)
 

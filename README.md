@@ -16,7 +16,7 @@
 
 ## Visual showcase / Οπτική παρουσίαση
 
-<p align="center"><a href="docs/SHOWCASE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/product-snapshots/window-day-dark.png"/><source media="(prefers-color-scheme: light)" srcset="docs/product-snapshots/window-day-light.png"/><img src="docs/product-snapshots/window-day-light.png" width="100%" alt="san-shmera — original theme-matched UI preview"/></picture></a><br/><sub>Original Light/Dark captures · full gallery includes both / Πραγματικές λήψεις και των δύο θεμάτων.</sub></p>
+<p align="center"><a href="docs/SHOWCASE.md"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/product-snapshots/window-day-dark.webp"/><source media="(prefers-color-scheme: light)" srcset="docs/product-snapshots/window-day-light.webp"/><img src="docs/product-snapshots/window-day-light.webp" width="100%" alt="san-shmera — original theme-matched UI preview"/></picture></a><br/><sub>Original Light/Dark captures · full gallery includes both / Πραγματικές λήψεις και των δύο θεμάτων.</sub></p>
 
 **[Explore 14 screenshots / Εξερεύνηση στιγμιοτύπων](docs/SHOWCASE.md)** · [Original capture index](docs/product-snapshots/README.md) · [Media kit](https://github.com/gs-applabs/gs-applabs/tree/main/assets/showcase)
 
