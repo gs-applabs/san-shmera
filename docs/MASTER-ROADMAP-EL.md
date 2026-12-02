@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — astronomy location settings parity (02/12/2026)
+
+- Restore missing central astronomy location setting from legacy SettingsDialog; use the actual SkyCalendar.Sites list and shared bilingual site labels, including automatic country selection. Explicit workspace changes synchronize to central settings; resetting to auto is available without editing JSON. Reopening already active astronomy workspace no longer discards in-progress results or cancels an annual calculation.
+- New Windows WPF smoke verifies persisted explicit location, synchronization between workspace/settings, same-page identity, automatic Cyprus/Greece selection and preserved auto preference. Existing astronomical calculations and data unchanged. No ICS or installer changes; exact CI pending.
+
+
 ### FINAL acceptance — automatic country language and resilient legacy migration (02/12/2026)
 
 - 4ab48e0 at checkpoint: 17/22 CI passed, five running, zero failures; keyboard WPF smoke not yet certified.

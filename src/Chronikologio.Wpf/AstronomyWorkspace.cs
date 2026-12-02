@@ -10,7 +10,16 @@ internal sealed class AstronomyWorkspace : UserControl,IDisposable
     private static readonly SemaphoreSlim AnnualGate=new(1,1);
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly TextBox _date=Input(T("Ημερομηνία","Date"),10);
-    private readonly ComboBox _site=Combo(T("Τοποθεσία","Location"),new[]{T("Αθήνα","Athens"),T("Θεσσαλονίκη","Thessaloniki"),T("Πάτρα","Patras"),T("Ηράκλειο","Heraklion"),T("Λευκωσία","Nicosia"),T("Λεμεσός","Limassol")});
+    internal static string SiteName(string id)=>id switch
+    {
+        "athens"=>T("Αθήνα","Athens"),"thessaloniki"=>T("Θεσσαλονίκη","Thessaloniki"),
+        "patras"=>T("Πάτρα","Patras"),"heraklion"=>T("Ηράκλειο","Heraklion"),
+        "nicosia"=>T("Λευκωσία","Nicosia"),"limassol"=>T("Λεμεσός","Limassol"),
+        "auto"=>T("Ανά χώρα","By country"),_=>id
+    };
+    private readonly ComboBox _site=Combo(T("Τοποθεσία","Location"),SkyCalendar.Sites.Select(s=>SiteName(s.Id)).ToArray());
+    internal string SelectedSiteId=>SkyCalendar.Sites[Math.Max(0,_site.SelectedIndex)].Id;
+    internal void SelectSiteForSmoke(string id)=>_site.SelectedIndex=Array.FindIndex(SkyCalendar.Sites.ToArray(),s=>s.Id==id);
     private readonly TextBlock _daily=Text(),_status=Text();
     private readonly CheckBox _localAnnual=Check(T("Τοπική ώρα έτους","Annual local time"));
     private readonly MoonPhaseGraphic _moon=new();

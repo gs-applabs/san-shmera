@@ -295,7 +295,28 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenHelp(object sender,RoutedEventArgs e)=>ShowWorkspace(new HelpWorkspace());
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
+        RefreshAstronomyPicker();
+        if(SettingsView.Visibility==Visibility.Visible)return;
         ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;RefreshDailyReminderState();RefreshNavigation();AnimateOnce(SettingsView);
+    }
+    private sealed record AstronomyChoice(string Id,string Label);
+    private void RefreshAstronomyPicker()
+    {
+        bool previous=_changing;_changing=true;
+        try
+        {
+            AstronomySitePicker.ItemsSource=new[]{"auto"}.Concat(SkyCalendar.Sites.Select(s=>s.Id))
+                .Select(id=>new AstronomyChoice(id,AstronomyWorkspace.SiteName(id))).ToArray();
+            AstronomySitePicker.SelectedValue=_settings.AstronomySite;
+        }
+        finally{_changing=previous;}
+    }
+    private void AstronomySiteChanged(object sender,SelectionChangedEventArgs e)
+    {
+        if(!_ready||_changing||AstronomySitePicker.SelectedValue is not string id)return;
+        if(id!="auto"&&!SkyCalendar.Sites.Any(s=>s.Id==id))return;
+        if(id==_settings.AstronomySite)return;
+        _settings.AstronomySite=id;SaveSettings();
     }
     private void RefreshReminder()
     {
@@ -373,7 +394,12 @@ public partial class PreviewWindow : Window,IDisposable
         return page;
     }
     private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate,_store.Region));
-    private AstronomyWorkspace ShowAstronomy()=>ShowWorkspace(new AstronomyWorkspace(CurrentDate,_settings.AstronomySite=="auto"?(_store.Region=="cy"?"nicosia":"athens"):_settings.AstronomySite,site=>{_settings.AstronomySite=site;SaveSettings();}));
+    private AstronomyWorkspace ShowAstronomy()
+    {
+        if(Workspace.Visibility==Visibility.Visible&&Workspace.Content is AstronomyWorkspace existing)return existing;
+        return ShowWorkspace(new AstronomyWorkspace(CurrentDate,_settings.AstronomySite=="auto"?(_store.Region=="cy"?"nicosia":"athens"):_settings.AstronomySite,
+            site=>{_settings.AstronomySite=site;RefreshAstronomyPicker();SaveSettings();}));
+    }
     private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store,term=>ShowAtlas().SearchForTerm(term),Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46505903627","authority-candidates.json")));
     private void NavigateDate(DateOnly d){_model.SetDate(d);_model.SelectSection.Execute("all");_model.Filter="";ShowDay();}
     private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
@@ -461,7 +487,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Σκούρο","Dark"),("Φωτεινό","Light"),("Μεσάνυχτα","Midnight"),("Δάσος","Forest"),("Αυγή","Dawn"),("Υψηλή αντίθεση","Contrast"),("Heritage σκοτεινό","Heritage Dark"),("Heritage φωτεινό","Heritage Light"),("Εικόνα τεκμηρίου","Record image"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Ημερήσια υπενθύμιση στις 09:00 (και με κλειστή εφαρμογή)","Daily reminder at 09:00 (also when closed)"),("Έλεγχος ενημερώσεων","Check for updates"),("Ανά χώρα","By country"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Σκούρο","Dark"),("Φωτεινό","Light"),("Μεσάνυχτα","Midnight"),("Δάσος","Forest"),("Αυγή","Dawn"),("Υψηλή αντίθεση","Contrast"),("Heritage σκοτεινό","Heritage Dark"),("Heritage φωτεινό","Heritage Light"),("Εικόνα τεκμηρίου","Record image"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Ημερήσια υπενθύμιση στις 09:00 (και με κλειστή εφαρμογή)","Daily reminder at 09:00 (also when closed)"),("Έλεγχος ενημερώσεων","Check for updates"),("Ανά χώρα","By country"),("Τόπος αστρονομίας","Astronomy site"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -473,6 +499,7 @@ public partial class PreviewWindow : Window,IDisposable
         string Translate(string value)
         {foreach(var pair in ShellText)if(value==pair.El||value==pair.En)return T(pair.El,pair.En);return value;}
         UiLanguage.Apply(this,Translate,Workspace);
+        RefreshAstronomyPicker();
         Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
         DailyDatePicker.Language=UiLanguage.Current;DailyDatePicker.FirstDayOfWeek=DayOfWeek.Monday;
         DailyTimelinePanel.Header=T("Γραμμή ιστορικών ετών","Historical year timeline");DailyNamesPanel.Header=T("Ονόματα που εορτάζουν","Names celebrated today");
@@ -579,6 +606,20 @@ public partial class PreviewWindow : Window,IDisposable
         finally{viewer.Close();}
         if(viewer.Resources.MergedDictionaries.Contains(Resources))throw new Exception("Dialog resource scope retained after close.");
         var calendar=ShowCalendar();calendar.RunSmoke();UpdateLayout();ShowDay();
+        OpenSettings(this,new RoutedEventArgs());
+        AstronomySitePicker.SelectedValue="patras";
+        if(PreviewSettings.Load(_settingsPath).AstronomySite!="patras")throw new Exception("Astronomy setting not persisted.");
+        var selectedAstronomy=ShowAstronomy();
+        if(selectedAstronomy.SelectedSiteId!="patras"||!ReferenceEquals(selectedAstronomy,ShowAstronomy()))throw new Exception("Astronomy preference or same-page preservation failed.");
+        selectedAstronomy.SelectSiteForSmoke("limassol");
+        OpenSettings(this,new RoutedEventArgs());
+        if(AstronomySitePicker.SelectedValue as string!="limassol"||PreviewSettings.Load(_settingsPath).AstronomySite!="limassol")throw new Exception("Astronomy workspace setting not synchronized.");
+        AstronomySitePicker.SelectedValue="auto";
+        RegionPicker.SelectedIndex=1;
+        if(ShowAstronomy().SelectedSiteId!="nicosia")throw new Exception("Automatic Cyprus astronomy site failed.");
+        OpenSettings(this,new RoutedEventArgs());RegionPicker.SelectedIndex=0;
+        if(ShowAstronomy().SelectedSiteId!="athens"||PreviewSettings.Load(_settingsPath).AstronomySite!="auto")throw new Exception("Automatic Greece astronomy site failed.");
+        ShowDay();
         var astronomy=ShowAstronomy();astronomy.RunSmoke();ShowDay();
         var history=ShowHistory();history.RunSmoke();if(System.Windows.Automation.AutomationProperties.GetItemStatus(NavHistory)!="Ενεργή ενότητα")throw new Exception("Active navigation failed.");ShowDay();
         if(OpenHistoryEntry("file:///C:/Windows"))throw new Exception("Unsafe history link accepted.");
