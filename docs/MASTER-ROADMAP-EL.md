@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — exact report archive retention (02/12/2026)
+
+- Independently downloaded actual artifacts 15622295550 and 15619591480, verified archive SHA-256 values b1e0b30958488a8f6aff13b3353c7b5a833f6aa39b59767aad78872ecba0b0f4 and 224b1a80e4ffae95431339acd386b0416777915b2adb8789b2b355fee9368c. Both reports bind to exact queue f9cc4203cf467c488006b7014d115ab8bbbb8f9ed407be3f2b3b2b1b3f6d29c4. Independent local validation: all 591 rows per report match task identities and pins; 32 distinct compared tasks, 44 local references, 27 equal dimensions, 32 differing decoded samples, no overlap or provider stop. 559 comparisons remain; all identity and release decisions remain pending.
+- Add a narrowly scoped same-repository PR32 retention job, after the read-only verification gate, consuming the already validated workflow artifact. It commits only the exact report-only ZIP, never original images; checks unchanged branch head twice, verifies exact queue and archive again, checks staged path, uses normal non-force push. Once present the existing comparison gate validates offline without requesting the expiring artifact. No Commons requests, no changes to application or corpus, no rights approval. Actual retention push and new CI remain unverified; GitHub token pushes may not trigger subsequent workflows, so exact resulting head requires explicit verification. Independent local checks are not a full Windows certification.
+
+
 ### FINAL acceptance — cumulative exact pilot evidence (02/12/2026)
 
 - a2baddc6 exact run 46910414107 job 143563963027 PASS 10/10 unit cases and 24/24 downloaded originals; 24 different-decoded-pixels, 567 original-not-supplied, no provider stop. First artifact retention independently succeeded (8 different-decoded-pixels). New artifact 15622295550 digest b1e0b30958488a8f6aff13b3353c7b5a833f6aa39b59767aad78872ecba0b0f4. At initial exact checkpoint 14/23 workflows successful, nine in progress, no failures.

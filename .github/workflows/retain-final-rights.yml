@@ -40,9 +40,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python -m unittest discover -s tools -p test_combine_commons_pilots.py
-          gh api repos/${{ github.repository }}/actions/artifacts/15622295550/zip > source-staging/derivative-review/pilots.zip
-          python tools/combine_commons_pilots.py source-staging/derivative-review/pilots.zip source-staging/derivative-review/queue.json --out source-staging/derivative-review/combined-pilots.json
-          rm source-staging/derivative-review/pilots.zip
+          archive=source-evidence/commons-pilot-46910414107/pilot-reports.zip
+          if [ ! -f "$archive" ]; then
+            archive=source-staging/derivative-review/pilots.zip
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15622295550/zip" > "$archive"
+          fi
+          python tools/combine_commons_pilots.py "$archive" source-staging/derivative-review/queue.json --out source-staging/derivative-review/combined-pilots.json
       - name: Verify original corpus unchanged
         run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
       - uses: actions/upload-artifact@v4
@@ -51,3 +54,65 @@ jobs:
           name: commons-derivative-review-queue
           path: source-staging/derivative-review/
           if-no-files-found: warn
+
+  retain-pinned-pilot:
+    needs: verify
+    if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: chronikologio-retain-pinned-pilot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PINNED_HEAD: ${{ github.event.pull_request.head.sha }}
+      ARCHIVE_PATH: source-evidence/commons-pilot-46910414107/pilot-reports.zip
+      TARGET_REF: refs/heads/feat/wpf-heritage-shell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check immutable retention state and exact branch head
+        id: state
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f "$ARCHIVE_PATH" ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          remote="$(git ls-remote origin "$TARGET_REF" | cut -f1)"
+          if [ "$remote" != "$PINNED_HEAD" ]; then
+            echo "Branch advanced; no write performed"
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.state.outputs.needed == 'true'
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        if: steps.state.outputs.needed == 'true'
+        with:
+          name: commons-derivative-review-queue
+          path: source-staging/pinned-pilot-retention
+      - name: Validate exact report archive and commit only report evidence
+        if: steps.state.outputs.needed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage=source-staging/pinned-pilot-retention
+          python -m pip install Pillow==12.2.0
+          python tools/combine_commons_pilots.py "$stage/pilots.zip" "$stage/queue.json" --out "$stage/rechecked.json"
+          test "$(git rev-parse HEAD)" = "$PINNED_HEAD"
+          test -z "$(git status --porcelain -- cultural-data data source-evidence)"
+          test ! -e "$ARCHIVE_PATH"
+          cp "$stage/pilots.zip" "$ARCHIVE_PATH"
+          git add -- "$ARCHIVE_PATH"
+          test "$(git diff --cached --name-only)" = "$ARCHIVE_PATH"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Retain exact validated Commons comparison reports'
+          test "$(git ls-remote origin "$TARGET_REF" | cut -f1)" = "$PINNED_HEAD"
+          git push origin "HEAD:$TARGET_REF"

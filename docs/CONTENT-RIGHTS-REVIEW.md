@@ -132,3 +132,5 @@ Pilot 46909243486 passed: 8 exact originals, 8 different decoded pixel compariso
 ## Cumulative technical pilot evidence
 
 Exact successful run 46910414107 compared 24 additional source pages, all with differing decoded pixels. The first eight were retained from the earlier pinned artifact. The new offline combined report validates the exact second artifact (15622295550) and both plans, with expected 32 distinct compared tasks and 559 not yet compared. These are comparison results, not identity or licence decisions. No original image downloads are repeated; permanent evidence retention is still required before artifact expiry. New gate results must be checked before certification.
+
+The report-only ZIP is pinned to source-evidence/commons-pilot-46910414107/pilot-reports.zip. Once committed by the restricted retention job, the comparison gate reads this exact archive offline. No source images are included; do not treat successful archive retention as rights clearance. The retention job must complete and its resulting branch SHA must be verified before claiming permanent storage.
