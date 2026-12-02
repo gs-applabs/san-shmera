@@ -1,7 +1,7 @@
 name: Verify complete Commons evidence and derivative queue
 on:
   pull_request:
-    paths: ['tools/combine_commons_pilots.py','tools/test_combine_commons_pilots.py','source-evidence/commons-pilot-46910414107/**','tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','tools/derivative_review_ledger.py','tools/derivative_review_workbench.py','tools/compare_derivative_originals.py','tools/test_compare_derivative_originals.py','tools/derivative_review_workbench.html','tools/test_derivative_review_workbench.py','tools/test_derivative_review_ledger.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
+    paths: ['tools/cumulative_commons_pilots.py','tools/test_cumulative_commons_pilots.py','source-evidence/commons-pilot-46912819783/**','tools/combine_commons_pilots.py','tools/test_combine_commons_pilots.py','source-evidence/commons-pilot-46910414107/**','tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','tools/derivative_review_ledger.py','tools/derivative_review_workbench.py','tools/compare_derivative_originals.py','tools/test_compare_derivative_originals.py','tools/derivative_review_workbench.html','tools/test_derivative_review_workbench.py','tools/test_derivative_review_ledger.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
 permissions:
   contents: read
   actions: read
@@ -46,6 +46,17 @@ jobs:
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15622295550/zip" > "$archive"
           fi
           python tools/combine_commons_pilots.py "$archive" source-staging/derivative-review/queue.json --out source-staging/derivative-review/combined-pilots.json
+      - name: Verify three exact reports and next selection
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python -m unittest discover -s tools -p test_cumulative_commons_pilots.py
+          archive=source-evidence/commons-pilot-46912819783/pilot-reports.zip
+          if [ ! -f "$archive" ]; then
+            archive=source-staging/derivative-review/third-pilot.zip
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15623407685/zip" > "$archive"
+          fi
+          python tools/cumulative_commons_pilots.py source-staging/derivative-review/queue.json source-evidence/commons-pilot-46910414107/pilot-reports.zip "$archive" --out source-staging/derivative-review/cumulative-pilots.json
       - name: Verify original corpus unchanged
         run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
       - uses: actions/upload-artifact@v4
@@ -68,7 +79,7 @@ jobs:
     timeout-minutes: 10
     env:
       PINNED_HEAD: ${{ github.event.pull_request.head.sha }}
-      ARCHIVE_PATH: source-evidence/commons-pilot-46910414107/pilot-reports.zip
+      ARCHIVE_PATH: source-evidence/commons-pilot-46912819783/pilot-reports.zip
       TARGET_REF: refs/heads/feat/wpf-heritage-shell
     steps:
       - uses: actions/checkout@v4
@@ -106,13 +117,14 @@ jobs:
           set -euo pipefail
           stage=source-staging/pinned-pilot-retention
           python -m pip install Pillow==12.2.0
-          python tools/combine_commons_pilots.py "$stage/pilots.zip" "$stage/queue.json" --out "$stage/rechecked.json"
+          python tools/cumulative_commons_pilots.py "$stage/queue.json" source-evidence/commons-pilot-46910414107/pilot-reports.zip "$stage/third-pilot.zip" --out "$stage/rechecked.json"
           test "$(git rev-parse HEAD)" = "$PINNED_HEAD"
           test -z "$(git status --porcelain -- cultural-data data source-evidence)"
           test ! -e "$ARCHIVE_PATH"
-          cp "$stage/pilots.zip" "$ARCHIVE_PATH"
+          mkdir -p "$(dirname "$ARCHIVE_PATH")"
+          cp "$stage/third-pilot.zip" "$ARCHIVE_PATH"
           git add -- "$ARCHIVE_PATH"
           test "$(git diff --cached --name-only)" = "$ARCHIVE_PATH"
-          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Retain exact validated Commons comparison reports'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Retain exact validated third Commons comparison report'
           test "$(git ls-remote origin "$TARGET_REF" | cut -f1)" = "$PINNED_HEAD"
           git push origin "HEAD:$TARGET_REF"

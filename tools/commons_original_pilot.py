@@ -131,5 +131,5 @@ def run(raw, rows, images, out):
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("queue",type=Path)
-    p.add_argument("--images",type=Path,default=Path("data/images"));p.add_argument("--out",type=Path,required=True)
-    a=p.parse_args();run(a.queue.read_bytes(),load(PLAN.read_bytes()),a.images,a.out)
+    p.add_argument("--plan",type=Path,default=PLAN);p.add_argument("--images",type=Path,default=Path("data/images"));p.add_argument("--out",type=Path,required=True)
+    a=p.parse_args();run(a.queue.read_bytes(),load(a.plan.read_bytes()),a.images,a.out)

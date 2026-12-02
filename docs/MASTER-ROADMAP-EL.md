@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — third pilot certified, fourth bounded batch (02/12/2026)
+
+- 83a70f94 exact 23/23 CI PASS including Windows 46912819874, WPF 46912819536, ICS 46912819679, resource 46912819428. Third pilot 46912819783 job 143575675767 PASS 14/14 unit tests, 24 originals downloaded, 28 different-decoded-pixels, 563 original-not-supplied, no provider stop. Exact artifact 15623407685 SHA256 183d47c622273dc9b14459002910589755a4a51070f7600115b45465818f2c91 independently downloaded and inspected. Cumulative 56 distinct pages, 60/591 tasks, 78 references, 531 pending; no identity or rights decisions.
+- Actual first-two-report retention commit 78da06f2 contains only pinned report ZIP; all 22 exact CI runs on bot head concluded action_required without jobs, not PASS. New normal connector commit based on retained head. Extend exact cumulative validation to third report, one negative archive test, reuse guarded retention job for third report only. Fourth deterministic selection excludes all 56 previous pages: 359 eligible, 24 pages, 26 tasks, 32 references, 1058389 bytes. No change to existing external limits, source declarations, app, original corpus or release approval. New retrieval and third retention not yet certified; subsequent bot head may again require workflow approval.
+
+
 ### FINAL acceptance — third disjoint bounded source batch (02/12/2026)
 
 - Local actual artifact inspection verified exact queue SHA f9cc4203cf467c488006b7014d115ab8bbbb8f9ed407be3f2b3b2b1b3f6d29c4 (591 tasks), previous 32 distinct page IDs and archive SHA b1e0b30958488a8f6aff13b3353c7b5a833f6aa39b59767aad78872ecba0b0f4. Deterministic next selection finds 383 eligible unexamined public-domain-declared JPEG pages with no recorded restrictions and compatible pins; smallest 24 total 507744 bytes, 28 tasks, 34 local references. Prior 32 excluded. Existing 24-page/4 MiB limits and serial/no-retry provider behavior unchanged.

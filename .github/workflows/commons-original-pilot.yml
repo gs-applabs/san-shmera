@@ -1,7 +1,7 @@
 name: Bounded Commons original pilot
 on:
   pull_request:
-    paths: ['tools/next_commons_pilot.py','tools/test_next_commons_pilot.py','tools/commons_original_pilot.py','tools/commons-original-pilot.json','tools/test_commons_original_pilot.py','.github/workflows/commons-original-pilot.yml']
+    paths: ['tools/cumulative_commons_pilots.py','tools/test_cumulative_commons_pilots.py','tools/next_commons_pilot.py','tools/test_next_commons_pilot.py','tools/commons_original_pilot.py','tools/commons-original-pilot.json','tools/test_commons_original_pilot.py','.github/workflows/commons-original-pilot.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -50,11 +50,15 @@ jobs:
             archive=source-staging/original-pilot/prior-pilots.zip
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15622295550/zip" > "$archive"
           fi
-          python tools/combine_commons_pilots.py "$archive" source-staging/original-pilot/queue.json --out source-staging/original-pilot/prior-combined.json
-          python tools/next_commons_pilot.py source-staging/original-pilot/queue.json source-staging/original-pilot/prior-combined.json tools/commons-original-pilot.json
+          third=source-evidence/commons-pilot-46912819783/pilot-reports.zip
+          if [ ! -f "$third" ]; then
+            third=source-staging/original-pilot/third-pilot.zip
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15623407685/zip" > "$third"
+          fi
+          python tools/cumulative_commons_pilots.py source-staging/original-pilot/queue.json "$archive" "$third" --out source-staging/original-pilot/prior-combined.json --next-plan source-staging/original-pilot/fourth-plan.json
       - name: Retrieve exact small original batch and compare
         if: steps.scope.outputs.run == 'true'
-        run: python tools/commons_original_pilot.py source-staging/original-pilot/queue.json --out source-staging/original-pilot/report.json
+        run: python tools/commons_original_pilot.py source-staging/original-pilot/queue.json --plan source-staging/original-pilot/fourth-plan.json --out source-staging/original-pilot/report.json
       - uses: actions/upload-artifact@v4
         if: always() && steps.scope.outputs.run == 'true'
         with:
@@ -62,4 +66,5 @@ jobs:
           path: |
             source-staging/original-pilot/report.json
             source-staging/original-pilot/prior-combined.json
+            source-staging/original-pilot/fourth-plan.json
           if-no-files-found: warn
