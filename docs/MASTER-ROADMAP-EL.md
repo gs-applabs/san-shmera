@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA 2 — certified a8c7226, compact atlas evidence and review queue (02/12/2026)
+
+- a8c7226: 21/21 successful CI executions (20 distinct workflow names), including actual new CSV/JSON ledger test/export step in 46846462464 job 143339913075. Artifact 15587845043 SHA-256 0af4046f50d23edac1b1637db0beb9a403c9c50edb98fe5eb4d2a0db0fcad2c7. No identity or rights decisions inferred.
+- Atlas 46846462659 job 143339914635 PASS, compact artifact 15586172871 SHA-256 ff8f1c1c99ba00ba1ad2fa8517b5155d8827888e9bbee456411d18d9e253ae67. 31 changed / 42408 unchanged, 7 coordinate changes, maximum 211.717 km, zero attribution-field changes. Actual retained field-delta classification: 7 geometry, 19 content, 5 created-only. Replace repeated large artifact retrieval with a one-time pinned compact retention workflow, validate against original 42439 rows and all exact before/after field hashes; isolated evidence/atlas-46846462659, priority-ordered spreadsheet-safe CSV. Existing evidence branch is read and verified without fetching expiring archive again; no overwrite. New CI, actual branch creation and permanent promotion pending. No new historical identity, coordinate or replacement approval. Frozen GIGA1, corpus and distribution block unchanged.
+
+
 ### GIGA 2 — verified fe7497aa and offline derivative review ledger (02/12/2026)
 
 - Exact previous HEAD fe7497aa: 21 successful workflow runs (20 distinct workflow names; exact ABI ran twice). Commons queue run 46590678946, job 142447478652 PASS; artifact 15459356259 SHA-256 c341c8234c94504928df42e8637bbe98c54a3f96374e2a09d38763a20ea7c7ea. 591 tasks from 736 references, 145 duplicate references avoided, priorities 8/21/453/109, zero cross-source hash conflicts and zero path conflicts. These are review counts, not approval.
