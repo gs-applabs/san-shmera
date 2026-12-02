@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — source-pinned raster comparison (02/12/2026)
+
+- Offline bounded raster comparator accepts manually supplied exact originals keyed by Commons page ID, checks source SHA-1 and byte length, verifies local SHA-256 for each path, compares EXIF-oriented RGBA sample digests/dimensions and distinguishes differing color metadata. Seven regression cases, same Pillow pin as existing lossless migration gate. No downloads, no automatic ledger decisions, no rights clearance or corpus changes.
+- Commons CI now produces complete comparison coverage even when originals are absent. At this pass no original bytes were supplied, so none of 591 derivative identity tasks can be closed by this mechanism. New tests and actual workbench generation still pending in CI; existing exact source evidence unchanged. No WPF/ICS/installer edits.
+
+
 ### FINAL acceptance — visual derivative review workbench (02/12/2026)
 
 - Offline workbench for the exact 591-task queue: priority/pending filters, text search, local WebP previews (verified SHA-256, bounded reads, safe relative paths), explicit source link, per-task decisions with evidence and JSON export, resumable from the existing validated ledger. No copied images, auto-network requests, approval states or automatic decisions. No original data changes.

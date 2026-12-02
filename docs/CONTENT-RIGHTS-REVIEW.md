@@ -91,3 +91,21 @@ new --out filename in the same folder. The browser does not persist decisions
 automatically; export and verify the download before closing. Do not commit
 private review files or publish them as cleared content. No decisions were
 automatically made.
+
+## Offline original raster comparison
+
+Supply original files in a private directory, named by exact source page ID
+(e.g. 30984771.jpg). Do not use a thumbnail in place of the pinned original.
+The comparator verifies source SHA-1 (hex or MediaWiki base36) and exact byte
+length, then verifies each local reference's SHA-256 and compares oriented
+decoded RGBA dimensions and sample hashes. Color metadata differences remain
+a separate review item. Unsupported formats, animated files, pixel/byte limits,
+missing originals and pin mismatches are explicitly reported. A different
+sample hash does not disprove derivation; equal samples do not grant rights.
+
+    python -m pip install Pillow==12.2.0
+    python tools/compare_derivative_originals.py source-staging/derivative-review/queue.json --originals private-originals --out source-staging/derivative-review/comparison.json
+
+No downloads or data modifications are performed. The exact queue remains
+unchanged; the CI baseline with an empty originals directory must report
+all 591 tasks as original-not-supplied. Keep originals and decisions private.

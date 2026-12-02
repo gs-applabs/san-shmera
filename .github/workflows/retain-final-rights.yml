@@ -1,7 +1,7 @@
 name: Verify complete Commons evidence and derivative queue
 on:
   pull_request:
-    paths: ['tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','tools/derivative_review_ledger.py','tools/derivative_review_workbench.py','tools/derivative_review_workbench.html','tools/test_derivative_review_workbench.py','tools/test_derivative_review_ledger.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
+    paths: ['tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','tools/derivative_review_ledger.py','tools/derivative_review_workbench.py','tools/compare_derivative_originals.py','tools/test_compare_derivative_originals.py','tools/derivative_review_workbench.html','tools/test_derivative_review_workbench.py','tools/test_derivative_review_ledger.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
 permissions:
   contents: read
 jobs:
@@ -28,6 +28,12 @@ jobs:
         run: |
           python -m unittest discover -s tools -p test_derivative_review_workbench.py
           python tools/derivative_review_workbench.py source-staging/derivative-review/queue.json --out source-staging/derivative-review/workbench.html
+      - name: Verify offline source-pinned comparison and empty-original coverage
+        run: |
+          python -m pip install Pillow==12.2.0
+          python -m unittest discover -s tools -p test_compare_derivative_originals.py
+          mkdir source-staging/derivative-review/originals
+          python tools/compare_derivative_originals.py source-staging/derivative-review/queue.json --originals source-staging/derivative-review/originals --out source-staging/derivative-review/comparison.json
       - name: Verify original corpus unchanged
         run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
       - uses: actions/upload-artifact@v4
