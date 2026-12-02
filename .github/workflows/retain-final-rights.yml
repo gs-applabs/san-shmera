@@ -1,7 +1,7 @@
 name: Verify complete Commons evidence and derivative queue
 on:
   pull_request:
-    paths: ['tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
+    paths: ['tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','tools/derivative_review_ledger.py','tools/test_derivative_review_ledger.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,11 @@ jobs:
         run: python -m unittest discover -s tools -p test_build_derivative_review_queue.py
       - name: Build exact local derivative review queue
         run: python tools/build_derivative_review_queue.py --out source-staging/derivative-review/queue.json
+      - name: Test offline review ledger and export real pending tasks
+        run: |
+          python -m unittest discover -s tools -p test_derivative_review_ledger.py
+          python tools/derivative_review_ledger.py source-staging/derivative-review/queue.json export --out source-staging/derivative-review
+          python tools/derivative_review_ledger.py source-staging/derivative-review/queue.json validate source-staging/derivative-review/decisions.json --out source-staging/derivative-review/progress.json
       - name: Verify original corpus unchanged
         run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
       - uses: actions/upload-artifact@v4

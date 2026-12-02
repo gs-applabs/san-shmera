@@ -1,6 +1,13 @@
 # ΧΡΟΝΙΚΟΛΟΓΙΟ — Ενιαίο roadmap και handoff
 
-## Ενεργό handoff — FINAL GIGA 2 (01/12/2026)
+## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
+
+### GIGA 2 — verified fe7497aa and offline derivative review ledger (02/12/2026)
+
+- Exact previous HEAD fe7497aa: 21 successful workflow runs (20 distinct workflow names; exact ABI ran twice). Commons queue run 46590678946, job 142447478652 PASS; artifact 15459356259 SHA-256 c341c8234c94504928df42e8637bbe98c54a3f96374e2a09d38763a20ea7c7ea. 591 tasks from 736 references, 145 duplicate references avoided, priorities 8/21/453/109, zero cross-source hash conflicts and zero path conflicts. These are review counts, not approval.
+- Add offline CSV and empty JSON decision ledger, exact queue hash binding, stable source-page/local-SHA identity, fail-closed validation of evidence, duplicate decisions and attempts at approval, formula-safe CSV export and no overwriting existing decisions. The existing read-only CI generates/validates actual queue exports and uploads them with the artifact. New tests and CI pending; no human identity determination or legal decision performed.
+- Original corpus, frozen GIGA 1, atlas, restricted Synaxarion material and public-release block remain unchanged. No further source downloads.
+
 
 
 ### GIGA 2 — certified 19/19, permanent evidence promotion and actionable review queues

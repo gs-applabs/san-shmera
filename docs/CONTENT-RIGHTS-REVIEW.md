@@ -49,3 +49,27 @@ Development and CI can continue without claiming legal clearance. Do not
 change the current app theme or migrate WinForms to WPF until requested.
 The rights queue is read-only and does not change library records or installer
 contents. This is a technical review workflow, not legal advice.
+
+## Offline decision ledger for the complete Commons queue
+
+The certified run 46590678946 produced 591 distinct source-page/local-hash tasks,
+736 references and 145 duplicate-reference savings. The new exporter generates
+a spreadsheet-safe CSV and an empty decision ledger; the validator reports progress,
+never permission to distribute. From the repository root:
+
+    python tools/build_derivative_review_queue.py --out source-staging/derivative-review/queue.json
+    python tools/derivative_review_ledger.py source-staging/derivative-review/queue.json export --out source-staging/derivative-review
+
+Edit only the decisions array of a private working copy of decisions.json. Each
+decision requires taskId (from the CSV), status, reviewer, reviewedOn (YYYY-MM-DD),
+evidenceUrls (HTTPS links; at least one unless deferred), and notes. Allowed
+statuses: defer, identity-supported, identity-rejected, replace-proposed,
+exclude-proposed. Record only non-sensitive reviewer identifiers and evidence
+references; do not commit private working notes. Then validate with:
+
+    python tools/derivative_review_ledger.py source-staging/derivative-review/queue.json validate source-staging/derivative-review/decisions.json --out source-staging/derivative-review/progress.json
+
+Do not overwrite an existing ledger or reuse decisions after a queue byte change.
+An identity-supported record is not a legal clearance. Licence, authorship,
+attribution, separate reproduction rights, and the final distribution decision
+require independent documented review. No corpus files are changed by these tools.
