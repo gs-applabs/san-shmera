@@ -168,4 +168,59 @@ public sealed class AdvancedIcsImportTests
         var text=Calendar(Event("fixed","DTSTART;TZID=Custom/FixedAnnual:20260414T090000","Fixed"))+FixedDateZone();
         Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text,day,day));
     }
+
+    private static string ExplicitZone(string daylightDates="RDATE:20260415T030000,20270415T030000\r\n",string winterFrom="+0300")
+        =>"BEGIN:VTIMEZONE\r\nTZID:Custom/History\r\n"+
+            "BEGIN:STANDARD\r\nDTSTART:20250101T000000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0200\r\nEND:STANDARD\r\n"+
+            "BEGIN:DAYLIGHT\r\nDTSTART:20250415T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0300\r\n"+daylightDates+"END:DAYLIGHT\r\n"+
+            "BEGIN:STANDARD\r\nDTSTART:20251015T040000\r\nTZOFFSETFROM:"+winterFrom+"\r\nTZOFFSETTO:+0200\r\nRDATE:20261015T040000\r\nRDATE;VALUE=DATE-TIME:20271015T040000\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+    private static string HistoricalCalendar(string zone,string start="20260414T090000",string end="20260414T100000",string rule="COUNT=3")
+        =>Calendar(zone,Event("historical","DTSTART;TZID=Custom/History:"+start,"Historical",
+            "DTEND;TZID=Custom/History:"+end+"\r\nRRULE:FREQ=DAILY;"+rule+"\r\n"));
+    [Fact]
+    public void EmbeddedExplicitHistoryUsesRdateAndMultipleObservances()
+    {
+        var day=new DateOnly(2026,4,14);
+        var rows=AdvancedIcsImport.Parse(HistoricalCalendar(ExplicitZone()),day,day.AddDays(2)).Events;
+        Assert.Equal(new[]{new TimeOnly(7,0),new TimeOnly(6,0),new TimeOnly(6,0)},rows.Select(e=>e.Span!.StartTime!.Value));
+        var autumn=new DateOnly(2027,10,14);
+        var winter=AdvancedIcsImport.Parse(HistoricalCalendar(ExplicitZone(),"20271014T090000","20271014T100000"),autumn,autumn.AddDays(2)).Events;
+        Assert.Equal(new[]{new TimeOnly(6,0),new TimeOnly(7,0),new TimeOnly(7,0)},winter.Select(e=>e.Span!.StartTime!.Value));
+    }
+    [Fact]
+    public void EmbeddedExplicitHistoryConvertsUtcUntil()
+    {
+        var day=new DateOnly(2026,4,14);
+        var rows=AdvancedIcsImport.Parse(HistoricalCalendar(ExplicitZone(),rule:"UNTIL=20260415T060000Z"),day,day.AddDays(2)).Events;
+        Assert.Equal(2,rows.Count);
+    }
+    [Fact]
+    public void EmbeddedExplicitHistoryRejectsBrokenOffsetChainAndMixedRules()
+    {
+        var day=new DateOnly(2026,4,14);
+        foreach(var zone in new[]{
+            ExplicitZone(winterFrom:"+0400"),
+            ExplicitZone("RRULE:FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15\r\n"),
+            ExplicitZone("RDATE:20240415T030000\r\n"),
+            ExplicitZone("RDATE:20260415T030000Z\r\n"),
+            ExplicitZone("RDATE;VALUE=DATE:20260415\r\n")})
+            Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(HistoricalCalendar(zone),day,day.AddDays(2)));
+    }
+    [Fact]
+    public void EmbeddedExplicitHistoryRejectsGapOverlapAndUnknownPast()
+    {
+        foreach(var date in new[]{"20260415T033000","20261015T033000","20241231T090000"})
+        {
+            var day=new DateOnly(int.Parse(date[..4]),int.Parse(date[4..6]),int.Parse(date[6..8]));
+            var end=date[..9]+"120000";
+            Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(HistoricalCalendar(ExplicitZone(),date,end),day,day.AddDays(2)));
+        }
+    }
+    [Fact]
+    public void EmbeddedExplicitHistoryRejectsConflictingOnset()
+    {
+        var zone=ExplicitZone().Replace("END:VTIMEZONE\r\n","BEGIN:STANDARD\r\nDTSTART:20260415T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0400\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n");
+        var day=new DateOnly(2026,4,14);
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(HistoricalCalendar(zone),day,day.AddDays(2)));
+    }
 }

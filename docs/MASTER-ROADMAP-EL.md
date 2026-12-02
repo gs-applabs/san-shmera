@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA 2 / ICS functional follow-up — explicitly enumerated historical VTIMEZONE (02/12/2026)
+
+- 8a5fe60 at checkpoint: 18/21 CI PASS, 3 in progress, no failures. b6671ff had cancelled Windows and long-resource jobs; cancellations not counted as success. 
+- Add bounded explicit historical observances (up to 32 components and 128 distinct UTC onsets), local DTSTART/RDATE including repeated RDATE and VALUE=DATE-TIME, UTC ordering using TZOFFSETFROM, chained offsets, gap/overlap rejection and UTC UNTIL round-trip. No fallback to system tzdata. Fixed and annual recurring models remain separate. Reject pre-first onset timestamps, mixed RRULE/RDATE histories, contradictory onsets, invalid selectors, unsupported offset seconds. After last explicit onset the declared final offset remains effective. Existing cross-transition duration refusal remains. Five new regression methods. RFC 5545 section 3.6.5: https://www.rfc-editor.org/rfc/rfc5545.html . New CI pending; no full historical RRULE/UNTIL or RFC compliance claimed. No changes to private stores, original datasets or frozen GIGA1.
+
+
 ### GIGA 2 / ICS functional follow-up — fixed annual VTIMEZONE rules (02/12/2026)
 
 - b6671ff at checkpoint: 17/21 CI PASS, 4 in progress, no failures. Atlas offline triage 46852324674 PASS; previous ed0bcc3 20 PASS, long-resource gate cancelled (not passed).

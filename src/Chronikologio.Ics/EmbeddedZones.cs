@@ -8,12 +8,39 @@ namespace Chronikologio.Ics;
 // wall-clock recurrence; the declared custom zone, not system tzdata, converts it.
 internal static class EmbeddedZones
 {
-    internal sealed record Zone(TimeZoneInfo Rules,DateTime Earliest)
+    internal sealed record Onset(DateTime Utc,TimeSpan From,TimeSpan To);
+    internal sealed record Zone(TimeZoneInfo? Rules,DateTime Earliest,Onset[]? Onsets=null)
     {
+        private TimeSpan OffsetAt(DateTime utc)
+        {
+            var entries=Onsets!;
+            // Binary search for the latest effective transition.
+            int low=0,high=entries.Length;
+            while(low<high)
+            {
+                int mid=low+(high-low)/2;
+                if(entries[mid].Utc<=utc)low=mid+1;else high=mid;
+            }
+            return low==0?entries[0].From:entries[low-1].To;
+        }
         internal DateTime Utc(DateTime value)
         {
             value=DateTime.SpecifyKind(value,DateTimeKind.Unspecified);
-            if(value<Earliest||Rules.IsInvalidTime(value)||Rules.IsAmbiguousTime(value))
+            if(Onsets is { } entries)
+            {
+                DateTime? match=null;
+                foreach(var offset in entries.SelectMany(e=>new[]{e.From,e.To}).Distinct())
+                {
+                    var candidate=DateTime.SpecifyKind(value-offset,DateTimeKind.Utc);
+                    if(OffsetAt(candidate)!=offset)continue;
+                    if(match.HasValue)throw Invalid(); // repeated local time
+                    match=candidate;
+                }
+                // Refuse the unknown period preceding the first declared onset.
+                if(!match.HasValue||match.Value<entries[0].Utc)throw Invalid();
+                return match.Value;
+            }
+            if(value<Earliest||Rules!.IsInvalidTime(value)||Rules.IsAmbiguousTime(value))
                 throw new InvalidDataException("Embedded zone timestamp precedes supported rules or is ambiguous/invalid.");
             return TimeZoneInfo.ConvertTimeToUtc(value,Rules);
         }
@@ -21,13 +48,13 @@ internal static class EmbeddedZones
         {
             if(!DateTime.TryParseExact(raw,"yyyyMMdd'T'HHmmss'Z'",CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal|DateTimeStyles.AdjustToUniversal,out var utc))throw Invalid();
-            var local=TimeZoneInfo.ConvertTimeFromUtc(utc,Rules);
+            var local=Onsets is not null?DateTime.SpecifyKind(utc+OffsetAt(utc),DateTimeKind.Unspecified):TimeZoneInfo.ConvertTimeFromUtc(utc,Rules!);
             if(Utc(local)!=utc)throw Invalid();
             return local.ToString("yyyyMMdd'T'HHmmss",CultureInfo.InvariantCulture);
         }
     }
     internal sealed record Prepared(string Text,IReadOnlyDictionary<string,string> EventZones,IReadOnlyDictionary<string,Zone> Zones);
-    private sealed record Observation(bool Daylight,DateTime Start,TimeSpan From,TimeSpan To,string? Rule);
+    private sealed record Observation(bool Daylight,DateTime Start,TimeSpan From,TimeSpan To,string? Rule,DateTime[] Dates);
     private static InvalidDataException Invalid()=>new("Unsupported or inconsistent embedded VTIMEZONE.");
     private static List<string> Lines(string text)
     {
@@ -93,9 +120,22 @@ internal static class EmbeddedZones
     }
     private static Zone Build(string id,List<Observation> rows)
     {
-        if(rows.Count==1&&!rows[0].Daylight&&rows[0].From==rows[0].To&&rows[0].Rule is null)
+        if(rows.Count==0)throw Invalid();
+        if(rows.Count==1&&!rows[0].Daylight&&rows[0].From==rows[0].To&&rows[0].Rule is null&&rows[0].Dates.Length==0)
             return new(TimeZoneInfo.CreateCustomTimeZone(id,rows[0].To,id,id),rows[0].Start);
-        if(rows.Count!=2||rows.Count(x=>x.Daylight)!=1)throw Invalid();
+        // An explicitly enumerated timeline is a separate, bounded model.
+        // Mixing an unexpanded recurrence with explicit historical dates is refused.
+        if(rows.All(o=>o.Rule is null))
+        {
+            var entries=rows.SelectMany(o=>o.Dates.Append(o.Start).Distinct().Select(d=>
+                new Onset(DateTime.SpecifyKind(d-o.From,DateTimeKind.Utc),o.From,o.To)))
+                .OrderBy(o=>o.Utc).ToArray();
+            if(entries.Length>128)throw Invalid();
+            for(int i=1;i<entries.Length;i++)
+                if(entries[i].Utc==entries[i-1].Utc||entries[i].From!=entries[i-1].To)throw Invalid();
+            return new(null,DateTime.MinValue,entries);
+        }
+        if(rows.Any(o=>o.Dates.Length!=0)||rows.Count!=2||rows.Count(x=>x.Daylight)!=1)throw Invalid();
         var daylight=rows.Single(x=>x.Daylight);var standard=rows.Single(x=>!x.Daylight);
         if(daylight.From!=standard.To||daylight.To!=standard.From||daylight.To<=daylight.From||
             daylight.Start.Year!=standard.Start.Year||daylight.Start.Year>=9998)throw Invalid();
@@ -124,17 +164,28 @@ internal static class EmbeddedZones
                 bool daylight=Is(line,"BEGIN:DAYLIGHT");
                 if(daylight||Is(line,"BEGIN:STANDARD"))
                 {
-                    if(observations.Count>=2)throw Invalid();
-                    var fields=new Dictionary<string,string>(StringComparer.Ordinal);bool closed=false;
+                    if(observations.Count>=32)throw Invalid();
+                    var fields=new Dictionary<string,string>(StringComparer.Ordinal);var dates=new List<DateTime>();bool closed=false;
                     while(++i<lines.Count)
                     {
                         if(Is(lines[i],daylight?"END:DAYLIGHT":"END:STANDARD")){closed=true;break;}
                         var (h,v)=Split(lines[i]);h=h.ToUpperInvariant();
                         if(h is "TZNAME" or "COMMENT")continue;
+                        if(h is "RDATE" or "RDATE;VALUE=DATE-TIME")
+                        {
+                            foreach(var stamp in v.Split(','))
+                            {
+                                if(dates.Count>=128)throw Invalid();
+                                dates.Add(Wall(stamp));
+                            }
+                            continue;
+                        }
                         if(h is not ("DTSTART" or "TZOFFSETFROM" or "TZOFFSETTO" or "RRULE")||!fields.TryAdd(h,v))throw Invalid();
                     }
                     if(!closed||!fields.TryGetValue("DTSTART",out var start)||!fields.TryGetValue("TZOFFSETFROM",out var from)||!fields.TryGetValue("TZOFFSETTO",out var to))throw Invalid();
-                    observations.Add(new(daylight,Wall(start),Offset(from),Offset(to),fields.GetValueOrDefault("RRULE")));
+                    var anchor=Wall(start);
+                    if(dates.Any(d=>d<anchor))throw Invalid();
+                    observations.Add(new(daylight,anchor,Offset(from),Offset(to),fields.GetValueOrDefault("RRULE"),dates.ToArray()));
                 }
                 else
                 {
