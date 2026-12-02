@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — third disjoint bounded source batch (02/12/2026)
+
+- Local actual artifact inspection verified exact queue SHA f9cc4203cf467c488006b7014d115ab8bbbb8f9ed407be3f2b3b2b1b3f6d29c4 (591 tasks), previous 32 distinct page IDs and archive SHA b1e0b30958488a8f6aff13b3353c7b5a833f6aa39b59767aad78872ecba0b0f4. Deterministic next selection finds 383 eligible unexamined public-domain-declared JPEG pages with no recorded restrictions and compatible pins; smallest 24 total 507744 bytes, 28 tasks, 34 local references. Prior 32 excluded. Existing 24-page/4 MiB limits and serial/no-retry provider behavior unchanged.
+- Replace active pilot plan with exact third plan; previous second plan already permanently pinned separately. Add reusable deterministic selector and four regression cases. Pilot validates earlier combined reports from retained archive or exact prior artifact before any provider requests. No additional downloads yet verified; 32/591 remains actual comparison coverage. Prior archive retention job for 49f3d5c0 queued at checkpoint; advancing branch intentionally requires its guarded write to stop if stale, while the new exact head runs the same retention gate. No corpus, ICS, WPF, installer or rights decisions changed. New CI pending.
+
+
 ### FINAL acceptance — exact report archive retention (02/12/2026)
 
 - Independently downloaded actual artifacts 15622295550 and 15619591480, verified archive SHA-256 values b1e0b30958488a8f6aff13b3353c7b5a833f6aa39b59767aad78872ecba0b0f4 and 224b1a80e4ffae95431339acd386b0416777915b2adb8789b2b355fee9368c. Both reports bind to exact queue f9cc4203cf467c488006b7014d115ab8bbbb8f9ed407be3f2b3b2b1b3f6d29c4. Independent local validation: all 591 rows per report match task identities and pins; 32 distinct compared tasks, 44 local references, 27 equal dimensions, 32 differing decoded samples, no overlap or provider stop. 559 comparisons remain; all identity and release decisions remain pending.
