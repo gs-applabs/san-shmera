@@ -109,3 +109,16 @@ sample hash does not disprove derivation; equal samples do not grant rights.
 No downloads or data modifications are performed. The exact queue remains
 unchanged; the CI baseline with an empty originals directory must report
 all 591 tasks as original-not-supplied. Keep originals and decisions private.
+
+## Bounded original-byte pilot
+
+The first network pilot is pinned to eight small JPEG originals from the retained
+Commons evidence, total 302415 bytes. It checks the exact queue and current official API
+page ID, title, size, SHA-1, MIME and source declaration, accepts only direct
+HTTPS upload.wikimedia.org originals, runs serially with a meaningful User-Agent,
+maxlag=5 and a two-second gap, stops on provider error without retries.
+Only the comparison report and hashes are retained; original bytes remain in
+a temporary directory and are deleted. This is not a rights approval.
+No repeat network request on unrelated pull-request commits.
+References: https://www.mediawiki.org/wiki/API:Etiquette and
+https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia .

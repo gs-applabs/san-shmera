@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — actual original retrieval pilot (02/12/2026)
+
+- Direct runtime network access failed (DNS and file download); no original bytes obtained in the chat environment. New bounded CI pilot selects eight small exact JPEG source pins (302415 bytes total) from retained final evidence. Source declarations are public domain with no recorded restrictions; not legal approval. Verify live official API and bytes before comparison; serial, maxlag, no redirects, no retry after error. Temporary original bytes removed; only report retained. Six unit cases. First actual CI result pending; no claim of downloaded/identified images.
+- Trigger only on pilot plan changes or explicit dispatch; other commits do not repeat external requests. At initial checkpoint astronomy 21/22 CI passed (WPF PASS), all newer candidates queued or partial. Existing WPF/ICS and source corpus unchanged.
+
+
 ### FINAL acceptance — source-pinned raster comparison (02/12/2026)
 
 - Offline bounded raster comparator accepts manually supplied exact originals keyed by Commons page ID, checks source SHA-1 and byte length, verifies local SHA-256 for each path, compares EXIF-oriented RGBA sample digests/dimensions and distinguishes differing color metadata. Seven regression cases, same Pillow pin as existing lossless migration gate. No downloads, no automatic ledger decisions, no rights clearance or corpus changes.
