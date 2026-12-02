@@ -1,6 +1,6 @@
 import json
 import unittest
-from commons_original_pilot import plan, project, original_url
+from commons_original_pilot import plan, project, original_url, report_url
 from test_derivative_review_ledger import fixture
 
 class PilotTests(unittest.TestCase):
@@ -31,8 +31,14 @@ class PilotTests(unittest.TestCase):
                     "https://upload.wikimedia.org/wikipedia/commons/a/bc/A.jpg",
                     "https://upload.wikimedia.org/wikipedia/commons/a/ab/%2e%2e",
                     "https://upload.wikimedia.org/wikipedia/commons/a/ab/A%2fB.jpg",
-                    "https://upload.wikimedia.org/wikipedia/commons/a/ab/A.jpg?x=1"):
+                    "https://upload.wikimedia.org/wikipedia/commons/a/ab/A.jpg?x=%0A",
+                    "https://upload.wikimedia.org/wikipedia/commons/a/ab/A.jpg?x="+"a"*4097):
             with self.subTest(url=url),self.assertRaises(ValueError):original_url(url)
+    def test_official_query_preserved_fragment_removed(self):
+        base=self.info["url"]
+        self.info["url"]=base+"?download=1&token=example%2Bvalue#fragment"
+        self.assertEqual(base+"?download=1&token=example%2Bvalue",project(self.response(),self.rows)[0]["url"])
+        self.assertEqual(base,report_url(self.info["url"]))
     def test_duplicate_and_changed_plan(self):
         for rows in (self.rows*2,[self.rows[0]|{"bytes":124}]):
             with self.assertRaises(ValueError):plan(self.raw,rows)

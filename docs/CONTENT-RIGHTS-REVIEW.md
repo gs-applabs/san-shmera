@@ -124,3 +124,5 @@ References: https://www.mediawiki.org/wiki/API:Etiquette and
 https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia .
 
 Pilot run 46884052873: six unit tests passed, live API projection stopped on the local direct-URL validator, zero original downloads. The precise URL was not logged; do not infer a provider denial. Support protocol-relative official upload URLs (HTTPS only), require canonical hashed direct paths, reject encoded path separators and add reason-specific diagnostics. One new code-triggered pilot, no automatic retries. Official documentation: https://www.mediawiki.org/wiki/API:Filerepoinfo and https://www.mediawiki.org/wiki/API:Imageinfo .
+
+Pilot run 46890632854: 8/8 tests passed; the official response reached the direct URL check but had a nonempty query or fragment. Zero originals supplied. Preserve bounded provider query verbatim on the validated HTTPS direct original origin, remove fragment, redact query values in the report, and still require exact original SHA-1 and byte count. No redirect, retry, host substitution or access-control bypass. The precise URL was not logged.

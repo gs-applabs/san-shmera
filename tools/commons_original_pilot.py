@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 import tempfile
 import time
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode, urlsplit, urlunsplit, unquote
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 from compare_derivative_originals import compare, source_pin
 from derivative_review_ledger import index_queue, load, sha
@@ -30,9 +30,10 @@ def original_url(value):
     p=urlsplit(value)
     if p.scheme!="https" or p.netloc!="upload.wikimedia.org":
         raise ValueError("Original URL rejected: unexpected scheme or origin")
-    if p.query or p.fragment:
-        raise ValueError("Original URL rejected: nonempty query or fragment")
-    from urllib.parse import unquote
+    # Query parameters are provider-supplied: preserve them verbatim for the
+    # request. A fragment is never transmitted. Do not retain query values.
+    if len(value)>8192 or len(p.query)>4096 or any(ord(c)<32 or ord(c)==127 for c in unquote(p.query)):
+        raise ValueError("Original URL rejected: unsafe or oversized query")
     parts=p.path.split("/")
     if (len(parts)!=6 or parts[:3]!=["","wikipedia","commons"] or
         not re.fullmatch(r"[a-f0-9]",parts[3]) or
@@ -42,7 +43,11 @@ def original_url(value):
     name=unquote(parts[5])
     if not name or name in (".","..") or "/" in name or "\\" in name or any(ord(c)<32 for c in name):
         raise ValueError("Original URL rejected: unsafe filename")
-    return value
+    return urlunsplit((p.scheme,p.netloc,p.path,p.query,""))
+
+def report_url(value):
+    p=urlsplit(value)
+    return urlunsplit((p.scheme,p.netloc,p.path,"",""))
 
 def get(url,limit):
     with build_opener(NoRedirect()).open(Request(url,headers={"User-Agent":UA,"Accept-Encoding":"identity"}),timeout=30) as r:
@@ -105,9 +110,17 @@ def run(raw, rows, images, out):
                 data=get(p["url"],p["bytes"])
                 if not source_pin(data,p["sha1"],p["bytes"]):raise ValueError("Downloaded bytes do not match pin")
                 (originals/(str(p["pageId"])+".jpg")).write_bytes(data)
-                received.append({"pageId":p["pageId"],"sha256":sha(data),"bytes":len(data),"url":p["url"]})
+                received.append({"pageId":p["pageId"],"sha256":sha(data),"bytes":len(data),"url":report_url(p["url"]),"providerQueryPresent":bool(urlsplit(p["url"]).query)})
         except (OSError,ValueError,KeyError,TypeError) as ex:
-            error=type(ex).__name__+": "+str(ex)[:500]
+            # Never include arbitrary server bodies, URLs or token values.
+            if isinstance(ex,ValueError) and str(ex).startswith("Original URL rejected:"):
+                error=type(ex).__name__+": "+str(ex)
+            elif isinstance(ex,OSError) and isinstance(getattr(ex,"code",None),int):
+                error="HTTPError: "+str(ex.code)
+            elif isinstance(ex,ValueError) and str(ex) in ("Downloaded bytes do not match pin","Provider returned error or warning; stop","Provider original pin changed; stop","Current source declaration changed; stop"):
+                error=type(ex).__name__+": "+str(ex)
+            else:
+                error=type(ex).__name__+": provider or input validation stopped"
         report=compare(raw,originals,images)
     report.update(pilotPages=len(rows),downloadedOriginals=received,providerStop=error)
     # Retain hashes/comparison only; no original bytes uploaded or committed.

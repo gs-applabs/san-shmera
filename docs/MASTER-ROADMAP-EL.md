@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — provider URL parameter compatibility (02/12/2026)
+
+- 9c34a5b exact CI: 22/23 successful, WPF 46890632849 PASS; pilot 46890632854 job 143493449597 failed at local URL query/fragment guard, 8/8 unit cases passed, 0 originals supplied, 591 original-not-supplied. No observed provider denial. The actual query values were not logged.
+- Preserve the official bounded query verbatim, discard fragment, redact query from retained evidence, maintain strict HTTPS origin, direct path, no redirects and pinned source size/hash. Add ninth unit case and reject oversized/control query. Sanitize provider errors. No auto retry or corpus change. New exact CI pending; no new identity or rights decisions.
+
+
 ### FINAL acceptance — exact pilot failure repair (02/12/2026)
 
 - 0ddd829: 22/23 successful, bounded pilot 46884052873 failed at local URL validation; six tests passed, 0 originals supplied, 591 original-not-supplied. Actual returned URL unavailable, no evidence of provider access restriction. a5dddf6 exact 22/22 PASS, prior workbench and workspace WPF gates successful. All prior technical gates on latest candidate green except the pilot.
