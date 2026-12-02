@@ -8,7 +8,7 @@ from retain_atlas_review import DEST, verify_directory
 from retain_giga2_evidence import json_bytes
 from triage_atlas_changes import build, RECORDS_SHA
 
-ASSESSMENT = Path(__file__).resolve().parents[1] / "source-evidence/atlas-46846462659/assessment.json"
+ASSESSMENT = Path(__file__).resolve().parents[1] / "source-evidence/atlas-assessment-46846462659/assessment.json"
 ALLOWED = {
     "geometry": {"retain-negligible", "coordinate-deferred"},
     "new-position": {"coordinate-deferred"},

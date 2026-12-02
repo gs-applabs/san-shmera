@@ -9,6 +9,9 @@ class AtlasAssessmentTests(unittest.TestCase):
     def setUpClass(cls):
         cls.raw = verify_directory(DEST)
         cls.assessment = load(ASSESSMENT.read_bytes())
+    def test_immutable_evidence_directory_separate(self):
+        self.assertNotEqual(DEST.resolve(), ASSESSMENT.parent.resolve())
+        self.assertEqual({'records.json', 'manifest.json'}, {p.name for p in DEST.iterdir()})
     def test_exact_complete_assessment(self):
         r = validate(self.raw, self.assessment)
         self.assertEqual(15, r["assessed"])

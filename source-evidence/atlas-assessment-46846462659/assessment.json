@@ -10,8 +10,11 @@
     {
       "id": "20635",
       "status": "coordinate-deferred",
-      "notes": "211.717 km representative displacement of a broad ethnic territory; no independent confirmation of new representative geometry.",
-      "evidenceUrls": [],
+      "notes": "Pleiades documentation explicitly distinguishes representative points from exact sites; Venedi is broad territory, so retain baseline and defer exact new geometry.",
+      "evidenceUrls": [
+        "https://pleiades.stoa.org/help/representative-points",
+        "https://pleiades.stoa.org/help/uncertainty"
+      ],
       "baselineAction": "retain",
       "replacementApproved": false
     },
@@ -42,8 +45,11 @@
     {
       "id": "30223",
       "status": "coordinate-deferred",
-      "notes": "New representative point conflicts with retained description of unlocated territory; no precise location established.",
-      "evidenceUrls": [],
+      "notes": "Pleiades itself describes Charadrai as an unlocated ancient people. New representative point must not be interpreted as a known position; retain unlocated baseline.",
+      "evidenceUrls": [
+        "https://pleiades.stoa.org/news/blog/last-week-in-pleiades-23-30-november-2026",
+        "https://pleiades.stoa.org/help/representative-points"
+      ],
       "baselineAction": "retain",
       "replacementApproved": false
     },
@@ -82,16 +88,20 @@
     {
       "id": "570736",
       "status": "coordinate-deferred",
-      "notes": "17.492 km displacement; narrower geometry does not itself establish location accuracy.",
-      "evidenceUrls": [],
+      "notes": "Oxford Classical Dictionary locates Thyreatis region around modern Astros but describes Thyrea's site as disputed. Regional identity supported; exact narrower geometry not established. Retain baseline.",
+      "evidenceUrls": [
+        "https://academic.oup.com/edited-volume/61673/chapter-abstract/548725415",
+        "https://pleiades.stoa.org/help/representative-points"
+      ],
       "baselineAction": "retain",
       "replacementApproved": false
     },
     {
       "id": "573160",
       "status": "coordinate-deferred",
-      "notes": "Literary evidence supports the Elis qualifier, but does not establish exact new representative coordinates near Epitalion.",
+      "notes": "Barrington Atlas directory and Strabo identify a town near Epitalion in Elis; no precise point established. Retain unlocated baseline.",
       "evidenceUrls": [
+        "https://assets.press.princeton.edu/B_ATLAS/BATL058_.pdf",
         "https://www.gtp.gr/destinations/chalkisilia"
       ],
       "baselineAction": "retain",

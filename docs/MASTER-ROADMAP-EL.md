@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL stabilization — immutable atlas evidence isolation (02/12/2026)
+
+- 9e898b4 exact commit: all 22/22 CI passed. 106/106 ICS and 6/6 real process-kill recovery tests remain certified. c7644e7 atlas gate 46867413986 failed before assessment tests: strict retained archive expects exactly records.json and manifest.json. Move assessment to separate sibling directory, keep strict verifier unchanged, add sixth regression for directory isolation; no modification to immutable evidence bytes.
+- Four deferred geometry assessments now include evidence URLs: Pleiades representative point/uncertainty guidance, Pleiades own unlocated Charadrai description, Oxford Classical Dictionary Cynuria/Thyreatis (site disputed), Barrington Atlas/Strabo Chalkis Elis near Epitalion. Regional identification is not a precise location. All four retain baseline; no new coordinates approved. 15 assessments retained, 4 geometry reviews open for possible future adoption. No release authorization. New CI pending.
+
+
 ### FINAL stabilization — ICS frozen and atlas evidence assessment (02/12/2026)
 
 - 9e898b4 focused run 46865751136 PASS 106/106 unit and 6/6 real process-kill recovery cases, no failures or skips. 19/22 CI passed at checkpoint; Windows, WPF and resource gates running. Freeze production ICS scope; unbounded mixed historical zones remain documented unsupported input, not a full RFC claim.
