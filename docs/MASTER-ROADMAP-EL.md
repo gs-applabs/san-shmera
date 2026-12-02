@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL stabilization — ICS frozen and atlas evidence assessment (02/12/2026)
+
+- 9e898b4 focused run 46865751136 PASS 106/106 unit and 6/6 real process-kill recovery cases, no failures or skips. 19/22 CI passed at checkpoint; Windows, WPF and resource gates running. Freeze production ICS scope; unbounded mixed historical zones remain documented unsupported input, not a full RFC claim.
+- Assessed all 15 substantive Pleiades deltas against pinned records. 5 source-supported findings (3 independently supported title qualifiers, 1 Barrington source-supported qualifier and 1 UNESCO Olympus inscription fact), 3 editorial text changes, 3 negligible representative shifts (2/13/14 m) retained without adoption, 4 unresolved coordinate cases (Venedi, Thyrea, Charadrai, Chalkis Elis). Chalkis Elis qualifier supported but coordinate not established. 16 previously classified no-runtime changes unchanged. Explicit baseline retention for all 31, no replacement or public release approval; original CSV unchanged. Evidence URLs and per-record reasons permanently retained in assessment.json. Offline validator and five tests included in exact atlas gate. New CI pending. No license approval implied.
+
+
 ### FINAL stabilization — exact occurrence regression repair and CI freeze (02/12/2026)
 
 - d5aa0a6 exact focused run 46861586540: 97/98 PASS; dc31618 exact focused run 46861975996: 105/106 PASS. Same failing assertion in EmbeddedRdatePeriodsRespectDeclaredTransitionDuration (20260414T080000/P1D): selected only clock time, matched three different dates. All eight added finite-history cases passed. Both full Windows gates failed; WPF runs 46861586836 and 46861975191 succeeded. No certification claim for failed revisions.
