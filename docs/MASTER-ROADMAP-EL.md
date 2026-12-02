@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA 2 / ICS functional follow-up — fixed annual VTIMEZONE rules (02/12/2026)
+
+- b6671ff at checkpoint: 17/21 CI PASS, 4 in progress, no failures. Atlas offline triage 46852324674 PASS; previous ed0bcc3 20 PASS, long-resource gate cancelled (not passed).
+- Extend bounded embedded annual zones from ordinal BYDAY to exact positive BYMONTHDAY fixed dates in months where the day exists every year; mixed rule pairs supported. Reject mismatched DTSTART, multi-day/negative selectors, leap-day recurrence (cannot be represented exactly by the current TimeZoneInfo mapping), negative zero offsets and VTIMEZONE after END:VCALENDAR. Four new regression methods cover both seasonal directions, mixed rule pair, malformed/unrepresentable definitions and calendar boundary. RFC 5545 sections 3.3.10, 3.3.14 and 3.6.5: https://www.rfc-editor.org/rfc/rfc5545.html . New CI pending; no full RFC compliance, historical multi-observance/RDATE/UNTIL or offset-transition duration support claimed. Frozen GIGA1 baseline and original corpus unchanged.
+
+
 ### GIGA 2 — permanent atlas promotion and technical triage (02/12/2026)
 
 - ed0bcc3 at checkpoint: 19/21 CI PASS, 2 in progress, no failures. Atlas 46850322525 job 143353055630 all steps PASS; branch evidence/atlas-46846462659 created at 153da195. Promote exact records and manifest Git blobs e98107e318003a7ff4e37a73d8287c2bbefb1265 and aba886ca29d34b10311640ff52340f5a0572961b. Records 42510 bytes SHA-256 8b34707fcfafa9dd94888cb9cb73491c8f9ba9c7450d5a3db8f76a3fbd02ecb2. Replace write-capable retention workflow with strictly read-only offline verification; no repeat artifact retrieval.

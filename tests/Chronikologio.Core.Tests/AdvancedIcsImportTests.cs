@@ -123,4 +123,49 @@ public sealed class AdvancedIcsImportTests
         var moved=Event("series","DTSTART:20260325T100000Z","Moved","RECURRENCE-ID;RANGE=THISANDPRIOR:20260325T090000Z\r\n");
         Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(Calendar(original,moved),from,from));
     }
+
+    private static string FixedDateZone(string daylightStart="20250415T030000",string daylightRule="FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15",
+        string standardStart="20251015T040000",string standardRule="FREQ=YEARLY;BYMONTH=10;BYMONTHDAY=15",string offset="+0200")
+        =>"BEGIN:VTIMEZONE\r\nTZID:Custom/FixedAnnual\r\nBEGIN:DAYLIGHT\r\nDTSTART:"+daylightStart+"\r\nTZOFFSETFROM:"+offset+"\r\nTZOFFSETTO:+0300\r\nRRULE:"+daylightRule+"\r\nEND:DAYLIGHT\r\nBEGIN:STANDARD\r\nDTSTART:"+standardStart+"\r\nTZOFFSETFROM:+0300\r\nTZOFFSETTO:"+offset+"\r\nRRULE:"+standardRule+"\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n";
+    private static string FixedDateCalendar(string zone,string start="20260414T090000",string end="20260414T100000")
+        =>Calendar(zone,Event("fixed","DTSTART;TZID=Custom/FixedAnnual:"+start,"Fixed annual",
+            "DTEND;TZID=Custom/FixedAnnual:"+end+"\r\nRRULE:FREQ=DAILY;COUNT=3\r\n"));
+    [Fact]
+    public void EmbeddedFixedAnnualDatesUseDeclaredOffsets()
+    {
+        var day=new DateOnly(2026,4,14);
+        var rows=AdvancedIcsImport.Parse(FixedDateCalendar(FixedDateZone()),day,day.AddDays(2)).Events;
+        Assert.Equal(new[]{new TimeOnly(7,0),new TimeOnly(6,0),new TimeOnly(6,0)},rows.Select(e=>e.Span!.StartTime!.Value));
+        Assert.All(rows,e=>Assert.True(e.Span!.Utc));
+        var autumn=new DateOnly(2026,10,14);
+        var autumnRows=AdvancedIcsImport.Parse(FixedDateCalendar(FixedDateZone(),"20261014T090000","20261014T100000"),autumn,autumn.AddDays(2)).Events;
+        Assert.Equal(new[]{new TimeOnly(6,0),new TimeOnly(7,0),new TimeOnly(7,0)},autumnRows.Select(e=>e.Span!.StartTime!.Value));
+    }
+    [Fact]
+    public void EmbeddedMixedFixedAndWeekdayRulesAreSupported()
+    {
+        var zone=FixedDateZone(standardStart:"20251026T040000",standardRule:"FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU");
+        var day=new DateOnly(2026,10,24);
+        var rows=AdvancedIcsImport.Parse(FixedDateCalendar(zone,"20261024T090000","20261024T100000"),day,day.AddDays(2)).Events;
+        Assert.Equal(new[]{new TimeOnly(6,0),new TimeOnly(7,0),new TimeOnly(7,0)},rows.Select(e=>e.Span!.StartTime!.Value));
+    }
+    [Fact]
+    public void EmbeddedFixedDateRejectsUnrepresentableRulesAndNegativeZero()
+    {
+        var day=new DateOnly(2026,4,14);
+        foreach(var zone in new[]{
+            FixedDateZone(daylightRule:"FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=16"),
+            FixedDateZone(daylightStart:"20240229T030000",daylightRule:"FREQ=YEARLY;BYMONTH=2;BYMONTHDAY=29",standardStart:"20241015T040000"),
+            FixedDateZone(daylightRule:"FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=15,16"),
+            FixedDateZone(daylightRule:"FREQ=YEARLY;BYMONTH=4;BYMONTHDAY=-1"),
+            FixedDateZone(offset:"-0000")})
+            Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(FixedDateCalendar(zone),day,day.AddDays(2)));
+    }
+    [Fact]
+    public void EmbeddedZoneAfterCalendarEndIsRejected()
+    {
+        var day=new DateOnly(2026,4,14);
+        var text=Calendar(Event("fixed","DTSTART;TZID=Custom/FixedAnnual:20260414T090000","Fixed"))+FixedDateZone();
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text,day,day));
+    }
 }

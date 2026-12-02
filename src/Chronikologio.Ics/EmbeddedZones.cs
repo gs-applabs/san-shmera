@@ -54,7 +54,7 @@ internal static class EmbeddedZones
     {
         if(!Regex.IsMatch(text,@"^[+-][0-9]{4}$",RegexOptions.CultureInvariant))throw Invalid();
         int h=int.Parse(text.AsSpan(1,2),CultureInfo.InvariantCulture),m=int.Parse(text.AsSpan(3,2),CultureInfo.InvariantCulture);
-        if(h>14||m>59||h==14&&m!=0)throw Invalid();
+        if(h>14||m>59||h==14&&m!=0||text[0]=='-'&&h==0&&m==0)throw Invalid();
         return TimeSpan.FromMinutes((h*60+m)*(text[0]=='-'?-1:1));
     }
     private static DateTime Wall(string text)
@@ -71,16 +71,25 @@ internal static class EmbeddedZones
             var p=f.Split('=',2);if(p.Length!=2||!fields.TryAdd(p[0],p[1]))throw Invalid();
         }
         if(fields.Count!=3||fields.GetValueOrDefault("FREQ")!="YEARLY"||
-            !int.TryParse(fields.GetValueOrDefault("BYMONTH"),NumberStyles.None,CultureInfo.InvariantCulture,out int month)||month is <1 or >12||
-            !fields.TryGetValue("BYDAY",out var byday))throw Invalid();
+            !int.TryParse(fields.GetValueOrDefault("BYMONTH"),NumberStyles.None,CultureInfo.InvariantCulture,out int month)||month is <1 or >12)throw Invalid();
+        var start=o.Start;
+        var clock=new DateTime(1,1,1).Add(start.TimeOfDay);
+        // Fixed annual dates can be represented exactly by TimeZoneInfo, except
+        // dates absent in some years (e.g. Feb 29, which RFC recurrence skips).
+        if(fields.TryGetValue("BYMONTHDAY",out var monthDay))
+        {
+            if(!int.TryParse(monthDay,NumberStyles.None,CultureInfo.InvariantCulture,out var dayOfMonth)||
+                dayOfMonth<1||dayOfMonth>DateTime.DaysInMonth(2001,month)||start.Month!=month||start.Day!=dayOfMonth)throw Invalid();
+            return TimeZoneInfo.TransitionTime.CreateFixedDateRule(clock,month,dayOfMonth);
+        }
+        if(!fields.TryGetValue("BYDAY",out var byday))throw Invalid();
         var match=Regex.Match(byday,@"^([1-4]|-1)(SU|MO|TU|WE|TH|FR|SA)$",RegexOptions.CultureInvariant);
         if(!match.Success)throw Invalid();
         int week=match.Groups[1].Value=="-1"?5:int.Parse(match.Groups[1].Value,CultureInfo.InvariantCulture);
         var day=(DayOfWeek)Array.IndexOf(new[]{"SU","MO","TU","WE","TH","FR","SA"},match.Groups[2].Value);
-        var start=o.Start;
         if(start.Month!=month||start.DayOfWeek!=day||
            (week==5?start.Day+7<=DateTime.DaysInMonth(start.Year,month):(start.Day-1)/7+1!=week))throw Invalid();
-        return TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1,1,1).Add(start.TimeOfDay),month,week,day);
+        return TimeZoneInfo.TransitionTime.CreateFloatingDateRule(clock,month,week,day);
     }
     private static Zone Build(string id,List<Observation> rows)
     {
@@ -105,7 +114,7 @@ internal static class EmbeddedZones
         for(int i=0;i<lines.Count;i++)
         {
             if(!Is(lines[i],"BEGIN:VTIMEZONE")){outside.Add(lines[i]);continue;}
-            if(zones.Count>=16||outside.Count==0||!Is(outside[0],"BEGIN:VCALENDAR")||
+            if(zones.Count>=16||outside.Count==0||!Is(outside[0],"BEGIN:VCALENDAR")||outside.Any(x=>Is(x,"END:VCALENDAR"))||
                 outside.Count(x=>Is(x,"BEGIN:VEVENT"))!=outside.Count(x=>Is(x,"END:VEVENT")))throw Invalid();
             string? id=null;var observations=new List<Observation>();bool ended=false;
             while(++i<lines.Count)
