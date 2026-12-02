@@ -15,6 +15,7 @@ UA="ChronikologioSourceReview/1.0 (https://github.com/gs-applabs/san-shmera; sou
 API="https://commons.wikimedia.org/w/api.php"
 MAX_BYTES=2*1024*1024
 MAX_TOTAL=4*1024*1024
+MAX_PAGES=24
 
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):
@@ -63,7 +64,7 @@ def plan(raw, rows):
     for task in tasks.values():
         key=task["sourcePageId"]
         pages.setdefault(key,[]).append(task)
-    if not isinstance(rows,list) or not 1<=len(rows)<=8 or len({p["pageId"] for p in rows})!=len(rows):
+    if not isinstance(rows,list) or not 1<=len(rows)<=MAX_PAGES or len({p["pageId"] for p in rows})!=len(rows):
         raise ValueError("Invalid pilot count")
     for p in rows:
         if type(p["bytes"]) is not int or not 0<p["bytes"]<=MAX_BYTES or p["pageId"] not in pages:

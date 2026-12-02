@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — first real pilot PASS and second bounded batch (02/12/2026)
+
+- dcadc42 pilot 46909243486 job 143559836168 passed 9/9 tests and downloaded all eight pinned originals. Actual report: 8 different-decoded-pixels, 583 original-not-supplied, no provider error, no rights approval. Artifact 15617174815 digest 84cb6904e1b2ed458ee3ba76825a482b69c4949423c3f0bb4a8402652f36134c, exact queue f9cc4203cf467c488006b7014d115ab8bbbb8f9ed407be3f2b3b2b1b3f6d29c4. At initial checkpoint 19/23 workflows passed, four running.
+- Preserve first plan, add exact artifact retention validator and stage first report from existing artifact (no repeated image requests). New disjoint batch of 24 source pages, 2291198 bytes, 33 local references, 24 technical tasks. Raise page cap to 24 within existing 4 MiB budget, keep all network safeguards. One new batch-limit test. New CI pending, no original corpus changes or legal decisions.
+
+
 ### FINAL acceptance — provider URL parameter compatibility (02/12/2026)
 
 - 9c34a5b exact CI: 22/23 successful, WPF 46890632849 PASS; pilot 46890632854 job 143493449597 failed at local URL query/fragment guard, 8/8 unit cases passed, 0 originals supplied, 591 original-not-supplied. No observed provider denial. The actual query values were not logged.

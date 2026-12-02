@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: chronikologio-commons-original-pilot
   cancel-in-progress: false
@@ -38,6 +39,13 @@ jobs:
           python -m pip install Pillow==12.2.0
           python -m unittest discover -s tools -p test_commons_original_pilot.py
           python tools/build_derivative_review_queue.py --out source-staging/original-pilot/queue.json
+      - name: Retain first successful pilot artifact without downloading originals again
+        if: steps.scope.outputs.run == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api repos/${{ github.repository }}/actions/artifacts/15617174815/zip > source-staging/original-pilot/first-pilot.zip
+          python tools/retain_original_pilot.py source-staging/original-pilot/first-pilot.zip source-staging/original-pilot/queue.json --out source-staging/original-pilot/first-evidence
       - name: Retrieve exact small original batch and compare
         if: steps.scope.outputs.run == 'true'
         run: python tools/commons_original_pilot.py source-staging/original-pilot/queue.json --out source-staging/original-pilot/report.json
@@ -45,5 +53,7 @@ jobs:
         if: always() && steps.scope.outputs.run == 'true'
         with:
           name: commons-original-pilot-report
-          path: source-staging/original-pilot/report.json
+          path: |
+            source-staging/original-pilot/report.json
+            source-staging/original-pilot/first-evidence/
           if-no-files-found: warn
