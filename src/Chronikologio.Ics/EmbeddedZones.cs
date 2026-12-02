@@ -53,7 +53,26 @@ internal static class EmbeddedZones
             return local.ToString("yyyyMMdd'T'HHmmss",CultureInfo.InvariantCulture);
         }
     }
-    internal sealed record Prepared(string Text,IReadOnlyDictionary<string,string> EventZones,IReadOnlyDictionary<string,Zone> Zones);
+    internal sealed record DeclaredDuration(int Days,TimeSpan Exact)
+    {
+        internal DateTime End(Zone zone,DateTime wall)
+        {
+            // Nominal days follow the local calendar; smaller units are elapsed time.
+            return zone.Utc(wall.AddDays(Days))+Exact;
+        }
+    }
+    private static DeclaredDuration ParseDuration(string value)
+    {
+        var match=Regex.Match(value,@"^\+?P(?:(?<w>[0-9]{1,3})W|(?:(?<d>[0-9]{1,3})D)?(?:T(?:(?<h>[0-9]{1,3})H)?(?:(?<m>[0-9]{1,3})M)?(?:(?<s>[0-9]{1,3})S)?)?)$",RegexOptions.CultureInvariant);
+        if(!match.Success||value.EndsWith('T'))throw Invalid();
+        int Part(string name)=>match.Groups[name].Success?int.Parse(match.Groups[name].Value,CultureInfo.InvariantCulture):0;
+        var days=Part("w")*7+Part("d");
+        var exact=TimeSpan.FromHours(Part("h"))+TimeSpan.FromMinutes(Part("m"))+TimeSpan.FromSeconds(Part("s"));
+        if(TimeSpan.FromDays(days)+exact<=TimeSpan.Zero||TimeSpan.FromDays(days)+exact>TimeSpan.FromDays(366))throw Invalid();
+        return new(days,exact);
+    }
+    internal sealed record Prepared(string Text,IReadOnlyDictionary<string,string> EventZones,IReadOnlyDictionary<string,Zone> Zones,
+        IReadOnlyDictionary<(string Uid,string RecurrenceId),DeclaredDuration> Durations);
     private sealed record Observation(bool Daylight,DateTime Start,TimeSpan From,TimeSpan To,string? Rule,DateTime[] Dates);
     private static InvalidDataException Invalid()=>new("Unsupported or inconsistent embedded VTIMEZONE.");
     private static List<string> Lines(string text)
@@ -197,7 +216,8 @@ internal static class EmbeddedZones
             if(!ended||id is null||!zones.TryAdd(id,Build(id,observations)))throw Invalid();
         }
         var eventZones=new Dictionary<string,string>(StringComparer.Ordinal);
-        if(zones.Count==0)return new(text,eventZones,zones);
+        var durations=new Dictionary<(string Uid,string RecurrenceId),DeclaredDuration>();
+        if(zones.Count==0)return new(text,eventZones,zones,durations);
         var rewritten=new List<string>();
         for(int i=0;i<outside.Count;i++)
         {
@@ -205,7 +225,7 @@ internal static class EmbeddedZones
             int end=i+1;while(end<outside.Count&&!Is(outside[end],"END:VEVENT"))end++;
             if(end==outside.Count)throw Invalid();
             var component=outside.GetRange(i,end-i+1);
-            string? uid=null,zone=null;bool unzoned=false;
+            string? uid=null,zone=null;string recurrenceId="";bool unzoned=false;
             for(int j=1;j<component.Count-1;j++)
             {
                 var (header,value)=Split(component[j]);
@@ -219,6 +239,7 @@ internal static class EmbeddedZones
                     if(zone is not null&&zone!=current)throw Invalid();
                     zone=current;
                     foreach(var stamp in value.Split(','))_ = Wall(stamp);
+                    if(name=="RECURRENCE-ID")recurrenceId=value;
                     component[j]=string.Join(";",parameters.Where(p=>p!=tz[0]))+":"+value;
                 }
                 else unzoned=true;
@@ -242,13 +263,8 @@ internal static class EmbeddedZones
                     }
                     else if(Is(header,"DURATION"))
                     {
-                        // Bounded positive RFC duration, no months/years or mixed weeks.
-                        if(!Regex.IsMatch(value,@"^P(?:[0-9]{1,3}W|(?:[0-9]{1,3}D)?(?:T(?:[0-9]{1,3}H)?(?:[0-9]{1,3}M)?(?:[0-9]{1,3}S)?)?)$",RegexOptions.CultureInvariant)||
-                           value is "P" or "PT"||value.EndsWith('T'))throw Invalid();
-                        TimeSpan duration;
-                        try{duration=System.Xml.XmlConvert.ToTimeSpan(value.EndsWith('W')?"P"+(int.Parse(value[1..^1],CultureInfo.InvariantCulture)*7).ToString(CultureInfo.InvariantCulture)+"D":value);}
-                        catch(FormatException){throw Invalid();}
-                        if(duration<=TimeSpan.Zero||duration>TimeSpan.FromDays(366))throw Invalid();
+                        if(!durations.TryAdd((uid,recurrenceId),ParseDuration(value)))throw Invalid();
+                        // The original declaration is retained separately from the wall-clock evaluator.
                     }
                 }
             }
@@ -268,6 +284,6 @@ internal static class EmbeddedZones
                 if(colon>0&&outside[i][..colon].Split(';').Any(p=>p.StartsWith("TZID=",StringComparison.OrdinalIgnoreCase)&&zones.ContainsKey(p[5..])))activeCustom=true;
             }
         }
-        return new(string.Join("\r\n",rewritten)+"\r\n",eventZones,zones);
+        return new(string.Join("\r\n",rewritten)+"\r\n",eventZones,zones,durations);
     }
 }

@@ -1,0 +1,35 @@
+name: Focused ICS regression (exact commit)
+on:
+  pull_request:
+    paths:
+      - 'src/Chronikologio.Ics/**'
+      - 'src/Chronikologio.Core/**'
+      - 'tests/Chronikologio.Core.Tests/**'
+      - '.github/workflows/ics-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: chron-ics-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+env:
+  ChronNet: '11.0'
+jobs:
+  ics:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Run ICS regression suite
+        run: dotnet test tests/Chronikologio.Core.Tests --nologo --filter "FullyQualifiedName~Ics" --logger "trx;LogFileName=ics.trx" --results-directory ics-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-ics-test-results
+          path: ics-results/
+          if-no-files-found: warn

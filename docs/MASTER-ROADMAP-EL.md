@@ -2,6 +2,13 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA 2 / ICS functional follow-up — nominal and elapsed DURATION (02/12/2026)
+
+- 419804b at checkpoint: 18/21 CI PASS, 3 in progress, no failures. 8a5fe60 finished 19 PASS and two cancelled Windows/resource runs; branch-scoped cancel-in-progress confirmed in Windows workflow.
+- Preserve explicit embedded-zone DURATION separately by UID and recurrence ID; nominal weeks/days evaluated in local calendar then hours/minutes/seconds in UTC. Recompute each occurrence, reject ambiguous nominal endpoints, preserve conservative DTEND and THISANDFUTURE checks. RFC 5545 section 3.3.6. Four new test methods (11 parameterized cases) and update former cross-transition rejection expectation. No blanket full RFC claim.
+- Dedicated SHA-keyed focused ICS Windows test workflow, no cancellation across commits. Existing comprehensive gates retained unchanged; avoid further commits until focused result is available when possible. New CI pending. No changes to private calendar data or frozen GIGA1.
+
+
 ### GIGA 2 / ICS functional follow-up — explicitly enumerated historical VTIMEZONE (02/12/2026)
 
 - 8a5fe60 at checkpoint: 18/21 CI PASS, 3 in progress, no failures. b6671ff had cancelled Windows and long-resource jobs; cancellations not counted as success. 

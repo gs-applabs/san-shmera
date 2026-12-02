@@ -142,6 +142,11 @@ public static class AdvancedIcsImport
             if(prepared.EventZones.Keys.Any(uid=>!events.Any(e=>e.Uid==uid)))throw new InvalidDataException("Embedded zone UID mismatch.");
             EmbeddedZones.Zone? Custom(CalendarEvent e)=>e.Uid is string uid&&prepared.EventZones.TryGetValue(uid,out var zone)?prepared.Zones[zone]:null;
             DateTime ConvertStamp(CalendarEvent e,CalDateTime stamp)=>Custom(e) is { } zone?zone.Utc(stamp.Value):Stamp(stamp);
+            EmbeddedZones.DeclaredDuration? Duration(CalendarEvent e)
+            {
+                var rid=e.RecurrenceIdentifier is { } identifier?identifier.StartTime.Value.ToString("yyyyMMdd'T'HHmmss",CultureInfo.InvariantCulture):"";
+                return prepared.Durations.GetValueOrDefault((e.Uid!,rid));
+            }
             var result=new List<PersonalEvent>();var ids=new HashSet<Guid>();int scanned=0,cancelled=0;
             var options=new EvaluationOptions{MaxUnmatchedIncrementsLimit=10000};
             void Add(CalendarEvent source,Occurrence occurrence,CalDateTime identity)
@@ -149,9 +154,12 @@ public static class AdvancedIcsImport
                 var start=occurrence.Period.StartTime;
                 var end=occurrence.Period.EffectiveEndTime??start;
                 if(start.HasTime!=end.HasTime||start.IsFloating!=end.IsFloating)throw new InvalidDataException("Incompatible event endpoints.");
-                var first=ConvertStamp(source,start);var last=ConvertStamp(source,end);
+                var first=ConvertStamp(source,start);
                 var custom=Custom(source);
-                if(custom is not null&&(!start.HasTime||!start.IsFloating||last-first!=end.Value-start.Value))throw new InvalidDataException("Embedded zone duration crosses an offset transition.");
+                if(custom is not null&&(!start.HasTime||!start.IsFloating))throw new InvalidDataException("Incompatible embedded zone timestamp.");
+                var declared=Duration(source);
+                var last=custom is not null&&declared is not null?declared.End(custom,start.Value):ConvertStamp(source,end);
+                if(custom is not null&&declared is null&&last-first!=end.Value-start.Value)throw new InvalidDataException("Embedded zone DTEND duration crosses an offset transition.");
                 var day=DateOnly.FromDateTime(first);
                 if(day<from||day>through)return;
                 if(last<first)throw new InvalidDataException("Invalid occurrence duration.");

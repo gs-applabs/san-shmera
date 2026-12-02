@@ -63,7 +63,8 @@ public sealed class AdvancedIcsImportTests
         Assert.Equal(3,AdvancedIcsImport.Parse(text.Replace("COUNT=3","UNTIL=20260330T053000Z"),from,through).Events.Count);
         var duration=text.Replace("DTEND;TZID=Custom/Fixture:20260328T100000","DURATION:PT1H");
         Assert.Equal(rows,AdvancedIcsImport.Parse(duration,from,through).Events);
-        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(duration.Replace("20260328T090000","20260328T023000").Replace("PT1H","PT2H"),from,through));
+        var crossing=AdvancedIcsImport.Parse(duration.Replace("20260328T090000","20260328T023000").Replace("PT1H","PT2H"),from,through).Events;
+        Assert.All(crossing,e=>Assert.Equal(TimeSpan.FromHours(2),Elapsed(e)));
         Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(text.Replace("COUNT=3","UNTIL=20260330T090000"),from,through));
     }
     [Fact]
@@ -222,5 +223,46 @@ public sealed class AdvancedIcsImportTests
         var zone=ExplicitZone().Replace("END:VTIMEZONE\r\n","BEGIN:STANDARD\r\nDTSTART:20260415T030000\r\nTZOFFSETFROM:+0200\r\nTZOFFSETTO:+0400\r\nEND:STANDARD\r\nEND:VTIMEZONE\r\n");
         var day=new DateOnly(2026,4,14);
         Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(HistoricalCalendar(zone),day,day.AddDays(2)));
+    }
+
+    private static TimeSpan Elapsed(PersonalEvent e)=>e.Span!.EndDate.ToDateTime(e.Span.EndTime!.Value)-e.Date.ToDateTime(e.Span.StartTime!.Value);
+    private static string DurationCalendar(string start,string duration,string zone,string recurrence="COUNT=1")
+        =>Calendar(zone,Event("duration","DTSTART;TZID=Custom/History:"+start,"Duration",
+            "DURATION:"+duration+"\r\nRRULE:FREQ=DAILY;"+recurrence+"\r\n"));
+    [Theory]
+    [InlineData("20260414T090000","P1D",23)]
+    [InlineData("20260414T090000","PT24H",24)]
+    [InlineData("20261014T090000","P1D",25)]
+    [InlineData("20261014T090000","PT24H",24)]
+    [InlineData("20260414T090000","P1DT2H",25)]
+    [InlineData("20261014T090000","P1DT2H",27)]
+    [InlineData("20260414T090000","P1W",167)]
+    public void EmbeddedDurationDistinguishesNominalAndElapsedTime(string start,string duration,int hours)
+    {
+        var day=new DateOnly(int.Parse(start[..4]),int.Parse(start[4..6]),int.Parse(start[6..8]));
+        var rows=AdvancedIcsImport.Parse(DurationCalendar(start,duration,ExplicitZone()),day.AddDays(-1),day.AddDays(1)).Events;
+        Assert.Equal(TimeSpan.FromHours(hours),Elapsed(Assert.Single(rows)));
+    }
+    [Theory]
+    [InlineData("20260415T023000")]
+    [InlineData("20261015T023000")]
+    public void EmbeddedExactDurationCrossesTransition(string start)
+    {
+        var day=new DateOnly(int.Parse(start[..4]),int.Parse(start[4..6]),int.Parse(start[6..8]));
+        var row=Assert.Single(AdvancedIcsImport.Parse(DurationCalendar(start,"PT2H",ExplicitZone()),day.AddDays(-1),day.AddDays(1)).Events);
+        Assert.Equal(TimeSpan.FromHours(2),Elapsed(row));
+    }
+    [Fact]
+    public void EmbeddedNominalDurationIsRecomputedForEveryOccurrence()
+    {
+        var day=new DateOnly(2026,4,13);
+        var rows=AdvancedIcsImport.Parse(DurationCalendar("20260413T090000","P1D",ExplicitZone(),"COUNT=3"),day,day.AddDays(2)).Events;
+        Assert.Equal(new[]{24d,23d,24d},rows.Select(e=>Elapsed(e).TotalHours));
+    }
+    [Fact]
+    public void EmbeddedDurationRejectsAmbiguousNominalEndpoint()
+    {
+        var day=new DateOnly(2026,4,14);
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(DurationCalendar("20260414T033000","P1D",ExplicitZone()),day,day));
     }
 }
