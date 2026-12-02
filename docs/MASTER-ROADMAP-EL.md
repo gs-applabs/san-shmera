@@ -2,6 +2,13 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL stabilization — exact occurrence regression repair and CI freeze (02/12/2026)
+
+- d5aa0a6 exact focused run 46861586540: 97/98 PASS; dc31618 exact focused run 46861975996: 105/106 PASS. Same failing assertion in EmbeddedRdatePeriodsRespectDeclaredTransitionDuration (20260414T080000/P1D): selected only clock time, matched three different dates. All eight added finite-history cases passed. Both full Windows gates failed; WPF runs 46861586836 and 46861975191 succeeded. No certification claim for failed revisions.
+- Fix test to select exact UTC date plus time (including previous UTC day for autumn 02:30); assert UTC flag and original elapsed-hours expectation without weakening the assertion. No production ICS code changed. Final count remains 106 unit cases; six process-kill cases still required.
+- Package footprint and permanent fourth rights-checkpoint concurrency now isolated per exact SHA, preventing pending/running executions for another SHA from displacing them. Other release gates unchanged. Candidate should remain frozen until focused, Windows, WPF, package, resource and rights checks complete. Public release not authorized; content rights and remaining parity requirements unchanged.
+
+
 ### FINAL stabilization — finite historical VTIMEZONE RRULE + RDATE (02/12/2026)
 
 - d5aa0a6 focused ICS job 46861586540 still queued at start; 90633da exact focused gate previously certified 87/87 plus six process-kill cases. Do not count unexecuted tests as passing.

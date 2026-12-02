@@ -350,7 +350,12 @@ public sealed class AdvancedIcsImportTests
         var rows=AdvancedIcsImport.Parse(PeriodCalendar(period),date.AddDays(-1),date.AddDays(2)).Events;
         var expected=period.StartsWith("20260414",StringComparison.Ordinal)?new TimeOnly(6,0):
             period.StartsWith("20261015",StringComparison.Ordinal)?new TimeOnly(23,30):new TimeOnly(0,30);
-        Assert.Equal(TimeSpan.FromHours(hours),Elapsed(Assert.Single(rows.Where(e=>e.Span!.StartTime==expected))));
+        // A UTC clock time alone is not unique across dates or DST changes.
+        // The autumn occurrence at 02:30 local is on the previous UTC date.
+        var utcDate=period.StartsWith("20261015",StringComparison.Ordinal)?date.AddDays(-1):date;
+        var occurrence=Assert.Single(rows,e=>e.Date==utcDate&&e.Span!.StartTime==expected);
+        Assert.True(occurrence.Span!.Utc);
+        Assert.Equal(TimeSpan.FromHours(hours),Elapsed(occurrence));
     }
     [Fact]
     public void EmbeddedRdatePeriodObeysExdateAndDetachedOverride()
