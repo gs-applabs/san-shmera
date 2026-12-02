@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL stabilization — process-termination recovery gate (02/12/2026)
+
+- 2cc1a04 exact focused ICS run 46859240105 job 143383807125 PASS 79/79, zero failures/skips. Prior bc2e787 had 20/22 PASS with WPF and resource gates still running. 
+- Add isolated synthetic executable IcsCrashSmoke: parent kills a real child running the actual IcsArchive implementation at six durable stages (replacement journal/new/old removed and combined journal/calendar/original). Reopen and verify exact original bytes, recovery idempotence, local edits winning, journal and reserved scratch cleanup. Internal callback seam is available only to friend test assembly, absent in ordinary public construction. Dedicated exact-SHA Windows ICS CI runs smoke and exports JSON. No changes to public data or user stores. Not a real power-loss test; new run pending.
+
+
 ### FINAL stabilization — durable archive recovery (02/12/2026)
 
 - bc2e787 focused ICS run 46857350480 job 143377246237 PASS 73/73, zero failures/skips. Windows run 46857350403 PASS. 20/22 successful, WPF and resource gates pending at observation.

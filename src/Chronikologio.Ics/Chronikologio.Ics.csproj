@@ -2,6 +2,7 @@
   <PropertyGroup><TargetFramework>net$(ChronNet)</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Chronikologio.Core/Chronikologio.Core.csproj" />
+    <InternalsVisibleTo Include="Chronikologio.IcsCrashSmoke" />
     <PackageReference Include="Ical.Net" Version="5.2.4" />
     <None Update="NodaTime-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <None Update="Ical.Net-LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />

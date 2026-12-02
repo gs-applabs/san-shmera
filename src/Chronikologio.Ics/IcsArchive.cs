@@ -12,7 +12,12 @@ public sealed class IcsArchive
     public const int MaxFiles=50;
     private readonly string _root;
     public sealed record Entry(string Id,long Bytes);
-    public IcsArchive(string root)=>_root=Path.GetFullPath(root);
+    public IcsArchive(string root):this(root,null){}
+    // Internal test-only observation seam; normal callers cannot supply callbacks.
+    private readonly Action<string>? _durableStage;
+    internal IcsArchive(string root,Action<string>? durableStage)
+    {_root=Path.GetFullPath(root);_durableStage=durableStage;}
+    private void Stage(string name)=>_durableStage?.Invoke(name);
     private static string Digest(byte[] bytes)=>Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant();
     private static bool ValidId(string? id)=>id is {Length:64}&&id.All(c=>c is >= '0' and <= '9' or >= 'a' and <= 'f');
     private string PathFor(string id)
@@ -82,7 +87,9 @@ public sealed class IcsArchive
         if(hasOld)_=ReadVerified(pending.OldId);
         if(hasNew)_=ReadVerified(pending.NewId);
         else WriteNew(newPath,pending.Bytes);
+        Stage("replacement-new");
         if(hasOld)File.Delete(oldPath);
+        Stage("replacement-old-removed");
         File.Delete(ReplacementPath);
     }
     public IReadOnlyList<Entry> List()
@@ -156,6 +163,7 @@ public sealed class IcsArchive
         var existing=ListUnlocked();
         if(existing.Any(e=>e.Id==id))throw new InvalidOperationException("Identical edited original is already archived.");
         WriteNew(ReplacementPath,JsonSerializer.SerializeToUtf8Bytes(new Replacement(expectedId,id,bytes)));
+        Stage("replacement-journal");
         RecoverReplacement();
         return new(id,bytes.LongLength);
     }
@@ -224,7 +232,10 @@ public sealed class IcsArchive
         var existing=ListUnlocked().Select(e=>e.Id).ToHashSet(StringComparer.Ordinal);
         var additions=bundle.Originals.Where(e=>!existing.Contains(e.Id)).ToArray();
         if(existing.Count+additions.Length>MaxFiles)throw new InvalidDataException("Archive capacity exceeded.");
-        var temp=Path.Combine(_root,Guid.NewGuid().ToString("N")+".calendar.tmp");
+        var temp=Path.Combine(_root,"combined-calendar.scratch");
+        // Reserved private scratch from this transaction only; recreated from the
+        // bounded backup on resume. Never delete unrelated temporary files.
+        if(File.Exists(temp)){RejectLink(temp);File.Delete(temp);}
         try
         {
             WriteNew(temp,bundle.Calendar);
@@ -232,8 +243,14 @@ public sealed class IcsArchive
             if(calendar.Load().Revision!=expectedRevision)throw new InvalidOperationException("Reload before importing.");
             // Publish the exact recovery input before either durable store changes.
             if(!HasPendingCombinedBackup)WriteNew(CombinedPath,bytes);
+            Stage("combined-journal");
             var merged=calendar.MergeBackup(temp,expectedRevision);
-            foreach(var item in additions)WriteNew(PathFor(item.Id),item.Bytes);
+            Stage("combined-calendar");
+            foreach(var item in additions)
+            {
+                WriteNew(PathFor(item.Id),item.Bytes);
+                Stage("combined-original");
+            }
             File.Delete(CombinedPath);
             return new(merged,additions.Length,bundle.Originals.Length-additions.Length);
         }

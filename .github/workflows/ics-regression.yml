@@ -5,6 +5,7 @@ on:
       - 'src/Chronikologio.Ics/**'
       - 'src/Chronikologio.Core/**'
       - 'tests/Chronikologio.Core.Tests/**'
+      - 'tools/IcsCrashSmoke/**'
       - '.github/workflows/ics-regression.yml'
   workflow_dispatch:
 permissions:
@@ -27,6 +28,12 @@ jobs:
           dotnet-version: '11.0.x'
       - name: Run ICS regression suite
         run: dotnet test tests/Chronikologio.Core.Tests --nologo --filter "FullyQualifiedName~Ics" --logger "trx;LogFileName=ics.trx" --results-directory ics-results
+      - name: Terminate actual child process at six durable transaction stages
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force ics-results | Out-Null
+          dotnet run --project tools/IcsCrashSmoke -c Release -- (Join-Path $PWD 'ics-results/crash-recovery.json')
+          if ($LASTEXITCODE -ne 0) { throw 'Crash recovery smoke failed' }
       - uses: actions/upload-artifact@v4
         if: always()
         with:
