@@ -2,6 +2,13 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — 17ace68 exact baseline and legacy keyboard parity (02/12/2026)
+
+- Exact 17ace68fde1f2b5411ff5811dfed07b14ce30a9c: 22/22 CI passed, no cancellations; Windows 46868952438, WPF 46868952338, long resource 46868952375, installer footprint 46868952293, atlas assessment 46868951983, ICS 46868952285. ICS production frozen; 106 unit and six process-kill cases previously certified.
+- Actual legacy MainWindow.HandleShortcut has Ctrl+comma and Ctrl+1–4 missing from WPF PreviewKeyDown. Restore these five routes, central dispatch used by keyboard and smoke, test exact modifiers, Escape and F1, preserve WPF Ctrl+K global search and existing draft retention path. Bilingual guide documents shortcuts, private backup/resume and accurate preview status.
+- UI-01/09 keyboard dispatch implementation complete subject to new WPF gate; physical monitor/screen-reader manual acceptance, public release update, upstream shared UI native host contract, remaining content rights and owner release authorization remain outstanding. No production ICS, cultural catalogue or installer changes. No overall 100% claim.
+
+
 ### FINAL stabilization — immutable atlas evidence isolation (02/12/2026)
 
 - 9e898b4 exact commit: all 22/22 CI passed. 106/106 ICS and 6/6 real process-kill recovery tests remain certified. c7644e7 atlas gate 46867413986 failed before assessment tests: strict retained archive expects exactly records.json and manifest.json. Move assessment to separate sibling directory, keep strict verifier unchanged, add sixth regression for directory isolation; no modification to immutable evidence bytes.

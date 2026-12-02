@@ -57,7 +57,7 @@ public partial class PreviewWindow : Window,IDisposable
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();RefreshFilterCards();
 
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}else if(e.Key==Key.F&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();Search.Focus();Search.SelectAll();e.Handled=true;}else if(e.Key==Key.R&&Keyboard.Modifiers==ModifierKeys.Control){ShowDay();ToggleReading(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.T&&Keyboard.Modifiers==ModifierKeys.Control){CycleTheme();e.Handled=true;}else if(e.Key==Key.M&&Keyboard.Modifiers==ModifierKeys.Control){ToggleNavigation(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Home&&Keyboard.Modifiers==ModifierKeys.Control){_model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.F1){OpenHelp(this,new RoutedEventArgs());e.Handled=true;}else if(e.Key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible)){ShowDay();e.Handled=true;}};
+        PreviewKeyDown+=(_,e)=>{if(HandleShortcut(e.Key,Keyboard.Modifiers))e.Handled=true;};
     }
     private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
     {
@@ -65,6 +65,36 @@ public partial class PreviewWindow : Window,IDisposable
         if(e.PropertyName==nameof(DayPreviewModel.HasNames))RefreshNamesPanel();
         if(e.PropertyName==nameof(DayPreviewModel.HasTimeline))RefreshTimelinePanel();
         if(e.PropertyName is nameof(DayPreviewModel.FeaturedRecord) or nameof(DayPreviewModel.Selected)){DayStatus.Text="";RefreshDayImages();}
+    }
+    // One dispatch path for actual key events and the installed WPF smoke gate.
+    internal bool HandleShortcut(Key key,ModifierKeys modifiers)
+    {
+        if(modifiers==ModifierKeys.Control)
+        {
+            switch(key)
+            {
+                case Key.K: ShowGlobal().FocusQuery();return true;
+                case Key.F: ShowDay();Search.Focus();Search.SelectAll();return true;
+                case Key.R: ShowDay();ToggleReading(this,new RoutedEventArgs());return true;
+                case Key.T: CycleTheme();return true;
+                case Key.M: ToggleNavigation(this,new RoutedEventArgs());return true;
+                case Key.Home: _model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());return true;
+                case Key.OemComma: OpenSettings(this,new RoutedEventArgs());return true;
+                case Key.D1: ShowCalendar();return true;
+                case Key.D2: ShowAstronomy();return true;
+                case Key.D3: ShowPersonal();return true;
+                case Key.D4: ShowHistory();return true;
+            }
+        }
+        // Keep the existing unmodified F1/Escape behavior, without swallowing
+        // unrelated Alt/Shift/Control combinations used by native controls.
+        if(modifiers==ModifierKeys.None)
+        {
+            if(key==Key.F1){OpenHelp(this,new RoutedEventArgs());return true;}
+            if(key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible))
+            {ShowDay();return true;}
+        }
+        return false;
     }
     private void RefreshNavigation()
     {
@@ -494,6 +524,16 @@ public partial class PreviewWindow : Window,IDisposable
         var timelineRecord=(DayPreviewModel.Record)DailyTimeline.SelectedItem;
         _model.Filter="unlikely-no-match-timeline";if(_model.HasTimeline||DailyTimelinePanel.Visibility!=Visibility.Collapsed||_model.SelectTimelineRecord(timelineRecord))throw new Exception("Timeline stale/empty state failed.");
         _model.Filter="";DailyTimelinePanel.IsExpanded=false;
+        // Legacy shortcut parity through the same handler used by PreviewKeyDown.
+        if(!HandleShortcut(Key.D1,ModifierKeys.Control)||Workspace.Content is not CalendarWorkspace)throw new Exception("Ctrl+1 calendar shortcut failed.");
+        if(!HandleShortcut(Key.D2,ModifierKeys.Control)||Workspace.Content is not AstronomyWorkspace)throw new Exception("Ctrl+2 astronomy shortcut failed.");
+        if(!HandleShortcut(Key.D3,ModifierKeys.Control)||Workspace.Content is not PersonalWorkspace)throw new Exception("Ctrl+3 personal shortcut failed.");
+        if(!HandleShortcut(Key.D4,ModifierKeys.Control)||Workspace.Content is not HistoryWorkspace)throw new Exception("Ctrl+4 history shortcut failed.");
+        if(!HandleShortcut(Key.OemComma,ModifierKeys.Control)||SettingsView.Visibility!=Visibility.Visible)throw new Exception("Ctrl+comma settings shortcut failed.");
+        if(HandleShortcut(Key.D1,ModifierKeys.Control|ModifierKeys.Shift)||HandleShortcut(Key.D1,ModifierKeys.None))throw new Exception("Unexpected shortcut interception.");
+        if(!HandleShortcut(Key.Escape,ModifierKeys.None)||DayView.Visibility!=Visibility.Visible)throw new Exception("Escape settings shortcut failed.");
+        if(!HandleShortcut(Key.F1,ModifierKeys.None)||Workspace.Content is not HelpWorkspace)throw new Exception("F1 shortcut failed.");
+        if(!HandleShortcut(Key.Escape,ModifierKeys.None)||HandleShortcut(Key.Escape,ModifierKeys.None))throw new Exception("Escape navigation guard failed.");
         var browser=ShowCalendarBrowser();browser.RunSmoke();ShowDay();
         ShowNames().RunSmoke();ShowDay();
         ShowGlobal().RunSmoke();ShowDay();
