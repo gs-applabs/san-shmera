@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — visual derivative review workbench (02/12/2026)
+
+- Offline workbench for the exact 591-task queue: priority/pending filters, text search, local WebP previews (verified SHA-256, bounded reads, safe relative paths), explicit source link, per-task decisions with evidence and JSON export, resumable from the existing validated ledger. No copied images, auto-network requests, approval states or automatic decisions. No original data changes.
+- Five Python tests cover escaped data, changed bytes/path traversal, HTTPS source, exact ledger resume and no-overwrite. Existing Commons gate runs them and generates real queue HTML. Browser interaction and real queue generation not yet certified; source image references need repository-local HTML. No WPF/ICS/installer changes.
+
+
 ### FINAL acceptance — active workspace navigation parity (02/12/2026)
 
 - Legacy MainWindow.OpenPage returns without rebuilding when already on the selected page. WPF was eagerly creating a new workspace on repeated navigation, resetting filters and potentially private genealogy selections. Introduce lazy generic OpenWorkspace factory, reuse only the currently visible instance across eight newly covered routes (calendar tools/browser, names, global search, history, atlas, museum, genealogy); astronomy and help use the same path. Personal workspace retains its separate draft mechanism. Real departure continues disposal and release; no persistent private genealogy cache. Explicit feed/diagnostic/update/day-text actions retain their refresh semantics.

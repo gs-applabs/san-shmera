@@ -73,3 +73,21 @@ Do not overwrite an existing ledger or reuse decisions after a queue byte change
 An identity-supported record is not a legal clearance. Licence, authorship,
 attribution, separate reproduction rights, and the final distribution decision
 require independent documented review. No corpus files are changed by these tools.
+
+## Private offline visual review workbench
+
+After building the exact queue, run from the repository root:
+
+    python tools/derivative_review_workbench.py source-staging/derivative-review/queue.json --out source-staging/derivative-review/workbench.html
+
+Open the generated HTML from that location in the local repository. It lists every
+task, with priority and pending/recorded filters, search, exact local image
+previews and explicitly opened source links. It copies no images and performs
+no automatic network request. A standalone CI artifact contains metadata and
+relative preview paths, not the image files; regenerate within the repository
+for previews. Record evidence and export the JSON, then use the existing
+validator. Resume using --ledger with a validated private decision file and a
+new --out filename in the same folder. The browser does not persist decisions
+automatically; export and verify the download before closing. Do not commit
+private review files or publish them as cleared content. No decisions were
+automatically made.
