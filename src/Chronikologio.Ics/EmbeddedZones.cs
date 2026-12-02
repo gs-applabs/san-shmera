@@ -72,7 +72,8 @@ internal static class EmbeddedZones
         return new(days,exact);
     }
     internal sealed record Prepared(string Text,IReadOnlyDictionary<string,string> EventZones,IReadOnlyDictionary<string,Zone> Zones,
-        IReadOnlyDictionary<(string Uid,string RecurrenceId),DeclaredDuration> Durations);
+        IReadOnlyDictionary<(string Uid,string RecurrenceId),DeclaredDuration> Durations,
+        IReadOnlyDictionary<(string Uid,DateTime Start),DeclaredDuration> Periods);
     private sealed record Observation(bool Daylight,DateTime Start,TimeSpan From,TimeSpan To,string? Rule,DateTime[] Dates);
     private static InvalidDataException Invalid()=>new("Unsupported or inconsistent embedded VTIMEZONE.");
     private static List<string> Lines(string text)
@@ -217,7 +218,8 @@ internal static class EmbeddedZones
         }
         var eventZones=new Dictionary<string,string>(StringComparer.Ordinal);
         var durations=new Dictionary<(string Uid,string RecurrenceId),DeclaredDuration>();
-        if(zones.Count==0)return new(text,eventZones,zones,durations);
+        var periods=new Dictionary<(string Uid,DateTime Start),DeclaredDuration>();
+        if(zones.Count==0)return new(text,eventZones,zones,durations,periods);
         var rewritten=new List<string>();
         for(int i=0;i<outside.Count;i++)
         {
@@ -226,6 +228,7 @@ internal static class EmbeddedZones
             if(end==outside.Count)throw Invalid();
             var component=outside.GetRange(i,end-i+1);
             string? uid=null,zone=null;string recurrenceId="";DateTime? wallStart=null,wallEnd=null;bool unzoned=false;
+            var componentPeriods=new Dictionary<DateTime,DeclaredDuration>();
             for(int j=1;j<component.Count-1;j++)
             {
                 var (header,value)=Split(component[j]);
@@ -238,7 +241,36 @@ internal static class EmbeddedZones
                     var current=tz[0][5..];
                     if(zone is not null&&zone!=current)throw Invalid();
                     zone=current;
-                    foreach(var stamp in value.Split(','))_ = Wall(stamp);
+                    var isPeriod=name=="RDATE"&&parameters.Any(p=>p.Equals("VALUE=PERIOD",StringComparison.OrdinalIgnoreCase));
+                    if(isPeriod)
+                    {
+                        if(parameters.Count(p=>p.StartsWith("VALUE=",StringComparison.OrdinalIgnoreCase))!=1)throw Invalid();
+                        var starts=new List<string>();
+                        foreach(var raw in value.Split(','))
+                        {
+                            var pair=raw.Split('/');
+                            if(pair.Length!=2||componentPeriods.Count>=AdvancedIcsImport.MaxScan)throw Invalid();
+                            var begin=Wall(pair[0]);
+                            var first=zones[current].Utc(begin);
+                            DeclaredDuration duration;
+                            if(pair[1].StartsWith("P",StringComparison.Ordinal)||pair[1].StartsWith("+P",StringComparison.Ordinal))
+                                duration=ParseDuration(pair[1]);
+                            else
+                            {
+                                var finish=Wall(pair[1]);
+                                if(finish<=begin)throw Invalid();
+                                duration=new(0,zones[current].Utc(finish)-first);
+                            }
+                            var elapsed=duration.End(zones[current],begin)-first;
+                            if(elapsed<=TimeSpan.Zero||elapsed>TimeSpan.FromDays(367)||!componentPeriods.TryAdd(begin,duration))throw Invalid();
+                            starts.Add(pair[0]);
+                        }
+                        // Recurrence evaluator receives only the starts. Exact per-start
+                        // durations are applied after recurrence and exclusion evaluation.
+                        value=string.Join(",",starts);
+                        parameters=parameters.Where(p=>!p.Equals("VALUE=PERIOD",StringComparison.OrdinalIgnoreCase)).ToArray();
+                    }
+                    else foreach(var stamp in value.Split(','))_ = Wall(stamp);
                     if(name=="RECURRENCE-ID")recurrenceId=value;
                     if(name=="DTSTART")wallStart=Wall(value);
                     if(name=="DTEND")wallEnd=Wall(value);
@@ -250,6 +282,9 @@ internal static class EmbeddedZones
             {
                 if(uid is null||unzoned||eventZones.TryGetValue(uid,out var old)&&old!=zone)throw Invalid();
                 eventZones[uid]=zone;
+                if(componentPeriods.Count>0&&recurrenceId.Length!=0)throw Invalid();
+                foreach(var (start,period) in componentPeriods)
+                    if(!periods.TryAdd((uid,start),period))throw Invalid();
                 // DTEND defines an exact elapsed duration at the component anchor,
                 // not a wall-clock duration to be reinterpreted at every recurrence.
                 if(wallEnd is { } anchorEnd)
@@ -295,6 +330,6 @@ internal static class EmbeddedZones
                 if(colon>0&&outside[i][..colon].Split(';').Any(p=>p.StartsWith("TZID=",StringComparison.OrdinalIgnoreCase)&&zones.ContainsKey(p[5..])))activeCustom=true;
             }
         }
-        return new(string.Join("\r\n",rewritten)+"\r\n",eventZones,zones,durations);
+        return new(string.Join("\r\n",rewritten)+"\r\n",eventZones,zones,durations,periods);
     }
 }

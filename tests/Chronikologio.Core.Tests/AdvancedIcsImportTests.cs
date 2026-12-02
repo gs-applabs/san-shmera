@@ -323,4 +323,55 @@ public sealed class AdvancedIcsImportTests
         Assert.Equal(new[]{2d,1d,1d},rows.Select(e=>Elapsed(e).TotalHours));
         Assert.Equal("Changed",rows[2].Title);
     }
+
+    private static string PeriodCalendar(string periods,string extra="")
+    {
+        return Calendar(ExplicitZone(),Event("period","DTSTART;TZID=Custom/History:20260414T090000","Periods",
+            "DURATION:PT1H\r\nRRULE:FREQ=DAILY;COUNT=3\r\nRDATE;TZID=Custom/History;VALUE=PERIOD:"+periods+"\r\n"+extra));
+    }
+    [Fact]
+    public void EmbeddedRdatePeriodsOverrideMasterDurationAndKeepOccurrenceIdentity()
+    {
+        var day=new DateOnly(2026,4,14);
+        var source=PeriodCalendar("20260415T090000/PT3H,20260417T090000/20260417T110000");
+        var rows=AdvancedIcsImport.Parse(source,day,day.AddDays(3)).Events;
+        Assert.Equal(new[]{1d,3d,1d,2d},rows.Select(e=>Elapsed(e).TotalHours));
+        var baseline=AdvancedIcsImport.Parse(source.Replace(";VALUE=PERIOD","").Replace("/PT3H","").Replace("/20260417T110000",""),day,day.AddDays(3)).Events;
+        Assert.Equal(baseline.Select(e=>e.Id),rows.Select(e=>e.Id));
+    }
+    [Theory]
+    [InlineData("20260415T023000/20260415T043000",1)]
+    [InlineData("20260415T023000/PT2H",2)]
+    [InlineData("20260414T080000/P1D",23)]
+    [InlineData("20261015T023000/20261015T043000",3)]
+    public void EmbeddedRdatePeriodsRespectDeclaredTransitionDuration(string period,int hours)
+    {
+        var date=new DateOnly(int.Parse(period[..4]),int.Parse(period[4..6]),int.Parse(period[6..8]));
+        var rows=AdvancedIcsImport.Parse(PeriodCalendar(period),date.AddDays(-1),date.AddDays(2)).Events;
+        var expected=period.StartsWith("20260414",StringComparison.Ordinal)?new TimeOnly(6,0):
+            period.StartsWith("20261015",StringComparison.Ordinal)?new TimeOnly(23,30):new TimeOnly(0,30);
+        Assert.Equal(TimeSpan.FromHours(hours),Elapsed(Assert.Single(rows.Where(e=>e.Span!.StartTime==expected))));
+    }
+    [Fact]
+    public void EmbeddedRdatePeriodObeysExdateAndDetachedOverride()
+    {
+        var day=new DateOnly(2026,4,14);
+        var source=PeriodCalendar("20260415T090000/PT3H,20260417T090000/PT4H","EXDATE;TZID=Custom/History:20260417T090000\r\n");
+        var point=Event("period","DTSTART;TZID=Custom/History:20260415T090000","Changed",
+            "DURATION:PT2H\r\nRECURRENCE-ID;TZID=Custom/History:20260415T090000\r\n");
+        source=source.Replace("END:VCALENDAR",point+"END:VCALENDAR");
+        var rows=AdvancedIcsImport.Parse(source,day,day.AddDays(4)).Events;
+        Assert.Equal(new[]{1d,2d,1d},rows.Select(e=>Elapsed(e).TotalHours));
+    }
+    [Theory]
+    [InlineData("20260415T090000/PT0H")]
+    [InlineData("20260415T090000/20260415T080000")]
+    [InlineData("20260415T023000/20260415T033000")]
+    [InlineData("20260415T090000/PT2H,20260415T090000/PT3H")]
+    [InlineData("20260415T090000Z/PT2H")]
+    public void EmbeddedRdatePeriodRejectsInvalidOrConflictingIntervals(string period)
+    {
+        var day=new DateOnly(2026,4,14);
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(PeriodCalendar(period),day,day.AddDays(4)));
+    }
 }

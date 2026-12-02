@@ -157,7 +157,8 @@ public static class AdvancedIcsImport
                 var first=ConvertStamp(source,start);
                 var custom=Custom(source);
                 if(custom is not null&&(!start.HasTime||!start.IsFloating))throw new InvalidDataException("Incompatible embedded zone timestamp.");
-                var declared=Duration(source);
+                var declared=source.RecurrenceIdentifier is null&&custom is not null&&
+                    prepared.Periods.TryGetValue((source.Uid!,start.Value),out var periodDuration)?periodDuration:Duration(source);
                 var last=custom is not null&&declared is not null?declared.End(custom,start.Value):ConvertStamp(source,end);
                 if(custom is not null&&declared is null&&last-first!=end.Value-start.Value)throw new InvalidDataException("Unsupported embedded zone occurrence endpoint.");
                 var day=DateOnly.FromDateTime(first);

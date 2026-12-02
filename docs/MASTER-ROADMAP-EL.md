@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL stabilization — embedded RDATE PERIOD (02/12/2026)
+
+- 90633da exact focused ICS run 46861132373 job 143390408935: 87/87 unit PASS and 6/6 actual process-kill recovery PASS, no failures or skips. WPF graphical gate pending.
+- Embedded-zone RDATE VALUE=PERIOD now retains independently declared per-start duration (explicit end or positive RFC duration), rewrites only the recurrence evaluator's temporary input to date-time starts, then applies the retained interval to each original master occurrence; EXDATE and detached/range override precedence preserved. Reject duplicate period starts, invalid/ambiguous endpoints, incompatible UTC/local representation, zero or negative elapsed duration; existing scan and size limits apply. Eleven new regression cases. Original archive bytes and personal stores untouched. New exact-SHA certification pending. Named-system-zone behavior unchanged; mixed historical RRULE/RDATE remains separate.
+
+
 ### FINAL stabilization — graphical creation of recurrence exceptions (02/12/2026)
 
 - 0aa6e10 exact ICS run 46859816830 job 143385817307: 79/79 unit cases and six actual forced-process termination recovery stages PASS. No physical power-loss claim. 18/22 workflows passed, 3 running and 1 cancelled at initial checkpoint.
