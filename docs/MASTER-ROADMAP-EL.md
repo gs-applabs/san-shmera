@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — cumulative exact pilot evidence (02/12/2026)
+
+- a2baddc6 exact run 46910414107 job 143563963027 PASS 10/10 unit cases and 24/24 downloaded originals; 24 different-decoded-pixels, 567 original-not-supplied, no provider stop. First artifact retention independently succeeded (8 different-decoded-pixels). New artifact 15622295550 digest b1e0b30958488a8f6aff13b3353c7b5a833f6aa39b59767aad78872ecba0b0f4. At initial exact checkpoint 14/23 workflows successful, nine in progress, no failures.
+- Preserve second plan and combine both pinned prior reports in the existing offline Commons gate: verify artifact SHA, exact queue, first manifest, task coverage, non-overlap, original hashes, raster evidence and approval flags. Expected 32/591 technically compared, 559 unexamined; seven new synthetic regression cases. No new Commons requests, no image identity or rights decisions, no original corpus, WPF, ICS or installer changes. New exact CI not yet certified. Artifact retention is time-limited (expires 02/03/2027); permanent archival and visual assessment remain open.
+
+
 ### FINAL acceptance — first real pilot PASS and second bounded batch (02/12/2026)
 
 - dcadc42 pilot 46909243486 job 143559836168 passed 9/9 tests and downloaded all eight pinned originals. Actual report: 8 different-decoded-pixels, 583 original-not-supplied, no provider error, no rights approval. Artifact 15617174815 digest 84cb6904e1b2ed458ee3ba76825a482b69c4949423c3f0bb4a8402652f36134c, exact queue f9cc4203cf467c488006b7014d115ab8bbbb8f9ed407be3f2b3b2b1b3f6d29c4. At initial checkpoint 19/23 workflows passed, four running.
