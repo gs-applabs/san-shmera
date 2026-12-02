@@ -1,4 +1,4 @@
-<p align="center"><img src="https://raw.githubusercontent.com/gs-applabs/gs-applabs/main/assets/projects/chronikologio.svg" width="100%" alt="Χρονικολόγιο · Chronikologio"/></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/gs-applabs/gs-applabs/main/assets/projects/chronikologio-dark.svg"/><source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/gs-applabs/gs-applabs/main/assets/projects/chronikologio-light.svg"/><img src="https://raw.githubusercontent.com/gs-applabs/gs-applabs/main/assets/projects/chronikologio-light.svg" alt="san-shmera" width="100%"/></picture></p>
 
 # Visual showcase / Οπτική παρουσίαση
 
