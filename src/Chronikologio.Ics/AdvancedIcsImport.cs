@@ -159,7 +159,7 @@ public static class AdvancedIcsImport
                 if(custom is not null&&(!start.HasTime||!start.IsFloating))throw new InvalidDataException("Incompatible embedded zone timestamp.");
                 var declared=Duration(source);
                 var last=custom is not null&&declared is not null?declared.End(custom,start.Value):ConvertStamp(source,end);
-                if(custom is not null&&declared is null&&last-first!=end.Value-start.Value)throw new InvalidDataException("Embedded zone DTEND duration crosses an offset transition.");
+                if(custom is not null&&declared is null&&last-first!=end.Value-start.Value)throw new InvalidDataException("Unsupported embedded zone occurrence endpoint.");
                 var day=DateOnly.FromDateTime(first);
                 if(day<from||day>through)return;
                 if(last<first)throw new InvalidDataException("Invalid occurrence duration.");
@@ -210,8 +210,9 @@ public static class AdvancedIcsImport
                             if(begin.HasTime!=rid.HasTime||begin.TzId!=rid.TzId||end.HasTime!=rid.HasTime||end.TzId!=rid.TzId)
                                 throw new InvalidDataException("Incompatible range endpoint type.");
                             shift=begin.Value-rid.Value;duration=end.Value-begin.Value;
-                            if(ConvertStamp(entry,begin)-ConvertStamp(entry,rid)!=shift||ConvertStamp(entry,end)-ConvertStamp(entry,begin)!=duration)
-                                throw new InvalidDataException("Range override crosses a zone offset change.");
+                            if(ConvertStamp(entry,begin)-ConvertStamp(entry,rid)!=shift||
+                                (Duration(entry) is null&&ConvertStamp(entry,end)-ConvertStamp(entry,begin)!=duration))
+                                throw new InvalidDataException("Range override crosses an unsupported zone offset change.");
                             if(shift.Duration()>TimeSpan.FromDays(366)||duration<TimeSpan.Zero||duration>TimeSpan.FromDays(366))
                                 throw new InvalidDataException("Range shift or duration exceeds bounds.");
                         }
@@ -248,8 +249,8 @@ public static class AdvancedIcsImport
                         if(Cancelled(current.Event)){cancelled++;continue;}
                         var begin=start.Value+current.Shift;
                         var shiftedStart=Shifted(start,begin);var shiftedEnd=Shifted(start,begin+current.Duration);
-                        if(ConvertStamp(current.Event,shiftedEnd)-ConvertStamp(current.Event,shiftedStart)!=current.Duration)
-                            throw new InvalidDataException("Range duration crosses a zone offset change.");
+                        if(Duration(current.Event) is null&&ConvertStamp(current.Event,shiftedEnd)-ConvertStamp(current.Event,shiftedStart)!=current.Duration)
+                            throw new InvalidDataException("Range duration crosses an unsupported zone offset change.");
                         var period=new Period(shiftedStart,shiftedEnd);
                         Add(current.Event,new Occurrence(current.Event,period),start);
                     }

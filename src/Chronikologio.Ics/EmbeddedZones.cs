@@ -225,7 +225,7 @@ internal static class EmbeddedZones
             int end=i+1;while(end<outside.Count&&!Is(outside[end],"END:VEVENT"))end++;
             if(end==outside.Count)throw Invalid();
             var component=outside.GetRange(i,end-i+1);
-            string? uid=null,zone=null;string recurrenceId="";bool unzoned=false;
+            string? uid=null,zone=null;string recurrenceId="";DateTime? wallStart=null,wallEnd=null;bool unzoned=false;
             for(int j=1;j<component.Count-1;j++)
             {
                 var (header,value)=Split(component[j]);
@@ -240,6 +240,8 @@ internal static class EmbeddedZones
                     zone=current;
                     foreach(var stamp in value.Split(','))_ = Wall(stamp);
                     if(name=="RECURRENCE-ID")recurrenceId=value;
+                    if(name=="DTSTART")wallStart=Wall(value);
+                    if(name=="DTEND")wallEnd=Wall(value);
                     component[j]=string.Join(";",parameters.Where(p=>p!=tz[0]))+":"+value;
                 }
                 else unzoned=true;
@@ -248,6 +250,15 @@ internal static class EmbeddedZones
             {
                 if(uid is null||unzoned||eventZones.TryGetValue(uid,out var old)&&old!=zone)throw Invalid();
                 eventZones[uid]=zone;
+                // DTEND defines an exact elapsed duration at the component anchor,
+                // not a wall-clock duration to be reinterpreted at every recurrence.
+                if(wallEnd is { } anchorEnd)
+                {
+                    if(wallStart is not { } anchorStart||anchorEnd<=anchorStart)throw Invalid();
+                    var exact=zones[zone].Utc(anchorEnd)-zones[zone].Utc(anchorStart);
+                    if(exact<=TimeSpan.Zero||exact>TimeSpan.FromDays(366)||
+                        !durations.TryAdd((uid,recurrenceId),new DeclaredDuration(0,exact)))throw Invalid();
+                }
                 // Convert only a UTC UNTIL whose wall-clock boundary is unambiguous.
                 // RDATE remains independent of the recurrence termination.
                 for(int j=1;j<component.Count-1;j++)

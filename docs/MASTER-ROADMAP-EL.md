@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA 2 / ICS functional follow-up — exact DTEND anchor duration (02/12/2026)
+
+- eb4ca56: 19/22 CI PASS, 3 in progress, no failures at checkpoint. Dedicated exact-SHA ICS run 46855646118 job 143371378161 PASS: 58 passed, 0 failed, 0 skipped. The previous explicit DURATION changes are thus certified by targeted tests.
+- RFC 5545 section 3.8.5.3 (https://www.rfc-editor.org/rfc/rfc5545.html): for embedded-zone DTEND, calculate exact elapsed duration from original component endpoints once, bind it to UID/RECURRENCE-ID, reuse on all occurrences and detached overrides; no reinterpretation of generated wall-clock end. THISANDFUTURE uses the declared duration while retaining conservative anchor shift validation. Reject invalid/ambiguous declared endpoints, nonpositive and >366-day exact durations, non-increasing wall anchor. Nine new test cases across five methods cover spring/autumn, derived ambiguous/gap endpoints, invalid anchors and detached/range identity. New CI pending. Named-system-zone behavior, embedded RDATE PERIOD and mixed historical RRULE/RDATE remain unchanged. Frozen GIGA1, private stores and public corpus unchanged.
+
+
 ### GIGA 2 / ICS functional follow-up — nominal and elapsed DURATION (02/12/2026)
 
 - 419804b at checkpoint: 18/21 CI PASS, 3 in progress, no failures. 8a5fe60 finished 19 PASS and two cancelled Windows/resource runs; branch-scoped cancel-in-progress confirmed in Windows workflow.

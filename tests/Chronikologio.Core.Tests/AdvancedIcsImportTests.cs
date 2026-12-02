@@ -265,4 +265,62 @@ public sealed class AdvancedIcsImportTests
         var day=new DateOnly(2026,4,14);
         Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(DurationCalendar("20260414T033000","P1D",ExplicitZone()),day,day));
     }
+
+    [Theory]
+    [InlineData("20260415T023000","20260415T043000",1)]
+    [InlineData("20261015T023000","20261015T043000",3)]
+    public void EmbeddedDtendPreservesExactAnchorDuration(string start,string end,int hours)
+    {
+        var day=new DateOnly(int.Parse(start[..4]),int.Parse(start[4..6]),int.Parse(start[6..8]));
+        var rows=AdvancedIcsImport.Parse(HistoricalCalendar(ExplicitZone(),start,end),day.AddDays(-1),day.AddDays(3)).Events;
+        Assert.Equal(3,rows.Count);
+        Assert.All(rows,e=>Assert.Equal(TimeSpan.FromHours(hours),Elapsed(e)));
+    }
+    [Theory]
+    [InlineData("20260414T023000","20260414T033000")]
+    [InlineData("20261014T023000","20261014T033000")]
+    public void EmbeddedDtendDoesNotReinterpretDerivedWallEndpoint(string start,string end)
+    {
+        var day=new DateOnly(int.Parse(start[..4]),int.Parse(start[4..6]),int.Parse(start[6..8]));
+        var rows=AdvancedIcsImport.Parse(HistoricalCalendar(ExplicitZone(),start,end),day.AddDays(-1),day.AddDays(3)).Events;
+        Assert.Equal(3,rows.Count);
+        Assert.All(rows,e=>Assert.Equal(TimeSpan.FromHours(1),Elapsed(e)));
+    }
+    [Theory]
+    [InlineData("20260415T023000","20260415T033000")]
+    [InlineData("20261015T023000","20261015T033000")]
+    [InlineData("20260415T090000","20260415T090000")]
+    public void EmbeddedDtendRejectsInvalidDeclaredAnchor(string start,string end)
+    {
+        var day=new DateOnly(int.Parse(start[..4]),int.Parse(start[4..6]),int.Parse(start[6..8]));
+        Assert.Throws<InvalidDataException>(()=>AdvancedIcsImport.Parse(HistoricalCalendar(ExplicitZone(),start,end),day.AddDays(-1),day.AddDays(3)));
+    }
+    [Fact]
+    public void EmbeddedDetachedDtendOverridesExactDurationAndPreservesId()
+    {
+        var master=Event("series","DTSTART;TZID=Custom/History:20260414T023000","Master",
+            "DTEND;TZID=Custom/History:20260414T043000\r\nRRULE:FREQ=DAILY;COUNT=3\r\n");
+        var point=Event("series","DTSTART;TZID=Custom/History:20260415T023000","Override",
+            "DTEND;TZID=Custom/History:20260415T043000\r\nRECURRENCE-ID;TZID=Custom/History:20260415T023000\r\n");
+        var day=new DateOnly(2026,4,13);
+        var original=AdvancedIcsImport.Parse(Calendar(ExplicitZone(),master),day,day.AddDays(4)).Events;
+        var rows=AdvancedIcsImport.Parse(Calendar(ExplicitZone(),master,point),day,day.AddDays(4)).Events;
+        Assert.Equal(original.Select(e=>e.Id),rows.Select(e=>e.Id));
+        Assert.Equal(new[]{2d,1d,2d},rows.Select(e=>Elapsed(e).TotalHours));
+        Assert.Equal("Override",rows[1].Title);
+    }
+    [Fact]
+    public void EmbeddedFutureRangeDtendKeepsAnchorDuration()
+    {
+        var master=Event("series","DTSTART;TZID=Custom/History:20260414T023000","Master",
+            "DTEND;TZID=Custom/History:20260414T043000\r\nRRULE:FREQ=DAILY;COUNT=3\r\n");
+        var range=Event("series","DTSTART;TZID=Custom/History:20260415T023000","Changed",
+            "DTEND;TZID=Custom/History:20260415T043000\r\nRECURRENCE-ID;TZID=Custom/History;RANGE=THISANDFUTURE:20260415T023000\r\n");
+        var day=new DateOnly(2026,4,13);
+        var original=AdvancedIcsImport.Parse(Calendar(ExplicitZone(),master),day,day.AddDays(4)).Events;
+        var rows=AdvancedIcsImport.Parse(Calendar(ExplicitZone(),master,range),day,day.AddDays(4)).Events;
+        Assert.Equal(original.Select(e=>e.Id),rows.Select(e=>e.Id));
+        Assert.Equal(new[]{2d,1d,1d},rows.Select(e=>Elapsed(e).TotalHours));
+        Assert.Equal("Changed",rows[2].Title);
+    }
 }
