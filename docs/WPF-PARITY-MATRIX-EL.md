@@ -218,3 +218,9 @@ FINAL GIGA 1 visual RRULE editor and custom time limits: master VEVENT selection
 
 - Restore missing central astronomy location setting from legacy SettingsDialog; use the actual SkyCalendar.Sites list and shared bilingual site labels, including automatic country selection. Explicit workspace changes synchronize to central settings; resetting to auto is available without editing JSON. Reopening already active astronomy workspace no longer discards in-progress results or cancels an annual calculation.
 - New Windows WPF smoke verifies persisted explicit location, synchronization between workspace/settings, same-page identity, automatic Cyprus/Greece selection and preserved auto preference. Existing astronomical calculations and data unchanged. No ICS or installer changes; exact CI pending.
+
+
+### FINAL acceptance — active workspace navigation parity (02/12/2026)
+
+- Legacy MainWindow.OpenPage returns without rebuilding when already on the selected page. WPF was eagerly creating a new workspace on repeated navigation, resetting filters and potentially private genealogy selections. Introduce lazy generic OpenWorkspace factory, reuse only the currently visible instance across eight newly covered routes (calendar tools/browser, names, global search, history, atlas, museum, genealogy); astronomy and help use the same path. Personal workspace retains its separate draft mechanism. Real departure continues disposal and release; no persistent private genealogy cache. Explicit feed/diagnostic/update/day-text actions retain their refresh semantics.
+- WPF smoke checks active identity, actual release on departure and fresh instance on return for eight workspaces, plus preservation of historical search and atlas state. Existing data, astronomy calculations, ICS, installer unchanged. New exact CI pending. At start 2178bc5 5/22 PASS, 9407824 18/22 PASS, 4ab48e0 20/22 PASS; no failed workflows at checkpoint.

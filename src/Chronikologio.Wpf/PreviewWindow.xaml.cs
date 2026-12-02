@@ -292,7 +292,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_ready=true;}
         SaveSettings();
     }
-    private void OpenHelp(object sender,RoutedEventArgs e)=>ShowWorkspace(new HelpWorkspace());
+    private void OpenHelp(object sender,RoutedEventArgs e)=>OpenWorkspace(()=>new HelpWorkspace());
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
         RefreshAstronomyPicker();
@@ -393,24 +393,27 @@ public partial class PreviewWindow : Window,IDisposable
         RefreshNavigation();AnimateOnce(Workspace);
         return page;
     }
-    private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate,_store.Region));
-    private AstronomyWorkspace ShowAstronomy()
+    // Match the legacy same-page navigation guard. Construct only on a real
+    // change of workspace; never cache inactive controls or private genealogy.
+    private T OpenWorkspace<T>(Func<T> factory) where T:UserControl
     {
-        if(Workspace.Visibility==Visibility.Visible&&Workspace.Content is AstronomyWorkspace existing)return existing;
-        return ShowWorkspace(new AstronomyWorkspace(CurrentDate,_settings.AstronomySite=="auto"?(_store.Region=="cy"?"nicosia":"athens"):_settings.AstronomySite,
-            site=>{_settings.AstronomySite=site;RefreshAstronomyPicker();SaveSettings();}));
+        if(Workspace.Visibility==Visibility.Visible&&Workspace.Content is T current)return current;
+        return ShowWorkspace(factory());
     }
-    private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store,term=>ShowAtlas().SearchForTerm(term),Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46505903627","authority-candidates.json")));
+    private CalendarWorkspace ShowCalendar()=>OpenWorkspace(()=>new CalendarWorkspace(CurrentDate,_store.Region));
+    private AstronomyWorkspace ShowAstronomy()=>OpenWorkspace(()=>new AstronomyWorkspace(CurrentDate,_settings.AstronomySite=="auto"?(_store.Region=="cy"?"nicosia":"athens"):_settings.AstronomySite,
+            site=>{_settings.AstronomySite=site;RefreshAstronomyPicker();SaveSettings();}));
+    private HistoryWorkspace ShowHistory()=>OpenWorkspace(()=>new HistoryWorkspace(_store,term=>ShowAtlas().SearchForTerm(term),Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46505903627","authority-candidates.json")));
     private void NavigateDate(DateOnly d){_model.SetDate(d);_model.SelectSection.Execute("all");_model.Filter="";ShowDay();}
-    private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
-    private NameSearchWorkspace ShowNames()=>ShowWorkspace(new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
-    private GlobalSearchWorkspace ShowGlobal()=>ShowWorkspace(new GlobalSearchWorkspace(_store,CurrentDate.Year,NavigateDate,OpenHistoryEntry));
+    private CalendarBrowser ShowCalendarBrowser()=>OpenWorkspace(()=>new CalendarBrowser(_store,CurrentDate,NavigateDate));
+    private NameSearchWorkspace ShowNames()=>OpenWorkspace(()=>new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
+    private GlobalSearchWorkspace ShowGlobal()=>OpenWorkspace(()=>new GlobalSearchWorkspace(_store,CurrentDate.Year,NavigateDate,OpenHistoryEntry));
     private string CulturalRoot=>_smokeRoot is not null&&Environment.GetEnvironmentVariable("CHRON_SOURCE_REVIEW_CULTURAL_ROOT") is {Length:>0} reviewRoot?Path.GetFullPath(reviewRoot):Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"cultural-data");
-    private MuseumWorkspace ShowMuseum()=>ShowWorkspace(new MuseumWorkspace(CulturalRoot,Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46571820545","met.json")));
+    private MuseumWorkspace ShowMuseum()=>OpenWorkspace(()=>new MuseumWorkspace(CulturalRoot,Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46571820545","met.json")));
     private void OpenMuseum(object sender,RoutedEventArgs e)=>ShowMuseum();
-    private AtlasWorkspace ShowAtlas()=>ShowWorkspace(new AtlasWorkspace(CulturalRoot,term=>ShowHistory().SearchForTerm(term)));
+    private AtlasWorkspace ShowAtlas()=>OpenWorkspace(()=>new AtlasWorkspace(CulturalRoot,term=>ShowHistory().SearchForTerm(term)));
     private void OpenAtlas(object sender,RoutedEventArgs e)=>ShowAtlas();
-    private GenealogyWorkspace ShowGenealogy()=>ShowWorkspace(new GenealogyWorkspace());
+    private GenealogyWorkspace ShowGenealogy()=>OpenWorkspace(()=>new GenealogyWorkspace());
     private void OpenGlobal(object sender,RoutedEventArgs e)=>ShowGlobal().FocusQuery();
     private void OpenGenealogy(object sender,RoutedEventArgs e)=>ShowGenealogy();
     private void OpenNames(object sender,RoutedEventArgs e)=>ShowNames();
@@ -422,7 +425,7 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private PersonalWorkspace ShowPersonal()
     {
-        if(Workspace.Content is PersonalWorkspace current)return current;
+        if(Workspace.Visibility==Visibility.Visible&&Workspace.Content is PersonalWorkspace current)return current;
         var page=ShowWorkspace(new PersonalWorkspace(_privatePath,_smokeRoot is null?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","personal-calendar.json"):null));
         if(_personalDraft is { } draft){page.RestoreDraft(draft);_personalDraft=null;}
         return page;
@@ -561,6 +564,19 @@ public partial class PreviewWindow : Window,IDisposable
         if(!HandleShortcut(Key.Escape,ModifierKeys.None)||DayView.Visibility!=Visibility.Visible)throw new Exception("Escape settings shortcut failed.");
         if(!HandleShortcut(Key.F1,ModifierKeys.None)||Workspace.Content is not HelpWorkspace)throw new Exception("F1 shortcut failed.");
         if(!HandleShortcut(Key.Escape,ModifierKeys.None)||HandleShortcut(Key.Escape,ModifierKeys.None))throw new Exception("Escape navigation guard failed.");
+        // All ordinary workspace navigation is idempotent while active, but
+        // a real departure still disposes/releases controls and private state.
+        void Same<T>(Func<T> open) where T:UserControl
+        {
+            var first=open();
+            if(!ReferenceEquals(first,open()))throw new Exception("Active workspace recreated: "+typeof(T).Name);
+            ShowDay();
+            if(Workspace.Content is not null)throw new Exception("Inactive workspace retained: "+typeof(T).Name);
+            if(ReferenceEquals(first,open()))throw new Exception("Inactive workspace reused: "+typeof(T).Name);
+            ShowDay();
+        }
+        Same(ShowCalendar);Same(ShowCalendarBrowser);Same(ShowNames);Same(ShowGlobal);
+        Same(ShowHistory);Same(ShowAtlas);Same(ShowMuseum);Same(ShowGenealogy);
         var browser=ShowCalendarBrowser();browser.RunSmoke();ShowDay();
         ShowNames().RunSmoke();ShowDay();
         ShowGlobal().RunSmoke();ShowDay();
@@ -572,9 +588,12 @@ public partial class PreviewWindow : Window,IDisposable
             ShowMuseum().AssertPackLoaded(CulturalRoot);ShowDay();
         }
         var crossAtlas=ShowAtlas();crossAtlas.RunSmoke();
+        if(!ReferenceEquals(crossAtlas,ShowAtlas()))throw new Exception("Active atlas state lost.");
         crossAtlas.SearchHistoryForSmoke();
         if(Workspace.Content is not HistoryWorkspace crossHistory||crossHistory.QueryText!="SYNTHETIC UNKNOWN DATE")
             throw new Exception("Atlas to history text search failed.");
+        if(!ReferenceEquals(crossHistory,ShowHistory())||crossHistory.QueryText!="SYNTHETIC UNKNOWN DATE")
+            throw new Exception("Active historical search lost.");
         crossHistory.SearchAtlasForSmoke();
         if(Workspace.Content is not AtlasWorkspace returnedAtlas||returnedAtlas.QueryText!="SYNTHETIC UNKNOWN DATE")
             throw new Exception("History to atlas text search failed.");
