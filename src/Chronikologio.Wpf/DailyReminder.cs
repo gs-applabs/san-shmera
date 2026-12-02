@@ -136,7 +136,7 @@ internal static class DailyReminder
         var path=Path.Combine(Path.GetDirectoryName(PreviewSettings.DefaultPath)!,"personal-calendar.json");
         var today=DateOnly.FromDateTime(DateTime.Today);
         var due=Summary(path,today,0,settings.ArchivePersonalReminder);var count=due.Today;if(count==0&&due.Unavailable==0)return;
-        Loc.Set(settings.Language);
+        Loc.Set(Countries.Resolve(settings.Language,settings.Region));
         string T(string el,string en)=>Loc.Language=="en"?en:el;
         var window=new Window{Title=T("Προσωπικές υπενθυμίσεις","Personal reminders"),Width=420,Height=220,WindowStartupLocation=WindowStartupLocation.CenterScreen,ResizeMode=ResizeMode.NoResize};
         var page=new StackPanel{Margin=new Thickness(24)};

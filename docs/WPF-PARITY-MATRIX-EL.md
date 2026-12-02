@@ -205,3 +205,10 @@ FINAL GIGA 1 visual RRULE editor and custom time limits: master VEVENT selection
 - Exact 17ace68fde1f2b5411ff5811dfed07b14ce30a9c: 22/22 CI passed, no cancellations; Windows 46868952438, WPF 46868952338, long resource 46868952375, installer footprint 46868952293, atlas assessment 46868951983, ICS 46868952285. ICS production frozen; 106 unit and six process-kill cases previously certified.
 - Actual legacy MainWindow.HandleShortcut has Ctrl+comma and Ctrl+1–4 missing from WPF PreviewKeyDown. Restore these five routes, central dispatch used by keyboard and smoke, test exact modifiers, Escape and F1, preserve WPF Ctrl+K global search and existing draft retention path. Bilingual guide documents shortcuts, private backup/resume and accurate preview status.
 - UI-01/09 keyboard dispatch implementation complete subject to new WPF gate; physical monitor/screen-reader manual acceptance, public release update, upstream shared UI native host contract, remaining content rights and owner release authorization remain outstanding. No production ICS, cultural catalogue or installer changes. No overall 100% claim.
+
+
+### FINAL acceptance — automatic country language and resilient legacy migration (02/12/2026)
+
+- 4ab48e0 at checkpoint: 17/22 CI passed, five running, zero failures; keyboard WPF smoke not yet certified.
+- Actual legacy UiSettings.Language supports auto/el/en and MainWindow resolves through Countries.Resolve. WPF omitted auto and discarded it on migration. Restore third picker option, preserve existing explicit-language indices, use the same country resolver on startup, locale change and scheduled reminder, roundtrip auto without replacing explicit selection. Existing WPF defaults unchanged; do not silently enable startup updates from legacy settings.
+- Harden legacy width/height migration against null/string/nonfinite numbers without losing other valid settings. WPF smoke tests auto migration, invalid dimensions, exact unchanged legacy bytes, country switch and explicit override. No production ICS, cultural data, installer or legacy host changes. New CI pending.

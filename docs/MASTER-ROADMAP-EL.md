@@ -2,6 +2,13 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — automatic country language and resilient legacy migration (02/12/2026)
+
+- 4ab48e0 at checkpoint: 17/22 CI passed, five running, zero failures; keyboard WPF smoke not yet certified.
+- Actual legacy UiSettings.Language supports auto/el/en and MainWindow resolves through Countries.Resolve. WPF omitted auto and discarded it on migration. Restore third picker option, preserve existing explicit-language indices, use the same country resolver on startup, locale change and scheduled reminder, roundtrip auto without replacing explicit selection. Existing WPF defaults unchanged; do not silently enable startup updates from legacy settings.
+- Harden legacy width/height migration against null/string/nonfinite numbers without losing other valid settings. WPF smoke tests auto migration, invalid dimensions, exact unchanged legacy bytes, country switch and explicit override. No production ICS, cultural data, installer or legacy host changes. New CI pending.
+
+
 ### FINAL acceptance — 17ace68 exact baseline and legacy keyboard parity (02/12/2026)
 
 - Exact 17ace68fde1f2b5411ff5811dfed07b14ce30a9c: 22/22 CI passed, no cancellations; Windows 46868952438, WPF 46868952338, long resource 46868952375, installer footprint 46868952293, atlas assessment 46868951983, ICS 46868952285. ICS production frozen; 106 unit and six process-kill cases previously certified.
