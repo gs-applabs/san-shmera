@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA 2 — permanent atlas promotion and technical triage (02/12/2026)
+
+- ed0bcc3 at checkpoint: 19/21 CI PASS, 2 in progress, no failures. Atlas 46850322525 job 143353055630 all steps PASS; branch evidence/atlas-46846462659 created at 153da195. Promote exact records and manifest Git blobs e98107e318003a7ff4e37a73d8287c2bbefb1265 and aba886ca29d34b10311640ff52340f5a0572961b. Records 42510 bytes SHA-256 8b34707fcfafa9dd94888cb9cb73491c8f9ba9c7450d5a3db8f76a3fbd02ecb2. Replace write-capable retention workflow with strictly read-only offline verification; no repeat artifact retrieval.
+- Actual 31 record comparison: 16 creation-metadata/exact narrow formatting only (none affects the current AtlasCatalog.Place projection), 3 parenthetical title qualifiers, 5 substantive content, 5 existing geometry changes and 2 new representative positions. Propose retaining baseline for all; 16 need no runtime change, 15 require further review before any replacement. Major moves Venedi 211.717 km and Thyrea(tis) 17.492 km, new coordinates Charadrai and Chalkis (Elis) prioritized; coordinates are not historical proof. Seven new unit tests, pinned JSON/CSV triage export. New CI pending. No source or coordinate approval, no corpus modifications, no release authorization.
+
+
 ### GIGA 2 — certified a8c7226, compact atlas evidence and review queue (02/12/2026)
 
 - a8c7226: 21/21 successful CI executions (20 distinct workflow names), including actual new CSV/JSON ledger test/export step in 46846462464 job 143339913075. Artifact 15587845043 SHA-256 0af4046f50d23edac1b1637db0beb9a403c9c50edb98fe5eb4d2a0db0fcad2c7. No identity or rights decisions inferred.

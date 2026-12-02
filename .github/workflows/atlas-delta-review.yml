@@ -1,58 +1,30 @@
 name: Review exact Pleiades atlas changes
 on:
   pull_request:
-    paths: ['tools/review_atlas_delta.py','tools/retain_atlas_review.py','tools/test_retain_atlas_review.py','.github/workflows/atlas-delta-review.yml','source-evidence/atlas-46846462659/**']
+    paths: ['tools/review_atlas_delta.py','tools/retain_atlas_review.py','tools/test_retain_atlas_review.py','tools/triage_atlas_changes.py','tools/test_triage_atlas_changes.py','tools/derivative_review_ledger.py','.github/workflows/atlas-delta-review.yml','source-evidence/atlas-46846462659/**','source-evidence/giga2-46571820545/pleiades-field-delta.json','cultural-data/places.csv']
 permissions:
   contents: read
 jobs:
   atlas:
-    if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    permissions:
-      contents: write
-      actions: read
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Test retention and review queue
-        run: python -m unittest discover -s tools -p test_retain_atlas_review.py
-      - name: Retain certified compact evidence once or verify existing branch
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Test offline retention and technical triage
         run: |
-          set -euo pipefail
-          branch=evidence/atlas-46846462659
-          dest=source-evidence/atlas-46846462659
-          out=source-staging/atlas-delta-review
-          if test -d "$dest"; then
-            python tools/retain_atlas_review.py --out "$out"
-          elif git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
-            git fetch --no-tags origin "refs/heads/$branch"
-            git checkout FETCH_HEAD -- "$dest"
-            python tools/retain_atlas_review.py --out "$out"
-            git reset HEAD -- "$dest"
-          else
-            gh api repos/gs-applabs/san-shmera/actions/artifacts/15586172871/zip > "$RUNNER_TEMP/atlas-review.zip"
-            python tools/retain_atlas_review.py --archive "$RUNNER_TEMP/atlas-review.zip" --out "$out"
-            test -z "$(git status --porcelain -- cultural-data data)"
-            git add -- "$dest"
-            git diff --cached --name-only
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git commit -m "Retain certified compact atlas review without replacing original"
-            git push origin "HEAD:refs/heads/$branch"
-          fi
-          test -z "$(git status --porcelain -- cultural-data data)"
+          python -m unittest discover -s tools -p test_retain_atlas_review.py
+          python -m unittest discover -s tools -p test_triage_atlas_changes.py
+      - name: Verify permanent evidence and export review queues offline
+        run: |
+          python tools/retain_atlas_review.py --out source-staging/atlas-delta-review
+          python tools/triage_atlas_changes.py --out source-staging/atlas-delta-review
+          test -z "$(git status --porcelain -- cultural-data data source-evidence)"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: pleiades-31-record-review
-          path: |
-            source-staging/atlas-delta-review/
-            source-evidence/atlas-46846462659/
+          path: source-staging/atlas-delta-review/
           if-no-files-found: warn
