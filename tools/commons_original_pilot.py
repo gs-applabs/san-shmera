@@ -1,6 +1,7 @@
 """One bounded Commons original-byte pilot; review evidence only, no redistribution."""
 import argparse
 import json
+import re
 from pathlib import Path
 import tempfile
 import time
@@ -20,11 +21,27 @@ class NoRedirect(HTTPRedirectHandler):
         return None
 
 def original_url(value):
+    # MediaWiki can return protocol-relative URLs. Normalize only the official
+    # upload origin, never downgrade TLS, follow redirects or substitute paths.
+    if not isinstance(value,str) or any(ord(c)<33 or ord(c)==127 for c in value) or "\\" in value:
+        raise ValueError("Invalid original URL characters or type")
+    if value.startswith("//upload.wikimedia.org/"):
+        value="https:"+value
     p=urlsplit(value)
-    if (p.scheme!="https" or p.netloc!="upload.wikimedia.org" or
-        not p.path.startswith("/wikipedia/commons/") or "/thumb/" in p.path or
-        p.query or p.fragment or any(x in (".","..") for x in p.path.split("/"))):
-        raise ValueError("Not a direct Commons original URL")
+    if p.scheme!="https" or p.netloc!="upload.wikimedia.org":
+        raise ValueError("Original URL rejected: unexpected scheme or origin")
+    if p.query or p.fragment:
+        raise ValueError("Original URL rejected: nonempty query or fragment")
+    from urllib.parse import unquote
+    parts=p.path.split("/")
+    if (len(parts)!=6 or parts[:3]!=["","wikipedia","commons"] or
+        not re.fullmatch(r"[a-f0-9]",parts[3]) or
+        not re.fullmatch(r"[a-f0-9]{2}",parts[4]) or
+        not parts[4].startswith(parts[3])):
+        raise ValueError("Original URL rejected: not a direct hashed Commons path")
+    name=unquote(parts[5])
+    if not name or name in (".","..") or "/" in name or "\\" in name or any(ord(c)<32 for c in name):
+        raise ValueError("Original URL rejected: unsafe filename")
     return value
 
 def get(url,limit):

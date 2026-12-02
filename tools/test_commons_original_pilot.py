@@ -24,6 +24,15 @@ class PilotTests(unittest.TestCase):
     def test_reject_other_hosts_and_thumbnails(self):
         for url in ("http://upload.wikimedia.org/wikipedia/commons/A.jpg","https://example.org/A.jpg","https://upload.wikimedia.org/wikipedia/commons/thumb/A.jpg"):
             with self.assertRaises(ValueError):original_url(url)
+    def test_protocol_relative_official_origin(self):
+        self.assertEqual(self.info["url"],original_url(self.info["url"][6:]))
+    def test_reject_unsafe_direct_paths(self):
+        for url in ("//example.org/wikipedia/commons/a/ab/A.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/a/bc/A.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/a/ab/%2e%2e",
+                    "https://upload.wikimedia.org/wikipedia/commons/a/ab/A%2fB.jpg",
+                    "https://upload.wikimedia.org/wikipedia/commons/a/ab/A.jpg?x=1"):
+            with self.subTest(url=url),self.assertRaises(ValueError):original_url(url)
     def test_duplicate_and_changed_plan(self):
         for rows in (self.rows*2,[self.rows[0]|{"bytes":124}]):
             with self.assertRaises(ValueError):plan(self.raw,rows)

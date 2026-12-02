@@ -122,3 +122,5 @@ a temporary directory and are deleted. This is not a rights approval.
 No repeat network request on unrelated pull-request commits.
 References: https://www.mediawiki.org/wiki/API:Etiquette and
 https://commons.wikimedia.org/wiki/Commons:Reusing_content_outside_Wikimedia .
+
+Pilot run 46884052873: six unit tests passed, live API projection stopped on the local direct-URL validator, zero original downloads. The precise URL was not logged; do not infer a provider denial. Support protocol-relative official upload URLs (HTTPS only), require canonical hashed direct paths, reject encoded path separators and add reason-specific diagnostics. One new code-triggered pilot, no automatic retries. Official documentation: https://www.mediawiki.org/wiki/API:Filerepoinfo and https://www.mediawiki.org/wiki/API:Imageinfo .

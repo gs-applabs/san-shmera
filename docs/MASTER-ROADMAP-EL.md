@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — exact pilot failure repair (02/12/2026)
+
+- 0ddd829: 22/23 successful, bounded pilot 46884052873 failed at local URL validation; six tests passed, 0 originals supplied, 591 original-not-supplied. Actual returned URL unavailable, no evidence of provider access restriction. a5dddf6 exact 22/22 PASS, prior workbench and workspace WPF gates successful. All prior technical gates on latest candidate green except the pilot.
+- Normalize documented protocol-relative official upload URLs to HTTPS, enforce direct hashed original path, reject unsafe percent-decoded filenames/other origins/query, report precise validation category without logging arbitrary URLs. Two extra tests. Pilot scope permits a new run only for plan or retrieval-code changes, or explicit dispatch. New exact CI pending. No source bytes or corpus changed; no new identity or rights decisions.
+
+
 ### FINAL acceptance — actual original retrieval pilot (02/12/2026)
 
 - Direct runtime network access failed (DNS and file download); no original bytes obtained in the chat environment. New bounded CI pilot selects eight small exact JPEG source pins (302415 bytes total) from retained final evidence. Source declarations are public domain with no recorded restrictions; not legal approval. Verify live official API and bytes before comparison; serial, maxlag, no redirects, no retry after error. Temporary original bytes removed; only report retained. Six unit cases. First actual CI result pending; no claim of downloaded/identified images.
