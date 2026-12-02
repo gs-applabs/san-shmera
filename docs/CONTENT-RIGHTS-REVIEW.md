@@ -140,3 +140,5 @@ The third pilot plan excludes all 32 prior compared pages; the deterministic sel
 Third pilot: 60 cumulative tasks across 56 pages, all differing decoded samples; no identity decision. Fourth bounded plan derives from validated third report and excludes all 56 pages. Third report retention and fourth acquisition require new exact CI verification.
 
 Fourth successful pilot adds 26 tasks, cumulative 86 tasks across 80 source pages and 110 local references. The next acquisition is limited to two serial disjoint batches with a shared 4 MiB original-byte budget. No release approval. Fourth retention and new acquisition require exact CI confirmation.
+
+Fifth and sixth successful pilots add 50 tasks, cumulative 136 across 128 source pages and 179 references. Seventh/eighth selection is 31 pages under the existing 4 MiB shared cap. Technical comparison is not identity or distribution clearance. New retention and acquisition require CI verification.

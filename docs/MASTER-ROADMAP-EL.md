@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — fifth/sixth certified, seventh/eighth bounded acquisition (02/12/2026)
+
+- af315c00 exact 24/24 check jobs PASS, including Windows/core, WPF, long-running resource, ICS and retention. Pilot 46947241337 job 143698833387 PASS 17/17 tests; two batches 48 originals, 50 additional differing decoded samples (25 each), 3893828 bytes, zero provider stop. Exact artifact 15642852886 SHA256 bf5d8877accc3d4f0081ba133c09ad5daf61889fba1e5cc6c26c5ab928571da0 independently downloaded and inspected. 136/591 cumulative tasks, 128 distinct source pages, 179 references, 455 pending. Fourth report permanently committed at 4a1dced8; no exact checks on bot head at observation.
+- New reusable batch validator checks exact archive, prior reports and plans, original digests and complete disjoint coverage. Three new synthetic cases. Existing scoped retention job now retains fifth/sixth report archive only. Independent local calculation from actual queue: 287 eligible pages remain; next two bounded batches 24+7 pages, 34 tasks, 41 references, 4173820 bytes total within unchanged 4 MiB shared limit. No repeated source downloads, no automatic retries, no corpus/WPF/ICS/installer or rights decisions. New CI, actual next acquisition and fifth/sixth retention pending.
+
+
 ### FINAL acceptance — fourth certified report, two-batch bounded acquisition (02/12/2026)
 
 - b6aab90b exact check-runs endpoint: 21/23 jobs successful, two running (desktop/resource and WPF preview), no failed checks at observation; workflow list returned only external staging, so check-run detail used. Fourth pilot 46942091594 job 143679233257 PASS 14/14 unit cases, 24 originals, 26 different-decoded-pixels, 565 original-not-supplied, no provider stop. Exact artifact 15638137674 SHA256 68227502319c4099756d7fe79e44de866652181e3127f0f65cb1f4aef148593a. Cumulative 80 pages, 86/591 tasks, 110 references, 505 pending. Third report permanently committed by bot dbade75a (only ZIP); no exact checks on bot head at observation.
