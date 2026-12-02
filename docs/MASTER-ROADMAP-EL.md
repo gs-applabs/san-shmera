@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL stabilization — graphical creation of recurrence exceptions (02/12/2026)
+
+- 0aa6e10 exact ICS run 46859816830 job 143385817307: 79/79 unit cases and six actual forced-process termination recovery stages PASS. No physical power-loss claim. 18/22 workflows passed, 3 running and 1 cancelled at initial checkpoint.
+- Add WPF exception creation window for recurring masters, point or THISANDFUTURE changes/cancellation; preserves original UID, timestamp kind, TZID and master metadata, omits recurrence selectors on detached component, explicit DTEND when present, validated by bounded evaluator against actual recurrence identity before draft is returned. Existing editor and explicit archive save flow retained. Eight new Core cases and creation smoke method; WPF new smoke wired separately below. Unsupported DTSTART parameters, invalid or duplicate identities fail closed. No unrelated original bytes modified. New CI pending.
+
+
 ### FINAL stabilization — process-termination recovery gate (02/12/2026)
 
 - 2cc1a04 exact focused ICS run 46859240105 job 143383807125 PASS 79/79, zero failures/skips. Prior bc2e787 had 20/22 PASS with WPF and resource gates still running. 

@@ -154,6 +154,9 @@ internal sealed class IcsArchiveWindow : Window
         var synthetic="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Synthetic//EN\r\nBEGIN:VEVENT\r\nUID:exception\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260325T090000Z\r\nRRULE:FREQ=DAILY;COUNT=2\r\nSUMMARY:Master\r\nEND:VEVENT\r\nBEGIN:VEVENT\r\nUID:exception\r\nDTSTAMP:20260101T000000Z\r\nRECURRENCE-ID:20260326T090000Z\r\nDTSTART:20260326T100000Z\r\nSUMMARY:Moved\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
         var exceptionWindow=new IcsExceptionWindow(Owner,synthetic,new(2026,3,25),new(2026,3,26));
         try{exceptionWindow.RunSmoke();}finally{exceptionWindow.Close();}
+        var createSource="BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Synthetic//EN\r\nBEGIN:VEVENT\r\nUID:create\r\nDTSTAMP:20260101T000000Z\r\nDTSTART:20260325T090000Z\r\nRRULE:FREQ=DAILY;COUNT=2\r\nSUMMARY:Master\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+        var createWindow=new IcsExceptionCreateWindow(Owner,createSource,new(2026,3,25),new(2026,3,26));
+        try{createWindow.RunSmoke();}finally{createWindow.Close();}
         var preview=_archive.Preview(entry.Id,a,b);
         if(preview.Events.Count!=3)throw new Exception("Archived advanced ICS preview failed.");
         var output=source+".archive-copy";

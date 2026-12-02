@@ -213,4 +213,73 @@ public static class IcsRuleEditor
         AdvancedIcsImport.ValidateOriginal(candidate);
         return candidate;
     }
+
+    public sealed record ExceptionMaster(string Uid,string Summary,string Start,string End,bool HasEnd,
+        int ComponentOffset,string SourceHash)
+    {
+        public string Label=>(Summary.Length==0?Uid:Summary)+" · "+Start;
+    }
+    public static IReadOnlyList<ExceptionMaster> FindExceptionMasters(string source)
+    {
+        AdvancedIcsImport.ValidateOriginal(source);
+        var hash=SourceHash(source);
+        var result=new List<ExceptionMaster>();
+        foreach(var rows in Components(source))
+        {
+            Line? Get(string key)=>rows.SingleOrDefault(l=>PropertyKey(l)==key);
+            string Value(string key)=>Get(key) is { } line?Property(line).Value:"";
+            if(Get("RECURRENCE-ID") is not null||Value("STATUS").Equals("CANCELLED",StringComparison.OrdinalIgnoreCase)||
+                !rows.Any(l=>PropertyKey(l) is "RRULE" or "RDATE")||Get("DTSTART") is not { } start)continue;
+            result.Add(new(Value("UID"),Value("SUMMARY"),Property(start).Value,Value("DTEND"),
+                Get("DTEND") is not null,rows[0].Offset,hash));
+        }
+        return result.AsReadOnly();
+    }
+    private static void ValidateStampLike(string original,string value)
+    {
+        if(value.Length!=original.Length||original.EndsWith('Z')!=value.EndsWith('Z')||
+           !DateTime.TryParseExact(value,new[]{"yyyyMMdd","yyyyMMdd'T'HHmmss","yyyyMMdd'T'HHmmss'Z'"},
+             CultureInfo.InvariantCulture,DateTimeStyles.None,out _))
+            throw new InvalidDataException("Invalid or incompatible occurrence timestamp.");
+    }
+    public static string AddException(string source,ExceptionMaster master,string recurrenceId,string start,string end,
+        string status,bool future,DateTime utcNow,DateOnly from,DateOnly through)
+    {
+        if(!FindExceptionMasters(source).Contains(master))throw new InvalidOperationException("The selected series changed.");
+        if(status is not ("" or "CONFIRMED" or "TENTATIVE" or "CANCELLED")||utcNow.Kind!=DateTimeKind.Utc)
+            throw new InvalidDataException("Invalid status or timestamp.");
+        ValidateStampLike(master.Start,recurrenceId);ValidateStampLike(master.Start,start);
+        if(master.HasEnd)ValidateStampLike(master.End,end);
+        else if(end.Length!=0)throw new InvalidDataException("The master has no explicit DTEND; its duration is inherited.");
+        var rows=Components(source).Single(x=>x[0].Offset==master.ComponentOffset);
+        var startLine=rows.Single(x=>PropertyKey(x)=="DTSTART");
+        var startHeader=Property(startLine).Header;
+        // Preserve the original value kind and TZID, including DATE and floating values.
+        if(!Regex.IsMatch(startHeader,@"^DTSTART(?:;(?:VALUE=DATE(?:-TIME)?|TZID=[A-Za-z0-9_+/-]{1,128}))*$",RegexOptions.IgnoreCase|RegexOptions.CultureInvariant))
+            throw new InvalidDataException("Unsupported DTSTART parameters for graphical exception creation.");
+        var recurrenceHeader="RECURRENCE-ID"+startHeader[7..]+(future?";RANGE=THISANDFUTURE":"");
+        var nl=rows[0].Newline.Length==0?"\r\n":rows[0].Newline;
+        var block=new StringBuilder("BEGIN:VEVENT"+nl);
+        foreach(var row in rows.Skip(1).SkipLast(1))
+        {
+            var key=PropertyKey(row);
+            if(key is "RRULE" or "RDATE" or "EXDATE" or "RECURRENCE-ID" or "STATUS" or "DTSTAMP")continue;
+            if(key=="DTSTART")
+            {
+                block.Append(recurrenceHeader).Append(':').Append(recurrenceId).Append(nl);
+                block.Append(Property(row).Header).Append(':').Append(start).Append(nl);
+            }
+            else if(key=="DTEND")block.Append(Property(row).Header).Append(':').Append(end).Append(nl);
+            else block.Append(source,row.Offset,row.Length);
+        }
+        block.Append("DTSTAMP:").Append(utcNow.ToString("yyyyMMdd'T'HHmmss'Z'",CultureInfo.InvariantCulture)).Append(nl);
+        if(status.Length!=0)block.Append("STATUS:").Append(status).Append(nl);
+        block.Append("END:VEVENT").Append(nl);
+        var last=rows[^1];int offset=last.Offset+last.Length;
+        var candidate=source[..offset]+block+source[offset..];
+        // The same bounded evaluator checks actual recurrence membership, duplicate
+        // identities, endpoint consistency, and range semantics before returning.
+        AdvancedIcsImport.Parse(candidate,from,through);
+        return candidate;
+    }
 }

@@ -35,7 +35,8 @@ internal sealed class IcsExceptionWindow : Window
         fields.Children.Add(Text(T("Έναρξη (ίδια μορφή και ζώνη)","Start (same format and zone)")));fields.Children.Add(_start);
         fields.Children.Add(Text(T("Λήξη (ίδια μορφή και ζώνη)","End (same format and zone)")));fields.Children.Add(_end);
         fields.Children.Add(Text(T("Κατάσταση · κενό = χωρίς STATUS","Status · blank = no STATUS")));fields.Children.Add(_state);
-        var page=Page(Title,T("Επεξεργασία υπαρχουσών εξαιρέσεων. Το RECURRENCE-ID, οι κανόνες, οι ζώνες, η διάρκεια και οι σημειώσεις διατηρούνται. Η αλλαγή επιλογής απορρίπτει τις μη εφαρμοσμένες αλλαγές.","Edit existing exceptions. RECURRENCE-ID, rules, zones, DURATION and notes remain unchanged. Changing selection discards unapplied edits."),Row(validate,_apply,cancel),_status);
+        var create=Button(T("Νέα εξαίρεση","New exception"),Create);
+        var page=Page(Title,T("Δημιουργία ή επεξεργασία εξαιρέσεων. Οι υπάρχοντες κανόνες και τα πρωτότυπα διατηρούνται. Η αλλαγή επιλογής απορρίπτει τις μη εφαρμοσμένες αλλαγές.","Create or edit exceptions. Existing rules and originals are preserved. Changing selection discards unapplied edits."),Row(create,validate,_apply,cancel),_status);
         page.Children.Add(Split(_targets,Card(Scroll(fields))));
         Content=new Border{Padding=new Thickness(16),Child=page};
         _targets.SelectionChanged+=(_,_)=>LoadSelected();
@@ -64,6 +65,17 @@ internal sealed class IcsExceptionWindow : Window
             var preview=AdvancedIcsImport.Parse(candidate,_from,_through);
             _status.Text=T("Έγκυρες εμφανίσεις: ","Valid occurrences: ")+preview.Events.Count;
             if(apply){Candidate=candidate;DialogResult=true;}
+        }
+        catch(Exception ex) when(ex is IOException or InvalidDataException or ArgumentException or InvalidOperationException){_status.Text=ex.Message;}
+    }
+
+    private void Create()
+    {
+        try
+        {
+            var dialog=new IcsExceptionCreateWindow(this,_source,_from,_through);
+            if(dialog.ShowDialog()==true&&dialog.Candidate is string candidate)
+            {Candidate=candidate;DialogResult=true;}
         }
         catch(Exception ex) when(ex is IOException or InvalidDataException or ArgumentException or InvalidOperationException){_status.Text=ex.Message;}
     }
