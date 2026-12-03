@@ -142,3 +142,5 @@ Third pilot: 60 cumulative tasks across 56 pages, all differing decoded samples;
 Fourth successful pilot adds 26 tasks, cumulative 86 tasks across 80 source pages and 110 local references. The next acquisition is limited to two serial disjoint batches with a shared 4 MiB original-byte budget. No release approval. Fourth retention and new acquisition require exact CI confirmation.
 
 Fifth and sixth successful pilots add 50 tasks, cumulative 136 across 128 source pages and 179 references. Seventh/eighth selection is 31 pages under the existing 4 MiB shared cap. Technical comparison is not identity or distribution clearance. New retention and acquisition require CI verification.
+
+Seventh/eighth pilots certified: 170 cumulative tasks across 159 pages. The new cycle registry replays exact retained archives offline and uses a bounded deterministic plan for the next acquisition; future successful cycles append a pinned artifact entry, not a new verifier. No image identity or redistribution approval. New CI and latest archive retention pending.

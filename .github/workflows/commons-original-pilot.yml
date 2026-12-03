@@ -1,7 +1,7 @@
 name: Bounded Commons original pilot
 on:
   pull_request:
-    paths: ['tools/extend_commons_pilots.py','tools/test_extend_commons_pilots.py','tools/multi_commons_pilot.py','tools/test_multi_commons_pilot.py','tools/cumulative_commons_pilots.py','tools/test_cumulative_commons_pilots.py','tools/next_commons_pilot.py','tools/test_next_commons_pilot.py','tools/commons_original_pilot.py','tools/commons-original-pilot.json','tools/test_commons_original_pilot.py','.github/workflows/commons-original-pilot.yml']
+    paths: ['tools/commons_cycle.py','tools/test_commons_cycle.py','tools/commons-cycle-registry.json','tools/extend_commons_pilots.py','tools/test_extend_commons_pilots.py','tools/multi_commons_pilot.py','tools/test_multi_commons_pilot.py','tools/cumulative_commons_pilots.py','tools/test_cumulative_commons_pilots.py','tools/next_commons_pilot.py','tools/test_next_commons_pilot.py','tools/commons_original_pilot.py','tools/commons-original-pilot.json','tools/test_commons_original_pilot.py','.github/workflows/commons-original-pilot.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -24,7 +24,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
         run: |
-          if [ "$EVENT" = workflow_dispatch ] || git diff-tree --no-commit-id --name-only -r HEAD | grep -Eq '^tools/(commons-original-pilot\.json|commons_original_pilot\.py|test_commons_original_pilot\.py)$' || git diff-tree --no-commit-id --name-only -r HEAD | grep -Fxq '.github/workflows/commons-original-pilot.yml'; then
+          if [ "$EVENT" = workflow_dispatch ] || git diff-tree --no-commit-id --name-only -r HEAD | grep -Fxq 'tools/commons-cycle-registry.json'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -42,46 +42,24 @@ jobs:
           python -m unittest discover -s tools -p test_multi_commons_pilot.py
           python -m unittest discover -s tools -p test_extend_commons_pilots.py
           python tools/build_derivative_review_queue.py --out source-staging/original-pilot/queue.json
-      - name: Validate earlier reports and deterministic disjoint next batch
+      - name: Rebuild exact history and retrieve bounded next cycle
         if: steps.scope.outputs.run == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+        shell: bash
         run: |
-          archive=source-evidence/commons-pilot-46910414107/pilot-reports.zip
+          set -euo pipefail
+          python -m unittest discover -s tools -p test_commons_cycle.py
+          read -r run artifact < <(python -c 'import json; e=json.load(open("tools/commons-cycle-registry.json"))[-1]; print(e["runId"],e["artifactId"])')
+          archive="source-evidence/commons-pilot-$run/pilot-reports.zip"
           if [ ! -f "$archive" ]; then
-            archive=source-staging/original-pilot/prior-pilots.zip
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15622295550/zip" > "$archive"
+            archive=source-staging/original-pilot/latest-cycle.zip
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$archive"
           fi
-          third=source-evidence/commons-pilot-46912819783/pilot-reports.zip
-          if [ ! -f "$third" ]; then
-            third=source-staging/original-pilot/third-pilot.zip
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15623407685/zip" > "$third"
-          fi
-          python tools/cumulative_commons_pilots.py source-staging/original-pilot/queue.json "$archive" "$third" --out source-staging/original-pilot/prior-combined.json --next-plan source-staging/original-pilot/fourth-plan.json
-      - name: Verify fourth through sixth reports and retrieve two bounded disjoint batches
-        if: steps.scope.outputs.run == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          archive=source-evidence/commons-pilot-46942091594/pilot-reports.zip
-          if [ ! -f "$archive" ]; then
-            archive=source-staging/original-pilot/fourth-pilot.zip
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15638137674/zip" > "$archive"
-          fi
-          python tools/multi_commons_pilot.py source-staging/original-pilot/queue.json source-staging/original-pilot/prior-combined.json source-staging/original-pilot/fourth-plan.json "$archive" --out source-staging/original-pilot/multi
-          archive=source-evidence/commons-pilot-46947241337/pilot-reports.zip
-          if [ ! -f "$archive" ]; then
-            archive=source-staging/original-pilot/sixth-pilot.zip
-            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15642852886/zip" > "$archive"
-          fi
-          python tools/extend_commons_pilots.py source-staging/original-pilot/queue.json source-staging/original-pilot/multi source-staging/original-pilot/prior-combined.json source-staging/original-pilot/fourth-plan.json "$archive" --out source-staging/original-pilot/extended --retrieve
+          python tools/commons_cycle.py source-staging/original-pilot/queue.json --last-archive "$archive" --out source-staging/original-pilot/cycle --retrieve
       - uses: actions/upload-artifact@v4
         if: always() && steps.scope.outputs.run == 'true'
         with:
           name: commons-original-pilot-report
-          path: |
-            source-staging/original-pilot/multi/
-            source-staging/original-pilot/extended/
-            source-staging/original-pilot/prior-combined.json
-            source-staging/original-pilot/fourth-plan.json
+          path: source-staging/original-pilot/cycle/
           if-no-files-found: warn

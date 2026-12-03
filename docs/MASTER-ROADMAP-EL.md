@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL acceptance — reusable bounded cycle registry (03/12/2026)
+
+- 18209cd2 exact 24/24 check jobs PASS. Pilot 46951945079 job 143715446730 PASS 20/20 unit tests and 31 originals, 34 additional different-decoded-pixels, 4173820 bytes, zero provider stop. Exact artifact 15642239845 SHA256 cb0875e7b9687cb30247e1557ee5b59c0094b1c2c99e85231e9642e92c8738c5. Cumulative 170/591 tasks, 159 distinct source pages, 421 pending. Fifth/sixth archive permanently committed at 0d0fcc7c; bot head has no exact checks.
+- Replace repeated workflow-specific verifier extensions with a bounded registry of exact successful artifact pins, replay existing certified baseline offline, verify seventh/eighth legacy layout then reusable cycle-v1 layout. Next cycles require a registry entry rather than a new Python verifier. Validate full prior checkpoint, deterministic plan, disjoint pages/tasks, exact source hashes and report-only archive, six new synthetic tests. Keep two batches, 24 pages per batch, shared 4 MiB, serial delay and stop on first provider error. The latest missing archive is fetched from GitHub only; older archives must exist in Git. Scoped retention uses registry-derived path and existing non-force head guards. No external requests except next acquisition, no corpus/WPF/ICS/installer change or rights decisions. New exact CI and next acquisition pending; no invented next counts.
+
+
 ### FINAL acceptance — fifth/sixth certified, seventh/eighth bounded acquisition (02/12/2026)
 
 - af315c00 exact 24/24 check jobs PASS, including Windows/core, WPF, long-running resource, ICS and retention. Pilot 46947241337 job 143698833387 PASS 17/17 tests; two batches 48 originals, 50 additional differing decoded samples (25 each), 3893828 bytes, zero provider stop. Exact artifact 15642852886 SHA256 bf5d8877accc3d4f0081ba133c09ad5daf61889fba1e5cc6c26c5ab928571da0 independently downloaded and inspected. 136/591 cumulative tasks, 128 distinct source pages, 179 references, 455 pending. Fourth report permanently committed at 4a1dced8; no exact checks on bot head at observation.
