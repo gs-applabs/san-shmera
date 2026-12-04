@@ -10,7 +10,14 @@ from release_content_scope import write
 from rehearse_final_content import generate_feasts
 from pack_media import inventory, check_unlinked
 
-def stage(publish, report, facts, notices, out):
+# Only these known, already-published license files may accompany the binaries.
+LICENSE_FILES={
+    "AstronomyEngine-LICENSE.txt":"src/Chronikologio.Core/AstronomyEngine-LICENSE.txt",
+    "Ical.Net-LICENSE.txt":"src/Chronikologio.Ics/Ical.Net-LICENSE.txt",
+    "NodaTime-LICENSE.txt":"src/Chronikologio.Ics/NodaTime-LICENSE.txt",
+}
+
+def stage(publish, report, facts, notices, out, repo=Path(".")):
     if report.get("purpose")!="embedded-and-loose-preview-inventory-only" or report.get("publicReleaseApproved") is not False:
         raise ValueError("Unexpected publish inventory")
     if out.exists() or out.is_symlink():raise ValueError("New staging directory required")
@@ -22,7 +29,12 @@ def stage(publish, report, facts, notices, out):
     if not selected or "Chronikologio.Wpf.Preview.exe" not in selected:raise ValueError("Missing executable")
     for n,r in selected.items():
         p=publish/n
-        if p.suffix.lower() not in (".dll",".exe",".json"):raise ValueError("Unreviewed non-data file type")
+        if n in LICENSE_FILES:
+            source=repo/LICENSE_FILES[n]
+            check_unlinked(source)
+            if digest(source)!=r["sha256"]:raise ValueError("Published license differs from retained source: "+n)
+        elif p.suffix.lower() not in (".dll",".exe",".json"):
+            raise ValueError("Unreviewed non-data file: "+n)
         if p.stat().st_size!=r["bytes"] or digest(p)!=r["sha256"]:raise ValueError("Publish pin mismatch")
     alternative=generate_feasts(facts)
     out.mkdir(parents=True)

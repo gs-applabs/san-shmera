@@ -1,6 +1,12 @@
 # ΧΡΟΝΙΚΟΛΟΓΙΟ — Ενιαίο roadmap και handoff
 
+
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
+
+### FINAL rights closure 5/5 — final evidence and NO-GO public distribution (04/12/2026)
+
+- ed698a10 embedded job 144915952672 failed limited staging due to non-data license file type; previous resource/notice/publish steps PASS. Permit only exact known AstronomyEngine, Ical.Net and NodaTime LICENSE files, verify source byte pin; regression rejects changed license and unknown TXT. Include retained project license candidates and vendor Opsis.UI license in review notice; package-archive gaps remain explicit. New exact CI pending.
+- Pin successful parallel pilot 47291398806 artifact 15818629934, 260/591 compared, 331 outstanding; no additional acquisition or identity approval. Record final assessment docs/FINAL-RIGHTS-DECISION-EL.md: NO-GO full public distribution, preserve development sources, limited candidate internal only. Five-pass budget exhausted; no claim of completion or rights authorization. No production installer changes, no release, no data deletion.
 
 ### FINAL technical SPRINT 7/8 — exact prior regressions and strict host/manual evidence (04/12/2026)
 
