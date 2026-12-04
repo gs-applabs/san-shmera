@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Verified independent full-copy audit — PASS (04/12/2026)
+
+- Exact 27719c06 run 47332069060 / job 145037954283 SUCCESS; 7/7 rejection tests passed. Each source tree 3536 files; research 3527 files/22 replacements/9 exclusions; museum 3519/14/17; both 3500 unchanged files, five changed catalogues, no old priority WebP matches. All exact archive member bytes and manifests checked. Artifact 15839249967 SHA256 (GitHub-reported) 3dd7ff66b458e4f06ed668962eec593995417f10a49dab96f3a69fe7f7191d78; inner research ZIP 104ba6fa6fac9da7ea75e1a519461a9934a2da18c889e6381fcbfe030562e513, museum ZIP b6d4da918f8fd535ace3b408ccb1f6dded1bdab54e3d9e002850982006730cee. Technical review only, no rights approval. NARA identity fixtures passed; acquisition not yet certified. No new historical image count.
+
+
 ### Priority closure — verified review packages, blocked acquisition retired (04/12/2026)
 
 - Last actual successful profile run 47329908287 / 145030611114, artifact 15839676950 (GitHub digest fca6f87ddb30aaf10cce44f285294f2b5c408610bf36eda7074d923ce37fd90e): 22 replaced/9 excluded and 14 replaced/17 excluded, zero extra old WebP matches. All 31 addressed in isolated review profiles, not 31 actual replacements. Failed run 47329908148 retained artifact 15839706298 (GitHub digest f97c8f98372bef2eb815fbbf95e9e5320f211ca6c6a0ab2b58e99f5fdd240fb7); one robots request denied seven catalogue routes covering nine targets. Replace automatic Commons retry workflow with offline pinned failed-run evidence verification (explicit incomplete status; no acquisition requests). NARA 540127 official page, exact image and rights list verified in browser; local download failed, run 47332418596 queued. Prior independent full-copy audit 47332069060 queued. No new retained original bytes; still 22/31, no public approval. Update final decision without overwriting historical checkpoints. Full public release remains NO-GO.
