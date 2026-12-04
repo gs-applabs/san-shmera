@@ -12,6 +12,7 @@ internal sealed class MuseumWorkspace:UserControl
     private string _attribution="";
     private bool _verifiedPack;
     private bool _combinedReview;
+    private string? _expansionWarning;
     private readonly string? _expansionPath;
     private readonly CataloguePager _pager;
     private string _activeQuery="",_activeDepartment="",_activeCulture="",_activeMedium="";
@@ -51,10 +52,12 @@ internal sealed class MuseumWorkspace:UserControl
             {
                 var catalog=MuseumCatalog.Parse(CulturalPack.ReadVerified(entry,MuseumCatalog.MaxBytes));
                 _attribution=entry.Attribution+" · "+entry.License;_verifiedPack=true;_combinedReview=false;
-                if(_expansionPath is not null&&File.Exists(_expansionPath)&&catalog.Sha256==MuseumCatalog.BaseReviewSha)
+                _expansionWarning=null;
+                if(catalog.Sha256==MuseumCatalog.BaseReviewSha)
                 {
-                    catalog=MuseumCatalog.CombinePinned(catalog,MuseumCatalog.Read(_expansionPath));
-                    _combinedReview=true;_attribution+=" · "+T("Επέκταση Met 31 εγγραφών · τεκμήρια υπό αξιολόγηση","Met 31-record expansion · review evidence only");
+                    var expanded=catalog.WithOptionalPinnedExpansion(_expansionPath,out _expansionWarning);
+                    _combinedReview=!ReferenceEquals(expanded,catalog);catalog=expanded;
+                    if(_combinedReview)_attribution+=" · "+T("Επέκταση Met 31 εγγραφών · τεκμήρια υπό αξιολόγηση","Met 31-record expansion · review evidence only");
                 }
                 Set(catalog);
             }
@@ -65,7 +68,7 @@ internal sealed class MuseumWorkspace:UserControl
     {
         var picker=new OpenFileDialog{Filter="Met JSON (*.json)|*.json",CheckFileExists=true};
         if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
-        try{var catalog=MuseumCatalog.Read(picker.FileName);_attribution=T("Τοπικό αρχείο · εκκρεμεί έλεγχος προέλευσης","Local file · provenance review pending");_verifiedPack=false;_combinedReview=false;Set(catalog); }
+        try{var catalog=MuseumCatalog.Read(picker.FileName);_attribution=T("Τοπικό αρχείο · εκκρεμεί έλεγχος προέλευσης","Local file · provenance review pending");_verifiedPack=false;_combinedReview=false;_expansionWarning=null;Set(catalog); }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException){_status.Text=ex.Message;}
     }
     private void Set(MuseumCatalog c)
@@ -76,7 +79,7 @@ internal sealed class MuseumWorkspace:UserControl
     private void Refresh()
     {
         if(_catalog is null)return;
-        _source.Text=_attribution+(_combinedReview?" · Combined SHA256: ":" · SHA256: ")+_catalog.Sha256;
+        _source.Text=_attribution+(_combinedReview?" · Combined SHA256: ":" · SHA256: ")+_catalog.Sha256+(_expansionWarning is null?"":"\n"+T("Η προαιρετική επέκταση απορρίφθηκε: ","Optional expansion rejected: ")+_expansionWarning);
         _activeQuery=_query.Text.Trim();_activeDepartment=_department.SelectedIndex>0?_department.SelectedItem as string??"":"";
         _activeCulture=_culture.SelectedIndex>0?_culture.SelectedItem as string??"":"";
         _activeMedium=_medium.SelectedIndex>0?_medium.SelectedItem as string??"":"";

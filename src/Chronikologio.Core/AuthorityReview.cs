@@ -56,6 +56,14 @@ public sealed class AuthorityReview
     }
     public static AuthorityReview ReadCombined(string first,string additional)
         =>Combine(ReadPinned(first),ReadPinned(additional));
+    public AuthorityReview WithOptionalPinnedExpansion(string? path,out string? warning)
+    {
+        warning=null;
+        if(path is null||!File.Exists(path))return this;
+        try{return Combine(this,ReadPinned(path));}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
+        {warning=ex.Message;return this;}
+    }
     internal static AuthorityReview Parse(byte[] bytes)
     {
         if(bytes.Length<=0||bytes.Length>MaxBytes)throw new InvalidDataException("Invalid authority file length.");

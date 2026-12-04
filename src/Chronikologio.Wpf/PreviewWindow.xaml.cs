@@ -836,9 +836,9 @@ public partial class PreviewWindow : Window,IDisposable
         if(stripe.Visibility!=Visibility.Hidden)throw new Exception("List selection stripe remained after deselect.");
         DailyRecords.SelectedIndex=0;
     }
-    private void AssertHeaderLayout()
+    private void AssertHeaderLayout(bool update=true)
     {
-        UpdateLayout();
+        if(update)UpdateLayout();
         var children=HeaderActions.Children.OfType<Button>().ToArray();
         if(children.Length!=4)throw new Exception("Missing header actions.");
         var boxes=children.Select(b=>new Rect(b.TranslatePoint(new Point(0,0),HeaderBar),b.RenderSize)).ToArray();
@@ -861,19 +861,35 @@ public partial class PreviewWindow : Window,IDisposable
             ShowDay();UpdateLayout();AssertHeaderLayout();
             foreach(int dpi in new[]{120,144,192})Capture(dir,$"wpf-scale-{theme}-{dpi}.png",dpi);
         }
-        Width=1920;Height=1080;
         foreach(var theme in new[]{"heritage-dark","heritage-light"})
         {
             ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,theme);
             ShowDay();UpdateLayout();AssertHeaderLayout();
-            Capture(dir,$"wpf-large-{theme}-192.png",192);
+            CaptureLargeViewport(dir,$"wpf-large-{theme}-192.png");
         }
         Width=1280;Height=820;LanguagePicker.SelectedIndex=0;ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         ShowDay();AssertHeaderLayout();
     }
-    private void Capture(string dir,string name,int dpi=96)
+    private void CaptureLargeViewport(string dir,string name)
     {
-        UpdateLayout();var root=(FrameworkElement)Content;
+        // HWND dimensions can be clamped by the runner display.
+        var root=(FrameworkElement)Content;
+        double oldWidth=root.Width,oldHeight=root.Height;
+        try
+        {
+            root.Width=1920;root.Height=1080;
+            var margin=root.Margin;
+            var size=new Size(1920+margin.Left+margin.Right,1080+margin.Top+margin.Bottom);
+            root.Measure(size);root.Arrange(new Rect(new Point(0,0),size));
+            if(Math.Abs(root.ActualWidth-1920)>0.5||Math.Abs(root.ActualHeight-1080)>0.5)
+                throw new Exception($"Explicit viewport layout failed: {root.ActualWidth} x {root.ActualHeight}");
+            AssertHeaderLayout(false);Capture(dir,name,192,false);
+        }
+        finally{root.Width=oldWidth;root.Height=oldHeight;root.InvalidateMeasure();UpdateLayout();}
+    }
+    private void Capture(string dir,string name,int dpi=96,bool update=true)
+    {
+        if(update)UpdateLayout();var root=(FrameworkElement)Content;
         double scale=dpi/96d;
         var bmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth*scale),(int)Math.Ceiling(root.ActualHeight*scale),dpi,dpi,PixelFormats.Pbgra32);
         bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));

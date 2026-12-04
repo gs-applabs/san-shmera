@@ -45,6 +45,7 @@ internal sealed class AtlasWorkspace:UserControl
         right.Children.Add(toolbar);Grid.SetRow(_map,1);right.Children.Add(_map);
         var detail=Card(Scroll(_detail));Grid.SetRow(detail,2);right.Children.Add(detail);
         page.Children.Add(Split(_list,right));Content=page;
+        _query.ToolTip=T("Όνομα χωρίς τόνους, ακριβές ID ή πλήρης διεύθυνση Pleiades.","Accent-insensitive name, exact ID or full Pleiades URL.");
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         _year.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         _status.Text=T("Δεν έχει φορτωθεί κατάλογος τόπων. Ανοίξτε αρχείο CSV.","No places catalogue loaded. Open a CSV file.");
@@ -119,11 +120,11 @@ internal sealed class AtlasWorkspace:UserControl
         _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Places.Count}"+(_catalog.HasTemporalBounds?"":" · "+T("Χωρίς διαθέσιμα χρονολογικά διαστήματα","No available date ranges"));
     }
     private void UpdateSource(){_source.Text=_catalog is null?"":_attribution+" · SHA256: "+_catalog.Sha256;}
-    private void OpenEvidence(){if(_list.SelectedItem is AtlasCatalog.Place p&&HistoryLink.SourceUri(p.Uri) is not null)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("atlas",p.Title+" · "+_attribution,p.Uri)});}
+    private void OpenEvidence(){if(_list.SelectedItem is AtlasCatalog.Place p&&AtlasCatalog.SourceUri(p) is Uri uri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("atlas",p.Title+" · "+_attribution,uri.AbsoluteUri)});}
     private void Detail()
     {
         _history.IsEnabled=_searchHistory is not null&&_list.SelectedItem is AtlasCatalog.Place place&&!string.IsNullOrWhiteSpace(place.Title);
-        _evidence.IsEnabled=_list.SelectedItem is AtlasCatalog.Place selected&&HistoryLink.SourceUri(selected.Uri) is not null;
+        _evidence.IsEnabled=_list.SelectedItem is AtlasCatalog.Place selected&&AtlasCatalog.SourceUri(selected) is not null;
         _map.Select(_list.SelectedItem as AtlasCatalog.Place);
         _detail.Text=_list.SelectedItem is AtlasCatalog.Place p?$"{p.Title}\n{p.Uri}\n\n{p.Provenance}\n\n{T("Ακρίβεια","Precision")}: {p.Precision}\nWGS84: {p.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {p.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{p.After?.ToString()??"—"} — {p.Before?.ToString()??"—"}\n\n{_attribution}\n{(_verifiedPack?T("Το SHA-256 συμφωνεί με το manifest του πακέτου· δεν αποτελεί ανεξάρτητη πιστοποίηση ιστορικής ακρίβειας.","SHA-256 matches the pack manifest; this is not independent historical verification."):T("Η προέλευση και η άδεια του τοπικού αρχείου χρειάζονται έλεγχο.","Local file provenance and license need review."))}":"";
     }

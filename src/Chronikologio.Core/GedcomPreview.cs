@@ -79,7 +79,7 @@ public static partial class GedcomPreview
         var people=new List<Person>();var families=new List<Family>();var ids=new HashSet<string>(StringComparer.Ordinal);
         var parent=new List<string>();var child=new List<string>();
         string type="",id="",name="",birth="",death="",eventTag="",headerTag="",version="",charset="";
-        bool head=false,trailer=false;int prior=-1,ignored=0;
+        bool head=false,trailer=false,versionSeen=false,charsetSeen=false;int prior=-1,ignored=0;
         void Flush()
         {
             if(type=="INDI")
@@ -112,7 +112,7 @@ public static partial class GedcomPreview
                 Flush();type=tag;id=xref;headerTag="";
                 if(!head)
                 {
-                    if(tag!="HEAD"||xref!="")throw new InvalidDataException("Expected GEDCOM HEAD.");
+                    if(tag!="HEAD"||xref!=""||value!="")throw new InvalidDataException("Expected GEDCOM HEAD.");
                     head=true;continue;
                 }
                 if(tag=="HEAD")throw new InvalidDataException("Duplicate GEDCOM HEAD.");
@@ -124,8 +124,13 @@ public static partial class GedcomPreview
             }
             if(type=="HEAD")
             {
-                if(level==1){headerTag=tag;if(tag=="CHAR")charset=value;}
-                if(level==2&&headerTag=="GEDC"&&tag=="VERS")version=value;
+                if(level==1)
+                {
+                    headerTag=tag;
+                    if(tag=="CHAR"){if(charsetSeen)throw new InvalidDataException("Duplicate GEDCOM character set.");charsetSeen=true;charset=value;}
+                }
+                if(level==2&&headerTag=="GEDC"&&tag=="VERS")
+                {if(versionSeen)throw new InvalidDataException("Duplicate GEDCOM version.");versionSeen=true;version=value;}
                 continue;
             }
             if(type=="INDI")

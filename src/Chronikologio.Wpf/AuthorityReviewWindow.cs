@@ -15,6 +15,7 @@ internal sealed class AuthorityReviewWindow:Window
     private readonly TextBlock _detail=Text(),_status=Text();
     private readonly Button _source;
     private AuthorityReview? _review;
+    private string? _expansionWarning;
     private sealed record RowItem(AuthorityReview.Person Person){public string Label=>Person.Label(Loc.Language)+" · "+Person.Id;}
     public AuthorityReviewWindow(Window? owner,string? path,string query)
     {
@@ -34,16 +35,16 @@ internal sealed class AuthorityReviewWindow:Window
     {
         try
         {
-            _review=AuthorityReview.ReadPinned(path);
+            _review=AuthorityReview.ReadPinned(path);_expansionWarning=null;
             if(defaultCatalogue)
             {
                 var parent=Path.GetDirectoryName(Path.GetDirectoryName(Path.GetFullPath(path)))!;
                 var extra=Path.Combine(parent,"giga2-46571820545","authority-candidates.json");
-                if(File.Exists(extra))_review=AuthorityReview.ReadCombined(path,extra);
+                _review=_review.WithOptionalPinnedExpansion(extra,out _expansionWarning);
             }
             Refresh();
         }
-        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException){_review=null;Refresh();_status.Text=ex.Message;}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException){_review=null;_expansionWarning=null;Refresh();_status.Text=ex.Message;}
     }
     private void Open()
     {
@@ -54,7 +55,7 @@ internal sealed class AuthorityReviewWindow:Window
     {
         var rows=(_review?.Search(_query.Text)??Array.Empty<AuthorityReview.Person>()).Select(x=>new RowItem(x)).ToArray();
         _list.ItemsSource=rows;_list.SelectedIndex=rows.Length==0?-1:0;Detail();
-        _status.Text=$"{rows.Length} · "+T("Υποψήφιες ταυτότητες, όχι αυτόματες αντιστοιχίσεις","Candidate identities, not automatic matches");
+        _status.Text=$"{rows.Length} · "+T("Υποψήφιες ταυτότητες, όχι αυτόματες αντιστοιχίσεις","Candidate identities, not automatic matches")+(_expansionWarning is null?"":"\n"+T("Η προαιρετική επέκταση απορρίφθηκε: ","Optional expansion rejected: ")+_expansionWarning);
     }
     private void Detail()
     {

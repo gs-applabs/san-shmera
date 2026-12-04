@@ -68,16 +68,25 @@ public sealed class AtlasCatalog
         }catch(MalformedLineException e){throw new InvalidDataException("Malformed CSV.",e);}
         return new(places.ToArray(),Convert.ToHexString(SHA256.HashData(bytes)).ToLowerInvariant());
     }
+    // Only the exact recorded Pleiades identifier can be upgraded from HTTP to HTTPS.
+    public static Uri? SourceUri(Place place)
+    {
+        if(!System.Uri.TryCreate(place.Uri,UriKind.Absolute,out var u)||u.Host!="pleiades.stoa.org"||
+            u.Scheme is not ("http" or "https")||!u.IsDefaultPort||u.UserInfo.Length!=0||u.Query.Length!=0||u.Fragment.Length!=0||
+            u.AbsolutePath!="/places/"+place.Id)return null;
+        return new UriBuilder(u){Scheme="https",Port=-1}.Uri;
+    }
     public IReadOnlyList<Place> Search(string query,int? year=null,int limit=100)=>SearchPage(query,year,0,limit).Rows;
     public (IReadOnlyList<Place> Rows,int Total) SearchPage(string query,int? year,int offset,int limit=100)
     {
         if(limit is <1 or >500)throw new ArgumentOutOfRangeException(nameof(limit));
         if(offset<0)throw new ArgumentOutOfRangeException(nameof(offset));
         if(year==0)throw new ArgumentException("No historical year zero.");
+        query=query.Trim();var folded=TextNorm.Fold(query);bool sourceQuery=query.StartsWith("https://",StringComparison.Ordinal);
         var rows=new List<Place>(limit);int total=0;
         foreach(var p in Places)
         {
-            if(!(query.Length==0||p.Title.Contains(query,StringComparison.OrdinalIgnoreCase)||p.Id==query)||
+            if(!(query.Length==0||p.Id==query||p.Uri==query||sourceQuery&&SourceUri(p)?.AbsoluteUri==query||folded.Length>0&&TextNorm.Fold(p.Title).Contains(folded,StringComparison.Ordinal))||
                 (year.HasValue&&!(p.After.HasValue&&p.Before.HasValue&&p.After<=year&&p.Before>=year)))continue;
             if(total++>=offset&&rows.Count<limit)rows.Add(p);
         }

@@ -43,5 +43,5 @@ for theme in ("heritage-dark", "heritage-light"):
     w,h,density = read_png(p)
     assert w and h and density and density[2] == 1, p
     assert abs(density[0]*.0254-192)<1 and abs(density[1]*.0254-192)<1, p
-    assert w >= 3000 and h >= 1700, (p,w,h)
+    assert abs(w-3840)<=2 and abs(h-2160)<=2, (p,w,h)
     print(f"PASS: {theme}, large virtual viewport {w}x{h} at 200%; physical monitor not certified")

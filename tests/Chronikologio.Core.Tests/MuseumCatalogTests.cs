@@ -30,6 +30,19 @@ public sealed class MuseumCatalogTests
         Assert.Equal(7,c.SearchPage("","A",10,10,"Greek","Marble").Rows.Count);
         Assert.Empty(c.SearchPage("","A",0,10,"Unknown","Marble").Rows);
     }
+    [Fact] public void ExactIdAndAccentInsensitiveSearch()
+    {
+        var c=Parse("["+Item.Replace("Synthetic fixture","Αθήνα")+","+Item.Replace("123","1234")+"]");
+        Assert.Equal(123,Assert.Single(c.Search("123")).Id);
+        Assert.Equal(123,Assert.Single(c.Search("ΑΘΗΝΑ")).Id);
+        Assert.Equal(1234,Assert.Single(c.Search("https://www.metmuseum.org/art/collection/search/1234")).Id);
+    }
+    [Fact] public void CorruptOptionalExpansionDoesNotHideBase()
+    {
+        var c=Parse(Item);var path=Path.GetTempFileName();
+        try{File.WriteAllText(path,"invalid");Assert.Same(c,c.WithOptionalPinnedExpansion(path,out var warning));Assert.NotNull(warning);}
+        finally{File.Delete(path);}
+    }
     [Fact] public void RejectsWrongIdentityAndDuplicates()
     {
         Assert.Throws<InvalidDataException>(()=>Parse(Item.Replace("search/123","search/124")));

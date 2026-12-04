@@ -60,6 +60,13 @@ public sealed class GedcomPreviewTests
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+cyclic));
     }
     [Fact]
+    public void RejectsAmbiguousHeaderDeclarations()
+    {
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header.Replace("1 CHAR UTF-8","1 CHAR ANSEL\n1 CHAR UTF-8")+Data));
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header.Replace("2 VERS 5.5.1","2 VERS 7.0\n2 VERS 5.5.1")+Data));
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header.Replace("0 HEAD","0 HEAD unexpected")+Data));
+    }
+    [Fact]
     public void RejectsDanglingDuplicateMalformedAndUnsupportedData()
     {
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("1 CHIL @I3@","1 CHIL @MISSING@")));

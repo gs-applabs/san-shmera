@@ -29,7 +29,10 @@ public sealed class AuthorityReviewTests
         Assert.Empty(review.NameCandidates("Αριστο"));
         Assert.Empty(review.Search("nonexistent-fixture"));
         var temp=Path.GetTempFileName();
-        try{File.WriteAllText(temp,"[]");Assert.Throws<InvalidDataException>(()=>AuthorityReview.ReadPinned(temp));}
+        try{
+            File.WriteAllText(temp,"[]");Assert.Throws<InvalidDataException>(()=>AuthorityReview.ReadPinned(temp));
+            Assert.Same(review,review.WithOptionalPinnedExpansion(temp,out var warning));Assert.NotNull(warning);
+        }
         finally{File.Delete(temp);}
     }
     [Fact]

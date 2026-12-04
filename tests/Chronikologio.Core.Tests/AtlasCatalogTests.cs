@@ -31,6 +31,16 @@ public sealed class AtlasCatalogTests
         Assert.Single(c.Search("124"));
         Assert.True(Parse(Header+Row).HasTemporalBounds);
     }
+    [Fact] public void AccentInsensitiveSearchAndExactSourceUpgrade()
+    {
+        var c=Parse(Header+Row.Replace("Fixture, only","Αθήνα").Replace("https://","http://"));
+        var p=Assert.Single(c.Search("ΑΘΗΝΑ"));
+        Assert.Equal("http://pleiades.stoa.org/places/123",p.Uri);
+        Assert.Equal("https://pleiades.stoa.org/places/123",AtlasCatalog.SourceUri(p)?.AbsoluteUri);
+        Assert.Single(c.Search("https://pleiades.stoa.org/places/123"));
+        Assert.Null(AtlasCatalog.SourceUri(p with{Uri="http://pleiades.stoa.org/places/124"}));
+        Assert.Null(AtlasCatalog.SourceUri(p with{Uri="http://pleiades.stoa.org/places/123?x=1"}));
+    }
     [Fact] public void RejectsIncompleteTemporalSchema()
     {
         Assert.Throws<InvalidDataException>(()=>Parse(Header.Replace(",year_before_which","")+Row.Replace(",-500,100",",-500")));

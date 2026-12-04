@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL SPRINT 4/8 — cultural navigation resilience and virtual viewport repair (04/12/2026)
+
+- 7d83bd5f WPF 47290442019: build, retained snapshot and actual smoke passed; new large PNG validator failed because HWND limited by runner display (1976x1418). Keep strict 3840x2160 target; explicitly measure/arrange actual content at 1920x1080 DIPs independent of HWND, render without subsequent parent layout, restore original size. New CI needed, physical review remains open.
+- Pilot 47290442144 job 144897271198 PASS, 14 originals, 15 new differing decoded samples, no provider stop. Exact artifact 15820019240 SHA256 f81ed680d15bfba356665ee96f1f7a5a5b312c0cb7dc2674e78ca05fa5d7ae70 appended to registry. 246/591 tasks, 230 pages, 345 pending. Previous cycle retained at 91a9777d.
+- Atlas: accent-insensitive title, exact identifier or full source URL, strict Pleiades-only HTTPS action from recorded HTTP source without mutating original evidence. Museum: exact object ID / URL and folded text search; reject bad optional expansion without hiding base, explicit warning. Authority: same safe fallback for pinned optional expansion with warning; no inferred identity. GEDCOM: reject duplicate version/charset and nonempty HEAD. Add four new Core test methods and one existing test extension. Preserve concurrent embedded-resource audit e4eea259, development-only cultural pack policy; no additional external source acquisition, source modification, atlas geometry acceptance or Synaxarion permission. No public release authorized. New CI pending.
+
 ### FINAL parallel P0 — embedded resource inventory (04/12/2026)
 
 - Preserve current sprint 3 baseline 231/591 technical comparisons, 360 pending, no rights dispositions. Add read-only .NET PE metadata and native resource-directory scanner for actual published WPF payload, full loose file hashes and raw managed .resources entry hashes via GetResourceData (no target assembly execution/deserialization). Bounded traversal, collision and reparse-point rejection; report linked resources and opaque-format limitations explicitly. CI runs real managed fixture and malformed container test before scanning publish tree; retains JSON in existing installer audit. New CI not yet verified; no actual resource counts, origin mapping, installed comparison or distribution clearance claimed. No changes to corpus, installer, runtime or provider limits.
