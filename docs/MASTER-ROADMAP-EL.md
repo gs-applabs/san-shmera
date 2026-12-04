@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Targeted priority-image replacement (owner-requested follow-up, 04/12/2026)
+
+- Recovered actual successful LOC run 47316299818 artifact 15829914198, independently verified archive SHA256 44e41cad80ebd1f406a36013a570225fc869f1946f3fd9077acdb1d96d220433 and all member pins. Real Bain 1920–25 JPG/WebP, 738×1024, exact decoded pixel match; 2/31 priority paths have actual local review replacement bytes, not legally approved. 1919 event not replaced by later photo. Preserve original corpus.
+- All 31 target paths mapped to exact old TSV rows and SHA256. Official Met PD objects (Milton, Raleigh, Henry VI coin, Theodore Stratelates etching, George I medal) and Rijksmuseum PD portraits (George I and Purcell) and retained LOC item records are targeted, covering 18/31 distinct paths with candidates. New CI retrieves only known exact subjects via documented public routes, stages actual replacement WebP and complete changed TSV in isolated overlay, retains source bytes and credits, distinguishes museum license from LOC advisory. 31-18 no new candidate; no full public rights approval. Local direct network unavailable; new CI pending.
+
+
 ### GIGA alternatives 10/10 — final evidence and installer staging fix (04/12/2026)
 
 - Rights CI 47317185682/144987111729 SUCCESS: 73/73 classified (7 exact source byte, 14 build output, 11 BAML source name, 14 icon candidate, 24 exact NuGet parent, 3 packed corpus). Artifact 15830429349. 3 archive notice gaps remain, 4 exact tagged upstream texts retained. Not rights clearance.
