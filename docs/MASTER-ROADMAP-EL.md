@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Priority closure — verified review packages, blocked acquisition retired (04/12/2026)
+
+- Last actual successful profile run 47329908287 / 145030611114, artifact 15839676950 (GitHub digest fca6f87ddb30aaf10cce44f285294f2b5c408610bf36eda7074d923ce37fd90e): 22 replaced/9 excluded and 14 replaced/17 excluded, zero extra old WebP matches. All 31 addressed in isolated review profiles, not 31 actual replacements. Failed run 47329908148 retained artifact 15839706298 (GitHub digest f97c8f98372bef2eb815fbbf95e9e5320f211ca6c6a0ab2b58e99f5fdd240fb7); one robots request denied seven catalogue routes covering nine targets. Replace automatic Commons retry workflow with offline pinned failed-run evidence verification (explicit incomplete status; no acquisition requests). NARA 540127 official page, exact image and rights list verified in browser; local download failed, run 47332418596 queued. Prior independent full-copy audit 47332069060 queued. No new retained original bytes; still 22/31, no public approval. Update final decision without overwriting historical checkpoints. Full public release remains NO-GO.
+
+
 ### Priority image follow-up — independent NARA exact item (04/12/2026)
 
 - Verified official NARA rights-scoped list (https://www.archives.gov/research/military/ww2/photos) explicitly includes 238-NT-592 / NAID 540127; official Prologue caption and linked JPEG confirm Ribbentrop group image (https://www.archives.gov/publications/prologue/2010/winter/nuremberg.html). Add targeted rights/item/media checks, actual lossless WebP conversion, exact pinned prior replay, isolated overlay and five negative/positive fixtures. Local DNS unavailable; no bytes acquired yet; CI pending. No Commons retry in new workflow, no public approval. LOC Keynes alternatives lack clear image-level rights, Nixon catalogue frame not verified as downloadable original, other targets held. 22/31 remain verified until NARA run evidence. Prior full-copy audit still queued at checkpoint.
