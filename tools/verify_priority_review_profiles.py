@@ -53,10 +53,10 @@ def verify_zip(archive, expected, report):
             require(z.read(name) == body, f"Archive bytes mismatch: {name}")
 
 
-def verify_profile(source, root, name, targets, acquired, baseline, museum_only):
+def verify_profile(source, root, name, targets, acquired, baseline, museum_only, expected_count=None):
     selected = {p: v for p, v in acquired.items()
                 if not museum_only or v[0]["classification"].startswith("museum-")}
-    count = 14 if museum_only else 22
+    count = expected_count if expected_count is not None else (14 if museum_only else 22)
     require(len(targets) == 31 and len({t["path"] for t in targets}) == 31
             and len(selected) == count, "Unexpected review scope")
     expected = {}

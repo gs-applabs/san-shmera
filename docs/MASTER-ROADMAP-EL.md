@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### NARA actual replacement — 23/31 (04/12/2026)
+
+- Exact 17a397d2 run 47332418596 / job 145039168259 SUCCESS, 5/5 fixtures, 4 allowed requests, original NARA 540127 JPG and exact RGB WebP 720x590. Artifact 15840681394 GitHub SHA256 d766099134df3d74f50d82261fe8640cb1b5e47ed316b46d0b07b5118081438c. Actual review replacements 23/31 (74.19%), eight remain; no final rights approval. Original source unchanged. Pin and replay exact NARA archive, source metadata, images, catalogue row and pixels; extend isolated full-copy builder and independent audit for research-23 (23 replacements + 8 exclusions) without altering 22/14 baselines. New profile CI pending. No new acquisition requests in replay.
+
+
 ### Verified independent full-copy audit — PASS (04/12/2026)
 
 - Exact 27719c06 run 47332069060 / job 145037954283 SUCCESS; 7/7 rejection tests passed. Each source tree 3536 files; research 3527 files/22 replacements/9 exclusions; museum 3519/14/17; both 3500 unchanged files, five changed catalogues, no old priority WebP matches. All exact archive member bytes and manifests checked. Artifact 15839249967 SHA256 (GitHub-reported) 3dd7ff66b458e4f06ed668962eec593995417f10a49dab96f3a69fe7f7191d78; inner research ZIP 104ba6fa6fac9da7ea75e1a519461a9934a2da18c889e6381fcbfe030562e513, museum ZIP b6d4da918f8fd535ace3b408ccb1f6dded1bdab54e3d9e002850982006730cee. Technical review only, no rights approval. NARA identity fixtures passed; acquisition not yet certified. No new historical image count.

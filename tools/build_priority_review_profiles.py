@@ -7,11 +7,11 @@ from replace_final_nine_images import read_prior
 from replace_priority_images_review import sha
 from pack_media import check_unlinked
 
-def build(source, dest, targets, acquired, museum_only):
+def build(source, dest, targets, acquired, museum_only, expected_count=None):
     if dest.exists() or dest.is_symlink():raise ValueError("New output directory required")
     if source.resolve() in dest.resolve().parents or dest.resolve() in source.resolve().parents:raise ValueError("Output must be separate from source")
     selected={p:v for p,v in acquired.items() if not museum_only or v[0]["classification"].startswith("museum-")}
-    if len(selected)!=(14 if museum_only else 22):raise ValueError("Unexpected selection")
+    if len(selected)!=(expected_count if expected_count is not None else (14 if museum_only else 22)):raise ValueError("Unexpected selection")
     known={t["path"].removeprefix("data/"):t for t in targets}
     old_hashes={t["oldSha256"] for t in targets}
     bytsv={}
