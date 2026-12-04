@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Priority image follow-up — independent full-copy and archive audit (04/12/2026)
+
+- Exact bfa30d21 profile run 47329908287 / job 145030611114 PASS: research 22/9, museum 14/17, zero other old-byte WebP matches, original data unchanged. Artifact 15839676950, GitHub-reported SHA256 fca6f87ddb30aaf10cce44f285294f2b5c408610bf36eda7074d923ce37fd90e. Remaining-nine run 47329908148 failed on robots.txt (seven denied routes), still 22/31 actual review replacements; do not retry restricted routes. Add independent exact full-tree file/hash comparison, reconstruction of catalogue edits and complete ZIP membership/bytes/manifest verification, rejection fixtures and audit report. No new acquisition, no rights approval or production changes. New CI pending. Active branch feat/wpf-heritage-shell, not diverged main.
+
+
 ### Priority image follow-up — two isolated review profiles (04/12/2026)
 
 - Run 47328561995 failed on Commons robots rules, retained 22/31, no additional downloads. Replayed exact 15834960247 ZIP locally (72 members), verified 22 original/WebP pairs and exact catalogue rows. Generated two actual downloadable overlay ZIPs: research-22 (22 replacements, 9 exclusions) and museum-14 (14 replacements, 17 exclusions), all 31 paths addressed without modifying source, no final approval. Full copy build CI now checks remaining references and other identical old WebP bytes. Independent NARA 540196, Harvard IMT, Nixon WHPO-7658-28, IMF 2370 catalogue leads documented; no new verified image bytes. See review-profiles.json. Do not equate exclusions with replacements.
