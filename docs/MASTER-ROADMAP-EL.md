@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL technical SPRINT 7/8 — exact prior regressions and strict host/manual evidence (04/12/2026)
+
+- dbb6db15 exact core job 144911701738 logs: 452/452 Core, 95/95 Plugin, targeted 2+3+1 additional test invocations passed; exact ICS job 144911703594 106/106 PASS and crash recovery gate passed; package job 144911702117 PASS and artifact 15821883447. Actual pinned source host 29364bc job 144911703238 PASS: plugins=1 replaced=True widget=calendar ids=chronikologio versions=chronikologio@1.2.1 pluginDlls=chronikologio@1.0.0.0 feeds=san-simera. Latest full check snapshot before changes 23/25 success, two running; no failures. Parallel ca99d9a2 contains rights and independent feast work; preserved.
+- Harden historical installed OPSIS diagnostic workflows to fail on host timeout, nonzero exit, missing summary/log, missing calendar/feed/ABI proof. No install or download steps changed, no workflow dispatch. Extend existing plugin host test for idempotent Start/Stop, empty retired feed and new snapshot after restart. Add local BAT/PowerShell owner-reported manual acceptance collector with independently supplied executable SHA-256, nine PASS/FAIL/NOT RUN checks, unique local JSON only. No process launch, network, registry or task edits by collector. Physical UI/installed host remain NOT RUN absent evidence. New exact CI pending. No changes to shared WPF workflow, installer, source, rights or Commons registry; no public authorization.
+
 ### FINAL rights closure 4/5 — limited internal installer candidate (04/12/2026)
 
 - 0d45e6bf WPF preview 144907941748 PASS full installed E2E and 18/18 exact file comparison (3 extras recorded). ca99d9a2 rights verify 144912270393 PASS isolated pack excluding 59 paths (43 proposals, 16 related text holds; zero additional exact image duplicates). 260/591 technical image comparisons; 331 pending. 3495/3541 without disposition in prior ledger, no distribution approval.

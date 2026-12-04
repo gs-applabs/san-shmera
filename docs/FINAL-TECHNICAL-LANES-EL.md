@@ -15,3 +15,6 @@ Before each write compare current branch against the read base; if paths overlap
 
 ## Technical sprint 6 checkpoint
 Update metadata and size validation hardened; six synthetic tests added. No rights/packaging or registry changes. Next sprint: verify exact CI and investigate actual native host and manual acceptance, preserving the parallel rights lane.
+
+## Technical sprint 7 checkpoint
+Verified prior exact Core 452, plugin 95, ICS 106 tests; pinned source host 29364bc produced calendar replacement, feed and ABI diagnostic. Harden historical installed-host diagnostic gates, extend plugin restart test, add opt-in read-only manual evidence collector. No rights/packaging or source acquisition changes. Physical monitor and installed production host acceptance remain unreported; final exact CI and release scope separate.

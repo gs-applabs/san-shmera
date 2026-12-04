@@ -152,6 +152,26 @@ public class HostLoadingTests
 
             plugin.Stop();
             Assert.Null(PluginFeeds.Find("san-simera"));
+            Assert.Empty(feed.GetItems());
+            plugin.Stop(); // idempotent retirement
+            Assert.Null(PluginFeeds.Find("san-simera"));
+
+            try
+            {
+                plugin.Start();
+                plugin.Start(); // a repeated host notification must not create another service
+                var restarted = PluginFeeds.Find("san-simera");
+                Assert.NotNull(restarted);
+                var restartedItems = restarted!.GetItems();
+                for (var waited=0; restartedItems.Count==0 && waited<400; waited++)
+                { Thread.Sleep(50); restartedItems=restarted.GetItems(); }
+                Assert.NotEmpty(restartedItems);
+                Assert.All(restartedItems, i=>Assert.False(string.IsNullOrWhiteSpace(i.Text)));
+                plugin.Refresh();
+            }
+            finally { plugin.Stop(); }
+            Assert.Null(PluginFeeds.Find("san-simera"));
+            Assert.Empty(feed.GetItems());
         }
         finally { context.Unload(); }
     }
