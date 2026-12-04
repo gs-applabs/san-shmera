@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA alternatives 8/10 — exact upstream notices and resource classification (04/12/2026)
+
+- GIGA 7 Windows integration 47316299910 / 144984129328 PASS: 80/80 exact bilingual rows on GR and CY; 71 OCR-bound candidates, 9 fixed feasts. Artifact 15831034267 independently downloaded, ZIP SHA256 1ea3089e8fe3f22e9a38b5833a96acddcea56e9033a8d2c235240d436a14415d verified. No date/scan certification.
+- Download exact prior resource audit 15827075569, verified ZIP SHA256 e24aafaab0db414f22cd6958d32172ab654cc42fccadc2f790bf05bdedabbd9b. Three package archives lack notice text: AstronomyEngine 2.1.19, Ical.Net 5.2.4, NodaTime 3.2.2. Retain four exact upstream version-tagged LICENSE/NOTICE blobs, verified against upstream Git blob IDs. Include source texts and actual package copyright declarations in review notices; NodaTime NOTICE includes Joda provenance. Archive gaps distinct from retained upstream notices; no inferred clearance. Classify 73 prior resource rows via exact NuGet parent-byte matches, XAML name candidates, icon and build/packed scope; never equate with rights approval. New CI pending. No production payload changes, two sessions remain.
+
+
 ### GIGA alternatives 7/10 — extended bilingual calendar and isolated Core integration (04/12/2026)
 
 - GIGA 6 exact editorial CI 47315266474 job 144980563506 PASS: 38 OCR-bound bilingual candidates, artifact 15829808329 SHA256 988014015cfb7b5c2e3ea294020bf7c2387d5aa9653aff3dcdbfa35f7e6ba622. No modern date/scan certification. Read additional historical OCR excerpts and add 33 original bilingual factual summaries, preserve previous 38 unchanged, 71 total historical entries covering all 12 months. New exact source-line hashes calculated from downloaded OCR. Combine with nine independent fixed feasts in isolated 80-row, 80-date dataset; real DayStore integration test verifies exact EL/EN texts and GR/CY loading, no historical events, no legacy data. New CI pending, no production changes or rights approval; three passes remain.
