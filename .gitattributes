@@ -8,3 +8,6 @@
 /source-evidence/giga2-46574317994/** -text
 /source-evidence/giga2-46578493114/** -text
 /source-evidence/giga2-46579465038/** -text
+
+# Exact upstream license bytes must survive Windows checkout unchanged.
+/source-evidence/alternatives-giga-08/licenses/** -text
