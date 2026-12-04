@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL technical SPRINT 6/8 — update metadata and download integrity (04/12/2026)
+
+- Coordination: checked 242eb393 branch and parallel changes before editing; no changes to rights scope, installer, Commons registry, shared workflows or data. Prior sprint check snapshot 5 success / 9 running / 9 queued; do not claim new feed gate certified yet. Last certified functional baseline remains 3bb41d89 (25/25).
+- Disable automatic redirects for official release metadata; validate final endpoint, reject duplicate release/asset fields and duplicate expected asset names, reject explicit invalid installer size, avoid caching malformed answers or blocking checks after a clock rollback. Keep old-account asset URL compatibility and existing stable/Heritage channels. Require download byte count to match available declared sizes as well as SHA-256, reject oversized metadata before network/disk, clear WPF verified action after launch failure. Six new synthetic regressions; no real installer launch, no signing-policy change, no publication. Exact new CI remains pending. Scope: technical lane only.
+
 ### FINAL technical SPRINT 5/8 — coordinated ownership and feed interoperability (04/12/2026)
 
 - Exact 3bb41d89 25/25 checks PASS; WPF run 47291398537 proves both virtual Heritage themes at 3840x2160/200%, packed payload 3536 data files. Physical monitor/screen reader still not certified. Pilot 47291398806 completed 13 originals / 14 tasks, cumulative 260/591 technical comparisons, 331 pending. Do not append registry or start another acquisition in this lane; the other conversation owns rights, restricted-scope rehearsal, embedded and NuGet evidence, source/image work and installed payload scope. Preserve parallel commits through exact non-force update.

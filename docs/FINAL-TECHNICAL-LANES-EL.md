@@ -12,3 +12,6 @@ Owner direction: no overlapping work. This is the technical lane plan, not an au
 Technical sprint 5: fix cooperative feed ownership for one-shot callers; no ABI/schema change. Sprint 6: verify update/launch and lifecycle; prefer existing tests and avoid touching packaging files under active parallel work. Sprint 7: exact consolidated CI and manual host/UI evidence; Sprint 8: technical RC acceptance separately from distribution decision. Physical and actual native host tests must be reported as NOT RUN until evidence. No public release until the owner and rights lane authorize actual distribution scope.
 
 Before each write compare current branch against the read base; if paths overlap, fetch fresh and reconcile; never force push. Do not independently trigger Commons acquisitions or modify cycle registry from this lane. No claims of asynchronous coordination: this file communicates the allocation to other contributors.
+
+## Technical sprint 6 checkpoint
+Update metadata and size validation hardened; six synthetic tests added. No rights/packaging or registry changes. Next sprint: verify exact CI and investigate actual native host and manual acceptance, preserving the parallel rights lane.

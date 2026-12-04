@@ -70,7 +70,12 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
             _verified=null;_verifiedPath.Visibility=Visibility.Collapsed;
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException or OperationCanceledException)
-        {if(!_disposed)_status.Text=T("Η εκκίνηση δεν ολοκληρώθηκε.","Installer launch did not complete.");}
+        {
+            // Do not leave an install action enabled for a vanished or otherwise
+            // rejected file. Require a new verified download after any failure.
+            _verified=null;_verifiedPath.Text="";_verifiedPath.Visibility=Visibility.Collapsed;
+            if(!_disposed)_status.Text=T("Η εκκίνηση δεν ολοκληρώθηκε. Κάντε νέα λήψη.","Installer launch did not complete. Download again.");
+        }
         finally{End(cts);}
     }
     internal bool InitialActionsSafe=>!_install.IsEnabled&&!_download.IsEnabled&&!_copy.IsEnabled&&_check.IsEnabled;

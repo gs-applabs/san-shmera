@@ -262,6 +262,53 @@ public sealed class UpdateTests : IDisposable
         Assert.Equal(UpdateOutcome.Available, (await checker.CheckAsync(Now, true)).Outcome);
     }
 
+    [Fact]
+    public async Task MalformedReleaseDoesNotPoisonAutomaticCheckOrEtag()
+    {
+        var fake=new Fake{Reply=_=>Json("{\"tag_name\":123}","\"bad\"")};
+        var checker=Checker(fake);
+        Assert.Equal(UpdateOutcome.BadAnswer,(await checker.CheckAsync(Now)).Outcome);
+        fake.Reply=req=>{
+            Assert.False(req.Headers.Contains("If-None-Match"));
+            return Json(Release("v0.9.0"));
+        };
+        Assert.Equal(UpdateOutcome.Available,(await checker.CheckAsync(Now)).Outcome);
+        Assert.Equal(2,fake.Calls);
+    }
+
+    [Fact]
+    public async Task FutureCacheTimestampDoesNotSuppressChecks()
+    {
+        var fake=new Fake{Reply=_=>Json(Release("v0.9.0"))};
+        var checker=Checker(fake);
+        var now=DateTime.UtcNow;
+        Assert.Equal(UpdateOutcome.Available,(await checker.CheckAsync(Now,true,now.AddDays(2))).Outcome);
+        Assert.Equal(UpdateOutcome.Available,(await checker.CheckAsync(Now,false,now)).Outcome);
+    }
+
+    [Fact]
+    public async Task UnexpectedMetadataEndpointIsRejected()
+    {
+        var fake=new Fake{Reply=_=>{
+            var response=Json(Release("v0.9.0"));
+            response.RequestMessage=new HttpRequestMessage(HttpMethod.Get,"https://example.invalid/releases");
+            return response;
+        }};
+        Assert.Equal(UpdateOutcome.BadAnswer,(await Checker(fake).CheckAsync(Now)).Outcome);
+    }
+
+    [Fact]
+    public void AmbiguousReleaseMetadataAndAssetNamesAreRejected()
+    {
+        var release=Release("v0.9.0");
+        Assert.Equal(UpdateOutcome.BadAnswer,UpdateChecker.Parse(release.Replace("\"tag_name\":","\"tag_name\":\"v0.8.0\",\"tag_name\":"),Now).Outcome);
+        Assert.Equal(UpdateOutcome.BadAnswer,UpdateChecker.Parse(release.Replace("\"name\":\"ChronikologioSetup.exe\"","\"name\":\"other.exe\",\"name\":\"ChronikologioSetup.exe\""),Now).Outcome);
+        var assets=System.Text.Json.JsonDocument.Parse(release);
+        var first=assets.RootElement.GetProperty("assets")[0].GetRawText();
+        Assert.Equal(UpdateOutcome.BadAnswer,UpdateChecker.Parse(release.Replace("\"assets\":[","\"assets\":["+first+","),Now).Outcome);
+        Assert.Equal(UpdateOutcome.BadAnswer,UpdateChecker.Parse(release.Replace("\"size\":"+Installer.Length,"\"size\":-1"),Now).Outcome);
+    }
+
     // ---- download and verification
 
     private static UpdateInfo Info(string tag = "v0.9.0") => new(tag, new Version(0, 9, 0), "page",
@@ -280,6 +327,26 @@ public sealed class UpdateTests : IDisposable
         var info = Info();
         return info with { InstallerUrl = info.InstallerUrl.Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName),
             HashUrl = info.HashUrl.Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName) };
+    }
+
+    [Fact]
+    public async Task MatchingHashDoesNotOverrideWrongDeclaredSize()
+    {
+        var installer=new UpdateInstaller(new HttpClient(Server(Hash(Installer),Installer)));
+        var error=await Assert.ThrowsAsync<UpdateException>(()=>installer.DownloadVerifiedAsync(Info() with {Size=Installer.Length+1},_dir));
+        Assert.Equal(UpdateFailure.BadSize,error.Failure);
+        Assert.Empty(Directory.GetFiles(_dir,"*",SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task OversizedMetadataIsRejectedBeforeNetworkOrDisk()
+    {
+        var fake=Server(Hash(Installer),Installer);
+        var installer=new UpdateInstaller(new HttpClient(fake));
+        var error=await Assert.ThrowsAsync<UpdateException>(()=>installer.DownloadVerifiedAsync(Info() with {Size=UpdateInstaller.MaxInstallerBytes+1},_dir));
+        Assert.Equal(UpdateFailure.TooLarge,error.Failure);
+        Assert.Equal(0,fake.Calls);
+        Assert.Empty(Directory.GetFileSystemEntries(_dir));
     }
 
     [Fact]

@@ -80,7 +80,7 @@ public sealed class UpdateChecker
     private readonly HttpClient _http;
     private readonly string? _statePath;
     private readonly string _installerName;
-    private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private static readonly HttpClient SharedHttp = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
 
     /// <param name="http">The client (the tests give one with a fake handler); null makes the real one.</param>
     /// <param name="statePath">Where the state is kept (null = in %AppData%).</param>
@@ -144,7 +144,7 @@ public sealed class UpdateChecker
         var now = nowUtc ?? DateTime.UtcNow;
         var statePath=heritage.HasValue?_statePath+".release-list":_statePath;
         var state = UpdateState.Load(statePath);
-        if (!manual && state.LastCheckUtc != default && now - state.LastCheckUtc < MinInterval) return new UpdateCheckResult(UpdateOutcome.TooSoon);
+        if (!manual && state.LastCheckUtc != default && now >= state.LastCheckUtc && now - state.LastCheckUtc < MinInterval) return new UpdateCheckResult(UpdateOutcome.TooSoon);
 
         string json;
         try
@@ -154,6 +154,8 @@ public sealed class UpdateChecker
             request.Headers.UserAgent.ParseAdd("Chronikologio-UpdateCheck");
             if (state.ETag.Length > 0 && state.CachedJson.Length > 0) request.Headers.TryAddWithoutValidation("If-None-Match", state.ETag);
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (response.RequestMessage?.RequestUri != request.RequestUri)
+                return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "unexpected release metadata endpoint");
             if (response.StatusCode == HttpStatusCode.NotModified && state.CachedJson.Length > 0) json = state.CachedJson;
             else if (!response.IsSuccessStatusCode) return new UpdateCheckResult(UpdateOutcome.NoNetwork, null, $"HTTP {(int)response.StatusCode}");
             else
@@ -181,8 +183,16 @@ public sealed class UpdateChecker
             return new UpdateCheckResult(UpdateOutcome.NoNetwork, null, ex.Message);   // offline: nothing is remembered, the next try may come soon
         }
 
-        state.LastCheckUtc = now;
         var parsed = heritage is { } preview?ParseHeritage(json,preview):Parse(json, current, _installerName);
+        if (parsed.Outcome == UpdateOutcome.BadAnswer)
+        {
+            // A malformed response (including a corrupt 304 cache) must not
+            // suppress the next automatic check for 24 hours.
+            state.ETag = ""; state.CachedJson = ""; state.LastCheckUtc = default;
+            state.Save(statePath);
+            return parsed;
+        }
+        state.LastCheckUtc = now;
         if (parsed.Outcome == UpdateOutcome.Available && !manual && parsed.Update!.Tag == state.SkippedTag)
             parsed = new UpdateCheckResult(UpdateOutcome.Skipped, parsed.Update);
         state.Save(statePath);
@@ -197,7 +207,7 @@ public sealed class UpdateChecker
         {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "not an object");
+            if (!UniqueObject(root)) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "invalid or ambiguous release object");
             if ((root.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) || (root.TryGetProperty("prerelease", out var p) && p.ValueKind == JsonValueKind.True))
                 return new UpdateCheckResult(UpdateOutcome.UpToDate);
             var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
@@ -208,16 +218,35 @@ public sealed class UpdateChecker
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException) { return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, ex.Message); }
     }
 
+    private static bool UniqueObject(JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object) return false;
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        return element.EnumerateObject().All(p => names.Add(p.Name));
+    }
+
     private static UpdateCheckResult ParseAssets(JsonElement root,string tag,Version version,string installerName)
     {
         string installer = "", hash = ""; long size = 0;
+        bool installerSeen = false, hashSeen = false;
         if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
             foreach (var a in assets.EnumerateArray())
             {
+                if (!UniqueObject(a)) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "invalid or ambiguous release asset");
                 var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
                 var url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                if (name == installerName && url is not null) { installer = url; size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0; }
-                else if (name == installerName + ".sha256" && url is not null) hash = url;
+                if (name == installerName)
+                {
+                    if (installerSeen) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "duplicate installer asset");
+                    installerSeen = true; installer = url ?? "";
+                    if (a.TryGetProperty("size", out var s) && (!s.TryGetInt64(out size) || size <= 0 || size > UpdateInstaller.MaxInstallerBytes))
+                        return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "invalid installer size");
+                }
+                else if (name == installerName + ".sha256")
+                {
+                    if (hashSeen) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "duplicate hash asset");
+                    hashSeen = true; hash = url ?? "";
+                }
             }
         var page = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? "" : "";
         var notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
@@ -231,10 +260,10 @@ public sealed class UpdateChecker
         {
             using var doc=JsonDocument.Parse(json);
             if(doc.RootElement.ValueKind!=JsonValueKind.Array)return new(UpdateOutcome.BadAnswer,null,"not a release list");
-            UpdateInfo? best=null;HeritageVersion bestVersion=default;bool newer=false;
+            UpdateInfo? best=null;HeritageVersion bestVersion=default;bool newer=false,invalid=false;
             foreach(var root in doc.RootElement.EnumerateArray().Take(30))
             {
-                if(root.ValueKind!=JsonValueKind.Object)continue;
+                if(!UniqueObject(root)){invalid=true;continue;}
                 if(!root.TryGetProperty("draft",out var draft)||draft.ValueKind!=JsonValueKind.False)continue;
                 if(!root.TryGetProperty("tag_name",out var tagValue)||tagValue.ValueKind!=JsonValueKind.String)continue;
                 var tag=tagValue.GetString()!;
@@ -243,10 +272,11 @@ public sealed class UpdateChecker
                 newer=true;
                 UpdateCheckResult result;
                 try{result=ParseAssets(root,tag,candidate.Number,HeritageInstallerName);}
-                catch(InvalidOperationException){continue;}
+                catch(InvalidOperationException){invalid=true;continue;}
+                if(result.Outcome==UpdateOutcome.BadAnswer){invalid=true;continue;}
                 if(result.Update is { } update&&(best is null||candidate.CompareTo(bestVersion)>0)){best=update;bestVersion=candidate;}
             }
-            return best is not null?new(UpdateOutcome.Available,best):new(newer?UpdateOutcome.NoInstaller:UpdateOutcome.UpToDate);
+            return best is not null?new(UpdateOutcome.Available,best):new(invalid?UpdateOutcome.BadAnswer:newer?UpdateOutcome.NoInstaller:UpdateOutcome.UpToDate);
         }
         catch(JsonException ex){return new(UpdateOutcome.BadAnswer,null,ex.Message);}
     }
@@ -333,6 +363,9 @@ public sealed class UpdateInstaller
     public async Task<VerifiedDownload> DownloadVerifiedAsync(UpdateInfo info, string folder, IProgress<int>? progress = null, CancellationToken ct = default)
     {
         if (!UpdateChecker.IsTrustedAssetUrl(info.InstallerUrl, info.Tag, _installerName) || !UpdateChecker.IsTrustedAssetUrl(info.HashUrl, info.Tag, _installerName + ".sha256")) throw new UpdateException(UpdateFailure.Untrusted);
+        if (info.Size < 0) throw new UpdateException(UpdateFailure.BadSize);
+        if (info.Size > MaxInstallerBytes) throw new UpdateException(UpdateFailure.TooLarge);
+        ct.ThrowIfCancellationRequested();
         Directory.CreateDirectory(folder);
         PruneOldDownloads(folder, DateTime.UtcNow, _installerName);
         // Each download owns its files. Never delete another process's installer or partial download.
@@ -369,8 +402,11 @@ public sealed class UpdateInstaller
             using var response = await GetAssetAsync(info.InstallerUrl, info.Tag, _installerName, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) throw new UpdateException(UpdateFailure.Network, $"HTTP {(int)response.StatusCode}");
             if (!UpdateChecker.IsTrustedRedirectTarget(response.RequestMessage?.RequestUri)) throw new UpdateException(UpdateFailure.Untrusted);
-            var total = response.Content.Headers.ContentLength ?? info.Size;
+            var declaredLength = response.Content.Headers.ContentLength;
+            var total = declaredLength ?? info.Size;
             if (total > MaxInstallerBytes) throw new UpdateException(UpdateFailure.TooLarge);
+            if (declaredLength is 0 || (info.Size > 0 && declaredLength.HasValue && declaredLength.Value != info.Size))
+                throw new UpdateException(UpdateFailure.BadSize);
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(TimeSpan.FromMinutes(20));
             using var sha = SHA256.Create();
@@ -382,6 +418,7 @@ public sealed class UpdateInstaller
                 {
                     done += read;
                     if (done > MaxInstallerBytes) throw new UpdateException(UpdateFailure.TooLarge);
+                    if (total > 0 && done > total) throw new UpdateException(UpdateFailure.BadSize);
                     sha.TransformBlock(buf, 0, read, null, 0);
                     await dst.WriteAsync(buf.AsMemory(0, read), deadline.Token).ConfigureAwait(false);
                     if (total > 0)
@@ -393,7 +430,8 @@ public sealed class UpdateInstaller
                 sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
             }
             ct.ThrowIfCancellationRequested();
-            if (new FileInfo(part).Length == 0) throw new UpdateException(UpdateFailure.BadSize);
+            var actualLength = new FileInfo(part).Length;
+            if (actualLength == 0 || (total > 0 && actualLength != total)) throw new UpdateException(UpdateFailure.BadSize);
             var actual = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
             if (!string.Equals(actual, expected, StringComparison.Ordinal))
             {
