@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA alternatives 3/10 — verified real acquisition and bounded expansion (04/12/2026)
+
+- GIGA 2 run 47302863674 job 144938479704 PASS: 8/8 register tests, 11 requests, five actual response files. Independently downloaded artifact 15825126396, verified ZIP SHA256 d402e9f1a4e8a0806170cd61a7db67284f56df49eee5d1934d48b5736daa1d2d and every member pin. Retain permanent manifest and factual projection: five explicit CMA CC0 Byzantine objects, LOC Deng/Carter contextual scene not portrait substitute, archive 1902 OCR file exact 5639177 bytes SHA1 95e997a7a9195485afabe13fed9c3abb05ff1195. AIC image HTTP 403, do not retry or bypass. Smithsonian unsigned root listing passed.
+- New bounded bulk CI uses prior exact artifact, five CMA official CDN images with original SHA256 and lossless WebP pixel roundtrip, up to 36 candidate metadata references, documented IA storage host and exact OCR hash, Smithsonian metadata prefix listing. Robots and prior request limits retained, no retry after access restriction. New CI pending; no actual new image/OCR bytes claimed yet, no replacement, no public distribution approval. 7 passes remain.
+
+
 ### GIGA alternatives 2/10 — bounded acquisition via official endpoints (04/12/2026)
 
 - bbc584a4 CI 21/22 workflows passed; windows-tests failed test_missing_workstream because fixture popped the new optional last entry instead of mandatory EXT-12. Fix test explicitly removing EXT-12; no approval rule weakened. WPF embedded and preview both PASS. Local runtime and web direct API calls unavailable (DNS/tool access); not proof of provider restriction.

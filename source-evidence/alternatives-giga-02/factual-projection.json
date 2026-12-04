@@ -1,0 +1,79 @@
+{
+  "purpose": "verified-factual-metadata-projection-only",
+  "publicReleaseApproved": false,
+  "sourceArtifactId": 15825126396,
+  "sourceSha256": "dad49ea3ec8f496f6688d3bb731748856694c2a5adda82c375d95ebc2a28e6dc",
+  "records": [
+    {
+      "id": 145192,
+      "title": "Fragment of a Processional Cross",
+      "accession": "1970.36",
+      "date": "c. 1050",
+      "credit": "Leonard C. Hanna Jr. Fund",
+      "declaredLicense": "CC0",
+      "objectUrl": "https://clevelandart.org/art/1970.36",
+      "imageUrl": "https://openaccess-cdn.clevelandart.org/1970.36/1970.36_web.jpg",
+      "imageStatus": "not-downloaded"
+    },
+    {
+      "id": 107310,
+      "title": "Ivory Plaque with Enthroned Mother of God (The Stroganoff Ivory)",
+      "accession": "1925.1293",
+      "date": "950–1025",
+      "credit": "Gift of J. H. Wade",
+      "declaredLicense": "CC0",
+      "objectUrl": "https://clevelandart.org/art/1925.1293",
+      "imageUrl": "https://openaccess-cdn.clevelandart.org/1925.1293/1925.1293_web.jpg",
+      "imageStatus": "not-downloaded"
+    },
+    {
+      "id": 106709,
+      "title": "Ivory Box with Scenes of Adam and Eve",
+      "accession": "1924.747",
+      "date": "1000–1100s",
+      "credit": "Gift of W. G. Mather, F. F. Prentiss, John L. Severance, J. H. Wade",
+      "declaredLicense": "CC0",
+      "objectUrl": "https://clevelandart.org/art/1924.747",
+      "imageUrl": "https://openaccess-cdn.clevelandart.org/1924.747/1924.747_web.jpg",
+      "imageStatus": "not-downloaded"
+    },
+    {
+      "id": 135909,
+      "title": "Bloodstone Cameo with Saint George",
+      "accession": "1959.41",
+      "date": "1000–1100",
+      "credit": "Dudley P. Allen Fund",
+      "declaredLicense": "CC0",
+      "objectUrl": "https://clevelandart.org/art/1959.41",
+      "imageUrl": "https://openaccess-cdn.clevelandart.org/1959.41/1959.41_web.jpg",
+      "imageStatus": "not-downloaded"
+    },
+    {
+      "id": 171075,
+      "title": "Calyx (Chalice)",
+      "accession": "2013.49",
+      "date": "900s-1000s",
+      "credit": "John L. Severance Fund",
+      "declaredLicense": "CC0",
+      "objectUrl": "https://clevelandart.org/art/2013.49",
+      "imageUrl": "https://openaccess-cdn.clevelandart.org/2013.49/2013.49_web.jpg",
+      "imageStatus": "not-downloaded"
+    }
+  ],
+  "loc": {
+    "id": "2005696435",
+    "title": "Chinese Vice Premier Deng Xiaoping talks with President Jimmy Carter at the White House, Washington, D.C.",
+    "date": "1979-01-29",
+    "rightsAdvisory": "No known restrictions on publication.",
+    "status": "contextual-scene-not-portrait-replacement"
+  },
+  "archive": {
+    "identifier": "DelehayeSynaxariumConstantinopolitanum",
+    "title": "Synaxarium ecclesiae Constantinopolitanae e codice Sirmondiano nunc Berolinensi",
+    "edition": 1902,
+    "ocrName": "Delehaye, Synaxarium Constantinopolitanum_djvu.txt",
+    "ocrBytes": 5639177,
+    "ocrSha1": "95e997a7a9195485afabe13fed9c3abb05ff1195",
+    "status": "catalogue-verified-not-downloaded"
+  }
+}
