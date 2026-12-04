@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL SPRINT 3/8 — accessibility contracts and physical UI review (04/12/2026)
+
+- 35dedd69 exact checks initially 18/24 successful, six running, zero failures; rights/payload synthetic gate passed. WPF actual published payload verification still running at checkpoint. Pilot 47289483979 job 144894147286 PASS, 16 originals and 18 additional different-decoded-pixels, no provider stop. Exact artifact 15819572962 SHA256 fe14c1ee4cffecc96b8e18e6dc127ad18a4c5ded304d023779af9cc3a856a2c6 appended to registry. Cumulative 231/591 tasks, 216 pages, 360 pending; prior cycle retained at 68eaddde.
+- Add stable automation IDs and explicit bilingual names for shell, search, list and settings controls, actual WPF automation peer name/ID/pattern assertions in existing EL/EN smoke. Shared WorkspaceUi buttons get accessible names. Add large virtual 1920x1080 viewport at 200% render in two Heritage themes and metadata check (not physical 4K). New --review-ui uses temporary preview settings/private calendar, startup checks suppressed by existing smoke guard; no installer changes. Add manual BAT and checklist; not a sandbox and physical results remain NOT RUN. New exact CI pending. No changes to shared Opsis.UI vendor framework, production ICS, cultural corpus or public release authorization. Rebased on concurrent docs-only 0c44498a, preserving the parallel plan.
+
 ### FINAL SPRINT 2/8 — exact packed payload and proposal staging (04/12/2026)
 
 - c27f8050 exact check jobs initially 17/24 successful, seven running, no failures. Rights gate 47288922446 job 144892294579 PASS six scope tests and actual 3541-file inventory (3278 image/metadata, 251 other, 12 Synaxarion files/3450 rows), zero disposition decisions. Pilot 47288922472 job 144892295887 PASS 26/26 unit cases; 18 originals and 19 further different-decoded-pixels, no provider stop. Exact artifact 15818437361 SHA256 95ec30c1a2b990449a59d22552f52c55a7e7ad8bf030d83dd3f59c1a8d3edce3 appended to registry. Cumulative 213/591 tasks, 200 pages, 378 pending. Previous cycle permanently retained at 1c6aba4b.

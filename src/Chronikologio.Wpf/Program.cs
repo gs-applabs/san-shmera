@@ -35,6 +35,8 @@ internal static class Program
             return;
         }
         if(args.Length==1&&args[0]=="--smoke-reminder-task"){DailyReminder.RunTaskSmoke();return;}
+        bool review=args.Length==1&&args[0]=="--review-ui";
+        if(review)args=[];
         if(!TryResolveLaunch(args,AppContext.BaseDirectory,out var root,out var smoke,out var entry))
         {
             MessageBox.Show("Chronikologio: [--data <directory>] [--entry <id>]","Chronikologio 2.0");
@@ -42,11 +44,12 @@ internal static class Program
         }
         try
         {
-            var settings=smoke?new PreviewSettings():PreviewSettings.LoadOrMigrate(PreviewSettings.DefaultPath,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Chronikologio","settings.json"));
+            var settings=smoke||review?new PreviewSettings():PreviewSettings.LoadOrMigrate(PreviewSettings.DefaultPath,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Chronikologio","settings.json"));
             Loc.Set(Countries.Resolve(settings.Language,settings.Region));
             var store=DayStore.Load(Path.GetFullPath(root),settings.Region);
             if(store.DayCount==0||store.Errors.Count>0)throw new InvalidDataException("Library missing or contains load errors.");
-            using var window=new PreviewWindow(store,settings,smoke);
+            using var window=new PreviewWindow(store,settings,smoke||review);
+            if(review)window.Title+=" — ISOLATED UI REVIEW";
             if(smoke)
             {
                 if(!TryResolveLaunch([],AppContext.BaseDirectory,out var defaultRoot,out var defaultSmoke,out _)||defaultSmoke||defaultRoot!=Path.Combine(AppContext.BaseDirectory,"data"))throw new Exception("Default launch failed.");
@@ -58,7 +61,7 @@ internal static class Program
         }
         catch(Exception ex)
         {
-            if(smoke)throw;
+            if(smoke||review)throw;
             MessageBox.Show(ex.Message,"Chronikologio preview");
         }
     }

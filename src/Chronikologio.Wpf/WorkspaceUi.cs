@@ -10,6 +10,7 @@ internal static class WorkspaceUi
     internal static Button Button(string text,Action action,bool primary=false)
     {
         var b=Style(new Button{Content=text,Margin=new Thickness(0,0,8,6)},primary?"OpsisWpfPrimaryButton":"OpsisWpfButton");
+        System.Windows.Automation.AutomationProperties.SetName(b,text);
         b.Click+=(_,_)=>action();return b;
     }
     internal static TextBlock Text(string text="",double size=14)

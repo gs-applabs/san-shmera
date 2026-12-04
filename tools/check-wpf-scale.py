@@ -36,3 +36,12 @@ for theme in ("heritage-dark", "heritage-light"):
         dims.append((w / (dpi / 96), h / (dpi / 96)))
     assert all(abs(w-dims[0][0]) < 2 and abs(h-dims[0][1]) < 2 for w,h in dims), dims
     print(f"PASS: {theme}, 125/150/200% render dimensions and DPI metadata")
+
+# Large virtual viewport; not physical monitor certification.
+for theme in ("heritage-dark", "heritage-light"):
+    p = root / f"wpf-large-{theme}-192.png"
+    w,h,density = read_png(p)
+    assert w and h and density and density[2] == 1, p
+    assert abs(density[0]*.0254-192)<1 and abs(density[1]*.0254-192)<1, p
+    assert w >= 3000 and h >= 1700, (p,w,h)
+    print(f"PASS: {theme}, large virtual viewport {w}x{h} at 200%; physical monitor not certified")

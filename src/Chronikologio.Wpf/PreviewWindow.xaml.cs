@@ -2,6 +2,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Animation;
@@ -503,6 +505,19 @@ public partial class PreviewWindow : Window,IDisposable
         {foreach(var pair in ShellText)if(value==pair.El||value==pair.En)return T(pair.El,pair.En);return value;}
         UiLanguage.Apply(this,Translate,Workspace);
         RefreshAstronomyPicker();
+        AutomationProperties.SetName(NavigationToggle,T("Πλοήγηση","Navigation"));
+        AutomationProperties.SetName(HelpButton,T("Βοήθεια","Help"));
+        AutomationProperties.SetName(GlobalSearchButton,T("Καθολική αναζήτηση","Global search"));
+        AutomationProperties.SetName(SettingsButton,T("Ρυθμίσεις","Settings"));
+        AutomationProperties.SetName(QuickThemeButton,T("Φωτεινό / Σκοτεινό","Light / Dark"));
+        AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));
+        AutomationProperties.SetName(DailyRecords,T("Καταχωρίσεις ημέρας","Daily records"));
+        AutomationProperties.SetName(LanguagePicker,T("Γλώσσα","Language"));
+        AutomationProperties.SetName(RegionPicker,T("Χώρα","Country"));
+        AutomationProperties.SetName(ThemePicker,T("Θέμα εμφάνισης","Theme"));
+        AutomationProperties.SetName(ReadingSizePicker,T("Μέγεθος κειμένου ανάγνωσης","Reading text size"));
+        AutomationProperties.SetName(AstronomySitePicker,T("Τόπος αστρονομίας","Astronomy site"));
+        AutomationProperties.SetName(DailyTimeline,T("Γραμμή ιστορικών ετών","Historical year timeline"));
         Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
         DailyDatePicker.Language=UiLanguage.Current;DailyDatePicker.FirstDayOfWeek=DayOfWeek.Monday;
         DailyTimelinePanel.Header=T("Γραμμή ιστορικών ετών","Historical year timeline");DailyNamesPanel.Header=T("Ονόματα που εορτάζουν","Names celebrated today");
@@ -523,12 +538,30 @@ public partial class PreviewWindow : Window,IDisposable
             throw new Exception("Daily group localization failed.");
         if(System.Windows.Automation.AutomationProperties.GetName(QuickThemeButton)!=Expected("Φωτεινό / Σκοτεινό","Light / Dark"))
             throw new Exception("Theme accessible label failed.");
+        AssertAccessibleControl(NavigationToggle,"shell.navigation",Expected("Πλοήγηση","Navigation"),PatternInterface.Invoke);
+        AssertAccessibleControl(HelpButton,"shell.help",Expected("Βοήθεια","Help"),PatternInterface.Invoke);
+        AssertAccessibleControl(GlobalSearchButton,"shell.search",Expected("Καθολική αναζήτηση","Global search"),PatternInterface.Invoke);
+        AssertAccessibleControl(SettingsButton,"shell.settings",Expected("Ρυθμίσεις","Settings"),PatternInterface.Invoke);
+        AssertAccessibleControl(QuickThemeButton,"shell.theme",Expected("Φωτεινό / Σκοτεινό","Light / Dark"),PatternInterface.Invoke);
+        AssertAccessibleControl(Search,"day.search",Expected("Αναζήτηση τίτλου ημέρας","Search selected day titles"),PatternInterface.Value);
+        AssertAccessibleControl(DailyRecords,"day.records",Expected("Καταχωρίσεις ημέρας","Daily records"),PatternInterface.Selection);
+        AssertAccessibleControl(LanguagePicker,"settings.language",Expected("Γλώσσα","Language"),PatternInterface.Selection);
+        AssertAccessibleControl(RegionPicker,"settings.country",Expected("Χώρα","Country"),PatternInterface.Selection);
+        AssertAccessibleControl(ThemePicker,"settings.theme",Expected("Θέμα εμφάνισης","Theme"),PatternInterface.Selection);
+        AssertAccessibleControl(ReadingSizePicker,"settings.reading-size",Expected("Μέγεθος κειμένου ανάγνωσης","Reading text size"),PatternInterface.Selection);
+        AssertAccessibleControl(AstronomySitePicker,"settings.astronomy-site",Expected("Τόπος αστρονομίας","Astronomy site"),PatternInterface.Selection);
         if(!System.Windows.Data.BindingOperations.IsDataBound(NavDomestic,ContentControl.ContentProperty)||!System.Windows.Data.BindingOperations.IsDataBound(NavWorld,ContentControl.ContentProperty))
             throw new Exception("Country caption binding lost.");
         if(NavDomestic.Content?.ToString()!=_model.DomesticCaption||NavWorld.Content?.ToString()!=_model.WorldCaption)
             throw new Exception($"Country caption mismatch: {NavDomestic.Content} / {_model.DomesticCaption}; {NavWorld.Content} / {_model.WorldCaption}.");
         if(((ComboBoxItem)ThemePicker.Items[0]).Content?.ToString()!=Expected("Σκούρο","Dark"))
             throw new Exception("Theme label localization failed.");
+    }
+    private static void AssertAccessibleControl(FrameworkElement element,string id,string name,PatternInterface pattern)
+    {
+        var peer=UIElementAutomationPeer.CreatePeerForElement(element);
+        if(peer is null||peer.GetAutomationId()!=id||peer.GetName()!=name||peer.GetPattern(pattern) is null)
+            throw new Exception("Accessibility peer contract failed: "+id);
     }
     public void RunSmoke()
     {
@@ -827,6 +860,13 @@ public partial class PreviewWindow : Window,IDisposable
             LanguagePicker.SelectedIndex=language=="en"?1:0;
             ShowDay();UpdateLayout();AssertHeaderLayout();
             foreach(int dpi in new[]{120,144,192})Capture(dir,$"wpf-scale-{theme}-{dpi}.png",dpi);
+        }
+        Width=1920;Height=1080;
+        foreach(var theme in new[]{"heritage-dark","heritage-light"})
+        {
+            ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,theme);
+            ShowDay();UpdateLayout();AssertHeaderLayout();
+            Capture(dir,$"wpf-large-{theme}-192.png",192);
         }
         Width=1280;Height=820;LanguagePicker.SelectedIndex=0;ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         ShowDay();AssertHeaderLayout();
