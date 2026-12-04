@@ -1,0 +1,14 @@
+{
+  "purpose": "review-only-exact-row-replacement",
+  "publicReleaseApproved": false,
+  "target": "data/images/saintimages-q.tsv",
+  "oldRow": "04-23|Άγιος Γεώργιος|icons/04-23-s14.webp|[Orthodox/Eastern Orthodoxy] icon|Wikivorker|CC0 1.0|https://commons.wikimedia.org/wiki/File:Saint_George_the_Victory-bearer._Orthodox_icon._Photo_2.jpg",
+  "newRow": "04-23|Άγιος Γεώργιος|icons/cma-135909.webp|Βυζαντινό καμέο του Αγίου Γεωργίου, 1000–1100 (Cleveland Museum of Art, 1959.41).|Άγνωστος δημιουργός · Cleveland Museum of Art, Dudley P. Allen Fund|CC0 1.0|https://clevelandart.org/art/1959.41",
+  "originalImageGitBlob": "a418b9387ec9e0689e168478316543c22088500f",
+  "originalTsvGitBlob": "b9b094a88ff033f39fe5918c08f3cd22ef06b180",
+  "newImagePath": "data/images/icons/cma-135909.webp",
+  "newImageSha256": "2cb530944101a3ca81a4facdd04508acc21123656106851c9813834e94f1cdd2",
+  "sourceArtifactId": 15825482136,
+  "sourceArtifactSha256": "a982c148d381265b736fdbc96cdc1f6ea2c0a25193951ad72710f859179b4eb4",
+  "notes": "One existing entry, not one of 31 priority files; old image retained. No public release approval."
+}

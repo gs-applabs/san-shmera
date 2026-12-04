@@ -284,7 +284,12 @@
       "datasetVersion": null,
       "termsUrl": "https://www.clevelandart.org/open-access",
       "licenseEvidence": "CC0 collection metadata; images only with explicit CC0 share_license_status. Official GitHub data.json and CSV are LFS pointers, not directly the complete archive.",
-      "nextAction": "Use documented API or official LFS bulk; select per-item media eligibility and exact subjects. No image bytes yet."
+      "nextAction": "GIGA 3 verified five CC0 originals + lossless WebP and 36 unique candidate metadata rows; review exact subject and target before replacing. First George review overlay staged. No public release approval.",
+      "latestValidatedRunId": 47303716812,
+      "latestArtifactId": 15825482136,
+      "latestArtifactSha256": "a982c148d381265b736fdbc96cdc1f6ea2c0a25193951ad72710f859179b4eb4",
+      "sampleCount": 36,
+      "imageSampleCount": 5
     },
     {
       "id": "EXT-14",
@@ -340,7 +345,11 @@
       "datasetVersion": null,
       "termsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
       "licenseEvidence": "Commons record marks historic 1902 edition public domain; 649 pages and published SHA-1 retained as source pin. Actual PDF not yet acquired; historic Byzantine calendar is not a modern complete Greek/Cyprus calendar.",
-      "nextAction": "Acquire exact scan through published permitted download; check original SHA-1, record SHA-256, page-wise transcription and independent review. Alternate bibliographic Internet Archive link."
+      "nextAction": "Exact 5,639,177-byte raw OCR downloaded and SHA1/SHA256 verified. 97,867 lines; title page indicates 1954 anastatic reprint of historic 1902 edition. Review scan-specific rights, get page-aware OCR and transcribe checked entries; not modern calendar completeness.",
+      "latestValidatedRunId": 47303716812,
+      "latestArtifactId": 15825482136,
+      "ocrSha256": "df11361ff4d76de50776e24d4ca50e3cd3dc2f54ce16c193ff3decd9c297f62f",
+      "ocrBytes": 5639177
     }
   ]
 }

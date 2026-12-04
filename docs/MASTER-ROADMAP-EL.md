@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA alternatives 4/10 — real WebP replacement overlay and targeted LOC (04/12/2026)
+
+- GIGA 3 run 47303716812 job 144941337975 PASS: five actual CC0 JPG/WebP pairs, 36 unique metadata rows, exact OCR 5,639,177 bytes / 97,867 lines / 1,921,883 Greek codepoints, Smithsonian metadata/edan prefix. Independently downloaded artifact 15825482136, verified entire ZIP SHA256 and all 16 member pins and five pixel roundtrips. OCR title page shows 1954 anastatic reproduction; verify edition/scan separately. Retain exact pin, not raw OCR in repository. Prior CI 23/24 completed success, one running, zero failures.
+- Real review overlay for Saint George 04-23, CMA 1959.41, exact source row/blob and new WebP SHA256. One existing row, outside the 31 priority paths; preserve original and do not claim priority clearance. New workflow replays exact artifact and stages full modified TSV in isolated directory, then retrieves five targeted LOC catalogue candidates and one officially linked Mussolini biographical photo if allowed (two person rows; no 1919 event substitution). LOC rights advisory not worldwide clearance. New CI pending; no public release, no original data changes. Six sessions remain.
+
+
 ### GIGA alternatives 3/10 — verified real acquisition and bounded expansion (04/12/2026)
 
 - GIGA 2 run 47302863674 job 144938479704 PASS: 8/8 register tests, 11 requests, five actual response files. Independently downloaded artifact 15825126396, verified ZIP SHA256 d402e9f1a4e8a0806170cd61a7db67284f56df49eee5d1934d48b5736daa1d2d and every member pin. Retain permanent manifest and factual projection: five explicit CMA CC0 Byzantine objects, LOC Deng/Carter contextual scene not portrait substitute, archive 1902 OCR file exact 5639177 bytes SHA1 95e997a7a9195485afabe13fed9c3abb05ff1195. AIC image HTTP 403, do not retry or bypass. Smithsonian unsigned root listing passed.
