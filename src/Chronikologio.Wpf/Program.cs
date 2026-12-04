@@ -28,10 +28,10 @@ internal static class Program
             if(args.Length!=1||args[0]!="--smoke-limited-data"){Environment.ExitCode=2;return;}
             try
             {
-                var root=Path.Combine(AppContext.BaseDirectory,"data");
+                var limitedRoot=Path.Combine(AppContext.BaseDirectory,"data");
                 foreach(var region in new[]{"gr","cy"})
                 {
-                    var store=DayStore.Load(root,region);
+                    var store=DayStore.Load(limitedRoot,region);
                     if(store.Errors.Count!=0||store.DayCount!=9||store.AllCommemorations.Count()!=9||store.AllEvents.Any())
                         throw new InvalidDataException("Unexpected limited calendar scope.");
                 }
