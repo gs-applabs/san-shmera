@@ -45,6 +45,8 @@ try {
     'unmanaged test file' | Set-Content -LiteralPath $marker
     $markerHash=(Get-FileHash $marker).Hash
     Invoke-Setup 'upgrade'
+    python tools/compare_installed_payload.py --publish dist-wpf/app --installed "$dir" --out "$logs/installed-payload.json"
+    if ($LASTEXITCODE -ne 0) { throw 'Installed exact payload integrity failed' }
     $installedVersion=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $dir 'Chronikologio.Wpf.Preview.dll'))
     if ($installedVersion.FileVersion -ne $fileVersion -or (($installedVersion.ProductVersion -split '\+')[0] -ne $version)) { throw 'Installed assembly version mismatch' }
     if ((Get-FileHash (Join-Path $dir 'Chronikologio.Wpf.Preview.dll')).Hash -eq $oldDllHash) { throw 'Upgrade did not replace app assembly' }

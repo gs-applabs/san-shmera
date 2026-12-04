@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL rights closure 1/5 — scope rehearsal and installed byte proof (04/12/2026)
+
+- ea36829e embedded job 144903043398 PASS: five packages, five licence declarations, five exact runtime asset matches; 18 files, 10 PE, 55 resources, 7/73 exact source candidates. Main WPF build, smoke, payload verification, installer compile passed; installed long gate still running at checkpoint. No rights approvals. Latest known image checkpoint 246/591 (345 pending).
+- Five-pass maximum technical closure requested. Add exact exclusion proposal for twelve restricted Synaxarion files and independently verified isolated packed copy omitting those rows while preserving all other bytes and original corpus. This is a rehearsal, NOT public release or scope approval; other data remains unreviewed, no runtime or installer changes. Add exact per-file installed/publish byte comparison after actual upgrade, report all extra files without approving them; two synthetic tests. New CI pending. Do not equate exclusions with cleared original corpus.
+
 ### FINAL parallel P0 — NuGet redistribution evidence (04/12/2026)
 
 - cc196137 WPF independent embedded job 144901075191 passed the managed PE/reader self-test and origin fixtures; actual publish/inventory still in progress at checkpoint. Main WPF job pending. Retain latest 246/591 comparison checkpoint; no new acquisitions claimed.

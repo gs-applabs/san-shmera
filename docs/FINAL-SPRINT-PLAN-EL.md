@@ -39,3 +39,14 @@
 - Dashboard ανά pass: total inventory by scope, examined technical tasks, identity-supported/rejected/pending, rights-reviewed/eligible/blocked, replacements/exclusions, verified included resources, attribution coverage, exact CI SHA. Μην παρουσιάζεις exclusions ως clearance του πλήρους corpus. Στόχος 100% ελέγχου του διανεμόμενου συνόλου, όχι αυθαίρετο 100% δικαιωμάτων για τα αρχικά δεδομένα.
 
 Δεν αποτελεί έγκριση scope, δικαιωμάτων, νέου installer ή δημόσιας έκδοσης. Ο ιδιοκτήτης αποφασίζει ρητά για περιορισμένη έκδοση και τυχόν νομική αξιολόγηση. Η τεχνική εφαρμογή και πιστοποίηση των ανωτέρω παραμένει προς εκτέλεση στα επόμενα passes.
+
+
+## FINAL rights closure — maximum five further passes (owner direction 04/12/2026)
+
+1. Exact restricted-scope rehearsal and installed byte evidence (current).
+2. Grouped source/rights evidence review, package notices and transformed-resource mapping; prioritize decisions over new inventory tools.
+3. Independent lawful alternatives and attribution; restricted material remains excluded from any proposed public scope absent verified rights.
+4. Exact reviewed scope candidate, packaged/installed verification and negative checks.
+5. Final exact CI, release recommendation and explicit owner decision. If approval or rights cannot be established, no public release; preserve development baseline and clearly distinguish technical completion from rights clearance.
+
+This is the maximum further technical-session budget, not a promise of third-party authorization. Keep provider limits unchanged; do not silently change the original scope or corpus.
