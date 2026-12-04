@@ -169,12 +169,14 @@
       "url": "https://www.si.edu/openaccess/devtools",
       "access": "official-api-or-bulk",
       "status": "pending",
-      "accessBlocker": "API key not configured for this project; official bulk route not yet sampled.",
+      "accessBlocker": "Public API requires key; official GitHub root now has only metadata/info.txt, actual bulk is in public AWS buckets; AWS data not yet retrieved.",
       "reviewedOn": "2026-11-30",
       "datasetVersion": null,
       "termsUrl": "https://www.si.edu/openaccess/faq",
       "licenseEvidence": "Smithsonian releases eligible open-access assets and metadata under CC0, but restricted items may have metadata only. Public API requires a registered key; official bulk GitHub data is an alternative.",
-      "nextAction": "Use official bulk route or authorized key; restrict to CC0 metadata and item-level eligible media."
+      "nextAction": "Use official AWS Open Data route without credentials, bounded exact metadata files; check CC0 per media, preserve raw record and hash.",
+      "bulkUrl": "https://registry.opendata.aws/smithsonian-open-access/",
+      "bulkRepository": "https://github.com/Smithsonian/OpenAccess"
     },
     {
       "id": "EXT-07",
@@ -269,6 +271,76 @@
       "termsUrl": "https://www.si.edu/openaccess/faq",
       "licenseEvidence": "Official Smithsonian bulk and API access provides a candidate route in addition to Met and Europeana; per-record data and media rights remain separate.",
       "nextAction": "Sample independently permitted public archives and museums, with source-specific scope and access prerequisites; no redundant ingestion pipeline."
+    },
+    {
+      "id": "EXT-13",
+      "name": "Cleveland Museum Open Access",
+      "area": "museum-history-images",
+      "url": "https://openaccess-api.clevelandart.org/",
+      "access": "official-api-or-bulk",
+      "status": "pending",
+      "accessBlocker": null,
+      "reviewedOn": "2026-12-04",
+      "datasetVersion": null,
+      "termsUrl": "https://www.clevelandart.org/open-access",
+      "licenseEvidence": "CC0 collection metadata; images only with explicit CC0 share_license_status. Official GitHub data.json and CSV are LFS pointers, not directly the complete archive.",
+      "nextAction": "Use documented API or official LFS bulk; select per-item media eligibility and exact subjects. No image bytes yet."
+    },
+    {
+      "id": "EXT-14",
+      "name": "Art Institute of Chicago Open Access",
+      "area": "museum-history-images",
+      "url": "https://api.artic.edu/docs/",
+      "access": "official-api-or-bulk",
+      "status": "pending",
+      "accessBlocker": null,
+      "reviewedOn": "2026-12-04",
+      "datasetVersion": null,
+      "termsUrl": "https://www.artic.edu/open-access",
+      "licenseEvidence": "API metadata licensing varies by field/record; image reuse is separate, require explicit public-domain flag. Official repository contains ten samples per endpoint; full S3 dump is separate.",
+      "nextAction": "Five real pinned factual metadata projections retained; next acquire full targeted data and eligible IIIF media. No image bytes yet."
+    },
+    {
+      "id": "EXT-15",
+      "name": "Library of Congress",
+      "area": "history-images",
+      "url": "https://www.loc.gov/pictures/",
+      "access": "official-api-or-item-download",
+      "status": "pending",
+      "accessBlocker": null,
+      "reviewedOn": "2026-12-04",
+      "datasetVersion": null,
+      "termsUrl": "https://www.loc.gov/rr/print/res/rights.html",
+      "licenseEvidence": "Rights advisory per item; no known restrictions is not a worldwide license guarantee. Do not equate group scenes with original portraits.",
+      "nextAction": "Review six subject-specific candidates against exact local image task IDs; then use documented loc.gov JSON and item download routes."
+    },
+    {
+      "id": "EXT-16",
+      "name": "Anemi — Synaxaristes 1819",
+      "area": "saints",
+      "url": "https://anemi.lib.uoc.gr/metadata/6/b/f/metadata-39-0000368.tkl",
+      "access": "institutional-digital-edition",
+      "status": "pending",
+      "accessBlocker": "Direct catalogue fetch unavailable; digitization terms not established.",
+      "reviewedOn": "2026-12-04",
+      "datasetVersion": null,
+      "termsUrl": null,
+      "licenseEvidence": "Historical three-volume 1819 edition covering all twelve months; separate digitization terms unverified. Catalogue indexed but direct page access failed here.",
+      "nextAction": "Obtain official permitted files or independent scan; transcribe historical text and cite volume/page. No access bypass."
+    },
+    {
+      "id": "EXT-17",
+      "name": "Delehaye — Synaxarium Constantinopolitanum 1902",
+      "area": "saints",
+      "url": "https://commons.wikimedia.org/wiki/File:Synaxarium_Ecclesiae_Constantinopolitanae.pdf",
+      "access": "official-or-authorized-mirror",
+      "status": "pending",
+      "accessBlocker": null,
+      "reviewedOn": "2026-12-04",
+      "datasetVersion": null,
+      "termsUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+      "licenseEvidence": "Commons record marks historic 1902 edition public domain; 649 pages and published SHA-1 retained as source pin. Actual PDF not yet acquired; historic Byzantine calendar is not a modern complete Greek/Cyprus calendar.",
+      "nextAction": "Acquire exact scan through published permitted download; check original SHA-1, record SHA-256, page-wise transcription and independent review. Alternate bibliographic Internet Archive link."
     }
   ]
 }

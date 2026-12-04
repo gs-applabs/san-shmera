@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA alternatives 1/10 — independent source research and exact metadata (04/12/2026)
+
+- Preserve completed technical sprint lane. Expand existing source register from 12 to 17, correct Smithsonian AWS route; official AIC GitHub sample not full dump, Cleveland LFS pointer not full data. Retain five real AIC factual metadata projections with upstream commit/blob pins; six LOC candidates mapped to ten high-risk paths, not replacements or approvals. Anemi 1819 all months (3 volumes, terms/direct access unresolved); Delehaye 1902 649-page public-domain-marked scan source pin, no actual scan yet. No original data or runtime changes; no new image comparison, no public release. See docs/GIGA-ALTERNATIVE-SOURCES-EL.md. 9 passes remain as planning budget, not guarantee.
+
+
 ### FINAL technical SPRINT 8/8 — exact baseline and conditional acceptance (04/12/2026)
 
 - dbb6db15 exact 25/25 CI PASS. Independently downloaded and hashed artifact 15822237362 (c2dec6b70ab8737dcf2109fe211383bd06424fc0028f2f31a246e91d2769ed55): 18/18 expected installed files matched, three recorded extras, 3536 data files, startup 1069 ms. d5338095 Core 452/452, Plugin 95/95 including extended restart, ICS 106/106 and pinned source-host 29364bc passed; artifact 15821404533 exact SHA af74ec436a348f958e1947bf266c9360fb723a71a3864bfd74ff2b5b1bac2890 independently downloaded and widget summary verified. At checkpoint 22/25 success, two running, one failure in parallel limited installer staging (stage_limited_installer.py line 25, Unreviewed non-data file type). Leave fix to rights lane, no overlapping edits.
