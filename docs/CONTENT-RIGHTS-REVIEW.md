@@ -147,3 +147,6 @@ Seventh/eighth pilots certified: 170 cumulative tasks across 159 pages. The new 
 
 ## FINAL sprint release scope
 The current preview installer is not a rights-cleared release. Run `python tools/release_content_scope.py --out source-staging/release-scope` to inventory exact data and cultural-data bytes and produce an empty, digest-bound disposition ledger. Retain proposals are not approvals; Synaxarion remains blocked. No source or package modification. Next stage must independently validate an approved allowlist and actual packed payload.
+
+## FINAL sprint 2 — packed preview verification
+`python tools/release_payload.py audit --packed dist-wpf/app/data --out source-staging/payload-audit.json` independently verifies the full existing preview data against the current source inventory. `python tools/release_payload.py stage INVENTORY DECISIONS --out source-staging/review-candidate` stages only explicit retain proposals, without packing or publication. Empty proposals fail closed, original files remain intact. Neither command approves rights or creates a release. Embedded resources and final executable remain separate scope.

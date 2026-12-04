@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL SPRINT 2/8 — exact packed payload and proposal staging (04/12/2026)
+
+- c27f8050 exact check jobs initially 17/24 successful, seven running, no failures. Rights gate 47288922446 job 144892294579 PASS six scope tests and actual 3541-file inventory (3278 image/metadata, 251 other, 12 Synaxarion files/3450 rows), zero disposition decisions. Pilot 47288922472 job 144892295887 PASS 26/26 unit cases; 18 originals and 19 further different-decoded-pixels, no provider stop. Exact artifact 15818437361 SHA256 95ec30c1a2b990449a59d22552f52c55a7e7ad8bf030d83dd3f59c1a8d3edce3 appended to registry. Cumulative 213/591 tasks, 200 pages, 378 pending. Previous cycle permanently retained at 1c6aba4b.
+- Add independent full published data payload audit (media index exact path/hash/length, deduplicated ranges, no unindexed bytes, text ZIP exact membership and bytes, loose files exact membership/hash). WPF Windows gate verifies actual published data before installed E2E and retains report with installer audit. Add explicit review-only retention-proposal staging, new directory inside source-staging only, recheck source hashes, no unreviewed content or Synaxarion proposal, fail on empty selection, no corpus deletion. Nine tests added to offline rights gate. Existing preview installer unchanged; staged proposal is not an executable or a cleared public package. No owner scope decision or actual approved allowlist; embedded resources, source provenance and remaining rights still separate. New tests, actual payload check and latest archive retention pending.
+
 ### FINAL SPRINT 1/8 — exact release scope and certified cycle (04/12/2026)
 
 - 424da8e7 exact 24/24 check jobs PASS, pilot 47083616274 job 144173722211 PASS 26/26 unit cases; 23 originals, 24 additional different-decoded-pixels, 4119939 bytes, no provider stop. Exact artifact 15708076604 SHA256 cbdc510955f4a28fa887d58571ed74963c5eccf672d3d5425c8fe2d12dd14238 appended to reusable registry. Cumulative 194/591 tasks, 182 source pages, 397 remaining. Seventh/eighth archive permanently committed 7bfc5ef9; no exact checks on bot head.

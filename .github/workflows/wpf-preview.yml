@@ -1,7 +1,7 @@
 name: WPF desktop preview
 on:
   pull_request:
-    paths: ['src/Chronikologio.Wpf/**', 'src/Chronikologio.Ics/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
+    paths: ['src/Chronikologio.Wpf/**', 'src/Chronikologio.Ics/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/release_payload.py', 'tools/release_content_scope.py', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -60,6 +60,11 @@ jobs:
           Remove-Item Env:CHRON_WPF_RENDER_DIR -ErrorAction SilentlyContinue
           dotnet dist-wpf/app/Chronikologio.Wpf.Preview.dll --smoke (Resolve-Path dist-wpf/app/data).Path
           if ($LASTEXITCODE -ne 0) { throw 'Packed preview smoke failed' }
+      - name: Audit exact published media and text payload
+        shell: pwsh
+        run: |
+          python tools/release_payload.py audit --packed dist-wpf/app/data --out wpf-installer-audit/payload-scope.json
+          if ($LASTEXITCODE -ne 0) { throw 'Published content integrity audit failed' }
       - name: Validate isolated Windows reminder task registration
         shell: pwsh
         run: |
