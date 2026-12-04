@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA alternatives 6/10 — substantive bilingual editorial corpus (04/12/2026)
+
+- GIGA 5 verified exact 309308f0 25/25 workflows PASS; isolated George overlay artifact 15826593622 SHA256 00b0f6c86e02a1a1d3c33287fad1e767872bc03d792249ba6f332dc7e1dbec51. LOC first read timed out, next four stopped; 0/31 priority replacements. No new commit in pass 5.
+- Independently reopened exact GIGA 3 ZIP and OCR. Read historical excerpts; author 38 new short bilingual factual/paraphrase entries for 38 distinct fixed-date candidates (September–December, January), each bound to 10 exact OCR lines with SHA256. OCR columns interleave and words are corrupted: dates are provisional modern-calendar candidates, scan collation and edition/scan rights still pending. No copied modern Synaxarion, no claims of complete calendar. New reproducible offline export and CI to verify pins and create isolated EL/EN TSV with provenance. No runtime or original data edits; 4 passes remain.
+
+
 ### GIGA alternatives 4/10 — real WebP replacement overlay and targeted LOC (04/12/2026)
 
 - GIGA 3 run 47303716812 job 144941337975 PASS: five actual CC0 JPG/WebP pairs, 36 unique metadata rows, exact OCR 5,639,177 bytes / 97,867 lines / 1,921,883 Greek codepoints, Smithsonian metadata/edan prefix. Independently downloaded artifact 15825482136, verified entire ZIP SHA256 and all 16 member pins and five pixel roundtrips. OCR title page shows 1954 anastatic reproduction; verify edition/scan separately. Retain exact pin, not raw OCR in repository. Prior CI 23/24 completed success, one running, zero failures.
