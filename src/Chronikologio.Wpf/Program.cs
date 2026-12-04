@@ -18,6 +18,42 @@ internal static class Program
         if(smoke||!HistoryLink.TryParseLaunchArguments(args[2..],out id))return false;
         entry=id;return true;
     }
+    private static void VerifyHistoricalReview(string baseDir)
+    {
+        using var doc=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(baseDir,"CALENDAR-PROVENANCE.json")));
+        var root=doc.RootElement;
+        if(root.GetProperty("publicReleaseApproved").GetBoolean()||root.GetProperty("legacyContentIncluded").GetBoolean()||root.GetProperty("records").GetArrayLength()!=80)
+            throw new InvalidDataException("Historical scope changed.");
+        using var media=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(baseDir,"MEDIA-PROVENANCE.json")));
+        var rows=media.RootElement.GetProperty("records").EnumerateArray().ToArray();
+        if(media.RootElement.GetProperty("publicReleaseApproved").GetBoolean()||rows.Length!=5)throw new InvalidDataException("Media scope changed.");
+        var ids=new HashSet<int>();
+        foreach(var row in rows)
+        {
+            int id=row.GetProperty("id").GetInt32();
+            if(id is not (145192 or 107310 or 106709 or 135909 or 171075)||!ids.Add(id)||row.GetProperty("declaredLicense").GetString()!="CC0")throw new InvalidDataException("Unexpected review media.");
+            var expected=(id==145192?"data/images/icons/":"review-media/")+$"cma-{id}.webp";
+            if(row.GetProperty("installedPath").GetString()!=expected)throw new InvalidDataException("Invalid media path.");
+            var bytes=File.ReadAllBytes(Path.Combine(baseDir,expected));
+            if(!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).Equals(row.GetProperty("webpSha256").GetString(),StringComparison.OrdinalIgnoreCase))throw new InvalidDataException("Media digest changed.");
+        }
+        foreach(var region in new[]{"gr","cy"})
+        {
+            var store=DayStore.Load(Path.Combine(baseDir,"data"),region);
+            if(store.Errors.Count!=0||store.DayCount!=80||store.AllCommemorations.Count()!=80||store.AllEvents.Any())throw new InvalidDataException("Historical calendar scope changed.");
+            foreach(var r in root.GetProperty("records").EnumerateArray())
+            {
+                var d=r.GetProperty("date").GetString()!;int month=int.Parse(d[..2]),day=int.Parse(d[3..]);
+                if(store.GetDayIn(month,day,"el").Commemorations.Count(c=>c.Title==r.GetProperty("titleEl").GetString()&&c.Summary==r.GetProperty("textEl").GetString())!=1||
+                   store.GetDayIn(month,day,"en").Commemorations.Count(c=>c.Title==r.GetProperty("titleEn").GetString()&&c.Summary==r.GetProperty("textEn").GetString())!=1)
+                    throw new InvalidDataException("Bilingual record mismatch.");
+            }
+            var cross=store.GetDayIn(9,14,"el").Commemorations.Single(c=>c.Title=="Ύψωση του Τιμίου Σταυρού");
+            var image=(cross.Images??Array.Empty<ImageRef>()).Single(i=>i.File=="icons/cma-145192.webp"&&i.License=="CC0 1.0");
+            if(!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(store.ReadImageBytes(image))).Equals("cfec26fed27187e2b5bc0f8eceaa88cc380f2af0e2b79bcd4da7ce6f85d01632",StringComparison.OrdinalIgnoreCase))
+                throw new InvalidDataException("Calendar image bytes changed.");
+        }
+    }
     [STAThread]
     public static void Main(string[] args)
     {
@@ -28,6 +64,16 @@ internal static class Program
             if(args.Length!=1||args[0]!="--smoke-limited-data"){Environment.ExitCode=2;return;}
             try
             {
+                using var marker=System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory,"REVIEW-ONLY.json")));
+                var scope=marker.RootElement;
+                if(scope.GetProperty("publicReleaseApproved").GetBoolean()||scope.GetProperty("legacyContentIncluded").GetBoolean())
+                    throw new InvalidDataException("Review scope changed.");
+                if(scope.GetProperty("purpose").GetString()=="historical-internal-installer-test-only")
+                {
+                    VerifyHistoricalReview(AppContext.BaseDirectory);
+                    Environment.ExitCode=0;return;
+                }
+                if(scope.GetProperty("purpose").GetString()!="limited-internal-installer-test-only")throw new InvalidDataException("Unknown review scope.");
                 var limitedRoot=Path.Combine(AppContext.BaseDirectory,"data");
                 foreach(var region in new[]{"gr","cy"})
                 {

@@ -1,0 +1,55 @@
+name: Historical internal installer GIGA 9
+on:
+  pull_request:
+    paths: ['tools/stage_historical_installer.py','tools/test-historical-installer.ps1','installer/ChronikologioHistoricalReview.iss','src/Chronikologio.Wpf/Program.cs','.github/workflows/historical-installer-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  historical-installer:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Download exact previously tested artifacts
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force source-staging | Out-Null
+          cmd /c "gh api repos/$env:GITHUB_REPOSITORY/actions/artifacts/15831034267/zip > source-staging/calendar.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Calendar download failed' }
+          cmd /c "gh api repos/$env:GITHUB_REPOSITORY/actions/artifacts/15825482136/zip > source-staging/media.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Media download failed' }
+          python -m pip install Pillow==12.2.0
+          if ($LASTEXITCODE -ne 0) { throw 'Pillow setup failed' }
+      - name: Publish and inventory exact binaries and notices
+        shell: pwsh
+        run: |
+          ./tools/build-wpf-preview.ps1 -SkipInstaller
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
+          python tools/nuget_rights_evidence.py --deps dist-wpf/app/Chronikologio.Wpf.Preview.deps.json --assets src/Chronikologio.Wpf/obj/project.assets.json --publish dist-wpf/app --out wpf-resource-audit/nuget-rights.json
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet audit failed' }
+          python tools/build_review_notices.py --nuget wpf-resource-audit/nuget-rights.json --out wpf-resource-audit/notices
+          if ($LASTEXITCODE -ne 0) { throw 'Notice audit failed' }
+          dotnet run --project tools/EmbeddedResourceAudit -c Release -- dist-wpf/app wpf-resource-audit/embedded-resources.json
+          if ($LASTEXITCODE -ne 0) { throw 'Resource audit failed' }
+      - name: Compile install verify and uninstall historical candidate
+        shell: pwsh
+        run: ./tools/test-historical-installer.ps1
+      - name: Preserve source data
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: historical-internal-installer-audit
+          path: wpf-resource-audit/
+          if-no-files-found: warn

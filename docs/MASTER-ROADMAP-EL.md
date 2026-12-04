@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA alternatives 9/10 — isolated historical installer (04/12/2026)
+
+- Independently replayed exact calendar/media ZIP pins 15831034267 and 15825482136. Rights CI 47317185682 still queued at checkpoint; four upstream license blobs retained, no legal approval.
+- New separate internal installer AppId, exact 80 bilingual records, five CC0 WebP objects (one contextual cross linked to 09-14, four kept as review-media with provenance, not assigned to unrelated feasts). Reuse known non-data staging and exact binaries, replace only synthetic nine-feast files in new stage; exact file membership, no legacy corpus. Normal launch denied, installed smoke validates 80 exact EL/EN rows in GR/CY and all media SHA256, reads linked image through DayStore; install/byte audit/uninstall in Windows CI. No installer binary uploaded by new workflow, no public distribution or original data changes. New CI pending; one session remains. Priority high-risk images still 0/31 replaced; final full rights NO-GO remains.
+
+
 ### GIGA alternatives 8/10 — exact upstream notices and resource classification (04/12/2026)
 
 - GIGA 7 Windows integration 47316299910 / 144984129328 PASS: 80/80 exact bilingual rows on GR and CY; 71 OCR-bound candidates, 9 fixed feasts. Artifact 15831034267 independently downloaded, ZIP SHA256 1ea3089e8fe3f22e9a38b5833a96acddcea56e9033a8d2c235240d436a14415d verified. No date/scan certification.
