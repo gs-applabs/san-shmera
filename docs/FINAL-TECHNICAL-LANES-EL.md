@@ -21,3 +21,6 @@ Verified prior exact Core 452, plugin 95, ICS 106 tests; pinned source host 2936
 
 ## Technical sprint 8 checkpoint
 Eight planned sessions consumed. Exact dbb6db15 baseline 25/25 PASS; d5338095 core/plugin/ICS/host and package gates PASS, 22/25 overall at checkpoint, two running, one failure in parallel limited installer staging. Technical RC evidence retained in FINAL-TECHNICAL-ACCEPTANCE-EL.md; no public authorization. Manual recorder v2 binds managed runtime as well as EXE; physical tests remain NOT RUN. Only outstanding blockers justify up to two reserve sessions, not new feature scope.
+
+## Technical closure 10/10
+644e8b24 exact 25/25 CI PASS. Parallel bbc584a4 24/25; sole failure is an obsolete test assumption after optional source expansion. Correct test only, preserve rights lane. All ten technical sessions consumed; physical and rights gates remain independent. New exact CI pending.

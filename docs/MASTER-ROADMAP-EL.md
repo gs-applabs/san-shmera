@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL CLOSURE 10/10 — verified green baseline and source-register regression fix (04/12/2026)
+
+- Exact 644e8b2421f79e44df20505383b4a02bc25cab85: 25/25 checks completed successfully, including full WPF preview, embedded-resource and limited internal installer gate. Exact Windows test logs 144924253629: 452/452 Core, 95/95 Plugin, targeted 2+3+1 additional invocations passed; ICS and pinned OPSIS host gates passed. Full prior installed audit artifact 15824103662 SHA256 c7ea295dfe2e7702a37234b31f07688c988ac82eaf3fe3c979f7514036a49f7c, internal installer artifact 15824038879 SHA256 7d766ba694bfcf78b26cbc0d8e6d3e3eedff3e896a38eba109863a29edafffe5 (GitHub metadata; not public distribution authorization). Evidence-only retention 8948e1b3 preserved.
+- Parallel alternative-source commit bbc584a410d3f32fabef43f7233713b010d14e42: 24/25 successful; sole failure Windows job 144928047909 at test_source_register.py test_missing_workstream. Original test popped the last source, now optional EXT-17. Repair test to remove each required EXT-01..12 explicitly and check optional-source removal and order independence; leave source registry, rights validator and all cultural/runtime code unchanged. New CI pending; no invented PASS. Ten-session budget consumed. No additional feature work or rights approval in technical lane. Physical 0/9, native installed simultaneous host evidence and public redistribution decision remain open.
+
 ### GIGA alternatives 1/10 — independent source research and exact metadata (04/12/2026)
 
 - Preserve completed technical sprint lane. Expand existing source register from 12 to 17, correct Smithsonian AWS route; official AIC GitHub sample not full dump, Cleveland LFS pointer not full data. Retain five real AIC factual metadata projections with upstream commit/blob pins; six LOC candidates mapped to ten high-risk paths, not replacements or approvals. Anemi 1819 all months (3 volumes, terms/direct access unresolved); Delehaye 1902 649-page public-domain-marked scan source pin, no actual scan yet. No original data or runtime changes; no new image comparison, no public release. See docs/GIGA-ALTERNATIVE-SOURCES-EL.md. 9 passes remain as planning budget, not guarantee.
