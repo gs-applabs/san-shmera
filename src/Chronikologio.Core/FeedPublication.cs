@@ -4,7 +4,8 @@ public enum FeedWriteResult { Written, Unchanged, Busy, Unavailable }
 
 /// <summary>Cooperative, per-folder publisher ownership. An open exclusive lock file is the lease;
 /// the empty file is never deleted, so process exit releases ownership without a stale lock.
-/// All updated standalone publishers use this gate; older binaries cannot be forced to honor it.</summary>
+/// All updated publishers (including one-shot FeedExchange.TryWrite callers) use this gate;
+/// older binaries cannot be forced to honor it.</summary>
 public sealed class FeedPublication : IDisposable
 {
     private readonly object _gate=new();

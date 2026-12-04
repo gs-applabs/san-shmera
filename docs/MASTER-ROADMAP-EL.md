@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL technical SPRINT 5/8 — coordinated ownership and feed interoperability (04/12/2026)
+
+- Exact 3bb41d89 25/25 checks PASS; WPF run 47291398537 proves both virtual Heritage themes at 3840x2160/200%, packed payload 3536 data files. Physical monitor/screen reader still not certified. Pilot 47291398806 completed 13 originals / 14 tasks, cumulative 260/591 technical comparisons, 331 pending. Do not append registry or start another acquisition in this lane; the other conversation owns rights, restricted-scope rehearsal, embedded and NuGet evidence, source/image work and installed payload scope. Preserve parallel commits through exact non-force update.
+- Technical lane: public FeedExchange.TryWrite now takes the same cooperative short lease used by standalone publication, preventing plugin overwrite of an owned shared file; plugin Stop synchronizes already-running file publication without holding lifecycle lock during I/O. Two new core regressions for owner/one-shot contention and handoff. No ABI/schema, ICS, data, installer, rights or source workflow changes. New tests and native host acceptance still pending. See FINAL-TECHNICAL-LANES-EL.md.
+
 ### FINAL rights closure 2/5 — concrete grouped dispositions (04/12/2026)
 
 - Directly reviewed all five retained source indexes: 546 distinct pages, 736 local references, 591 source/hash tasks. Eight pages with Restrictions plus thirteen additional pages with third-party claim warning in Credit; 21 pages, 23 tasks and 31 distinct local paths. Committed exact replacement/exclusion proposals for these pins, not infringement findings or rights approval.

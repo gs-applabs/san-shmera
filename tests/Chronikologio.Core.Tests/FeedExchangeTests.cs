@@ -131,6 +131,46 @@ public class FeedExchangeTests
     }
 
     [Fact]
+    public void OneShotWriterCannotBypassAnActivePublisher()
+    {
+        var dir=Path.Combine(Path.GetTempPath(),"chron-one-shot-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var owner=new FeedPublication(dir);
+            Assert.Equal(FeedWriteResult.Written,owner.Publish(Store,Day));
+            var path=Path.Combine(dir,FeedExchange.FileName);
+            var original=File.ReadAllBytes(path);
+            Assert.False(FeedExchange.TryWrite(Store,Day.AddDays(1),dir));
+            Assert.Equal(original,File.ReadAllBytes(path));
+            Assert.Empty(Directory.GetFiles(dir,"*.tmp"));
+            owner.Dispose();
+            Assert.True(FeedExchange.TryWrite(Store,Day.AddDays(1),dir));
+            Assert.False(FeedExchange.TryWrite(Store,Day.AddDays(1),dir));
+            using var successor=new FeedPublication(dir);
+            Assert.Equal(FeedWriteResult.Written,successor.Publish(Store,Day.AddDays(2)));
+        }
+        finally { if(Directory.Exists(dir))Directory.Delete(dir,true); }
+    }
+
+    [Fact]
+    public void OneShotConcurrentCallsCannotReplaceOwnedFeed()
+    {
+        var dir=Path.Combine(Path.GetTempPath(),"chron-one-shot-race-"+Guid.NewGuid().ToString("N"));
+        try
+        {
+            using var owner=new FeedPublication(dir);
+            Assert.Equal(FeedWriteResult.Written,owner.Publish(Store,Day));
+            var path=Path.Combine(dir,FeedExchange.FileName);
+            var original=File.ReadAllBytes(path);
+            var results=Enumerable.Range(1,16).AsParallel().Select(i=>FeedExchange.TryWrite(Store,Day.AddDays(i),dir)).ToArray();
+            Assert.All(results,result=>Assert.False(result));
+            Assert.Equal(original,File.ReadAllBytes(path));
+            Assert.Empty(Directory.GetFiles(dir,"*.tmp"));
+        }
+        finally { if(Directory.Exists(dir))Directory.Delete(dir,true); }
+    }
+
+    [Fact]
     public void WritesOnlyWhenTheContentChangesAndNeverThrows()
     {
         var dir = Path.Combine(Path.GetTempPath(), "chron-feeds-" + Guid.NewGuid().ToString("N"));

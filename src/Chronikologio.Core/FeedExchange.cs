@@ -56,7 +56,12 @@ public static class FeedExchange
 
     /// <summary>Writes the file when its content would change. Never throws: a full disk or a locked file must not disturb the program. True when written.</summary>
     public static bool TryWrite(DayStore store, DateOnly? from = null, string? folder = null)
-        => Write(store, from, folder)==FeedWriteResult.Written;
+    {
+        // Legacy convenience callers, including the OPSIS plugin, must respect
+        // the same lease as the standalone publisher. Release it after one write.
+        using var publication = new FeedPublication(folder);
+        return publication.Publish(store, from) == FeedWriteResult.Written;
+    }
 
     // Inspect at most the proposed payload length plus one byte, even if an old
     // publisher grows the file after the initial length check.

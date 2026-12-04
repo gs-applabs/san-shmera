@@ -19,3 +19,6 @@ The current Opsis builds are in `MotionDeskStudio\bin\Release\net11.0-windows10.
 
 ## Tests
 `test-all.bat` runs this repository's tests (`HostLoadingTests` loads the DLL the way `PluginHost` does) and the three Opsis suites.
+
+## Shared feed ownership (FINAL technical sprint 5)
+All current writers, including the plugin's one-shot `FeedExchange.TryWrite`, respect the per-folder cooperative lease. A standalone owner retains its lease until disposal; the plugin one-shot path releases immediately and does not overwrite an owned feed. In-process OPSIS feed registration and schema 1 remain unchanged. The plugin Stop barrier drains an already-running publication before returning; stale callbacks cannot publish after retirement. Older unmodified binaries may ignore the lock. A simultaneous real installed host/standalone/Crawler test remains separate from unit and ABI verification.

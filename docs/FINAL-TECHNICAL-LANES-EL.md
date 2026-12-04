@@ -1,0 +1,14 @@
+# Συντονισμός FINAL — διακριτές εργασίες (04/12/2026)
+
+Owner direction: no overlapping work. This is the technical lane plan, not an authorization to publish or a change to the existing rights roadmap.
+
+| Lane | Ownership |
+|---|---|
+| Rights / source evidence / Commons registry / Synaxarion / NuGet notices / embedded resource and installed byte scope | Parallel rights conversation, its five-pass plan in FINAL-SPRINT-PLAN-EL.md |
+| Functional WPF, UIA, OPSIS ABI and feed lifecycle, update behavior, reminders, ICS regression, runtime reliability | This technical conversation |
+| Installer | Rights conversation checks actual distributed content; technical lane checks runtime behavior only, coordinates before editing installer or shared workflow |
+| MASTER ROADMAP | Append evidence only on current head, never overwrite parallel sections |
+
+Technical sprint 5: fix cooperative feed ownership for one-shot callers; no ABI/schema change. Sprint 6: verify update/launch and lifecycle; prefer existing tests and avoid touching packaging files under active parallel work. Sprint 7: exact consolidated CI and manual host/UI evidence; Sprint 8: technical RC acceptance separately from distribution decision. Physical and actual native host tests must be reported as NOT RUN until evidence. No public release until the owner and rights lane authorize actual distribution scope.
+
+Before each write compare current branch against the read base; if paths overlap, fetch fresh and reconcile; never force push. Do not independently trigger Commons acquisitions or modify cycle registry from this lane. No claims of asynchronous coordination: this file communicates the allocation to other contributors.
