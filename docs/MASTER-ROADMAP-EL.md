@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Priority image follow-up — independent NARA exact item (04/12/2026)
+
+- Verified official NARA rights-scoped list (https://www.archives.gov/research/military/ww2/photos) explicitly includes 238-NT-592 / NAID 540127; official Prologue caption and linked JPEG confirm Ribbentrop group image (https://www.archives.gov/publications/prologue/2010/winter/nuremberg.html). Add targeted rights/item/media checks, actual lossless WebP conversion, exact pinned prior replay, isolated overlay and five negative/positive fixtures. Local DNS unavailable; no bytes acquired yet; CI pending. No Commons retry in new workflow, no public approval. LOC Keynes alternatives lack clear image-level rights, Nixon catalogue frame not verified as downloadable original, other targets held. 22/31 remain verified until NARA run evidence. Prior full-copy audit still queued at checkpoint.
+
+
 ### Priority image follow-up — independent full-copy and archive audit (04/12/2026)
 
 - Exact bfa30d21 profile run 47329908287 / job 145030611114 PASS: research 22/9, museum 14/17, zero other old-byte WebP matches, original data unchanged. Artifact 15839676950, GitHub-reported SHA256 fca6f87ddb30aaf10cce44f285294f2b5c408610bf36eda7074d923ce37fd90e. Remaining-nine run 47329908148 failed on robots.txt (seven denied routes), still 22/31 actual review replacements; do not retry restricted routes. Add independent exact full-tree file/hash comparison, reconstruction of catalogue edits and complete ZIP membership/bytes/manifest verification, rejection fixtures and audit report. No new acquisition, no rights approval or production changes. New CI pending. Active branch feat/wpf-heritage-shell, not diverged main.
