@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA alternatives 7/10 — extended bilingual calendar and isolated Core integration (04/12/2026)
+
+- GIGA 6 exact editorial CI 47315266474 job 144980563506 PASS: 38 OCR-bound bilingual candidates, artifact 15829808329 SHA256 988014015cfb7b5c2e3ea294020bf7c2387d5aa9653aff3dcdbfa35f7e6ba622. No modern date/scan certification. Read additional historical OCR excerpts and add 33 original bilingual factual summaries, preserve previous 38 unchanged, 71 total historical entries covering all 12 months. New exact source-line hashes calculated from downloaded OCR. Combine with nine independent fixed feasts in isolated 80-row, 80-date dataset; real DayStore integration test verifies exact EL/EN texts and GR/CY loading, no historical events, no legacy data. New CI pending, no production changes or rights approval; three passes remain.
+
+
 ### GIGA alternatives 6/10 — substantive bilingual editorial corpus (04/12/2026)
 
 - GIGA 5 verified exact 309308f0 25/25 workflows PASS; isolated George overlay artifact 15826593622 SHA256 00b0f6c86e02a1a1d3c33287fad1e767872bc03d792249ba6f332dc7e1dbec51. LOC first read timed out, next four stopped; 0/31 priority replacements. No new commit in pass 5.
