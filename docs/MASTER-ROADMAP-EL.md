@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Official archive expansion — three targeted paths (04/12/2026)
+
+- Last proven 23/31 actual review replacements; research-23 run 47333378827 queued at checkpoint. Visually inspected Nixon Library official contact sheet (https://www.nixonlibrary.gov/sites/default/files/forresearchers/find/av/whpo_cs/37-whpo-7658-cs.jpg), exact WHPO-7658-28 caption and named federal photographer Robert Moore on official almanac, collection policy distinguishes federal and outside material. Frame 28 crop is a small contact-sheet derivative, not full negative; no upscaling, explicit crop geometry, rights evidence, two Tito paths. NHHC SC 252952 exact Doenitz subject, National Archives credit and site default public-domain policy; require item-specific caption and exact linked medium image, do not infer worldwide clearance. New workflow replays 23 pinned bytes and attempts only these two independent providers, eight synthetic tests, actual pixel/byte and full-copy audit, retains partial outputs but fails if three targeted paths not obtained. No new downloaded bytes claimed. BnF Gallica btv1b9054078w identified Ho Chi Minh, noncommercial-use terms versus paid commercial reuse: hold, no redistribution. Keynes LOC 2001696209 rights unconfirmed, Onoda and Milan remain unresolved; no substitute event or fake image. No changes to original corpus or release approval.
+
+
 ### NARA actual replacement — 23/31 (04/12/2026)
 
 - Exact 17a397d2 run 47332418596 / job 145039168259 SUCCESS, 5/5 fixtures, 4 allowed requests, original NARA 540127 JPG and exact RGB WebP 720x590. Artifact 15840681394 GitHub SHA256 d766099134df3d74f50d82261fe8640cb1b5e47ed316b46d0b07b5118081438c. Actual review replacements 23/31 (74.19%), eight remain; no final rights approval. Original source unchanged. Pin and replay exact NARA archive, source metadata, images, catalogue row and pixels; extend isolated full-copy builder and independent audit for research-23 (23 replacements + 8 exclusions) without altering 22/14 baselines. New profile CI pending. No new acquisition requests in replay.
