@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL rights closure 4/5 — limited internal installer candidate (04/12/2026)
+
+- 0d45e6bf WPF preview 144907941748 PASS full installed E2E and 18/18 exact file comparison (3 extras recorded). ca99d9a2 rights verify 144912270393 PASS isolated pack excluding 59 paths (43 proposals, 16 related text holds; zero additional exact image duplicates). 260/591 technical image comparisons; 331 pending. 3495/3541 without disposition in prior ledger, no distribution approval.
+- Add internal CI-only installer candidate with nine independent fixed feasts EL/EN and no legacy corpus. Copy only exact published non-data binaries/metadata and review notice/provenance; separate AppId, output, per-user installation location, no shortcuts or auto-run; installed marker blocks normal launch/scheduler and permits only limited data smoke. Compile, install in unique runner temp directory, compare exact bytes and reject unexpected extras except Inno uninstaller, validate Greece/Cyprus nine-day data load, uninstall. Upload reports only, not the limited executable. Existing full preview installer and original corpus unchanged. Binary rights unresolved; this is a functional rehearsal, not a public release or full application substitute. Exact CI pending; one pass remains.
+
 ### FINAL rights closure 3/5 — actual exclusion rehearsal and independent alternative (04/12/2026)
 
 - cf7124ba rights verify 144910217925 PASS: 23 derivative proposals, 46 content decisions (43 exclude, 2 retain proposed, 1 defer), 3495 without decisions. Parallel technical checkpoint 260/591, 331 pending; retain all work. No new acquisition.

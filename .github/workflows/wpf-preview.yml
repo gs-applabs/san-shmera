@@ -1,7 +1,7 @@
 name: WPF desktop preview
 on:
   pull_request:
-    paths: ['src/Chronikologio.Wpf/**', 'src/Chronikologio.Ics/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/EmbeddedResourceAudit/**', 'tools/rehearse_restricted_scope.py', 'tools/compare_installed_payload.py', 'tools/test_final_scope_rehearsal.py', 'tools/build_review_notices.py', 'tools/nuget_rights_evidence.py', 'tools/test_nuget_rights_evidence.py', 'tools/resource_origin_candidates.py', 'tools/test_resource_origin_candidates.py', 'tools/release_payload.py', 'tools/release_content_scope.py', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
+    paths: ['src/Chronikologio.Wpf/**', 'src/Chronikologio.Ics/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/EmbeddedResourceAudit/**', 'tools/rehearse_restricted_scope.py', 'tools/compare_installed_payload.py', 'tools/test_final_scope_rehearsal.py', 'tools/build_review_notices.py', 'tools/stage_limited_installer.py', 'tools/test-limited-installer.ps1', 'installer/ChronikologioLimitedReview.iss', 'docs/independent-fixed-feasts.json', 'tools/nuget_rights_evidence.py', 'tools/test_nuget_rights_evidence.py', 'tools/resource_origin_candidates.py', 'tools/test_resource_origin_candidates.py', 'tools/release_payload.py', 'tools/release_content_scope.py', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -188,6 +188,9 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Embedded resource inventory failed' }
           python tools/resource_origin_candidates.py --inventory wpf-resource-audit/embedded-resources.json --out wpf-resource-audit/origin-candidates.json
           if ($LASTEXITCODE -ne 0) { throw 'Resource origin candidate audit failed' }
+      - name: Compile and install isolated limited-content review candidate
+        shell: pwsh
+        run: ./tools/test-limited-installer.ps1
       - uses: actions/upload-artifact@v4
         if: always()
         with:

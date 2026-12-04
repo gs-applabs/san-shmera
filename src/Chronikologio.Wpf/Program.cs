@@ -21,6 +21,25 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // A limited review installer is never permitted to launch the normal application,
+        // updater, scheduler or access the normal user settings.
+        if(File.Exists(Path.Combine(AppContext.BaseDirectory,"REVIEW-ONLY.json")))
+        {
+            if(args.Length!=1||args[0]!="--smoke-limited-data"){Environment.ExitCode=2;return;}
+            try
+            {
+                var root=Path.Combine(AppContext.BaseDirectory,"data");
+                foreach(var region in new[]{"gr","cy"})
+                {
+                    var store=DayStore.Load(root,region);
+                    if(store.Errors.Count!=0||store.DayCount!=9||store.AllCommemorations.Count()!=9||store.AllEvents.Any())
+                        throw new InvalidDataException("Unexpected limited calendar scope.");
+                }
+                Environment.ExitCode=0;
+            }
+            catch(Exception){Environment.ExitCode=1;}
+            return;
+        }
         var app=new Application();
         if(args.Length==1&&args[0]=="--remove-installation-reminder-tasks")
         {
