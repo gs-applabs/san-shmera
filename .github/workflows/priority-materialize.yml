@@ -1,0 +1,38 @@
+name: Materialize certified priority review packages
+on:
+  pull_request:
+    paths: ['tools/materialize_certified_priority_profile.py','tools/test_materialize_certified_priority_profile.py','.github/workflows/priority-materialize.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  materialize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.2.0
+      - run: python tools/test_materialize_certified_priority_profile.py
+      - name: Materialize exact previously certified packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source-staging
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15834960247/zip" > source-staging/priority-22.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15839249967/zip" > source-staging/certified-profiles.zip
+          for name in research-22 museum-14; do
+            python tools/materialize_certified_priority_profile.py --prior source-staging/priority-22.zip --artifact source-staging/certified-profiles.zip --profile "$name" --out "$RUNNER_TEMP/$name"
+            cp "$RUNNER_TEMP/$name/audit.json" "source-staging/$name-audit.json"
+          done
+      - name: Preserve original data
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: certified-priority-materialization-audits
+          path: source-staging/*-audit.json
+          if-no-files-found: error
