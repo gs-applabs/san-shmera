@@ -1,7 +1,7 @@
 name: WPF desktop preview
 on:
   pull_request:
-    paths: ['src/Chronikologio.Wpf/**', 'src/Chronikologio.Ics/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/EmbeddedResourceAudit/**', 'tools/resource_origin_candidates.py', 'tools/test_resource_origin_candidates.py', 'tools/release_payload.py', 'tools/release_content_scope.py', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
+    paths: ['src/Chronikologio.Wpf/**', 'src/Chronikologio.Ics/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/EmbeddedResourceAudit/**', 'tools/nuget_rights_evidence.py', 'tools/test_nuget_rights_evidence.py', 'tools/resource_origin_candidates.py', 'tools/test_resource_origin_candidates.py', 'tools/release_payload.py', 'tools/release_content_scope.py', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -155,11 +155,18 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Embedded resource fixture failed' }
           python tools/test_resource_origin_candidates.py
           if ($LASTEXITCODE -ne 0) { throw 'Origin fixture failed' }
+          python tools/test_nuget_rights_evidence.py
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet rights fixture failed' }
       - name: Publish actual preview independently of UI smoke
         shell: pwsh
         run: |
           ./tools/build-wpf-preview.ps1 -SkipInstaller
           if ($LASTEXITCODE -ne 0) { throw 'Preview publish failed' }
+      - name: Collect exact published NuGet licence evidence
+        shell: pwsh
+        run: |
+          python tools/nuget_rights_evidence.py --deps dist-wpf/app/Chronikologio.Wpf.Preview.deps.json --assets src/Chronikologio.Wpf/obj/project.assets.json --publish dist-wpf/app --out wpf-resource-audit/nuget-rights.json
+          if ($LASTEXITCODE -ne 0) { throw 'NuGet rights evidence failed' }
       - name: Inventory and match exact source byte candidates
         shell: pwsh
         run: |

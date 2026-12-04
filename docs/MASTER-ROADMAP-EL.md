@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL parallel P0 — NuGet redistribution evidence (04/12/2026)
+
+- cc196137 WPF independent embedded job 144901075191 passed the managed PE/reader self-test and origin fixtures; actual publish/inventory still in progress at checkpoint. Main WPF job pending. Retain latest 246/591 comparison checkpoint; no new acquisitions claimed.
+- Add offline dependency graph evidence tool: exact published runtime target, NuGet cache package ID/version, measured archive hash, nuspec SPDX/file declarations, retained license/notice text and digests, declared restore hashes separately, candidate matches to actual runtime/native/resource files. Missing archive/legacy URL/unmatched assets remain explicit; no target execution, new network acquisition or rights approval. Five synthetic tests. New CI step before embedded scan, artifact nuget-rights.json. Source and installer unchanged; actual new package counts pending.
+
 ### FINAL parallel P0 — independent resource gate and exact-origin candidates (04/12/2026)
 
 - e4eea259 WPF run 47290832985 job 144898559762 failed virtual large screenshot dimensions (1976x1418) after build, retained snapshot and normal DPI matrix passed; embedded inventory step skipped. Pilot 47290833168 success was an input-change skip, not additional acquisitions. Concurrent sprint 4 commit 3bb41d89 already repairs virtual viewport and records 246/591 technical comparisons, 345 pending; preserve that implementation and progress without duplicated changes.
