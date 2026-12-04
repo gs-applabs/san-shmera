@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL technical SPRINT 8/8 — exact baseline and conditional acceptance (04/12/2026)
+
+- dbb6db15 exact 25/25 CI PASS. Independently downloaded and hashed artifact 15822237362 (c2dec6b70ab8737dcf2109fe211383bd06424fc0028f2f31a246e91d2769ed55): 18/18 expected installed files matched, three recorded extras, 3536 data files, startup 1069 ms. d5338095 Core 452/452, Plugin 95/95 including extended restart, ICS 106/106 and pinned source-host 29364bc passed; artifact 15821404533 exact SHA af74ec436a348f958e1947bf266c9360fb723a71a3864bfd74ff2b5b1bac2890 independently downloaded and widget summary verified. At checkpoint 22/25 success, two running, one failure in parallel limited installer staging (stage_limited_installer.py line 25, Unreviewed non-data file type). Leave fix to rights lane, no overlapping edits.
+- Final technical acceptance dossier and exact five-file runtime pin for dbb6db15; manual collector v2 binds managed WPF/Core/ICS/Opsis.UI DLLs as well as native apphost, checks before and after recording. No Windows execution here, no new installer, no public release, no data/rights changes. Physical/installed host manual evidence remains NOT RUN, latest combined CI remains open. Eight-session target reached; any reserve passes must address actual remaining failures/evidence only.
+
 ### FINAL rights closure 5/5 — final evidence and NO-GO public distribution (04/12/2026)
 
 - ed698a10 embedded job 144915952672 failed limited staging due to non-data license file type; previous resource/notice/publish steps PASS. Permit only exact known AstronomyEngine, Ical.Net and NodaTime LICENSE files, verify source byte pin; regression rejects changed license and unknown TXT. Include retained project license candidates and vendor Opsis.UI license in review notice; package-archive gaps remain explicit. New exact CI pending.

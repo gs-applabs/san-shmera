@@ -1,13 +1,12 @@
 @echo off
 setlocal
 if "%~1"=="" (
-  echo Usage: collect-manual-acceptance.bat "path-to-preview-exe" SHA256
-  echo Use the exact executable hash from certified CI evidence.
+  echo Usage: collect-manual-acceptance.bat "path-to-preview-exe" "certified-runtime-identity.json"
   exit /b 2
 )
 if "%~2"=="" (
-  echo Expected SHA256 is required. No test is inferred or executed.
+  echo Certified runtime identity manifest is required.
   exit /b 2
 )
-powershell.exe -NoProfile -File "%~dp0collect-manual-acceptance.ps1" -PreviewExe "%~1" -ExpectedSha256 "%~2"
+powershell.exe -NoProfile -File "%~dp0collect-manual-acceptance.ps1" -PreviewExe "%~1" -IdentityManifest "%~2"
 exit /b %ERRORLEVEL%

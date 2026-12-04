@@ -18,3 +18,6 @@ Update metadata and size validation hardened; six synthetic tests added. No righ
 
 ## Technical sprint 7 checkpoint
 Verified prior exact Core 452, plugin 95, ICS 106 tests; pinned source host 29364bc produced calendar replacement, feed and ABI diagnostic. Harden historical installed-host diagnostic gates, extend plugin restart test, add opt-in read-only manual evidence collector. No rights/packaging or source acquisition changes. Physical monitor and installed production host acceptance remain unreported; final exact CI and release scope separate.
+
+## Technical sprint 8 checkpoint
+Eight planned sessions consumed. Exact dbb6db15 baseline 25/25 PASS; d5338095 core/plugin/ICS/host and package gates PASS, 22/25 overall at checkpoint, two running, one failure in parallel limited installer staging. Technical RC evidence retained in FINAL-TECHNICAL-ACCEPTANCE-EL.md; no public authorization. Manual recorder v2 binds managed runtime as well as EXE; physical tests remain NOT RUN. Only outstanding blockers justify up to two reserve sessions, not new feature scope.

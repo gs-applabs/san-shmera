@@ -1,0 +1,24 @@
+# FINAL — τεχνική αποδοχή ΧΡΟΝΙΚΟΛΟΓΙΟΥ (04/12/2026)
+
+**Status: certified internal technical baseline, latest combined candidate not yet accepted. No public release authorized.**
+
+| Gate | Exact evidence | Status |
+|---|---|---|
+| Fully green prior baseline | dbb6db1568bd8fa311a52ef7d3f6a4d20daf2728, 25/25 checks | PASS |
+| Core and plugin restart | d53380953c7b2c8841268e850a7914e0a0a89ea6 job 144916125673, 452 Core / 95 Plugin + targeted runs | PASS |
+| ICS | d5338095 job 144916125761, 106 tests | PASS |
+| Pinned native OPSIS source host | d5338095 job 144916125938, upstream 29364bc, calendar replacement, san-simera, ABI 1.0.0.0 | PASS |
+| Exact plugin package ABI | d5338095 job 144916125504 | PASS |
+| Full installed WPF, data payload, upgrade/uninstall, resource audit | dbb6db15 job 144911703336, artifact 15822237362; 18/18 matched, 3536 data files | PASS on prior baseline |
+| Latest combined CI | d5338095: 22 success, 2 in progress, 1 failure at checkpoint | NOT COMPLETE |
+| Limited internal installer | d5338095 job 144916125515, stage_limited_installer.py line 25 "Unreviewed non-data file type" | FAIL, parallel rights lane |
+| Physical UI, accessibility and installed simultaneous host | 0/9 owner-reported checks | NOT RUN |
+| Distribution rights, final scope, owner authorization | parallel rights lane, no approval | BLOCKED |
+
+Exact retained evidence references:
+- [Core](https://github.com/gs-applabs/san-shmera/actions/runs/47296158799), [ICS](https://github.com/gs-applabs/san-shmera/actions/runs/47296158776), [Host](https://github.com/gs-applabs/san-shmera/actions/runs/47296159092), [Prior WPF](https://github.com/gs-applabs/san-shmera/actions/runs/47294830238).
+- Prior installer audit artifact 15822237362 SHA256 c2dec6b70ab8737dcf2109fe211383bd06424fc0028f2f31a246e91d2769ed55 (downloaded and verified). Startup 1069ms, private bytes samples approximately 99 MiB; runner-only observations.
+- Latest native host artifact 15821404533 SHA256 af74ec436a348f958e1947bf266c9360fb723a71a3864bfd74ff2b5b1bac2890 (downloaded and verified). Actual summary: plugins=1 replaced=True widget=calendar ids=chronikologio versions=chronikologio@1.2.1 pluginDlls=chronikologio@1.0.0.0 feeds=san-simera.
+- Prior internal preview installer artifact 15821214858 SHA256 1145530d2198de8251bf47360d6d71657a3cbcc4cebb2a75b0beaf0a3763abe5 (GitHub metadata only, not downloaded here; not rights-cleared). Do not publish.
+
+Remaining acceptance actions: fix parallel limited staging failure without broad allowlist, complete exact latest CI, collect actual physical and installed-host evidence, obtain explicit distribution scope and authorization. No additional feature development by default. Existing full source/corpus remains intact. No claim of 100% final application or rights approval.
