@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Priority image follow-up — 22/31 actual review replacements (04/12/2026)
+
+- Exact b75a3817 30/30 workflows PASS. Run 47320938492 / 144999974634, artifact 15834960247 SHA256 1d4c980200d6a3c84873c5dfe5eca3e77f4248de548a808a1263fbcc62572199. Independently verified all 22 replacement WebP SHA256, originals, decoded RGB roundtrips and exact new TSV rows. 14 museum PD/CC0, 8 LOC advisory-only, no public approval. Two Truman routes disallowed by robots; no bypass. Historical installer 47320938507 job 144999975171 PASS, 27/27 installed files and 2 extras, artifact 15833303162.
+- Seven independently located exact Commons alternatives cover nine outstanding paths (Dönitz, Ribbentrop, Onoda, Ho Chi Minh, Tito twice, Keynes twice, 1919 meeting room). Rights per file, territorial restrictions explicitly retained; no claims of legal clearance. New workflow replays 22 pinned prior records without re-download and acquires only remaining nine, checks exact original SHA1/size and explicit PD metadata/restrictions, records any resizing and lossless WebP after resizing, stages full overlay, fails if fewer than 31. New CI pending; original data untouched.
+
+
 ### Targeted priority-image replacement (owner-requested follow-up, 04/12/2026)
 
 - Recovered actual successful LOC run 47316299818 artifact 15829914198, independently verified archive SHA256 44e41cad80ebd1f406a36013a570225fc869f1946f3fd9077acdb1d96d220433 and all member pins. Real Bain 1920–25 JPG/WebP, 738×1024, exact decoded pixel match; 2/31 priority paths have actual local review replacement bytes, not legally approved. 1919 event not replaced by later photo. Preserve original corpus.
