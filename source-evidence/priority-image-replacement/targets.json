@@ -454,6 +454,88 @@
       ],
       "rights": "No known restrictions on publication; jurisdiction review pending",
       "classification": "rights-advisory-review-only"
+    },
+    {
+      "provider": "rijks",
+      "id": "200798559",
+      "subject": "Henry II",
+      "expected": "RP-P-2021-2825",
+      "caption": "Ερρίκος Β΄ της Αγγλίας, μεταγενέστερο χαρακτικό, 1750–1762.",
+      "credit": "Anonymous; Rijksmuseum",
+      "paths": [
+        "data/images/photos/people/03-05-b-1133-7c87f8.webp"
+      ],
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only"
+    },
+    {
+      "provider": "rijks",
+      "id": "200201612",
+      "subject": "Henry IV",
+      "expected": "RP-P-1937-1079",
+      "caption": "Ερρίκος Δ΄ της Αγγλίας, χαρακτικό του James Heath, 1791.",
+      "credit": "James Heath; Rijksmuseum",
+      "paths": [
+        "data/images/photos/people/03-20-d-1413-5769bf.webp"
+      ],
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only"
+    },
+    {
+      "provider": "rijks",
+      "id": "200795799",
+      "subject": "John of England",
+      "expected": "RP-P-2021-1447",
+      "caption": "Ιωάννης της Αγγλίας, μεταγενέστερο χαρακτικό, 1649.",
+      "credit": "Anonymous; Rijksmuseum",
+      "paths": [
+        "data/images/photos/people/10-19-d-1216-f78489.webp"
+      ],
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only"
+    },
+    {
+      "provider": "rijks",
+      "id": "200400602",
+      "subject": "Battle of Agincourt",
+      "expected": "RP-P-1950-707N-1",
+      "caption": "Μεταγενέστερο χαρακτικό της μάχης του Αζενκούρ, 1772, με τον τραυματισμένο Ιωάννη Α΄ των Βουρβόνων.",
+      "credit": "Benoît Louis Prévost after Jean-Michel Moreau; Rijksmuseum",
+      "paths": [
+        "data/images/photos/events/w-10-25-1415-1fbef.webp"
+      ],
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only"
+    },
+    {
+      "provider": "truman",
+      "id": "72-923",
+      "subject": "Karl Dönitz",
+      "expected": "Raeder",
+      "objectUrl": "https://www.trumanlibrary.gov/photograph-records/72-923",
+      "media": "https://catalog.archives.gov/medialz/presidential-libraries/truman/photographs/72/72-923.jpg",
+      "caption": "Ο Καρλ Ντένιτς μαζί με τους Ρέντερ και φον Σίραχ στη Νυρεμβέργη, περ. 1946.",
+      "credit": "Charles Alexander; Harry S. Truman Library & Museum",
+      "paths": [
+        "data/images/photos/people/09-16-b-1891-57b5e8.webp"
+      ],
+      "rights": "Public Domain (institutional designation)",
+      "classification": "government-public-domain-review-only"
+    },
+    {
+      "provider": "truman",
+      "id": "72-924",
+      "subject": "Joachim von Ribbentrop",
+      "expected": "Ribbentrop",
+      "objectUrl": "https://www.trumanlibrary.gov/photograph-records/72-924",
+      "media": "https://catalog.archives.gov/medialz/presidential-libraries/truman/photographs/72/72-924.jpg",
+      "caption": "Ο Γιοάχιμ φον Ρίμπεντροπ στη δίκη της Νυρεμβέργης, περ. 1946.",
+      "credit": "Charles Alexander; Harry S. Truman Library & Museum",
+      "paths": [
+        "data/images/photos/people/10-16-d-1946-a21988.webp"
+      ],
+      "rights": "Public Domain (institutional designation)",
+      "classification": "government-public-domain-review-only"
     }
   ],
   "artifacts": [
@@ -468,5 +550,66 @@
       "bytes": 29055
     }
   ],
-  "notes": "Known explicit museum PD/CC0 candidates and separately marked LOC advisory-only candidates. No normal/public release. Unmatched and blocked targets remain on hold. Historical contextual depictions are labeled, not represented as photographs of events."
+  "notes": "Known explicit museum PD/CC0 candidates and separately marked LOC advisory-only candidates. No normal/public release. Unmatched and blocked targets remain on hold. Historical contextual depictions are labeled, not represented as photographs of events.",
+  "sourceLeads": [
+    {
+      "path": "data/images/photos/people/01-16-d-2014-e4955e.webp",
+      "urls": [
+        "https://digital.library.ucla.edu/catalog/ark:/21198/zz0002pwnh"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/05-19-b-1890-980326.webp",
+      "urls": [
+        "https://www.loc.gov/pictures/item/2005684873/",
+        "https://www.loc.gov/item/98501143/"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/05-04-d-1980-5b76f4.webp",
+      "urls": [
+        "https://catalog.archives.gov/id/194386",
+        "https://catalog.archives.gov/id/178240"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/05-07-b-1892-86c024.webp",
+      "urls": [
+        "https://catalog.archives.gov/id/194386",
+        "https://catalog.archives.gov/id/178240"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/04-21-d-1946-d474ec.webp",
+      "urls": [
+        "https://www.loc.gov/pictures/item/2001696209/"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/06-05-b-1883-6ce3f5.webp",
+      "urls": [
+        "https://www.loc.gov/pictures/item/2001696209/"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/events/w-03-23-1919-26cb3.webp",
+      "urls": [
+        "https://commons.wikimedia.org/wiki/File:Sala_dell%27adunata_del_23_marzo.jpg"
+      ],
+      "note": "Exact event source and jurisdiction rights require verification",
+      "status": "hold"
+    }
+  ]
 }

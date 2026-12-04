@@ -75,6 +75,16 @@ def rijks(c,s,out):
     for key,raw in (("object",a),("visual",b),("digital",d)):(out/"catalogues"/f"rijks-{ident}-{key}.json").write_bytes(raw)
     return image(c,media),media,"https://id.rijksmuseum.nl/"+ident,sha(combined)
 
+def truman(c,s,out):
+    ident=s["id"];url=s["objectUrl"];media=s["media"]
+    raw,kind=c.get(url,2*1024*1024)
+    if kind!="text/html":raise ValueError("Unexpected catalogue format")
+    page=raw.decode("utf-8",errors="strict")
+    if ident not in page or s["expected"].casefold() not in page.casefold() or "public domain" not in page.casefold() or media not in page:
+        raise ValueError("Exact subject, rights and image link not confirmed")
+    (out/"catalogues"/f"truman-{ident}.html").write_bytes(raw)
+    return image(c,media),media,url,sha(raw)
+
 def loc(c,s,out,retained):
     ident=s["id"];items=retained[s["artifact"]]
     raw=items[f"loc-{ident}.json"];obj=json.loads(raw);item=obj["item"]
@@ -122,15 +132,17 @@ def main():
     if m["publicReleaseApproved"] is not False or len(m["targets"])!=31 or len({t["path"] for t in m["targets"]})!=31:raise ValueError("Priority scope changed")
     retained={pin["id"]:checked_archive(path,pin) for pin,path in zip(m["artifacts"],(a.prior_loc,a.prior_deng))}
     a.out.mkdir(parents=True,exist_ok=False);(a.out/"catalogues").mkdir();(a.out/"originals").mkdir()
-    HOSTS.update({"collectionapi.metmuseum.org","images.metmuseum.org","tile.loc.gov","data.rijksmuseum.nl","iiif.micr.io"})
-    c=Client();acquired={};attempts=[]
+    HOSTS.update({"collectionapi.metmuseum.org","images.metmuseum.org","tile.loc.gov","data.rijksmuseum.nl","iiif.micr.io","www.trumanlibrary.gov","catalog.archives.gov"})
+    clients={provider:Client() for provider in {s['provider'] for s in m['sources']}};acquired={};attempts=[]
     for s in m["sources"]:
         pending=[p for p in s["paths"] if p not in acquired]
         if not pending:continue
         try:
+            c=clients[s["provider"]]
             if s["provider"]=="met":jpg,url,item,meta=met(c,s,a.out)
             elif s["provider"]=="rijks":jpg,url,item,meta=rijks(c,s,a.out)
             elif s["provider"]=="loc":jpg,url,item,meta=loc(c,s,a.out,retained)
+            elif s["provider"]=="truman":jpg,url,item,meta=truman(c,s,a.out)
             else:raise ValueError("Unknown source")
             webp,dims=convert(jpg)
             if s["id"]=="2014715268":
@@ -146,7 +158,7 @@ def main():
             attempts.append({"id":s["id"],"status":"blocked-or-unavailable","paths":pending,"reason":str(e)[:300]})
     records=stage(a.out,m["targets"],acquired)
     n=sum(r["status"]=="actual-review-replacement" for r in records)
-    report={"purpose":m["purpose"],"publicReleaseApproved":False,"originalCorpusChanged":False,"targetCount":31,"actualReviewReplacements":n,"remaining":31-n,"publicRightsApproved":0,"requests":c.requests,"attempts":attempts,"targets":records}
+    report={"purpose":m["purpose"],"publicReleaseApproved":False,"originalCorpusChanged":False,"targetCount":31,"actualReviewReplacements":n,"remaining":31-n,"publicRightsApproved":0,"requests":sum(c.requests for c in clients.values()),"attempts":attempts,"targets":records}
     (a.out/"report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({k:v for k,v in report.items() if k!="targets"},ensure_ascii=True,indent=2))
     if n<2:raise SystemExit("Pinned actual review replacements missing")
