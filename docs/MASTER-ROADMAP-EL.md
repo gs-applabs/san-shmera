@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL rights closure 3/5 — actual exclusion rehearsal and independent alternative (04/12/2026)
+
+- cf7124ba rights verify 144910217925 PASS: 23 derivative proposals, 46 content decisions (43 exclude, 2 retain proposed, 1 defer), 3495 without decisions. Parallel technical checkpoint 260/591, 331 pending; retain all work. No new acquisition.
+- Add independent nine fixed major feasts, bilingual newly written brief descriptions with checked date/source evidence, explicitly not a complete Synaxarion. Rehearse actual packed data excluding 43 proposed paths, exact image duplicates and conservatively held related life/translation files; preserve original bytes, verify packed membership/hash independently. Alternative stays separate to avoid duplicate calendar entries. Generate actual NuGet notice review copy plus cultural credits; flag missing notice texts. CI pending. Remaining corpus unreviewed; no public installer, no claimed image replacement, no final rights approval. Two passes remain.
+
 ### FINAL technical SPRINT 6/8 — update metadata and download integrity (04/12/2026)
 
 - Coordination: checked 242eb393 branch and parallel changes before editing; no changes to rights scope, installer, Commons registry, shared workflows or data. Prior sprint check snapshot 5 success / 9 running / 9 queued; do not claim new feed gate certified yet. Last certified functional baseline remains 3bb41d89 (25/25).

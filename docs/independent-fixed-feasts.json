@@ -1,0 +1,77 @@
+{
+  "purpose": "independent-fixed-feast-candidate",
+  "publicReleaseApproved": false,
+  "calendar": "revised-julian-fixed-feasts",
+  "sourceCheckedOn": "2026-12-04",
+  "sources": [
+    "https://www.goarch.org/-/the-calendar-of-the-orthodox-church",
+    "https://www.oca.org/orthodoxy/the-orthodox-faith/worship/the-church-year/church-year",
+    "https://goarchdiocese.ca/twelve-great-feasts/"
+  ],
+  "note": "Traditional names and dates, newly written brief descriptions; no source prose or restricted database copied. Nine fixed major feasts only, not a complete synaxarion, no movable dates, no name-day or biography claims.",
+  "entries": [
+    {
+      "date": "01-06",
+      "titleEl": "Θεοφάνεια",
+      "textEl": "Η εορτή τιμά τη βάπτιση του Ιησού στον Ιορδάνη.",
+      "titleEn": "Theophany",
+      "textEn": "The feast commemorates the baptism of Jesus in the Jordan."
+    },
+    {
+      "date": "02-02",
+      "titleEl": "Υπαπαντή του Κυρίου",
+      "textEl": "Η εορτή αναφέρεται στην προσφορά του Ιησού στον ναό της Ιερουσαλήμ.",
+      "titleEn": "Presentation of the Lord",
+      "textEn": "The feast recalls the presentation of Jesus in the Jerusalem temple."
+    },
+    {
+      "date": "03-25",
+      "titleEl": "Ευαγγελισμός της Θεοτόκου",
+      "textEl": "Η εορτή τιμά το μήνυμα του αρχαγγέλου Γαβριήλ προς τη Μαρία.",
+      "titleEn": "Annunciation",
+      "textEn": "The feast commemorates Gabriel's announcement to Mary."
+    },
+    {
+      "date": "08-06",
+      "titleEl": "Μεταμόρφωση του Σωτήρος",
+      "textEl": "Η εορτή αναφέρεται στη μεταμόρφωση του Ιησού ενώπιον των μαθητών του.",
+      "titleEn": "Transfiguration",
+      "textEn": "The feast recalls the transfiguration of Jesus before his disciples."
+    },
+    {
+      "date": "08-15",
+      "titleEl": "Κοίμηση της Θεοτόκου",
+      "textEl": "Η ορθόδοξη παράδοση τιμά την κοίμηση της Μαρίας.",
+      "titleEn": "Dormition of the Theotokos",
+      "textEn": "Orthodox tradition commemorates the dormition of Mary."
+    },
+    {
+      "date": "09-08",
+      "titleEl": "Γενέσιο της Θεοτόκου",
+      "textEl": "Η εορτή τιμά τη γέννηση της Μαρίας κατά την εκκλησιαστική παράδοση.",
+      "titleEn": "Nativity of the Theotokos",
+      "textEn": "The feast commemorates Mary's birth according to church tradition."
+    },
+    {
+      "date": "09-14",
+      "titleEl": "Ύψωση του Τιμίου Σταυρού",
+      "textEl": "Η εορτή έχει ως επίκεντρο την τιμή του Σταυρού.",
+      "titleEn": "Exaltation of the Holy Cross",
+      "textEn": "The feast centers on the veneration of the Cross."
+    },
+    {
+      "date": "11-21",
+      "titleEl": "Εισόδια της Θεοτόκου",
+      "textEl": "Η εορτή αναφέρεται στην είσοδο της Μαρίας στον ναό κατά την εκκλησιαστική παράδοση.",
+      "titleEn": "Entrance of the Theotokos",
+      "textEn": "The feast recalls Mary's entrance into the temple according to church tradition."
+    },
+    {
+      "date": "12-25",
+      "titleEl": "Γέννηση του Χριστού",
+      "textEl": "Η εορτή τιμά τη γέννηση του Ιησού Χριστού.",
+      "titleEn": "Nativity of Christ",
+      "textEn": "The feast commemorates the birth of Jesus Christ."
+    }
+  ]
+}
