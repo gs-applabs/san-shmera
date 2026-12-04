@@ -154,3 +154,8 @@ The current preview installer is not a rights-cleared release. Run `python tools
 ## FINAL parallel P0 — embedded resource inventory
 
 `dotnet run --project tools/EmbeddedResourceAudit -c Release -- --self-test` tests raw managed resource enumeration and a real PE fixture. After publishing, `dotnet run --no-build --project tools/EmbeddedResourceAudit -c Release -- dist-wpf/app wpf-installer-audit/embedded-resources.json` inventories every file SHA-256, native PE resource leaves, managed manifest resources and encoded .resources entries without loading target assemblies or deserializing their values. Output must be outside scanned root and new. This is inventory only; source origin/rights mapping, BAML decoding, custom bundles, installer/installed comparison and explicit approval remain open. No source bytes or preview installer changed. Actual CI result pending.
+
+
+## Independent embedded-resource gate and exact origin candidates
+
+The WPF workflow now runs a separate Windows job that publishes the preview without depending on the UI smoke gate. `python tools/resource_origin_candidates.py --inventory wpf-resource-audit/embedded-resources.json --out wpf-resource-audit/origin-candidates.json` matches full files and raw resource pins to exact tracked source bytes (SHA-256 and length), reports zero/one/multiple source candidates, binds inventory digest and checkout SHA. Every rights status remains not-reviewed. Compiler transformations, dependencies and raw .resources encodings often cannot match; follow with separate source/build/dependency provenance. `python tools/test_resource_origin_candidates.py` tests the candidate-only contract. Report artifact: heritage-embedded-resource-audit. No actual metrics until CI passes.

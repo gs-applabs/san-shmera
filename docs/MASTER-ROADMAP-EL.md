@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL parallel P0 — independent resource gate and exact-origin candidates (04/12/2026)
+
+- e4eea259 WPF run 47290832985 job 144898559762 failed virtual large screenshot dimensions (1976x1418) after build, retained snapshot and normal DPI matrix passed; embedded inventory step skipped. Pilot 47290833168 success was an input-change skip, not additional acquisitions. Concurrent sprint 4 commit 3bb41d89 already repairs virtual viewport and records 246/591 technical comparisons, 345 pending; preserve that implementation and progress without duplicated changes.
+- Split resource inventory into independent Windows job with actual separate publish, self-test and exact byte provenance candidate report. Index tracked src/vendor/data/cultural-data/installer source pins and match encoded resources/full files by SHA256+length, preserve all ambiguous candidates, mark unmapped and not-reviewed. Four new test cases. Neither identical bytes nor absence of a match settles rights. New exact CI not yet verified; no actual new metrics or rights decisions. No original data, production behavior or installer change.
+
 ### FINAL SPRINT 4/8 — cultural navigation resilience and virtual viewport repair (04/12/2026)
 
 - 7d83bd5f WPF 47290442019: build, retained snapshot and actual smoke passed; new large PNG validator failed because HWND limited by runner display (1976x1418). Keep strict 3840x2160 target; explicitly measure/arrange actual content at 1920x1080 DIPs independent of HWND, render without subsequent parent layout, restore original size. New CI needed, physical review remains open.

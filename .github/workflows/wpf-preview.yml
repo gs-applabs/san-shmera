@@ -1,7 +1,7 @@
 name: WPF desktop preview
 on:
   pull_request:
-    paths: ['src/Chronikologio.Wpf/**', 'src/Chronikologio.Ics/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/EmbeddedResourceAudit/**', 'tools/release_payload.py', 'tools/release_content_scope.py', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
+    paths: ['src/Chronikologio.Wpf/**', 'src/Chronikologio.Ics/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/EmbeddedResourceAudit/**', 'tools/resource_origin_candidates.py', 'tools/test_resource_origin_candidates.py', 'tools/release_payload.py', 'tools/release_content_scope.py', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
   workflow_dispatch:
 permissions:
   contents: read
@@ -66,13 +66,6 @@ jobs:
         run: |
           python tools/release_payload.py audit --packed dist-wpf/app/data --out wpf-installer-audit/payload-scope.json
           if ($LASTEXITCODE -ne 0) { throw 'Published content integrity audit failed' }
-      - name: Inventory actual published native and managed resources
-        shell: pwsh
-        run: |
-          dotnet run --project tools/EmbeddedResourceAudit -c Release -- --self-test
-          if ($LASTEXITCODE -ne 0) { throw 'Embedded resource fixture failed' }
-          dotnet run --no-build --project tools/EmbeddedResourceAudit -c Release -- dist-wpf/app wpf-installer-audit/embedded-resources.json
-          if ($LASTEXITCODE -ne 0) { throw 'Embedded resource inventory failed' }
       - name: Validate isolated Windows reminder task registration
         shell: pwsh
         run: |
@@ -142,4 +135,41 @@ jobs:
         with:
           name: wpf-preview
           path: wpf-render/*.png
+          if-no-files-found: warn
+
+  embedded-resources:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate independent inventory and origin fixtures
+        shell: pwsh
+        run: |
+          dotnet run --project tools/EmbeddedResourceAudit -c Release -- --self-test
+          if ($LASTEXITCODE -ne 0) { throw 'Embedded resource fixture failed' }
+          python tools/test_resource_origin_candidates.py
+          if ($LASTEXITCODE -ne 0) { throw 'Origin fixture failed' }
+      - name: Publish actual preview independently of UI smoke
+        shell: pwsh
+        run: |
+          ./tools/build-wpf-preview.ps1 -SkipInstaller
+          if ($LASTEXITCODE -ne 0) { throw 'Preview publish failed' }
+      - name: Inventory and match exact source byte candidates
+        shell: pwsh
+        run: |
+          dotnet run --no-build --project tools/EmbeddedResourceAudit -c Release -- dist-wpf/app wpf-resource-audit/embedded-resources.json
+          if ($LASTEXITCODE -ne 0) { throw 'Embedded resource inventory failed' }
+          python tools/resource_origin_candidates.py --inventory wpf-resource-audit/embedded-resources.json --out wpf-resource-audit/origin-candidates.json
+          if ($LASTEXITCODE -ne 0) { throw 'Resource origin candidate audit failed' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: heritage-embedded-resource-audit
+          path: wpf-resource-audit/
           if-no-files-found: warn
