@@ -150,3 +150,7 @@ The current preview installer is not a rights-cleared release. Run `python tools
 
 ## FINAL sprint 2 — packed preview verification
 `python tools/release_payload.py audit --packed dist-wpf/app/data --out source-staging/payload-audit.json` independently verifies the full existing preview data against the current source inventory. `python tools/release_payload.py stage INVENTORY DECISIONS --out source-staging/review-candidate` stages only explicit retain proposals, without packing or publication. Empty proposals fail closed, original files remain intact. Neither command approves rights or creates a release. Embedded resources and final executable remain separate scope.
+
+## FINAL parallel P0 — embedded resource inventory
+
+`dotnet run --project tools/EmbeddedResourceAudit -c Release -- --self-test` tests raw managed resource enumeration and a real PE fixture. After publishing, `dotnet run --no-build --project tools/EmbeddedResourceAudit -c Release -- dist-wpf/app wpf-installer-audit/embedded-resources.json` inventories every file SHA-256, native PE resource leaves, managed manifest resources and encoded .resources entries without loading target assemblies or deserializing their values. Output must be outside scanned root and new. This is inventory only; source origin/rights mapping, BAML decoding, custom bundles, installer/installed comparison and explicit approval remain open. No source bytes or preview installer changed. Actual CI result pending.

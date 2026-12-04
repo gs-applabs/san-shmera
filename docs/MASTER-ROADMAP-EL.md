@@ -2,6 +2,10 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL parallel P0 — embedded resource inventory (04/12/2026)
+
+- Preserve current sprint 3 baseline 231/591 technical comparisons, 360 pending, no rights dispositions. Add read-only .NET PE metadata and native resource-directory scanner for actual published WPF payload, full loose file hashes and raw managed .resources entry hashes via GetResourceData (no target assembly execution/deserialization). Bounded traversal, collision and reparse-point rejection; report linked resources and opaque-format limitations explicitly. CI runs real managed fixture and malformed container test before scanning publish tree; retains JSON in existing installer audit. New CI not yet verified; no actual resource counts, origin mapping, installed comparison or distribution clearance claimed. No changes to corpus, installer, runtime or provider limits.
+
 ### FINAL SPRINT 3/8 — accessibility contracts and physical UI review (04/12/2026)
 
 - 35dedd69 exact checks initially 18/24 successful, six running, zero failures; rights/payload synthetic gate passed. WPF actual published payload verification still running at checkpoint. Pilot 47289483979 job 144894147286 PASS, 16 originals and 18 additional different-decoded-pixels, no provider stop. Exact artifact 15819572962 SHA256 fe14c1ee4cffecc96b8e18e6dc127ad18a4c5ded304d023779af9cc3a856a2c6 appended to registry. Cumulative 231/591 tasks, 216 pages, 360 pending; prior cycle retained at 68eaddde.
