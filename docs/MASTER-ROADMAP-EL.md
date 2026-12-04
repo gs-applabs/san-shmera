@@ -2,6 +2,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL rights closure 2/5 — concrete grouped dispositions (04/12/2026)
+
+- Directly reviewed all five retained source indexes: 546 distinct pages, 736 local references, 591 source/hash tasks. Eight pages with Restrictions plus thirteen additional pages with third-party claim warning in Credit; 21 pages, 23 tasks and 31 distinct local paths. Committed exact replacement/exclusion proposals for these pins, not infringement findings or rights approval.
+- Verified official Natural Earth public domain, Met basic metadata CC0, Pleiades CC BY 3.0. Propose retention for two exact pinned snapshots, defer Pleiades until attribution review. Project 23 derivative decisions and 31 image exclusions, 12 Synaxarion exclusions, 2 retain proposals and 1 deferred cultural file into existing digest-bound ledgers in CI. Source unchanged. No general approval of remaining images/texts, no installer cutover. Actual CI validation pending. Three remaining sessions under owner limit.
+
 ### FINAL rights closure 1/5 — scope rehearsal and installed byte proof (04/12/2026)
 
 - ea36829e embedded job 144903043398 PASS: five packages, five licence declarations, five exact runtime asset matches; 18 files, 10 PE, 55 resources, 7/73 exact source candidates. Main WPF build, smoke, payload verification, installer compile passed; installed long gate still running at checkpoint. No rights approvals. Latest known image checkpoint 246/591 (345 pending).

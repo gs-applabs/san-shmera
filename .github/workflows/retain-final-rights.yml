@@ -1,7 +1,7 @@
 name: Verify complete Commons evidence and derivative queue
 on:
   pull_request:
-    paths: ['tools/release_payload.py','tools/test_release_payload.py','tools/release_content_scope.py','tools/test_release_content_scope.py','tools/commons_cycle.py','tools/test_commons_cycle.py','tools/commons-cycle-registry.json','source-evidence/commons-pilot-46951945079/**','tools/extend_commons_pilots.py','tools/test_extend_commons_pilots.py','source-evidence/commons-pilot-46947241337/**','tools/multi_commons_pilot.py','tools/test_multi_commons_pilot.py','source-evidence/commons-pilot-46942091594/**','tools/cumulative_commons_pilots.py','tools/test_cumulative_commons_pilots.py','source-evidence/commons-pilot-46912819783/**','tools/combine_commons_pilots.py','tools/test_combine_commons_pilots.py','source-evidence/commons-pilot-46910414107/**','tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','tools/derivative_review_ledger.py','tools/derivative_review_workbench.py','tools/compare_derivative_originals.py','tools/test_compare_derivative_originals.py','tools/derivative_review_workbench.html','tools/test_derivative_review_workbench.py','tools/test_derivative_review_ledger.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
+    paths: ['tools/project_final_rights_proposals.py','docs/rights-closure-proposals.json','tools/rehearse_restricted_scope.py','tools/release_payload.py','tools/test_release_payload.py','tools/release_content_scope.py','tools/test_release_content_scope.py','tools/commons_cycle.py','tools/test_commons_cycle.py','tools/commons-cycle-registry.json','source-evidence/commons-pilot-46951945079/**','tools/extend_commons_pilots.py','tools/test_extend_commons_pilots.py','source-evidence/commons-pilot-46947241337/**','tools/multi_commons_pilot.py','tools/test_multi_commons_pilot.py','source-evidence/commons-pilot-46942091594/**','tools/cumulative_commons_pilots.py','tools/test_cumulative_commons_pilots.py','source-evidence/commons-pilot-46912819783/**','tools/combine_commons_pilots.py','tools/test_combine_commons_pilots.py','source-evidence/commons-pilot-46910414107/**','tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','tools/derivative_review_ledger.py','tools/derivative_review_workbench.py','tools/compare_derivative_originals.py','tools/test_compare_derivative_originals.py','tools/derivative_review_workbench.html','tools/test_derivative_review_workbench.py','tools/test_derivative_review_ledger.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
 permissions:
   contents: read
   actions: read
@@ -55,6 +55,9 @@ jobs:
           python -m unittest discover -s tools -p test_release_content_scope.py
           python -m unittest discover -s tools -p test_release_payload.py
           python tools/release_content_scope.py --out source-staging/derivative-review/release-scope
+      - name: Validate concrete rights proposals against exact queues
+        run: |
+          python tools/project_final_rights_proposals.py --queue source-staging/derivative-review/queue.json --inventory source-staging/derivative-review/release-scope/inventory.json --proposal docs/rights-closure-proposals.json --out source-staging/derivative-review/final-proposals
       - name: Verify original corpus unchanged
         run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
       - uses: actions/upload-artifact@v4
