@@ -1,0 +1,50 @@
+{
+  "purpose": "retained-source-evidence-review-only",
+  "publicReleaseApproved": false,
+  "actualReviewReplacements": 23,
+  "remaining": 8,
+  "successfulProfile": {
+    "run": 47336768176,
+    "job": 145054025205,
+    "artifact": 15844432000,
+    "sha256": "09352302ffca07304b1c5346d3eb147f3bd03102530f4ca278cde10b568cf5fe",
+    "innerSha256": "e7f0c59afb34d5c58dcf1f434ccbdc376623f53f20091bcde8529251b6f3b7c0",
+    "sourceFiles": 3536,
+    "reviewFiles": 3528,
+    "unchangedFiles": 3500,
+    "replaced": 23,
+    "excluded": 8
+  },
+  "materialization": {
+    "run": 47336768642,
+    "job": 145054027299,
+    "artifact": 15846381357,
+    "sha256": "96d9695c56f6005e329aaf19aad8d75a7c48ad10bdbaf697b2846a8cca656286"
+  },
+  "ucla": {
+    "run": 47336768284,
+    "job": 145054025934,
+    "artifact": 15844242145,
+    "sha256": "7f53eaf935a5b9013f9c28e315b4c981e287fa1f7ccaad60fca5de8ff85ed804",
+    "manifestSha256": "f71cb0b9bf14fb703daf7a30647192b00d1db2fa60575aa23968a5692fd7f2e2",
+    "manifestBytes": 1792,
+    "manifestId": "http://b1dbe4a0-443c-479f-bf0a-25c352df0d8f.iiif.library.ucla.edu/ark%3A%2F21198%2Fzz0002pwnh/manifest",
+    "label": "Hiroo Onada with councilman Gilbert Lindsay in the City Council Chamber in City Hall, Los Angeles, Calif., 1975",
+    "canvas": [
+      3974,
+      4235
+    ],
+    "hasItemLicense": false,
+    "hasImageLicense": false,
+    "hasPhotographer": false,
+    "disposition": "hold; exact item metadata lacks rights, no repeat"
+  },
+  "officialArchives": {
+    "run": 47336768664,
+    "job": 145054026842,
+    "artifact": 15846556108,
+    "sha256": "2170263402ea6f4a3906fa77bd58a0976d29a79d5c70157610f545da658e31e1",
+    "nixon": "unexpected contact sheet; received image not retained in old run",
+    "navy": "TLS certificate verification failed; no retry"
+  }
+}

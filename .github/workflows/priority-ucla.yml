@@ -1,7 +1,7 @@
-name: UCLA licensed Onoda priority image
+name: Retained UCLA Onoda evidence (rights hold)
 on:
   pull_request:
-    paths: ['tools/acquire_priority_ucla.py','tools/test_acquire_priority_ucla.py','.github/workflows/priority-ucla.yml']
+    paths: ['tools/verify_retained_ucla.py','source-evidence/priority-image-replacement/latest-results.json','.github/workflows/priority-ucla.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -15,22 +15,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: python -m pip install Pillow==12.2.0
-      - run: python tools/test_acquire_priority_ucla.py
-      - name: Acquire documented IIIF item only when explicit item rights are confirmed
+      - name: Verify retained manifest offline; no image acquisition
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p source-staging
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15834960247/zip" > source-staging/priority-22.zip
-          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15840681394/zip" > source-staging/priority-nara.zip
-          python tools/acquire_priority_ucla.py --prior source-staging/priority-22.zip --nara source-staging/priority-nara.zip --out source-staging/priority-ucla
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15844242145/zip" > source-staging/ucla-retained.zip
+          python tools/verify_retained_ucla.py --artifact source-staging/ucla-retained.zip
       - name: Preserve original data
         if: always()
         run: git diff --exit-code -- data cultural-data source-evidence
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: priority-ucla-review
-          path: source-staging/priority-ucla/
-          if-no-files-found: warn

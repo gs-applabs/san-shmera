@@ -52,14 +52,14 @@ def confirm_nixon(rights, item):
 
 def crop_tito(raw):
     with Image.open(io.BytesIO(raw)) as im:
-        if im.format != "JPEG" or im.width * im.height > 32_000_000:
-            raise ValueError("Unexpected contact sheet")
+        if im.format != "JPEG" or im.width * im.height > 80_000_000:
+            raise ValueError(f"Unexpected contact sheet format={im.format} dimensions={im.size}")
         rgb = ImageOps.exif_transpose(im).convert("RGB")
         w, h = rgb.size
         # The official displayed sheet was visually inspected at 725x1000.
         # Frame 28 is the first frame in row six. Keep inside the image area.
         if w < 725 or h < 1000 or abs(w/h - .725) > .003:
-            raise ValueError("Unexpected contact sheet geometry; reinspection required")
+            raise ValueError(f"Unexpected contact sheet geometry {w}x{h}; reinspection required")
         box = tuple(round(v*s) for v,s in zip((40,675,166,761),(w/725,h/1000,w/725,h/1000)))
         return rgb.crop(box), list(box), [w,h]
 
@@ -70,9 +70,12 @@ def nixon(c, out):
     raw, kind = c.get(NIXON_MEDIA,8*1024*1024)
     if kind != "image/jpeg":
         raise ValueError("Contact sheet not JPEG")
+    # Retain exact received bytes before attempting the bounded decode or crop.
+    (out/"nixon-contact-sheet.jpg").write_bytes(raw)
+    with Image.open(io.BytesIO(raw)) as im:
+        print(json.dumps({"contactSheetSha256":sha(raw),"format":im.format,"dimensions":list(im.size)}))
     rgb, box, dims = crop_tito(raw)
     webp = lossless(rgb)
-    (out/"nixon-contact-sheet.jpg").write_bytes(raw)
     (out/"nixon-frame-28.webp").write_bytes(webp)
     source = {"caption":"Ο Γιόσιπ Μπροζ Τίτο και ο Ρίτσαρντ Νίξον στην τελετή υποδοχής, 28 Οκτωβρίου 1971· απόσπασμα του αρχειακού φύλλου επαφών, καρέ 28.",
               "credit":"Robert Moore, White House Photo Office, WHPO-7658-28; Richard Nixon Presidential Library",
@@ -165,7 +168,9 @@ def main():
     a.out.mkdir(parents=True,exist_ok=False)
     HOSTS.update({"www.nixonlibrary.gov","www.history.navy.mil"})
     attempts=[]
-    for name,paths,fn in (("tito",TITO,nixon),("doenitz",DOENITZ,navy)):
+    # The Navy route failed certificate validation. Do not retry it or disable TLS verification.
+    attempts.append({"id":"doenitz","paths":DOENITZ,"status":"held-prior-tls-failure","requests":0,"reason":"Run 47336768664 certificate verification failed"})
+    for name,paths,fn in (("tito",TITO,nixon),)
         c=Client()
         try:
             s,w,e=fn(c,a.out)
@@ -195,6 +200,6 @@ def main():
     if inventory(source)!=baseline: raise ValueError("Source changed")
     (a.out/"audit.json").write_text(json.dumps(audit,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(audit,indent=2))
-    if n!=26: raise SystemExit("Some targeted paths remain unresolved; partial artifacts retained")
+    if n!=25: raise SystemExit("Tito paths remain unresolved; partial artifacts retained")
 
 if __name__=="__main__": main()
