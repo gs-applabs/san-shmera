@@ -1,0 +1,1021 @@
+{
+  "schemaVersion": 1,
+  "purpose": "independent-historical-synaxarion-editorial-candidates",
+  "publicReleaseApproved": false,
+  "source": {
+    "title": "Synaxarium Ecclesiae Constantinopolitanae",
+    "editor": "Hippolyte Delehaye",
+    "originalEdition": 1902,
+    "scanReprint": 1954,
+    "catalogue": "https://archive.org/details/DelehayeSynaxariumConstantinopolitanum",
+    "artifactId": 15825482136,
+    "ocrFile": "delehaye-1902-ocr.txt",
+    "ocrSha256": "df11361ff4d76de50776e24d4ca50e3cd3dc2f54ce16c193ff3decd9c297f62f",
+    "lineConvention": "1-based inclusive Python decode utf-8-sig splitlines, slice joined with LF, no terminal LF",
+    "rightsStatus": "historical source; scan-specific and editorial rights review pending"
+  },
+  "dateStatus": "modern fixed-date candidates, not independently verified against current Greece/Cyprus calendar or original scan page",
+  "editorialStatus": "new factual paraphrases checked against OCR excerpts; scan collation pending; not production data",
+  "entries": [
+    {
+      "date": "09-10",
+      "titleEl": "Αγίες Μηνοδώρα, Νυμφοδώρα και Μητροδώρα",
+      "titleEn": "Saints Menodora, Nymphodora and Metrodora",
+      "textEl": "Η διήγηση τιμά τρεις αδελφές που αρνήθηκαν να αποκηρύξουν τη χριστιανική πίστη και υπέστησαν διωγμό.",
+      "textEn": "The account commemorates three sisters who refused to renounce Christianity and suffered persecution.",
+      "sourceLines": {
+        "first": 8528,
+        "last": 8537,
+        "sha256": "42bdb62596fc34c2404e199d6edeb311f733fbf606c86ca9b6a9f5330dce0e91"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "09-11",
+      "titleEl": "Οσία Θεοδώρα της Αλεξανδρείας",
+      "titleEn": "Saint Theodora of Alexandria",
+      "textEl": "Το συναξάρι τοποθετεί τη Θεοδώρα στην εποχή του αυτοκράτορα Ζήνωνα και αναφέρει τον γάμο της με τον Παφνούτιο.",
+      "textEn": "The synaxarium places Theodora in the reign of Zeno and mentions her marriage to Paphnutius.",
+      "sourceLines": {
+        "first": 8745,
+        "last": 8754,
+        "sha256": "f3a5788d5df7d3d2adcc512d0682910253ac2e41177e16c2ef48dcaa2256ba17"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "09-13",
+      "titleEl": "Άγιος Κορνήλιος ο εκατόνταρχος",
+      "titleEn": "Saint Cornelius the Centurion",
+      "textEl": "Η μνήμη συνδέεται με τον εκατόνταρχο Κορνήλιο και όσους προσήλθαν στη χριστιανική πίστη μέσω αυτού.",
+      "textEn": "The commemoration concerns Cornelius the centurion and those who came to the Christian faith through him.",
+      "sourceLines": {
+        "first": 9088,
+        "last": 9097,
+        "sha256": "2d6e63ff8b2eafd43e8e3d47d19e9eabba6edbdd00ecf6f6f41818e8205046bc"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "09-15",
+      "titleEl": "Άγιος Νικήτας",
+      "titleEn": "Saint Nicetas",
+      "textEl": "Η παράδοση παρουσιάζει τον Νικήτα ως χριστιανό που μεγάλωσε στην περιοχή των Γότθων πέρα από τον Δούναβη.",
+      "textEn": "The tradition presents Nicetas as a Christian raised among the Goths beyond the Danube.",
+      "sourceLines": {
+        "first": 9620,
+        "last": 9629,
+        "sha256": "242e10bf9665081dc65652450157c686cf475b6bf751d6b4c9e2ba4b2a632d84"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "09-16",
+      "titleEl": "Αγία Ευφημία",
+      "titleEn": "Saint Euphemia",
+      "textEl": "Το κείμενο συνδέει το μαρτύριο της Ευφημίας με την εποχή του Διοκλητιανού και τον διοικητή Πρίσκο.",
+      "textEn": "The text associates Euphemia's martyrdom with the reign of Diocletian and the governor Priscus.",
+      "sourceLines": {
+        "first": 9794,
+        "last": 9803,
+        "sha256": "3ce9328fbf4ac37884c69efb47713269f1d3b059597ce83368c9b013306428cb"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "09-20",
+      "titleEl": "Άγιος Ευστάθιος και η οικογένειά του",
+      "titleEn": "Saint Eustathius and his family",
+      "textEl": "Η κοινή μνήμη περιλαμβάνει τον Ευστάθιο, τη Θεοπίστη και τα παιδιά τους.",
+      "textEn": "The shared commemoration includes Eustathius, Theopiste and their children.",
+      "sourceLines": {
+        "first": 10700,
+        "last": 10709,
+        "sha256": "957d00a6c201a713166feb88ebd56f90be41134b4d0deb06005f9154a4ae7781"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "09-28",
+      "titleEl": "Όσιος Χαρίτων",
+      "titleEn": "Saint Chariton",
+      "textEl": "Ο Χαρίτων παρουσιάζεται ως ομολογητής από το Ικόνιο της Λυκαονίας και καθοδηγητής της ερημικής ασκητικής ζωής.",
+      "textEn": "Chariton is presented as a confessor from Iconium in Lycaonia and a guide of desert ascetic life.",
+      "sourceLines": {
+        "first": 12600,
+        "last": 12609,
+        "sha256": "502f8e77c35101d0533745f908793d0fca836d73ab120c6c000ba7e7fdd12cc1"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-02",
+      "titleEl": "Άγιοι Κυπριανός και Ιουστίνη",
+      "titleEn": "Saints Cyprian and Justina",
+      "textEl": "Η διήγηση τιμά μαζί τον Κυπριανό και την Ιουστίνη και περιγράφει την παιδεία και την κοινωνική θέση του Κυπριανού.",
+      "textEn": "The account commemorates Cyprian and Justina together and describes Cyprian's education and social standing.",
+      "sourceLines": {
+        "first": 13395,
+        "last": 13404,
+        "sha256": "1e992acd721dd2f850cb61657b2cc2b9fe5f9f7efb131a499a7ad651678a0dd0"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-05",
+      "titleEl": "Αγία Χαριτίνη",
+      "titleEn": "Saint Charitina",
+      "textEl": "Η παράδοση αναφέρει ότι η Χαριτίνη, υπηρέτρια του Κλαυδιανού, καταγγέλθηκε στις αρχές επειδή οδηγούσε άλλους στη χριστιανική πίστη.",
+      "textEn": "According to the tradition, Charitina, a servant of Claudian, was denounced to the authorities for leading others to Christianity.",
+      "sourceLines": {
+        "first": 14069,
+        "last": 14078,
+        "sha256": "ff716f28a340d2864c27c4a63fc8fb1b8cc5466fdc815f85958b6ca26492a0bd"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-06",
+      "titleEl": "Απόστολος Θωμάς",
+      "titleEn": "Saint Thomas the Apostle",
+      "textEl": "Η συναξαριακή αφήγηση αποδίδει στον Θωμά κήρυγμα μεταξύ Πάρθων, Μήδων, Περσών και Ινδών.",
+      "textEn": "The synaxarial account attributes to Thomas preaching among Parthians, Medes, Persians and Indians.",
+      "sourceLines": {
+        "first": 14526,
+        "last": 14535,
+        "sha256": "b30b58f12a9ad7a3b7af91fbd381bf4566fd4a107aaa3a637ed11da289355e02"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-07",
+      "titleEl": "Άγιοι Σέργιος και Βάκχος",
+      "titleEn": "Saints Sergius and Bacchus",
+      "textEl": "Το κείμενο περιγράφει τον Σέργιο και τον Βάκχο ως αξιωματούχους της ίδιας στρατιωτικής σχολής που καταγγέλθηκαν για τη χριστιανική τους πίστη.",
+      "textEn": "The text describes Sergius and Bacchus as officers of the same military corps who were denounced for their Christianity.",
+      "sourceLines": {
+        "first": 14667,
+        "last": 14676,
+        "sha256": "a287d1dc74120d24020dcf4384052151c4884e1f8c1c935e1dc1bbfc25cd4857"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-11",
+      "titleEl": "Απόστολος Φίλιππος ο εκ των Επτά",
+      "titleEn": "Saint Philip the Evangelist",
+      "textEl": "Η εγγραφή αφορά τον Φίλιππο που μνημονεύεται στις Πράξεις των Αποστόλων, όχι τον ομώνυμο από τους Δώδεκα.",
+      "textEn": "The entry concerns Philip mentioned in Acts of the Apostles, not the apostle of the same name among the Twelve.",
+      "sourceLines": {
+        "first": 15653,
+        "last": 15662,
+        "sha256": "b09bc3064b72c437f5baeb0684c42ed1a5656701c6c7f930a2cd2a950bcd8eea"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-17",
+      "titleEl": "Προφήτης Ωσηέ",
+      "titleEn": "Prophet Hosea",
+      "textEl": "Το συναξάρι μνημονεύει τον προφήτη Ωσηέ και τον συνδέει με τη φυλή του Ισσάχαρ κατά την εκκλησιαστική παράδοση.",
+      "textEn": "The synaxarium commemorates Hosea and associates him with the tribe of Issachar according to ecclesiastical tradition.",
+      "sourceLines": {
+        "first": 16617,
+        "last": 16626,
+        "sha256": "08d07e1aabf5cbe8fd66db6b4175c66ddefd77b94bdbb9b6b231ea4d06c4959f"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-18",
+      "titleEl": "Ευαγγελιστής Λουκάς",
+      "titleEn": "Saint Luke the Evangelist",
+      "textEl": "Η παράδοση παρουσιάζει τον Λουκά ως καταγόμενο από την Αντιόχεια, ιατρό και γνώστη της ζωγραφικής.",
+      "textEn": "The tradition presents Luke as a native of Antioch, a physician and a practitioner of painting.",
+      "sourceLines": {
+        "first": 16913,
+        "last": 16922,
+        "sha256": "62f75632b3a92dc3ebcfa16d691156f5200dea235f8b75e21b04078e7eb2de67"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-22",
+      "titleEl": "Άγιος Αβέρκιος",
+      "titleEn": "Saint Abercius",
+      "textEl": "Ο Αβέρκιος τιμάται ως επίσκοπος της Ιεράπολης της Φρυγίας και ισαπόστολος.",
+      "textEn": "Abercius is commemorated as bishop of Hierapolis in Phrygia and as equal to the apostles.",
+      "sourceLines": {
+        "first": 17516,
+        "last": 17525,
+        "sha256": "f5fe1141970eac49667a82a0f4f79379e6c69a298cf3bdff872263c4568c023c"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-26",
+      "titleEl": "Άγιος Δημήτριος",
+      "titleEn": "Saint Demetrius",
+      "textEl": "Το κείμενο συνδέει τον Δημήτριο με τη Θεσσαλονίκη, τη διδασκαλία της χριστιανικής πίστης και την εποχή του Διοκλητιανού και του Μαξιμιανού.",
+      "textEn": "The text associates Demetrius with Thessaloniki, the teaching of Christianity, and the reigns of Diocletian and Maximian.",
+      "sourceLines": {
+        "first": 18341,
+        "last": 18350,
+        "sha256": "9082a5834f56f635c2567cf961769029bb42b9cf218b9c5874d0a18b3fb56662"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "10-28",
+      "titleEl": "Άγιοι Τερέντιος και Νεονίλλη",
+      "titleEn": "Saints Terentius and Neonilla",
+      "textEl": "Η εγγραφή τιμά τον Τερέντιο, τη Νεονίλλη και τα παιδιά τους ως οικογένεια μαρτύρων.",
+      "textEn": "The entry commemorates Terentius, Neonilla and their children as a family of martyrs.",
+      "sourceLines": {
+        "first": 18832,
+        "last": 18841,
+        "sha256": "9275947a41b41f47bbd220780eed2079b1d4807775316fdf224fab0923725ffd"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-03",
+      "titleEl": "Άγιοι Ακεψιμάς, Ιωσήφ και Αειθαλάς",
+      "titleEn": "Saints Acepsimas, Joseph and Aithalas",
+      "textEl": "Οι τρεις μάρτυρες παρουσιάζονται αντίστοιχα ως επίσκοπος, πρεσβύτερος και διάκονος στην Περσία της εποχής του Σαβωρίου.",
+      "textEn": "The three martyrs are presented respectively as bishop, priest and deacon in Persia during the reign of Shapur.",
+      "sourceLines": {
+        "first": 20188,
+        "last": 20197,
+        "sha256": "acbcffe49c6356cb8fc98ad156591959c6b0bab1b3305ab743128ee4f40ed50c"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-04",
+      "titleEl": "Άγιοι Νίκανδρος και Ερμαίος",
+      "titleEn": "Saints Nicander and Hermaeus",
+      "textEl": "Η πηγή μνημονεύει τον Νίκανδρο ως επίσκοπο Μύρων και τον Ερμαίο ως πρεσβύτερο.",
+      "textEn": "The source commemorates Nicander as bishop of Myra and Hermaeus as a priest.",
+      "sourceLines": {
+        "first": 20332,
+        "last": 20341,
+        "sha256": "ad1521dbe69a72b5b5fc412702264e8713626a398353b8c3cfa7701156a80b0a"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-07",
+      "titleEl": "Άγιος Ιέρων και οι συν αυτώ μάρτυρες",
+      "titleEn": "Saint Hieron and his fellow martyrs",
+      "textEl": "Η διήγηση τοποθετεί το μαρτύριο του Ιέρωνα και των συντρόφων του στη Μελιτηνή και στην εποχή του Διοκλητιανού και του Μαξιμιανού.",
+      "textEn": "The account places Hieron and his fellow martyrs in Melitene during the reigns of Diocletian and Maximian.",
+      "sourceLines": {
+        "first": 21069,
+        "last": 21078,
+        "sha256": "f04c9cb273bc3f82a188c113eee4ee1da53544cbe519376713d30d594f843ae1"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-10",
+      "titleEl": "Απόστολοι Ολυμπάς, Ροδίων, Σωσίπατρος, Τέρτιος, Έραστος και Κούαρτος",
+      "titleEn": "Apostles Olympas, Rhodion, Sosipater, Tertius, Erastus and Quartus",
+      "textEl": "Η κοινή μνήμη περιλαμβάνει έξι πρόσωπα της παράδοσης των Εβδομήκοντα Αποστόλων.",
+      "textEn": "The shared commemoration includes six figures of the tradition of the Seventy Apostles.",
+      "sourceLines": {
+        "first": 21773,
+        "last": 21782,
+        "sha256": "294e40c15c8650f90ab38c884c02eaf6adb6dbe37fbf82bdf982842728caa466"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-11",
+      "titleEl": "Άγιοι Μηνάς, Βίκτωρ και Βικέντιος",
+      "titleEn": "Saints Menas, Victor and Vincent",
+      "textEl": "Το συναξάρι ενώνει τη μνήμη τριών μαρτύρων και περιγράφει τον Μηνά ως στρατιώτη με καταγωγή από την Αίγυπτο.",
+      "textEn": "The synaxarium joins the commemoration of three martyrs and describes Menas as a soldier from Egypt.",
+      "sourceLines": {
+        "first": 21975,
+        "last": 21984,
+        "sha256": "b994298faf1a81bc5f682cc5f3c291e049683ea900a1dccb8080707f49a09fd6"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-12",
+      "titleEl": "Άγιος Ιωάννης ο Ελεήμων",
+      "titleEn": "Saint John the Merciful",
+      "textEl": "Ο Ιωάννης παρουσιάζεται ως Κύπριος, γιος του Επιφανίου, και πατριάρχης Αλεξανδρείας.",
+      "textEn": "John is presented as a Cypriot, son of Epiphanius, and patriarch of Alexandria.",
+      "sourceLines": {
+        "first": 22190,
+        "last": 22199,
+        "sha256": "ef4da61d1ab49eb711fc4d711869a48c87283932aa370e5d2ec7485bb110b730"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-13",
+      "titleEl": "Άγιος Ιωάννης ο Χρυσόστομος",
+      "titleEn": "Saint John Chrysostom",
+      "textEl": "Η εγγραφή μνημονεύει τον αρχιεπίσκοπο Κωνσταντινουπόλεως και εξηγεί τη χωριστή εορτή του, επειδή η κοίμησή του συνέπεσε με την Ύψωση του Σταυρού.",
+      "textEn": "The entry commemorates the archbishop of Constantinople and explains his separate feast because his death coincided with the Exaltation of the Cross.",
+      "sourceLines": {
+        "first": 22357,
+        "last": 22366,
+        "sha256": "43209ca1807b0ac68ab322ac1e35ce9097c85e763e5690193757aa296fa0b928"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-16",
+      "titleEl": "Ευαγγελιστής Ματθαίος",
+      "titleEn": "Saint Matthew the Evangelist",
+      "textEl": "Η μνήμη αφορά τον απόστολο και ευαγγελιστή Ματθαίο, που ονομάζεται επίσης Λευί.",
+      "textEn": "The commemoration concerns Matthew the apostle and evangelist, also called Levi.",
+      "sourceLines": {
+        "first": 23044,
+        "last": 23053,
+        "sha256": "aa50c15c1f77de1f48facd3532d7603ac99a080fe85c436a0ecfc0f7066a18d8"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-20",
+      "titleEl": "Όσιος Γρηγόριος ο Δεκαπολίτης",
+      "titleEn": "Saint Gregory of Decapolis",
+      "textEl": "Η πηγή τοποθετεί τον Γρηγόριο στην περίοδο της Εικονομαχίας και αναφέρει ως γενέτειρά του την Ειρηνούπολη της Δεκαπόλεως.",
+      "textEn": "The source places Gregory in the period of Iconoclasm and names Irenopolis of Decapolis as his birthplace.",
+      "sourceLines": {
+        "first": 23868,
+        "last": 23877,
+        "sha256": "52b81750b8b7af05848b51c02e0814fec44ea3c691d427b8c49952b78efe7d70"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-23",
+      "titleEl": "Άγιος Γρηγόριος Ακραγαντίνων",
+      "titleEn": "Saint Gregory of Agrigentum",
+      "textEl": "Το κείμενο μνημονεύει τον Γρηγόριο ως επίσκοπο Ακραγαντίνων και αναφέρει τους γονείς του, Χαρίτωνα και Θεοδότη.",
+      "textEn": "The text commemorates Gregory as bishop of Agrigentum and names his parents Chariton and Theodote.",
+      "sourceLines": {
+        "first": 24715,
+        "last": 24724,
+        "sha256": "3d7972b66c81989c787e47630f79768e855eb2061c55cc11a1313103d1974f73"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-26",
+      "titleEl": "Όσιος Αλύπιος ο Κιονίτης",
+      "titleEn": "Saint Alypius the Stylite",
+      "textEl": "Ο Αλύπιος παρουσιάζεται ως ασκητής από την Αδριανούπολη της Παφλαγονίας, στην εποχή του Ηρακλείου.",
+      "textEn": "Alypius is presented as an ascetic from Adrianopolis in Paphlagonia during the reign of Heraclius.",
+      "sourceLines": {
+        "first": 25195,
+        "last": 25204,
+        "sha256": "d7b6ae3c0bc42e587fc403d1b74db07a260a72a6286ff687fb2097bcd5621877"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-27",
+      "titleEl": "Άγιος Ιάκωβος ο Πέρσης",
+      "titleEn": "Saint James the Persian",
+      "textEl": "Η διήγηση αναφέρει την απομάκρυνση του Ιακώβου από τη χριστιανική πίστη και την επιστροφή του με την παρότρυνση της μητέρας και της συζύγου του.",
+      "textEn": "The account describes James's departure from Christianity and his return at the urging of his mother and wife.",
+      "sourceLines": {
+        "first": 25366,
+        "last": 25375,
+        "sha256": "0d2408691809132117251d14eecca582cf2b8ab0722ade2653cce813fe452954"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "11-29",
+      "titleEl": "Άγιος Φιλούμενος",
+      "titleEn": "Saint Philumenus",
+      "textEl": "Ο Φιλούμενος παρουσιάζεται ως καταγόμενος από τη Λυκαονία και έμπορος σίτου στην εποχή του Αυρηλιανού.",
+      "textEn": "Philumenus is presented as a native of Lycaonia and a grain merchant during the reign of Aurelian.",
+      "sourceLines": {
+        "first": 25712,
+        "last": 25721,
+        "sha256": "bc6d0409fc37751bf252dff8872f7f9654b5577f6a8d1f993b68da67121d4eec"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "12-04",
+      "titleEl": "Αγία Βαρβάρα",
+      "titleEn": "Saint Barbara",
+      "textEl": "Η συναξαριακή παράδοση παρουσιάζει τη Βαρβάρα ως κόρη του Διοσκόρου, ο οποίος την κρατούσε απομονωμένη σε πύργο.",
+      "textEn": "The synaxarial tradition presents Barbara as the daughter of Dioscorus, who kept her secluded in a tower.",
+      "sourceLines": {
+        "first": 26647,
+        "last": 26656,
+        "sha256": "b4cf3ca72f9a3830c66c6266c233845426946701adb71e6d9d4cc39633e1d33c"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "12-06",
+      "titleEl": "Άγιος Νικόλαος",
+      "titleEn": "Saint Nicholas",
+      "textEl": "Η εγγραφή τιμά τον Νικόλαο ως αρχιεπίσκοπο Μύρων της Λυκίας και αναφέρει την προηγούμενη μοναχική του ζωή.",
+      "textEn": "The entry commemorates Nicholas as archbishop of Myra in Lycia and mentions his earlier monastic life.",
+      "sourceLines": {
+        "first": 26929,
+        "last": 26938,
+        "sha256": "a985372751b7fe2f0c2c0561594b4962d27eef184c97d38ca57ab1d909ead088"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "12-13",
+      "titleEl": "Άγιοι Ευστράτιος, Αυξέντιος, Ευγένιος, Μαρδάριος και Ορέστης",
+      "titleEn": "Saints Eustratius, Auxentius, Eugenius, Mardarius and Orestes",
+      "textEl": "Το κείμενο τιμά πέντε μάρτυρες κατά τους διωγμούς της εποχής του Διοκλητιανού και του Μαξιμιανού.",
+      "textEn": "The text commemorates five martyrs during the persecutions under Diocletian and Maximian.",
+      "sourceLines": {
+        "first": 28360,
+        "last": 28369,
+        "sha256": "b4e8f42c87f236a9dec17a2faf64e04751286815a3f59a6f67ea753c0939a7ff"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "12-17",
+      "titleEl": "Προφήτης Δανιήλ και οι τρεις Παίδες",
+      "titleEn": "Prophet Daniel and the Three Holy Youths",
+      "textEl": "Η κοινή μνήμη περιλαμβάνει τον Δανιήλ και τους Ανανία, Αζαρία και Μισαήλ, με αναφορά στην αιχμαλωσία των Ιουδαίων.",
+      "textEn": "The shared commemoration includes Daniel and Hananiah, Azariah and Mishael, with reference to the captivity of the Jews.",
+      "sourceLines": {
+        "first": 29330,
+        "last": 29339,
+        "sha256": "8422699585ce4aae3eaf4c002d0abd7a631b42f67877059303faa01bee0fce19"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "12-19",
+      "titleEl": "Άγιος Βονιφάτιος",
+      "titleEn": "Saint Boniface",
+      "textEl": "Η αφήγηση τοποθετεί τον Βονιφάτιο στην εποχή του Διοκλητιανού και τον συνδέει με την Αγλαΐδα στη Ρώμη.",
+      "textEn": "The account places Boniface in the reign of Diocletian and associates him with Aglais in Rome.",
+      "sourceLines": {
+        "first": 29984,
+        "last": 29993,
+        "sha256": "8dfbe0bb8de509bd0e34628321aa9f3ced8eedffb1c92607d882154bbd61487d"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "12-24",
+      "titleEl": "Αγία Ευγενία",
+      "titleEn": "Saint Eugenia",
+      "textEl": "Η εγγραφή μνημονεύει την οσιομάρτυρα Ευγενία μαζί με όσους τιμώνται με αυτήν.",
+      "textEn": "The entry commemorates Eugenia, the venerable martyr, together with those honoured alongside her.",
+      "sourceLines": {
+        "first": 30956,
+        "last": 30965,
+        "sha256": "fc4a1233602da2ef4db5133e305b76f6d53f4ede0887cc70cf3180e80d7af70d"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "01-09",
+      "titleEl": "Άγιος Πολύευκτος",
+      "titleEn": "Saint Polyeuctus",
+      "textEl": "Ο Πολύευκτος παρουσιάζεται ως στρατιώτης στη Μελιτηνή της Αρμενίας που μαρτύρησε για τη χριστιανική πίστη.",
+      "textEn": "Polyeuctus is presented as a soldier in Melitene of Armenia who suffered martyrdom for the Christian faith.",
+      "sourceLines": {
+        "first": 33852,
+        "last": 33861,
+        "sha256": "7f3d17be27c7ce806dfa4a850bc5a6365262ef6144eb63a403f1afcabc55ff9e"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "01-10",
+      "titleEl": "Άγιος Γρηγόριος Νύσσης",
+      "titleEn": "Saint Gregory of Nyssa",
+      "textEl": "Το κείμενο μνημονεύει τον Γρηγόριο ως επίσκοπο Νύσσης, αδελφό του Μεγάλου Βασιλείου και άνθρωπο με ιδιαίτερη λόγια κατάρτιση.",
+      "textEn": "The text commemorates Gregory as bishop of Nyssa, brother of Basil the Great and a man of distinguished learning.",
+      "sourceLines": {
+        "first": 34063,
+        "last": 34072,
+        "sha256": "88095d805879031c97d4f66a8947322d232a756e8803c8048c29250bb16d692c"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "01-17",
+      "titleEl": "Μέγας Αντώνιος",
+      "titleEn": "Saint Anthony the Great",
+      "textEl": "Η πηγή παρουσιάζει τον Αντώνιο ως Αιγύπτιο, μεγαλωμένο σε χριστιανική οικογένεια, και αποδίδει τη συγγραφή του βίου του στον Μέγα Αθανάσιο.",
+      "textEn": "The source presents Anthony as an Egyptian raised in a Christian family and attributes his biography to Athanasius the Great.",
+      "sourceLines": {
+        "first": 35206,
+        "last": 35215,
+        "sha256": "79340f02696fa8810dcc98b0893016361116e762a53568072bd99b704e1aca3b"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "01-18",
+      "titleEl": "Άγιοι Αθανάσιος και Κύριλλος Αλεξανδρείας",
+      "titleEn": "Saints Athanasius and Cyril of Alexandria",
+      "textEl": "Η κοινή μνήμη αφορά δύο αρχιεπισκόπους Αλεξανδρείας. Για τον Αθανάσιο αναφέρονται η Σύνοδος της Νίκαιας και οι εξορίες του.",
+      "textEn": "The commemoration honours two archbishops of Alexandria. The account mentions Athanasius's role at Nicaea and his exiles.",
+      "sourceLines": {
+        "first": 35379,
+        "last": 35388,
+        "sha256": "976e7449ddc1341f7f1260c7ecd8b9bc64ce05096835ff0e5b40264330892ec4"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "01-19",
+      "titleEl": "Όσιος Μακάριος ο Αιγύπτιος",
+      "titleEn": "Saint Macarius of Egypt",
+      "textEl": "Ο Μακάριος μνημονεύεται ως Αιγύπτιος αναχωρητής που αφοσιώθηκε από νεαρή ηλικία στην ενάρετη ζωή.",
+      "textEn": "Macarius is commemorated as an Egyptian hermit devoted to a virtuous life from an early age.",
+      "sourceLines": {
+        "first": 35560,
+        "last": 35569,
+        "sha256": "937ff2b7a715349f3a5922b5b72ec18e80a6a6413f9b8d077fd24e5a3ae247dc"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "01-20",
+      "titleEl": "Μέγας Ευθύμιος",
+      "titleEn": "Saint Euthymius the Great",
+      "textEl": "Ο Ευθύμιος παρουσιάζεται ως πρεσβύτερος και δάσκαλος της ερημικής ζωής, καταγόμενος από τη Μελιτηνή της Αρμενίας.",
+      "textEn": "Euthymius is presented as a priest and teacher of desert life from Melitene in Armenia.",
+      "sourceLines": {
+        "first": 35863,
+        "last": 35872,
+        "sha256": "b16bf94f731a2678078a25f35f5b9bd3c5269a8ef2b3c4602964379d9ac9d296"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "01-21",
+      "titleEl": "Όσιος Μάξιμος ο Ομολογητής",
+      "titleEn": "Saint Maximus the Confessor",
+      "textEl": "Το κείμενο αναφέρει την προηγούμενη σταδιοδρομία του Μαξίμου στη διοίκηση και τη συμμετοχή του στις αυτοκρατορικές διαβουλεύσεις.",
+      "textEn": "The text recounts Maximus's earlier administrative career and participation in imperial deliberations.",
+      "sourceLines": {
+        "first": 36181,
+        "last": 36190,
+        "sha256": "a347c413b57bac424b5b6b3792fa140a522a052f203b2bfd0772bf8f023a0883"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "01-28",
+      "titleEl": "Όσιος Εφραίμ ο Σύρος",
+      "titleEn": "Saint Ephrem the Syrian",
+      "textEl": "Η πηγή περιγράφει τον Εφραίμ ως Σύρο ασκητή που καθοδηγούσε άλλους μέσα από τα συγγράμματά του.",
+      "textEn": "The source describes Ephrem as a Syrian ascetic who guided others through his writings.",
+      "sourceLines": {
+        "first": 37575,
+        "last": 37584,
+        "sha256": "ac35eb8f92fb20519d41d4645d5fdb96c418fdd8909e91c888cd8a0f04efadd2"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "02-03",
+      "titleEl": "Δίκαιος Συμεών και προφήτιδα Άννα",
+      "titleEn": "Righteous Simeon and Anna the Prophetess",
+      "textEl": "Η κοινή μνήμη συνδέεται με την υποδοχή του Χριστού από τον Συμεών και την προφήτιδα Άννα.",
+      "textEn": "The shared commemoration recalls Simeon's reception of Christ and Anna the Prophetess.",
+      "sourceLines": {
+        "first": 38430,
+        "last": 38439,
+        "sha256": "4e095270cf4d8e1367c2f956aa04a75e0efbadd3ad3bbea19d3f1925888ae826"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "02-06",
+      "titleEl": "Άγιος Βουκόλος",
+      "titleEn": "Saint Bucolus",
+      "textEl": "Η ιστορική εγγραφή μνημονεύει τον Βουκόλο ως επίσκοπο Σμύρνης.",
+      "textEn": "The historical entry commemorates Bucolus as bishop of Smyrna.",
+      "sourceLines": {
+        "first": 38846,
+        "last": 38855,
+        "sha256": "eb72e7bef406ef90043a5c63cb4ae3798599816a7d0afea3e05be887fec1d393"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "02-07",
+      "titleEl": "Άγιος Παρθένιος Λαμψάκου",
+      "titleEn": "Saint Parthenius of Lampsacus",
+      "textEl": "Ο Παρθένιος παρουσιάζεται ως επίσκοπος Λαμψάκου και γιος διακόνου στην εποχή του Μεγάλου Κωνσταντίνου.",
+      "textEn": "Parthenius is presented as bishop of Lampsacus and the son of a deacon in the time of Constantine the Great.",
+      "sourceLines": {
+        "first": 39017,
+        "last": 39026,
+        "sha256": "69071d9a7531ea56b6fce363504978badb8a74149d715958cff3ce80df3201a3"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "02-14",
+      "titleEl": "Όσιος Αυξέντιος",
+      "titleEn": "Saint Auxentius",
+      "textEl": "Η αφήγηση αναφέρει την αποχώρηση του Αυξεντίου από την υπηρεσία του για μοναχική ζωή και την αποδοχή της Συνόδου της Χαλκηδόνας.",
+      "textEn": "The account describes Auxentius leaving his service for monastic life and accepting the Council of Chalcedon.",
+      "sourceLines": {
+        "first": 40192,
+        "last": 40201,
+        "sha256": "a6d03fe26c22a2cf533e7a21528d65b8fb708c257820fb309a8b82343539b5aa"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "02-25",
+      "titleEl": "Άγιος Ταράσιος",
+      "titleEn": "Saint Tarasius",
+      "textEl": "Ο Ταράσιος μνημονεύεται ως πατριάρχης Κωνσταντινουπόλεως και υποστηρικτής της τιμής των ιερών εικόνων.",
+      "textEn": "Tarasius is commemorated as patriarch of Constantinople and a defender of the veneration of sacred images.",
+      "sourceLines": {
+        "first": 41972,
+        "last": 41981,
+        "sha256": "f5739b1e6d5a83aba029ddc645d6cddda7fdac420fe9fc433f8447b1aecb65a6"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "02-26",
+      "titleEl": "Άγιος Πορφύριος Γάζης",
+      "titleEn": "Saint Porphyrius of Gaza",
+      "textEl": "Το συναξάρι αναφέρει την καταγωγή του Πορφυρίου από τη Θεσσαλονίκη, την ασκητική ζωή του στην Αίγυπτο και τη χειροτονία του στην Ιερουσαλήμ.",
+      "textEn": "The synaxarium mentions Porphyrius's Thessalonian origins, ascetic life in Egypt and ordination in Jerusalem.",
+      "sourceLines": {
+        "first": 42112,
+        "last": 42121,
+        "sha256": "01b834f5025256f168e3f0b30a1652e54d312465bb3226ac21f2dd56fe5c7db7"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "03-11",
+      "titleEl": "Άγιος Σωφρόνιος Ιεροσολύμων",
+      "titleEn": "Saint Sophronius of Jerusalem",
+      "textEl": "Ο Σωφρόνιος παρουσιάζεται ως καταγόμενος από τη Δαμασκό, με ελληνική και χριστιανική παιδεία και ασκητική πορεία.",
+      "textEn": "Sophronius is presented as a native of Damascus with Greek and Christian learning and an ascetic vocation.",
+      "sourceLines": {
+        "first": 44610,
+        "last": 44619,
+        "sha256": "f0bfe506ef3ad3da788797f354f96476a82c3acf14dd21fddc342f0eb6aa2d1e"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "03-12",
+      "titleEl": "Όσιος Θεοφάνης ο Ομολογητής",
+      "titleEn": "Saint Theophanes the Confessor",
+      "textEl": "Η εγγραφή μνημονεύει τον Θεοφάνη τον Ομολογητή και τη σύνδεσή του με τη Σιγριανή και τον Μεγάλο Αγρό.",
+      "textEn": "The entry commemorates Theophanes the Confessor and his association with Sigriane and Megas Agros.",
+      "sourceLines": {
+        "first": 44800,
+        "last": 44809,
+        "sha256": "6d1511064be6779218c26fad909dec90e2980a0a35a7a5cc127333f3f8fee3f2"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "03-17",
+      "titleEl": "Άγιος Αλέξιος ο άνθρωπος του Θεού",
+      "titleEn": "Saint Alexius the Man of God",
+      "textEl": "Η διήγηση παρουσιάζει τον Αλέξιο ως γόνο εύπορης ρωμαϊκής οικογένειας που εγκατέλειψε τον οίκο του και έζησε με φτώχεια στην Έδεσσα.",
+      "textEn": "The account presents Alexius as the son of a wealthy Roman family who left his home and lived in poverty at Edessa.",
+      "sourceLines": {
+        "first": 45738,
+        "last": 45747,
+        "sha256": "ef556c5edb24603074bd3305343e9df41c09d269f7186080af97f56e18d264cb"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "03-30",
+      "titleEl": "Όσιος Ιωάννης της Κλίμακος",
+      "titleEn": "Saint John Climacus",
+      "textEl": "Ο Ιωάννης μνημονεύεται ως συγγραφέας της Κλίμακας και ασκητής που προσήλθε σε νεαρή ηλικία στο όρος Σινά.",
+      "textEn": "John is commemorated as author of the Ladder and an ascetic who came to Mount Sinai in his youth.",
+      "sourceLines": {
+        "first": 47713,
+        "last": 47722,
+        "sha256": "6c215026fb40db09da13a917f429027e557556e74b93186e19a57062e65d5266"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "04-01",
+      "titleEl": "Οσία Μαρία η Αιγυπτία",
+      "titleEn": "Saint Mary of Egypt",
+      "textEl": "Η παράδοση περιγράφει τη μετάνοια της Μαρίας, η οποία επικαλέστηκε τη βοήθεια της Θεοτόκου για να αλλάξει τη ζωή της.",
+      "textEn": "The tradition describes Mary's repentance and her appeal to the Mother of God for help in changing her life.",
+      "sourceLines": {
+        "first": 48095,
+        "last": 48104,
+        "sha256": "0ab4d9958710ccf9d4e46e4b3e54c0488fd9af1458b407da19a53167daf82e55"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "04-06",
+      "titleEl": "Άγιος Ευτύχιος Κωνσταντινουπόλεως",
+      "titleEn": "Saint Eutychius of Constantinople",
+      "textEl": "Ο Ευτύχιος μνημονεύεται ως αρχιεπίσκοπος με καταγωγή από τη Φρυγία κατά την εποχή του Ιουστινιανού.",
+      "textEn": "Eutychius is commemorated as an archbishop from Phrygia in the reign of Justinian.",
+      "sourceLines": {
+        "first": 48819,
+        "last": 48828,
+        "sha256": "52b9597d113bc856bfd5e6a3fd017636259d7bf263edf018ab7220c8b1055eb6"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "05-02",
+      "titleEl": "Άγιος Αθανάσιος Αλεξανδρείας",
+      "titleEn": "Saint Athanasius of Alexandria",
+      "textEl": "Η πηγή θυμίζει την υπεράσπιση της πίστης από τον Αθανάσιο και τις επανειλημμένες εξορίες και κατηγορίες που υπέστη.",
+      "textEn": "The source recalls Athanasius's defence of the faith and the repeated exiles and accusations he endured.",
+      "sourceLines": {
+        "first": 53344,
+        "last": 53353,
+        "sha256": "e042c5759312fae56cbefa8d4d0c45ac4e403cdd08470f74d30d5fb915667ab6"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "05-23",
+      "titleEl": "Άγιος Μιχαήλ Συνάδων",
+      "titleEn": "Saint Michael of Synnada",
+      "textEl": "Ο Μιχαήλ παρουσιάζεται ως επίσκοπος Συνάδων και ομολογητής που υπερασπίστηκε την εκκλησιαστική πίστη.",
+      "textEn": "Michael is presented as bishop of Synnada and a confessor who defended the faith of the Church.",
+      "sourceLines": {
+        "first": 57750,
+        "last": 57759,
+        "sha256": "7c9090da869ef5363f0dac10ee77861b7e17ada73d9ad0e57bb1661858040419"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "06-04",
+      "titleEl": "Άγιος Μητροφάνης",
+      "titleEn": "Saint Metrophanes",
+      "textEl": "Το κείμενο συνδέει τον πατριάρχη Μητροφάνη με την εποχή του Μεγάλου Κωνσταντίνου και αναφέρει τον πατέρα του Δομέτιο.",
+      "textEn": "The text associates Patriarch Metrophanes with the reign of Constantine the Great and names his father Dometius.",
+      "sourceLines": {
+        "first": 59270,
+        "last": 59279,
+        "sha256": "01a496216e56441ee368fbef83c8df60fc14f70fe7f5093da14b287c3070c2a2"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "06-12",
+      "titleEl": "Όσιος Ονούφριος",
+      "titleEn": "Saint Onuphrius",
+      "textEl": "Ο Ονούφριος παρουσιάζεται ως Αιγύπτιος μοναχός που εγκατέλειψε το κοινόβιο για την έρημο και συναντήθηκε με τον μοναχό Παφνούτιο.",
+      "textEn": "Onuphrius is presented as an Egyptian monk who left communal life for the desert and encountered the monk Paphnutius.",
+      "sourceLines": {
+        "first": 60432,
+        "last": 60441,
+        "sha256": "01908e3076009c257a89c1ee67cb9057ab63e2452a7952202d8c84f9249dcbef"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "06-16",
+      "titleEl": "Άγιος Τύχων Αμαθούντος",
+      "titleEn": "Saint Tychon of Amathus",
+      "textEl": "Η εγγραφή μνημονεύει τον Τύχωνα ως επίσκοπο Αμαθούντος της Κύπρου με γνώση των ιερών γραφών.",
+      "textEn": "The entry commemorates Tychon as bishop of Amathus in Cyprus, learned in the sacred scriptures.",
+      "sourceLines": {
+        "first": 60859,
+        "last": 60868,
+        "sha256": "e654c452ad3fccd33dee641d26d144c3d02697b5ca392c127ac08723a01b6d6f"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "06-26",
+      "titleEl": "Όσιος Δαβίδ Θεσσαλονίκης",
+      "titleEn": "Saint David of Thessalonica",
+      "textEl": "Η συναξαριακή αφήγηση περιγράφει τον Δαβίδ ως ασκητή που έζησε σε αμυγδαλιά και δίδασκε όσους τον επισκέπτονταν.",
+      "textEn": "The synaxarial account describes David as an ascetic who lived in an almond tree and instructed his visitors.",
+      "sourceLines": {
+        "first": 62522,
+        "last": 62531,
+        "sha256": "d52277e4a339a1611adb3b1bb2b23a28da7c0f50c808b3fc0c352a99722194ff"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "07-06",
+      "titleEl": "Όσιος Σισώης",
+      "titleEn": "Saint Sisoes the Great",
+      "textEl": "Η παράδοση εξυμνεί την άσκηση και την ταπεινοφροσύνη του Σισώη.",
+      "textEn": "The tradition praises Sisoes's ascetic devotion and humility.",
+      "sourceLines": {
+        "first": 64622,
+        "last": 64631,
+        "sha256": "c0755410fe32e6f33184622386d119b7ee224d736bb1c0517c0a13711db4db9e"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "07-19",
+      "titleEl": "Οσία Μακρίνα",
+      "titleEn": "Saint Macrina",
+      "textEl": "Η Μακρίνα, αδελφή του Μεγάλου Βασιλείου, παρουσιάζεται να επιλέγει να μην παντρευτεί μετά τον θάνατο του μνηστήρα της.",
+      "textEn": "Macrina, sister of Basil the Great, is presented as choosing not to marry after her betrothed died.",
+      "sourceLines": {
+        "first": 66675,
+        "last": 66684,
+        "sha256": "816eecfd093494f50615f9e621dbd9cbb7ab92b5c5d0cd4b21bfb4ef92514783"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "07-21",
+      "titleEl": "Προφήτης Ιεζεκιήλ",
+      "titleEn": "Prophet Ezekiel",
+      "textEl": "Η εγγραφή συνδέει τον Ιεζεκιήλ με την ιερατική καταγωγή του και την προφητική δράση κατά την αιχμαλωσία.",
+      "textEn": "The entry associates Ezekiel with his priestly ancestry and prophetic activity during the captivity.",
+      "sourceLines": {
+        "first": 66880,
+        "last": 66889,
+        "sha256": "e0ee52445f59c5fb02ad87cd1ee65b9f315cb58533407b3e9fd308e00d17d86b"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "07-22",
+      "titleEl": "Αγία Μαρία η Μαγδαληνή",
+      "titleEn": "Saint Mary Magdalene",
+      "textEl": "Η παράδοση παρουσιάζει τη Μαρία από τα Μάγδαλα ως μαθήτρια του Χριστού, μυροφόρο και μάρτυρα της Ανάστασης.",
+      "textEn": "The tradition presents Mary of Magdala as a follower of Christ, myrrh-bearer and witness to the Resurrection.",
+      "sourceLines": {
+        "first": 67053,
+        "last": 67062,
+        "sha256": "f196f9363c8153c7970bb446765bc6758bc0b3a131df5b882690334e85e0773a"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "07-31",
+      "titleEl": "Όσιος Ευδόκιμος",
+      "titleEn": "Saint Eudocimus",
+      "textEl": "Η πηγή τοποθετεί τον Ευδόκιμο στην εποχή του Θεοφίλου και αναφέρει τους Καππαδόκες γονείς του, Βασίλειο και Ευδοκία.",
+      "textEn": "The source places Eudocimus in the reign of Theophilus and names his Cappadocian parents Basil and Eudocia.",
+      "sourceLines": {
+        "first": 68886,
+        "last": 68895,
+        "sha256": "6ecccb077f8edea6609c97fc0862198e851a9ed734087b9541cd56830e9bdd6e"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "08-08",
+      "titleEl": "Άγιος Αιμιλιανός Κυζίκου",
+      "titleEn": "Saint Emilian of Cyzicus",
+      "textEl": "Ο Αιμιλιανός μνημονεύεται ως επίσκοπος Κυζίκου που υπέστη διώξεις και εξορία για την τιμή των εικόνων.",
+      "textEn": "Emilian is commemorated as bishop of Cyzicus who suffered persecution and exile for venerating sacred images.",
+      "sourceLines": {
+        "first": 70312,
+        "last": 70321,
+        "sha256": "b4feafe94fa53104d132384740b3388fa2131e5c8e3f24a4c04094c949602535"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "08-14",
+      "titleEl": "Προφήτης Μιχαίας",
+      "titleEn": "Prophet Micah",
+      "textEl": "Η συναξαριακή παράδοση μνημονεύει τον Μιχαία και την προφητική δράση του στην εποχή των αρχαίων βασιλέων.",
+      "textEn": "The synaxarial tradition commemorates Micah and his prophetic activity in the age of the ancient kings.",
+      "sourceLines": {
+        "first": 71364,
+        "last": 71373,
+        "sha256": "b3392bfb42a25f30256ac4e035c0603197c94fa89b74f325b94d7f747fd28c6c"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "08-21",
+      "titleEl": "Απόστολος Θαδδαίος",
+      "titleEn": "Saint Thaddaeus the Apostle",
+      "textEl": "Η εγγραφή παρουσιάζει τον Θαδδαίο από την Έδεσσα ως έναν από τους Εβδομήκοντα, που άκουσε το κήρυγμα του Ιωάννη του Βαπτιστή.",
+      "textEn": "The entry presents Thaddaeus of Edessa as one of the Seventy who heard the preaching of John the Baptist.",
+      "sourceLines": {
+        "first": 73071,
+        "last": 73080,
+        "sha256": "c4050c17255c7d25156eb4de44ea53935b1c4f83de87944ba9fa900e389a7f4c"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    },
+    {
+      "date": "08-25",
+      "titleEl": "Απόστολος Τίτος",
+      "titleEn": "Saint Titus the Apostle",
+      "textEl": "Ο Τίτος μνημονεύεται ως μαθητής του αποστόλου Παύλου και επίσκοπος Γόρτυνας της Κρήτης.",
+      "textEn": "Titus is commemorated as a disciple of the apostle Paul and bishop of Gortyn in Crete.",
+      "sourceLines": {
+        "first": 73871,
+        "last": 73880,
+        "sha256": "ea67a26f5bde9d3db14529d7c33bfc7ec8931fab708071816c98946566f95f5b"
+      },
+      "dateStatus": "candidate",
+      "scanCollation": "pending"
+    }
+  ],
+  "priorEvidence": {
+    "commit": "945710a83e30d6e7197ecc257e6013322a54cd09",
+    "runId": 47315266474,
+    "artifactId": 15829808329,
+    "artifactSha256": "988014015cfb7b5c2e3ea294020bf7c2387d5aa9653aff3dcdbfa35f7e6ba622"
+  }
+}

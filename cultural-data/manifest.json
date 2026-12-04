@@ -4,6 +4,19 @@
   "publicReleaseApproved": false,
   "files": [
     {
+      "sourceId": "EXT-01",
+      "file": "places.csv",
+      "sha256": "6fff6c7643fa3e0fd5ec24ae6d9755150f154bea9610d343a04ad21bdf7e5474",
+      "bytes": 16658231,
+      "sourceUrl": "https://atlantides.org/downloads/pleiades/gis/pleiades_gis_data.zip",
+      "label": "Pleiades GIS snapshot",
+      "license": "CC BY 3.0",
+      "termsUrl": "https://pleiades.stoa.org/downloads",
+      "attribution": "Pleiades contributors; Ancient World Mapping Center and Institute for the Study of the Ancient World. Original record provenance preserved. Full contributor review before public redistribution.",
+      "archiveSha256": "2f5fb39157446baae68ab67dff41b855a3cdd0e0c3395362b4673692251fb7f8",
+      "checkedAt": "2026-11-30T08:35:07.123502+00:00"
+    },
+    {
       "sourceId": "EXT-02",
       "file": "coastline.shp",
       "sha256": "797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26",
@@ -14,7 +27,7 @@
       "termsUrl": "https://www.naturalearthdata.com/about/terms-of-use/",
       "attribution": "Made with Natural Earth. Modern coastline, not ancient borders.",
       "archiveSha256": "640f805509b822f57f4840a2e18d9ff2412cf1cf6976124701c2789436166fde",
-      "checkedAt": "2026-11-29T05:52:22.239721+00:00"
+      "checkedAt": "2026-11-30T08:35:07.123502+00:00"
     },
     {
       "sourceId": "EXT-05",
@@ -27,7 +40,7 @@
       "termsUrl": "https://www.metmuseum.org/policies/image-resources",
       "attribution": "The Metropolitan Museum of Art. Object IDs and credit lines preserved. No image bytes included.",
       "archiveSha256": null,
-      "checkedAt": "2026-11-29T05:52:22.239721+00:00"
+      "checkedAt": "2026-11-30T08:35:07.123502+00:00"
     }
   ]
 }

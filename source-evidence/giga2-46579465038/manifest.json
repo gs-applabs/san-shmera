@@ -1,0 +1,22 @@
+{
+  "artifactId": 15453818683,
+  "artifactSha256": "e6fdc352b4dfacef9cea714d05c9329feb1a4cae48fd1e935d5fa108c618503e",
+  "files": [
+    {
+      "bytes": 316638,
+      "file": "commons-evidence.json",
+      "sha256": "b0979d83fa2e86b94c0e52c08a3cdc2679abb38e25273a1cad9eea00bf3db2d1"
+    },
+    {
+      "bytes": 821,
+      "file": "coverage.json",
+      "sha256": "b020a76cddd941ed1a1d3e234db8ef7bba139e69040ef3080b1f82e033e9442f"
+    }
+  ],
+  "publicReleaseApproved": false,
+  "purpose": "review-only",
+  "remaining": 0,
+  "reviewed": 128,
+  "runId": 46579465038,
+  "schemaVersion": 1
+}

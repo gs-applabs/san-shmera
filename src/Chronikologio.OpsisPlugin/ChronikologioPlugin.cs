@@ -15,6 +15,7 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
     private volatile DailySnapshotService? _service;
     private string _language = "el";
     private readonly object _lifecycle = new();
+    private readonly object _publicationGate = new();
     private bool _started;
 
     /// <summary>True when Opsis itself manages the updates of its plugins: the plugin then runs no update check of its own and shows no update card.</summary>
@@ -55,13 +56,18 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
         service.Changed += () => 
         {
             PluginLog.Write($"snapshot ready: {service.Current?.Items.Count} lines for {service.Current?.Date}, region {service.Current?.Region}; feeds registered now: {PluginFeeds.All().Count}");
-            lock (_lifecycle)
+            // Serialize publication with Stop's barrier without holding the
+            // lifecycle lock during file generation or disk I/O.
+            lock (_publicationGate)
             {
-                if (!_started || !ReferenceEquals(_service, service)) return;
-                PluginFeeds.Register(new PluginFeed(FeedKey, "Σαν σήμερα", "On this day", BuildFeed));
+                lock (_lifecycle)
+                {
+                    if (!_started || !ReferenceEquals(_service, service)) return;
+                    PluginFeeds.Register(new PluginFeed(FeedKey, "Σαν σήμερα", "On this day", BuildFeed));
+                }
+                try { FeedExchange.TryWrite(service.Store); }
+                catch (ObjectDisposedException) { /* Stop raced with feed publication. */ }
             }
-            try { FeedExchange.TryWrite(service.Store); }
-            catch (ObjectDisposedException) { /* Stop raced with feed publication. */ }
         };
         service.Start();
         PluginLog.Write($"feed '{FeedKey}' registered; feeds known to the host: {string.Join(", ", PluginFeeds.All().Select(f => f.Key))}");
@@ -80,6 +86,9 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
             _cached = null;
             _asked = 0;
         }
+        // A callback that already passed the lifecycle check must finish before
+        // Stop returns; later callbacks see the retired service and cannot write.
+        lock (_publicationGate) { }
         old?.Dispose();
     }
 

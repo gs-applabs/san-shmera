@@ -75,11 +75,11 @@ def met():
     (OUT/"met.json").write_bytes(payload)
     return {"url":url,"sha256":sha(payload),"count":len(rows),"excluded":excluded,"status":"staged-unreviewed"}
 def main():
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(exist_ok=False)
     report={"checkedAt":datetime.now(timezone.utc).isoformat(),"releaseApproval":False,"sources":{}}
     for name,run in (("EXT-01",pleiades),("EXT-02",coast),("EXT-05",met)):
         try:report["sources"][name]=run()
-        except (OSError,ValueError,TypeError,KeyError,zipfile.BadZipFile) as e:
+        except (OSError,ValueError,TypeError,KeyError,AttributeError,StopIteration,csv.Error,zipfile.BadZipFile) as e:
             report["sources"][name]={"status":"blocked","reason":str(e)[:500]}
         (OUT/"report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(json.dumps(report,indent=2))

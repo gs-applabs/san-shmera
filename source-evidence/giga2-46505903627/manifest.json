@@ -1,0 +1,34 @@
+{
+  "artifactId": 15420317246,
+  "artifactSha256": "a5a7b8350efb2cc44b31d64fc42a6c19979a2719fd81b7e0a654b3d00f1fda10",
+  "files": [
+    {
+      "bytes": 253779,
+      "file": "authority-candidates.json",
+      "sha256": "9c252c675fd557e073fc4f14a580a7939c7a100f17b2cc59219af515b1e47a76"
+    },
+    {
+      "bytes": 18817,
+      "file": "commons-rights-index.json",
+      "sha256": "71b9da5081e908403a31e21d2aa2c2ce83861907ce4bf8aa1e727bd44f96a641"
+    },
+    {
+      "bytes": 736,
+      "file": "pleiades-delta.json",
+      "sha256": "68085505f3b810d3eb35af426cff42178850ad1fb1ee106d88a8359893554d50"
+    }
+  ],
+  "identityAssignmentApproved": false,
+  "publicReleaseApproved": false,
+  "purpose": "review-only",
+  "runId": 46505903627,
+  "schemaVersion": 1,
+  "upstreamMemberHashes": {
+    "cultural-data/coastline.shp": "797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26",
+    "cultural-data/met.json": "e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e",
+    "cultural-data/places.csv": "3baeb602f9376d933722e563f154bdf5f3e8b078ec350e4e49cb99bec2d13ccd",
+    "rights-review/commons-upstream.json": "c85ff228bd1d146f579f89e6db688e960894c16e1ee1b57024b43982bdbe757c",
+    "wikidata-review/candidates.json": "9c252c675fd557e073fc4f14a580a7939c7a100f17b2cc59219af515b1e47a76",
+    "wikidata-review/upstream.json": "9b5fb43419451885b16acfbc808d13c4df0f2fe1d1bb5dca1ad4b31a5b5d8e19"
+  }
+}

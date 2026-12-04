@@ -69,13 +69,23 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           $exe = Join-Path $env:OPSIS_DIR 'Opsis.exe'
           $pr = Start-Process $exe -ArgumentList '--test-plugin-widget', (Resolve-Path out).Path -PassThru
-          if (-not $pr.WaitForExit(120000)) { Stop-Process -Id $pr.Id -Force; "host did not finish in 2 minutes" }
+          if (-not $pr.WaitForExit(120000)) { Stop-Process -Id $pr.Id -Force; throw 'Host diagnostic timed out' }
+          if ($pr.ExitCode -ne 0) { throw "Host diagnostic exit code $($pr.ExitCode)" }
+          $summaryPath = Join-Path (Resolve-Path out).Path 'plugin-widget.txt'
+          if (-not (Test-Path -LiteralPath $summaryPath -PathType Leaf)) { throw 'Host widget diagnostic evidence missing' }
+          $summary = Get-Content -LiteralPath $summaryPath -Raw
+          Write-Host $summary
+          if ($summary -notmatch 'replaced=True' -or $summary -notmatch 'widget=calendar' -or $summary -notmatch 'chronikologio' -or $summary -notmatch 'san-simera') {
+            throw 'Calendar replacement or feed registration not demonstrated'
+          }
+          if ($summary -notmatch 'chronikologio@1\.0\.0\.0') { throw 'Plugin ABI identity not demonstrated' }
           "host exit code: $($pr.ExitCode)"
           Get-ChildItem out | ForEach-Object { $_.Name }
           $log = Get-ChildItem $ap -Recurse -Filter plugins.log -ErrorAction SilentlyContinue | Select-Object -First 1
-          if ($log) { Get-Content $log.FullName -Tail 60 } else { 'no plugins.log found in the isolated AppData' }
-          if ($log -and (Select-String -Path $log.FullName -Pattern 'Failed to load|ReflectionTypeLoadException|Could not load type|SetHostSettings failed' -Quiet)) { throw 'plugins.log shows a load error' }
-          if ($log -and -not (Select-String -Path $log.FullName -Pattern 'Chronikologio|Χρονικολόγιο' -Quiet)) { throw 'plugins.log never mentions Chronikologio (the plugin was not even tried)' }
+          if (-not $log) { throw 'No plugins.log in isolated AppData' }
+          Get-Content $log.FullName -Tail 60
+          if (Select-String -Path $log.FullName -Pattern 'Failed to load|ReflectionTypeLoadException|Could not load type|SetHostSettings failed' -Quiet) { throw 'plugins.log shows a load error' }
+          if (-not (Select-String -Path $log.FullName -Pattern 'Chronikologio|Χρονικολόγιο' -Quiet)) { throw 'plugins.log never mentions Chronikologio' }
 
       - name: Uninstall the plugin and check that nothing is left
         shell: pwsh

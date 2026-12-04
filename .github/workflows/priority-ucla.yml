@@ -1,0 +1,27 @@
+name: Retained UCLA Onoda evidence (rights hold)
+on:
+  pull_request:
+    paths: ['tools/verify_retained_ucla.py','source-evidence/priority-image-replacement/latest-results.json','.github/workflows/priority-ucla.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ucla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify retained manifest offline; no image acquisition
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source-staging
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15844242145/zip" > source-staging/ucla-retained.zip
+          python tools/verify_retained_ucla.py --artifact source-staging/ucla-retained.zip
+      - name: Preserve original data
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence

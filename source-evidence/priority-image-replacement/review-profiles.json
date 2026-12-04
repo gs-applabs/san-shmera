@@ -1,0 +1,50 @@
+{
+  "purpose": "isolated-priority-image-review-only",
+  "publicReleaseApproved": false,
+  "priorRun": 47320938492,
+  "priorArtifact": 15834960247,
+  "priorArtifactSha256": "1d4c980200d6a3c84873c5dfe5eca3e77f4248de548a808a1263fbcc62572199",
+  "failedRun": 47328561995,
+  "reason": "Commons API denied by robots.txt; no repeat of same route",
+  "profiles": [
+    {
+      "name": "research-22",
+      "replaced": 22,
+      "excluded": 9,
+      "localOverlaySha256": "12bc1743a94ee8f52a263e2ca43d3de3285cfa8439f28919da090129ad69110a"
+    },
+    {
+      "name": "museum-14",
+      "replaced": 14,
+      "excluded": 17,
+      "localOverlaySha256": "6e288d69997767e79bf8cc3a755f4413f2e974dc112919a52810c6fdecaf2f75"
+    }
+  ],
+  "limitations": "Local overlay generation verified exact artifact, 22 RGB matches and all 31 catalogue actions; full copy CI pending. No new actual image replacement, no final rights approval. Exclusions remove image only, never historical entry.",
+  "independentLeads": [
+    {
+      "subject": "Ribbentrop",
+      "url": "https://www.archives.gov/research/military/ww2/photos",
+      "item": "NAID 540196",
+      "note": "NARA lists group photograph and public-domain status; digitized bytes and territorial scope not verified."
+    },
+    {
+      "subject": "Dönitz",
+      "url": "https://nuremberg.law.harvard.edu/",
+      "item": "Trial IMT group image",
+      "note": "Exact subject identified by caption; original record/rights and bytes still needed."
+    },
+    {
+      "subject": "Tito",
+      "url": "https://www.nixonlibrary.gov/research/almanac/october-28-1971",
+      "item": "WHPO-7658-28",
+      "note": "Catalogue frame confirmed, digital original and rights not yet retrieved."
+    },
+    {
+      "subject": "Keynes",
+      "url": "https://archivescatalog.imf.org/Details/archive/110001996",
+      "item": "2370",
+      "note": "Negative only; no usable bytes/permission verified."
+    }
+  ]
+}

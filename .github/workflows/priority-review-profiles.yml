@@ -1,0 +1,40 @@
+name: Priority image isolated review profiles
+on:
+  pull_request:
+    paths: ['tools/build_priority_review_profiles.py','tools/verify_priority_review_profiles.py','tools/test_verify_priority_review_profiles.py','source-evidence/priority-image-replacement/review-profiles.json','.github/workflows/priority-review-profiles.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  profiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.2.0
+      - name: Build and verify isolated full copies offline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source-staging
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15834960247/zip" > source-staging/priority-22.zip
+          python tools/build_priority_review_profiles.py --prior source-staging/priority-22.zip --out source-staging/priority-profiles
+      - name: Verify archive rejection fixtures
+        run: python tools/test_verify_priority_review_profiles.py
+      - name: Independently audit all staged files and exact ZIP members
+        run: python tools/verify_priority_review_profiles.py --prior source-staging/priority-22.zip --profiles source-staging/priority-profiles --report source-staging/priority-profiles/audit.json
+      - name: Preserve original data
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-priority-image-overlays
+          path: |
+            source-staging/priority-profiles/*.zip
+            source-staging/priority-profiles/audit.json
+          if-no-files-found: error

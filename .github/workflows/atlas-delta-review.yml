@@ -1,0 +1,32 @@
+name: Review exact Pleiades atlas changes
+on:
+  pull_request:
+    paths: ['tools/review_atlas_delta.py','tools/retain_atlas_review.py','tools/test_retain_atlas_review.py','tools/triage_atlas_changes.py','tools/assess_atlas_changes.py','tools/test_assess_atlas_changes.py','tools/test_triage_atlas_changes.py','tools/derivative_review_ledger.py','.github/workflows/atlas-delta-review.yml','source-evidence/atlas-46846462659/**','source-evidence/atlas-assessment-46846462659/**','source-evidence/giga2-46571820545/pleiades-field-delta.json','cultural-data/places.csv']
+permissions:
+  contents: read
+jobs:
+  atlas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test offline retention and technical triage
+        run: |
+          python -m unittest discover -s tools -p test_retain_atlas_review.py
+          python -m unittest discover -s tools -p test_triage_atlas_changes.py
+          python -m unittest discover -s tools -p test_assess_atlas_changes.py
+      - name: Verify permanent evidence and export review queues offline
+        run: |
+          python tools/retain_atlas_review.py --out source-staging/atlas-delta-review
+          python tools/triage_atlas_changes.py --out source-staging/atlas-delta-review
+          python tools/assess_atlas_changes.py --out source-staging/atlas-delta-review/assessment-summary.json
+          test -z "$(git status --porcelain -- cultural-data data source-evidence)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pleiades-31-record-review
+          path: source-staging/atlas-delta-review/
+          if-no-files-found: warn

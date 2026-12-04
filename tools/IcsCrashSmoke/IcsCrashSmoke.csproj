@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net$(ChronNet)</TargetFramework>
+    <AssemblyName>Chronikologio.IcsCrashSmoke</AssemblyName>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Chronikologio.Ics/Chronikologio.Ics.csproj" />
+  </ItemGroup>
+</Project>

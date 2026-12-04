@@ -67,6 +67,67 @@ public sealed class UpdateTests : IDisposable
     }
 
     [Fact]
+    public void HeritageChannelNeverOffersLegacyInstaller()
+    {
+        var stable = Release("v2.1.0");
+        var heritage = stable.Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName);
+        var current = new Version(2, 0, 0);
+        Assert.Equal(UpdateOutcome.NoInstaller, UpdateChecker.Parse(stable, current, UpdateChecker.HeritageInstallerName).Outcome);
+        Assert.Equal(UpdateOutcome.Available, UpdateChecker.Parse(heritage, current, UpdateChecker.HeritageInstallerName).Outcome);
+        Assert.Equal(UpdateOutcome.NoInstaller, UpdateChecker.Parse(heritage, current).Outcome);
+        Assert.Equal(UpdateOutcome.NoInstaller, UpdateChecker.Parse(heritage.Replace(UpdateChecker.HeritageInstallerName + ".sha256", UpdateChecker.InstallerName + ".sha256"), current, UpdateChecker.HeritageInstallerName).Outcome);
+        Assert.Equal(UpdateOutcome.NoInstaller, UpdateChecker.Parse(heritage, current, "../Other.exe").Outcome);
+    }
+
+    [Fact]
+    public async Task HeritageCheckUsesItsOwnAssetSelection()
+    {
+        var fake = new Fake { Reply = _ => Json(Release("v2.1.0").Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName)) };
+        var checker = new UpdateChecker(new HttpClient(fake), Path.Combine(_dir, "heritage-state.json"), UpdateChecker.HeritageInstallerName);
+        var result = await checker.CheckAsync(new Version(2, 0, 0), true);
+        Assert.Equal(UpdateOutcome.Available, result.Outcome);
+        Assert.EndsWith(UpdateChecker.HeritageInstallerName, result.Update!.InstallerUrl);
+    }
+
+    private static string HeritageRelease(string tag,bool draft=false,bool pre=true)
+        =>Release(tag,draft,pre).Replace(UpdateChecker.InstallerName,UpdateChecker.HeritageInstallerName);
+
+    [Fact]
+    public async Task HeritageReleaseListOrdersNumericPrereleasesAndIgnoresDraftsAndOtherChannel()
+    {
+        var fake=new Fake{Reply=req=>{
+            Assert.Equal(UpdateChecker.HeritageApiUrl,req.RequestUri!.AbsoluteUri);
+            return Json("["+string.Join(",",new[]{HeritageRelease("v2.0.0-alpha.3"),HeritageRelease("v2.0.0-alpha.10"),HeritageRelease("v2.0.0-rc.1",draft:true),Release("v3.0.0"),HeritageRelease("v2.0.0-alpha.2")})+"]");
+        }};
+        var checker=new UpdateChecker(new HttpClient(fake),Path.Combine(_dir,"preview.json"),UpdateChecker.HeritageInstallerName);
+        var result=await checker.CheckHeritageAsync("2.0.0-alpha.2+abcdef",true);
+        Assert.Equal(UpdateOutcome.Available,result.Outcome);
+        Assert.Equal("v2.0.0-alpha.10",result.Update!.Tag);
+        var downloader=new UpdateInstaller(new HttpClient(Server(Hash(Installer),Installer)),UpdateChecker.HeritageInstallerName);
+        Assert.Equal(Hash(Installer),(await downloader.DownloadVerifiedAsync(result.Update,_dir)).Sha256);
+    }
+
+    [Fact]
+    public async Task HeritageStableWinsAndNoDowngradeOrMixedAssetIsOffered()
+    {
+        var fake=new Fake{Reply=_=>Json("["+HeritageRelease("v2.0.0",pre:false)+","+HeritageRelease("v2.0.0-rc.9")+"]")};
+        var checker=new UpdateChecker(new HttpClient(fake),Path.Combine(_dir,"preview.json"),UpdateChecker.HeritageInstallerName);
+        Assert.Equal("v2.0.0",(await checker.CheckHeritageAsync("2.0.0-beta.1",true)).Update!.Tag);
+        Assert.Equal(UpdateOutcome.UpToDate,(await checker.CheckHeritageAsync("2.0.0",true)).Outcome);
+        var mixed=HeritageRelease("v2.1.0-alpha.1").Replace(UpdateChecker.HeritageInstallerName+".sha256",UpdateChecker.InstallerName+".sha256");
+        fake.Reply=_=>Json("["+mixed+"]");
+        Assert.Equal(UpdateOutcome.NoInstaller,(await checker.CheckHeritageAsync("2.0.0",true)).Outcome);
+        Assert.Equal(UpdateOutcome.BadAnswer,(await checker.CheckHeritageAsync("invalid",true)).Outcome);
+    }
+
+    [Theory]
+    [InlineData("v2.0.0-alpha.01")]
+    [InlineData("v2.0.0-preview.1")]
+    [InlineData("v2.0.0-rc.0")]
+    [InlineData("v2.0.0-alpha.2+sha")]
+    public void UnsupportedHeritageTagsRejected(string tag)=>Assert.False(HeritageVersion.TryParse(tag,out _));
+
+    [Fact]
     public void DraftsAndPreReleasesAreIgnored()
     {
         Assert.Equal(UpdateOutcome.UpToDate, UpdateChecker.Parse(Release("v0.9.0", draft: true), Now).Outcome);
@@ -201,6 +262,53 @@ public sealed class UpdateTests : IDisposable
         Assert.Equal(UpdateOutcome.Available, (await checker.CheckAsync(Now, true)).Outcome);
     }
 
+    [Fact]
+    public async Task MalformedReleaseDoesNotPoisonAutomaticCheckOrEtag()
+    {
+        var fake=new Fake{Reply=_=>Json("{\"tag_name\":123}","\"bad\"")};
+        var checker=Checker(fake);
+        Assert.Equal(UpdateOutcome.BadAnswer,(await checker.CheckAsync(Now)).Outcome);
+        fake.Reply=req=>{
+            Assert.False(req.Headers.Contains("If-None-Match"));
+            return Json(Release("v0.9.0"));
+        };
+        Assert.Equal(UpdateOutcome.Available,(await checker.CheckAsync(Now)).Outcome);
+        Assert.Equal(2,fake.Calls);
+    }
+
+    [Fact]
+    public async Task FutureCacheTimestampDoesNotSuppressChecks()
+    {
+        var fake=new Fake{Reply=_=>Json(Release("v0.9.0"))};
+        var checker=Checker(fake);
+        var now=DateTime.UtcNow;
+        Assert.Equal(UpdateOutcome.Available,(await checker.CheckAsync(Now,true,now.AddDays(2))).Outcome);
+        Assert.Equal(UpdateOutcome.Available,(await checker.CheckAsync(Now,false,now)).Outcome);
+    }
+
+    [Fact]
+    public async Task UnexpectedMetadataEndpointIsRejected()
+    {
+        var fake=new Fake{Reply=_=>{
+            var response=Json(Release("v0.9.0"));
+            response.RequestMessage=new HttpRequestMessage(HttpMethod.Get,"https://example.invalid/releases");
+            return response;
+        }};
+        Assert.Equal(UpdateOutcome.BadAnswer,(await Checker(fake).CheckAsync(Now)).Outcome);
+    }
+
+    [Fact]
+    public void AmbiguousReleaseMetadataAndAssetNamesAreRejected()
+    {
+        var release=Release("v0.9.0");
+        Assert.Equal(UpdateOutcome.BadAnswer,UpdateChecker.Parse(release.Replace("\"tag_name\":","\"tag_name\":\"v0.8.0\",\"tag_name\":"),Now).Outcome);
+        Assert.Equal(UpdateOutcome.BadAnswer,UpdateChecker.Parse(release.Replace("\"name\":\"ChronikologioSetup.exe\"","\"name\":\"other.exe\",\"name\":\"ChronikologioSetup.exe\""),Now).Outcome);
+        var assets=System.Text.Json.JsonDocument.Parse(release);
+        var first=assets.RootElement.GetProperty("assets")[0].GetRawText();
+        Assert.Equal(UpdateOutcome.BadAnswer,UpdateChecker.Parse(release.Replace("\"assets\":[","\"assets\":["+first+","),Now).Outcome);
+        Assert.Equal(UpdateOutcome.BadAnswer,UpdateChecker.Parse(release.Replace("\"size\":"+Installer.Length,"\"size\":-1"),Now).Outcome);
+    }
+
     // ---- download and verification
 
     private static UpdateInfo Info(string tag = "v0.9.0") => new(tag, new Version(0, 9, 0), "page",
@@ -213,6 +321,61 @@ public sealed class UpdateTests : IDisposable
             ? new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(hashFile) }
             : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(installer) }
     };
+
+    private static UpdateInfo HeritageInfo()
+    {
+        var info = Info();
+        return info with { InstallerUrl = info.InstallerUrl.Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName),
+            HashUrl = info.HashUrl.Replace(UpdateChecker.InstallerName, UpdateChecker.HeritageInstallerName) };
+    }
+
+    [Fact]
+    public async Task MatchingHashDoesNotOverrideWrongDeclaredSize()
+    {
+        var installer=new UpdateInstaller(new HttpClient(Server(Hash(Installer),Installer)));
+        var error=await Assert.ThrowsAsync<UpdateException>(()=>installer.DownloadVerifiedAsync(Info() with {Size=Installer.Length+1},_dir));
+        Assert.Equal(UpdateFailure.BadSize,error.Failure);
+        Assert.Empty(Directory.GetFiles(_dir,"*",SearchOption.AllDirectories));
+    }
+
+    [Fact]
+    public async Task OversizedMetadataIsRejectedBeforeNetworkOrDisk()
+    {
+        var fake=Server(Hash(Installer),Installer);
+        var installer=new UpdateInstaller(new HttpClient(fake));
+        var error=await Assert.ThrowsAsync<UpdateException>(()=>installer.DownloadVerifiedAsync(Info() with {Size=UpdateInstaller.MaxInstallerBytes+1},_dir));
+        Assert.Equal(UpdateFailure.TooLarge,error.Failure);
+        Assert.Equal(0,fake.Calls);
+        Assert.Empty(Directory.GetFileSystemEntries(_dir));
+    }
+
+    [Fact]
+    public async Task HeritageDownloadUsesExactAssetAndHash()
+    {
+        var fake = Server(Hash(Installer), Installer);
+        var downloader = new UpdateInstaller(new HttpClient(fake), UpdateChecker.HeritageInstallerName);
+        var download = await downloader.DownloadVerifiedAsync(HeritageInfo(), _dir);
+        Assert.Equal(UpdateChecker.HeritageInstallerName, Path.GetFileName(download.Path));
+        Assert.Equal(Hash(Installer), download.Sha256);
+        Assert.Equal(Installer, File.ReadAllBytes(download.Path));
+        Assert.Equal(2, fake.Calls);
+        var legacy = await Assert.ThrowsAsync<UpdateException>(() => downloader.DownloadAsync(Info(), _dir));
+        Assert.Equal(UpdateFailure.Untrusted, legacy.Failure);
+        Assert.Equal(2, fake.Calls);
+        var mixed = HeritageInfo() with { HashUrl = Info().HashUrl };
+        Assert.Equal(UpdateFailure.Untrusted, (await Assert.ThrowsAsync<UpdateException>(() => downloader.DownloadAsync(mixed, _dir))).Failure);
+        Assert.Equal(2, fake.Calls);
+    }
+
+    [Fact]
+    public async Task HeritageHashMismatchAndEmptyPayloadAreRejected()
+    {
+        var wrong = new UpdateInstaller(new HttpClient(Server(Hash(new byte[] { 1 }), Installer)), UpdateChecker.HeritageInstallerName);
+        Assert.Equal(UpdateFailure.HashMismatch, (await Assert.ThrowsAsync<UpdateException>(() => wrong.DownloadAsync(HeritageInfo(), _dir))).Failure);
+        var empty = new UpdateInstaller(new HttpClient(Server(Hash(Array.Empty<byte>()), Array.Empty<byte>())), UpdateChecker.HeritageInstallerName);
+        Assert.Equal(UpdateFailure.BadSize, (await Assert.ThrowsAsync<UpdateException>(() => empty.DownloadAsync(HeritageInfo(), _dir))).Failure);
+        Assert.Empty(Directory.GetFiles(_dir, "*", SearchOption.AllDirectories));
+    }
 
     [Fact]
     public async Task AnInstallerWithTheRightHashIsKept()
@@ -323,6 +486,24 @@ public sealed class UpdateTests : IDisposable
         Assert.Equal(1, UpdateInstaller.PruneOldDownloads(_dir, now));
         Assert.False(File.Exists(stale));
         Assert.True(File.Exists(recent)); Assert.True(File.Exists(personal));
+    }
+
+    [Fact]
+    public async Task HeritageLaunchRejectsWrongChannelAndInvalidSignature()
+    {
+        var legacy = await new UpdateInstaller(new HttpClient(Server(Hash(Installer), Installer))).DownloadVerifiedAsync(Info(), _dir);
+        var heritage = await new UpdateInstaller(new HttpClient(Server(Hash(Installer), Installer)), UpdateChecker.HeritageInstallerName).DownloadVerifiedAsync(HeritageInfo(), _dir);
+        var log = Path.Combine(_dir, "heritage-launch.log");
+        var calls = 0;
+        SignatureState Invalid(string _) { calls++; return SignatureState.Invalid; }
+        Assert.False(UpdateInstaller.LaunchVerified(legacy, Invalid, UpdateChecker.HeritageInstallerName, log));
+        Assert.Equal(0, calls);
+        Assert.False(UpdateInstaller.LaunchVerified(heritage, Invalid, UpdateChecker.HeritageInstallerName, log));
+        Assert.Equal(1, calls);
+        File.WriteAllText(heritage.Path, "tampered");
+        Assert.False(UpdateInstaller.LaunchVerified(heritage, Invalid, UpdateChecker.HeritageInstallerName, log));
+        Assert.Equal(1, calls);
+        Assert.Contains("wrong installer channel", File.ReadAllText(log));
     }
 
     [Fact]

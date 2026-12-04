@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: chron-windows-${{ github.ref }}
-  cancel-in-progress: true
+  group: chron-windows-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
 
 jobs:
   core-tests:

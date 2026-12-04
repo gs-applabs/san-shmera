@@ -100,6 +100,31 @@ public sealed class PersonalCalendarTests : IDisposable
     }
 
     [Fact]
+    public void FullIcsPreservesEquivalentRecurrenceAndRejectsLeapMismatchWithoutWriting()
+    {
+        var store=new PersonalCalendar(FileName);
+        var yearly=Entry(new(2020,3,25),true);
+        var single=Entry(new(2021,4,1));
+        var state=store.Save("",new[]{yearly,single});
+        var path=Path.Combine(_root,"full.ics");
+        store.WriteFullIcs(path,DateTime.UtcNow);
+        var preview=PersonalIcsImport.Read(path,true);
+        Assert.Equal(2,preview.Events.Count);
+        Assert.True(preview.Events.Single(e=>e.Id==yearly.Id).Yearly);
+        Assert.False(preview.Events.Single(e=>e.Id==single.Id).Yearly);
+        Assert.Equal(yearly.Date,preview.Events.Single(e=>e.Id==yearly.Id).Date);
+        Assert.All(preview.Events,e=>Assert.Equal("",e.Notes));
+        var notes=Path.Combine(_root,"notes.ics");
+        store.WriteFullIcs(notes,DateTime.UtcNow,true);
+        Assert.All(PersonalIcsImport.Read(notes,true,true).Events,e=>Assert.Equal(yearly.Notes,e.Notes));
+        store.Save(state.Revision,new[]{yearly with {Date=new DateOnly(2020,2,29)}});
+        var blocked=Path.Combine(_root,"blocked.ics");
+        Assert.Throws<InvalidOperationException>(()=>store.WriteFullIcs(blocked,DateTime.UtcNow));
+        Assert.False(File.Exists(blocked));
+        Assert.Throws<InvalidOperationException>(()=>store.WriteFullIcs(FileName,DateTime.UtcNow));
+    }
+
+    [Fact]
     public void IcsIsPrivateEscapedUtf8FoldedAndNotesAreOptIn()
     {
         var title = "Γιορτή, επέτειος; "+new string('Α',80);

@@ -11,8 +11,25 @@ class SourceRegisterTests(unittest.TestCase):
         result=validate(self.data)
         self.assertEqual(sum(result.values()),len(self.data["sources"]))
     def test_missing_workstream(self):
-        self.data["sources"].pop()
-        with self.assertRaises(ValueError): validate(self.data)
+        # The register is extensible. Remove each mandatory ID explicitly,
+        # not the last (possibly optional) source in the current ordering.
+        for number in range(1, 13):
+            required_id = f"EXT-{number:02}"
+            with self.subTest(required_id=required_id):
+                data = copy.deepcopy(self.data)
+                data["sources"] = [s for s in data["sources"] if s["id"] != required_id]
+                with self.assertRaisesRegex(ValueError, "Required source workstreams missing"):
+                    validate(data)
+
+    def test_optional_workstreams_and_order_do_not_affect_required_coverage(self):
+        required = {f"EXT-{number:02}" for number in range(1, 13)}
+        data = copy.deepcopy(self.data)
+        data["sources"] = [s for s in data["sources"] if s["id"] in required]
+        self.assertEqual(sum(validate(data).values()), 12)
+        data["sources"].reverse()
+        self.assertEqual(sum(validate(data).values()), 12)
+        data["sources"] = list(reversed(self.data["sources"]))
+        self.assertEqual(sum(validate(data).values()), len(self.data["sources"]))
     def test_unsubstantiated_approval(self):
         self.data["sources"][0]["status"]="approved"
         with self.assertRaises(ValueError): validate(self.data)

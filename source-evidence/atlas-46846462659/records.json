@@ -1,0 +1,1080 @@
+{
+  "attribution": "Pleiades contributors; record-level provenance retained",
+  "attributionChangedRecords": 0,
+  "changedRecords": 31,
+  "citation": "https://pleiades.stoa.org/help/how-to-cite-pleiades",
+  "coordinateChangedRecords": 7,
+  "license": "CC BY 3.0",
+  "maxComparableMovementKm": 211.717,
+  "newSha256": "3baeb602f9376d933722e563f154bdf5f3e8b078ec350e4e49cb99bec2d13ccd",
+  "oldSha256": "6fff6c7643fa3e0fd5ec24ae6d9755150f154bea9610d343a04ad21bdf7e5474",
+  "publicReleaseApproved": false,
+  "purpose": "atlas-review-only",
+  "records": [
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "bounding_box_wkt",
+        "created",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "changes": [
+        {
+          "after": "POLYGON ((21.9846689 49.6148136, 21.9846689 54.9608404, 18.1346924 54.9608404, 18.1346924 49.6148136, 21.9846689 49.6148136))",
+          "before": "POLYGON ((25 50, 25 55, 20 55, 20 50, 25 50))",
+          "field": "bounding_box_wkt"
+        },
+        {
+          "after": "2026-11-26T22:13:31Z",
+          "before": "2025-07-02T16:31:41Z",
+          "field": "created"
+        },
+        {
+          "after": "53.6854588520535",
+          "before": "52.5",
+          "field": "representative_latitude"
+        },
+        {
+          "after": "20.018505684142028",
+          "before": "22.5",
+          "field": "representative_longitude"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 211.717,
+      "id": "20635",
+      "newPoint": [
+        53.6854588520535,
+        20.018505684142028
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 2 H3 Venedi",
+      "newTitle": "Venedi",
+      "oldPoint": [
+        52.5,
+        22.5
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 2 H3 Venedi",
+      "oldTitle": "Venedi",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/20635"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:25:52Z",
+          "before": "2017-10-27T20:16:40Z",
+          "field": "created"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "226553",
+      "newPoint": [
+        46.5,
+        33.5
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 23 G2 Bykes fl.",
+      "newTitle": "Bykes (river)",
+      "oldPoint": [
+        46.5,
+        33.5
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 23 G2 Bykes fl.",
+      "oldTitle": "Bykes (river)",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/226553"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "bounding_box_wkt",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "changes": [
+        {
+          "after": "POLYGON ((33.4972539 44.606964, 33.4972539 44.6145007, 33.4851005 44.6145007, 33.4851005 44.606964, 33.4972539 44.606964))",
+          "before": "POLYGON ((33.4972539 44.6069146, 33.4972539 44.6145007, 33.4851005 44.6145007, 33.4851005 44.6069146, 33.4972539 44.6069146))",
+          "field": "bounding_box_wkt"
+        },
+        {
+          "after": "44.61110373736005",
+          "before": "44.61109288197437",
+          "field": "representative_latitude"
+        },
+        {
+          "after": "33.49227221823164",
+          "before": "33.492258004926946",
+          "field": "representative_longitude"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.002,
+      "id": "226564",
+      "newPoint": [
+        44.61110373736005,
+        33.49227221823164
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 23 G4 Chersonesos",
+      "newTitle": "Chersonesos",
+      "oldPoint": [
+        44.61109288197437,
+        33.492258004926946
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 23 G4 Chersonesos",
+      "oldTitle": "Chersonesos",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/226564"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "bounding_box_wkt",
+        "created",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "changes": [
+        {
+          "after": "POLYGON ((35.5953716 46.4352111, 35.5953716 47.2305991, 35.2954763 47.2305991, 35.2954763 46.4352111, 35.5953716 46.4352111))",
+          "before": "POLYGON ((35.5953716 46.4351987, 35.5953716 47.2305991, 35.2954763 47.2305991, 35.2954763 46.4351987, 35.5953716 46.4351987))",
+          "field": "bounding_box_wkt"
+        },
+        {
+          "after": "2026-11-26T21:27:18Z",
+          "before": "2010-09-23T19:11:52Z",
+          "field": "created"
+        },
+        {
+          "after": "46.866451817375065",
+          "before": "46.866328493734756",
+          "field": "representative_latitude"
+        },
+        {
+          "after": "35.429015791770325",
+          "before": "35.428973374337524",
+          "field": "representative_longitude"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.014,
+      "id": "226603",
+      "newPoint": [
+        46.866451817375065,
+        35.429015791770325
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 23 I1 Gerros fl.",
+      "newTitle": "Gerros (river)",
+      "oldPoint": [
+        46.866328493734756,
+        35.428973374337524
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 23 I1 Gerros fl.",
+      "oldTitle": "Gerros (river)",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/226603"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:27:21Z",
+          "before": "2010-09-23T19:05:38Z",
+          "field": "created"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": null,
+      "id": "229524",
+      "newPoint": null,
+      "newProvenance": "Barrington Atlas: BAtlas 23 Akra",
+      "newTitle": "Akra",
+      "oldPoint": null,
+      "oldProvenance": "Barrington Atlas: BAtlas 23 Akra",
+      "oldTitle": "Akra",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/229524"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "description"
+      ],
+      "changes": [
+        {
+          "after": "The House with Pebble Mosaic in Chersonesus is a Hellenistic residence in the city's northern part. In one room, the remains of a polychrome pebble mosaic floor depict two nude female figures flanking a central bird motif on a pedestal basin.",
+          "before": "The House with Pebble Mosaic in Chersonesus is a Hellenistic residence in the northern part of the city. In one of its rooms, the remains of a polychrome pebble mosaic floor depict two nude female figures flanking a central motif of a bird on a pedestal basin.",
+          "field": "description"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "300822382",
+      "newPoint": [
+        44.61256877845605,
+        33.491098289292445
+      ],
+      "newProvenance": "Pleiades",
+      "newTitle": "House with Pebble Mosaic",
+      "oldPoint": [
+        44.61256877845605,
+        33.491098289292445
+      ],
+      "oldProvenance": "Pleiades",
+      "oldTitle": "House with Pebble Mosaic",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/300822382"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "bounding_box_wkt",
+        "description",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "changes": [
+        {
+          "after": "POLYGON ((60 25, 60 30, 55 30, 55 25, 60 25))",
+          "before": "",
+          "field": "bounding_box_wkt"
+        },
+        {
+          "after": "An ancient people whose territory is unlocated.",
+          "before": "An ancient people whose territory is unlocated",
+          "field": "description"
+        },
+        {
+          "after": "27.5",
+          "before": "",
+          "field": "representative_latitude"
+        },
+        {
+          "after": "57.5",
+          "before": "",
+          "field": "representative_longitude"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": null,
+      "id": "30223",
+      "newPoint": [
+        27.5,
+        57.5
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 3 Charadrai",
+      "newTitle": "Charadrai",
+      "oldPoint": null,
+      "oldProvenance": "Barrington Atlas: BAtlas 3 Charadrai",
+      "oldTitle": "Charadrai",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/30223"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Spathar? ALB</p>",
+          "before": "The Barrington Atlas Directory notes: Spathar? ALB",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "481849",
+      "newPoint": [
+        41.137878,
+        20.361561
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 49 C2 Grandavia",
+      "newTitle": "Grandavia",
+      "oldPoint": [
+        41.137878,
+        20.361561
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 49 C2 Grandavia",
+      "oldTitle": "Grandavia",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/481849"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Mt. Voras Kaimatsala</p>",
+          "before": "The Barrington Atlas Directory notes: Mt. Voras Kaimatsala",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "491539",
+      "newPoint": [
+        40.931111,
+        21.789167
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 50 A3 Barnous M.",
+      "newTitle": "Barnous (mountain)",
+      "oldPoint": [
+        40.931111,
+        21.789167
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 50 A3 Barnous M.",
+      "oldTitle": "Barnous (mountain)",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/491539"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "description"
+      ],
+      "changes": [
+        {
+          "after": "Olympus is the highest mountain in Greece, located in the Olympus Range. In Greek mythology, it is the home of the Olympian gods. The mountain was inscribed as a UNESCO World Heritage site in 2026 under the heading \"The wider area of Mount Olympus\".",
+          "before": "Olympus is the highest mountain in Greece, located in the Olympus Range. In Greek mythology, it is the home of the Olympian gods.",
+          "field": "description"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "491677",
+      "newPoint": [
+        40.085556,
+        22.358611
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 50 B4 Olympus M.",
+      "newTitle": "Olympos (mountain in Greece)",
+      "oldPoint": [
+        40.085556,
+        22.358611
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 50 B4 Olympus M.",
+      "oldTitle": "Olympos (mountain in Greece)",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/491677"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "description",
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "Strymonikos Kolpos (the Strymonian Gulf).",
+          "before": "Strymonikos Kolpos (the Strymonian Gulf)",
+          "field": "description"
+        },
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Strymonic Gulf</p>",
+          "before": "The Barrington Atlas Directory notes: Strymonic Gulf",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "501630",
+      "newPoint": [
+        40.666667,
+        23.833333
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 51 B3 Strymonikos Kolpos",
+      "newTitle": "Strymonikos Kolpos",
+      "oldPoint": [
+        40.666667,
+        23.833333
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 51 B3 Strymonikos Kolpos",
+      "oldTitle": "Strymonikos Kolpos",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/501630"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Kastri at Palaia Philippias</p>",
+          "before": "The Barrington Atlas Directory notes: Kastri at Palaia Philippias",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "530829",
+      "newPoint": [
+        39.206994,
+        20.877307
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 54 C3 Charadros",
+      "newTitle": "Charadros",
+      "oldPoint": [
+        39.206994,
+        20.877307
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 54 C3 Charadros",
+      "oldTitle": "Charadros",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/530829"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Khrisorrakhi, formerly Zagoriani</p>",
+          "before": "The Barrington Atlas Directory notes: Khrisorrakhi, formerly Zagoriani",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "530887",
+      "newPoint": [
+        39.83404,
+        20.61511
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 54 C2 Helikranon?",
+      "newTitle": "Helikranon?",
+      "oldPoint": [
+        39.83404,
+        20.61511
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 54 C2 Helikranon?",
+      "oldTitle": "Helikranon?",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/530887"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "description",
+        "title"
+      ],
+      "changes": [
+        {
+          "after": "Chalkis was a settlement on Euboea, inhabited from the sub-Neolithic period, which played an important role in Greek colonisation of the Mediterranean in the 8th century BC. It was part of the Delian League in the 5th century BC and the Second Athenian Sea League in the 4th century BC. In Hellenistic times, it was one of the three 'fetters of Greece' used by Macedon to control Greece. It came under Roman control in 197 BC.",
+          "before": "Chalkis was a settlement on Euboea, inhabited from the sub-Neolithic period, which played an important role in Greek colonisation of the Mediterranean in the 8th century BC. It was part of the Delian League in the 5th century BC and the Second Athenian Sea League in the 4th century BC. In Hellenistic times it was one of the three 'fetters of Greece' used by Macedon to control Greece. It came under Roman control in 197 BC.",
+          "field": "description"
+        },
+        {
+          "after": "Chalcis (Euboea)",
+          "before": "Chalcis",
+          "field": "title"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "540703",
+      "newPoint": [
+        38.457139,
+        23.621937
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 55 F4 Chalcis",
+      "newTitle": "Chalcis (Euboea)",
+      "oldPoint": [
+        38.457139,
+        23.621937
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 55 F4 Chalcis",
+      "oldTitle": "Chalcis",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/540703"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "title"
+      ],
+      "changes": [
+        {
+          "after": "Charadra (Phocis)",
+          "before": "Charadra",
+          "field": "title"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "540709",
+      "newPoint": [
+        38.640939,
+        22.489574
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 55 C3 Charadra",
+      "newTitle": "Charadra (Phocis)",
+      "oldPoint": [
+        38.640939,
+        22.489574
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 55 C3 Charadra",
+      "oldTitle": "Charadra",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/540709"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "bounding_box_wkt",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "changes": [
+        {
+          "after": "POLYGON ((22.746030877850554 37.383669545543455, 22.746030877850554 37.423871310436674, 22.68829569400324 37.423871310436674, 22.68829569400324 37.383669545543455, 22.746030877850554 37.383669545543455))",
+          "before": "POLYGON ((23 37, 23 37.5, 22.5 37.5, 22.5 37, 23 37))",
+          "field": "bounding_box_wkt"
+        },
+        {
+          "after": "37.404658425602435",
+          "before": "37.25",
+          "field": "representative_latitude"
+        },
+        {
+          "after": "22.71383502666493",
+          "before": "22.75",
+          "field": "representative_longitude"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 17.492,
+      "id": "570736",
+      "newPoint": [
+        37.404658425602435,
+        22.71383502666493
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 58 D3 Thyrea(tis)",
+      "newTitle": "Thyrea(tis)",
+      "oldPoint": [
+        37.25,
+        22.75
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 58 D3 Thyrea(tis)",
+      "oldTitle": "Thyrea(tis)",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/570736"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "bounding_box_wkt",
+        "details",
+        "representative_latitude",
+        "representative_longitude",
+        "title"
+      ],
+      "changes": [
+        {
+          "after": "POLYGON ((21.476013 37.632054, 21.476013 37.632054, 21.476013 37.632054, 21.476013 37.632054))",
+          "before": "",
+          "field": "bounding_box_wkt"
+        },
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Elis: city near Epitalion</p>",
+          "before": "The Barrington Atlas Directory notes: Elis: city near Epitalion",
+          "field": "details"
+        },
+        {
+          "after": "37.632054",
+          "before": "",
+          "field": "representative_latitude"
+        },
+        {
+          "after": "21.476013",
+          "before": "",
+          "field": "representative_longitude"
+        },
+        {
+          "after": "Chalkis (Elis)",
+          "before": "Chalkis",
+          "field": "title"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": null,
+      "id": "573160",
+      "newPoint": [
+        37.632054,
+        21.476013
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 58 Chalkis",
+      "newTitle": "Chalkis (Elis)",
+      "oldPoint": null,
+      "oldProvenance": "Barrington Atlas: BAtlas 58 Chalkis",
+      "oldTitle": "Chalkis",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/573160"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "details",
+        "title"
+      ],
+      "changes": [
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Messenia: city, western slopes of Taygetos M.?</p>",
+          "before": "The Barrington Atlas Directory notes: Messenia: city, western slopes of Taygetos M.?",
+          "field": "details"
+        },
+        {
+          "after": "Charadra (Messenia)",
+          "before": "Charadra",
+          "field": "title"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": null,
+      "id": "573162",
+      "newPoint": null,
+      "newProvenance": "Barrington Atlas: BAtlas 58 Charadra",
+      "newTitle": "Charadra (Messenia)",
+      "oldPoint": null,
+      "oldProvenance": "Barrington Atlas: BAtlas 58 Charadra",
+      "oldTitle": "Charadra",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/573162"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Messenia: river by Karnasion</p>",
+          "before": "The Barrington Atlas Directory notes: Messenia: river by Karnasion",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": null,
+      "id": "573163",
+      "newPoint": null,
+      "newProvenance": "Barrington Atlas: BAtlas 58 Charadros fl.",
+      "newTitle": "Charadros (river)",
+      "oldPoint": null,
+      "oldProvenance": "Barrington Atlas: BAtlas 58 Charadros fl.",
+      "oldTitle": "Charadros (river)",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/573163"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "description",
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "Site 151 is located in the chora (agricultural territory) of the ancient Greek colony of Chersonesos. The farmhouse consists of a modest structure, a fortified tower, and a small household shrine. Modifications over time indicate changes in defensive concerns until its abandonment.",
+          "before": "Site 151 is in the chora (agricultural territory) of the ancient Greek colony of Chersonesos. The farmhouse consists of a modest structure, a fortified tower, and a small household shrine. Modifications over time indicate changes in defensive concerns until its abandonment.",
+          "field": "description"
+        },
+        {
+          "after": "<p>The remains of the farmhouse at site 151 were excavated in the 1990s by a joint Ukrainian-American team. It was originally built around the 3rd century BC and was occupied throughout the Hellenistic period until the early 1st century BC. The remnants of Hellenistic vineyard planting walls at site 151 provide insight into the agricultural practices of the period. The farmhouse was likely used for wine production and food storage using pithoi (large clay containers). Other finds from the site include storage ware, various types of fineware pottery, and amphorae. Another significant archaeological find was a household shrine in the form of a niche containing a kantharos and a terracotta club; together with some goat bones that seem to represent ritual offerings, these items may represent a household cult focused on Dionysus and Heracles. The farmhouse features a fortified tower, which was modified in ways that indicate an increasing concern with defense in the later years of the site's occupation. Site 151 likely went out of use in the early 1st century BC.</p>",
+          "before": "<p>The remains of the farmhouse at site 151 were excavated in the 1990s by a joint-Ukainian-American team. It was originally built around the 3rd century BC and was occupied throughout the Hellenistic period until the early 1st century BC. The remnants of Hellenistic vineyard planting walls at site 151 provide insight into the agricultural practices of the period. The farmhouse was likely used for wine production and food storage using pithoi (large clay containers). Other finds from the site include storage ware, various types of fineware pottery, and amphorae. Another significant archaeological find was a household shrine in the form of a niche containing a kantharos and a terracotta club; together with some goat bones that seem to represent ritual offerings, these items may represent household cult focused on Dionysus and Heracles. The farmhouse features a fortified tower, which was modified in ways that indicate an increasing concern with defense in the later years of the site's occupation. Site 151 likely went out of use in the early 1st century BC.</p>",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "604307494",
+      "newPoint": [
+        44.549752950802144,
+        33.46754918810546
+      ],
+      "newProvenance": "Pleiades",
+      "newTitle": "Farmhouse 151 in the chora of Chersonesos",
+      "oldPoint": [
+        44.549752950802144,
+        33.46754918810546
+      ],
+      "oldProvenance": "Pleiades",
+      "oldTitle": "Farmhouse 151 in the chora of Chersonesos",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/604307494"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "title"
+      ],
+      "changes": [
+        {
+          "after": "Charadros (Cilicia)",
+          "before": "Charadros",
+          "field": "title"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "648597",
+      "newPoint": [
+        36.106597,
+        32.566075000000005
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 66 B4 Charadros",
+      "newTitle": "Charadros (Cilicia)",
+      "oldPoint": [
+        36.106597,
+        32.566075000000005
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 66 B4 Charadros",
+      "oldTitle": "Charadros",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/648597"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:27:51Z",
+          "before": "2017-10-27T21:19:19Z",
+          "field": "created"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "825219",
+      "newPoint": [
+        47.030317752942146,
+        36.88141371556925
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 84 B2 Agaros? fl.",
+      "newTitle": "Agaros (river)",
+      "oldPoint": [
+        47.030317752942146,
+        36.88141371556925
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 84 B2 Agaros? fl.",
+      "oldTitle": "Agaros (river)",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/825219"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created",
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:27:27Z",
+          "before": "2010-10-04T18:39:00Z",
+          "field": "created"
+        },
+        {
+          "after": "<p>The Barrington Atlas Directory notes: near Yalta UKR</p>",
+          "before": "The Barrington Atlas Directory notes: near Yalta UKR",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "825268",
+      "newPoint": [
+        46.952679,
+        37.259747
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 84 C2 Halieuma Theou",
+      "newTitle": "Halieuma Theou",
+      "oldPoint": [
+        46.952679,
+        37.259747
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 84 C2 Halieuma Theou",
+      "oldTitle": "Halieuma Theou",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/825268"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:27:25Z",
+          "before": "2010-10-04T18:39:02Z",
+          "field": "created"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "825272",
+      "newPoint": [
+        47.105987,
+        37.623492
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 84 C1 Hygreis",
+      "newTitle": "Hygreis",
+      "oldPoint": [
+        47.105987,
+        37.623492
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 84 C1 Hygreis",
+      "oldTitle": "Hygreis",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/825272"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created",
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:27:30Z",
+          "before": "2010-10-04T18:39:14Z",
+          "field": "created"
+        },
+        {
+          "after": "<p>The Barrington Atlas Directory notes: near Taganrog</p>",
+          "before": "The Barrington Atlas Directory notes: near Taganrog",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "825284",
+      "newPoint": [
+        47.131619,
+        38.51979
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 84 D1 Karoia",
+      "newTitle": "Karoia",
+      "oldPoint": [
+        47.131619,
+        38.51979
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 84 D1 Karoia",
+      "oldTitle": "Karoia",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/825284"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created",
+        "details",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:28:00Z",
+          "before": "2010-10-04T18:40:26Z",
+          "field": "created"
+        },
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Mius</p>",
+          "before": "The Barrington Atlas Directory notes: Mius",
+          "field": "details"
+        },
+        {
+          "after": "47.7637746584554",
+          "before": "47.76365496000578",
+          "field": "representative_latitude"
+        },
+        {
+          "after": "38.85524183387883",
+          "before": "38.85526209789137",
+          "field": "representative_longitude"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.013,
+      "id": "825357",
+      "newPoint": [
+        47.7637746584554,
+        38.85524183387883
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 84 D1 Poritos fl.",
+      "newTitle": "Poritos (river)",
+      "oldPoint": [
+        47.76365496000578,
+        38.85526209789137
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 84 D1 Poritos fl.",
+      "oldTitle": "Poritos (river)",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/825357"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Taganrog, N Azov</p>",
+          "before": "The Barrington Atlas Directory notes: Taganrog, N Azov",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "825396",
+      "newPoint": [
+        47.20848,
+        38.941463
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 84 D1 Taganrog",
+      "newTitle": "Taganrog",
+      "oldPoint": [
+        47.20848,
+        38.941463
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 84 D1 Taganrog",
+      "oldTitle": "Taganrog",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/825396"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created",
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:27:35Z",
+          "before": "2010-10-04T18:36:47Z",
+          "field": "created"
+        },
+        {
+          "after": "<p>The Barrington Atlas Directory notes: W Taganrog?</p>",
+          "before": "The Barrington Atlas Directory notes: W Taganrog?",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": null,
+      "id": "828272",
+      "newPoint": null,
+      "newProvenance": "Barrington Atlas: BAtlas 84 Hygreis",
+      "newTitle": "Hygreis",
+      "oldPoint": null,
+      "oldProvenance": "Barrington Atlas: BAtlas 84 Hygreis",
+      "oldTitle": "Hygreis",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/828272"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created",
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:27:37Z",
+          "before": "2010-10-04T18:37:02Z",
+          "field": "created"
+        },
+        {
+          "after": "<p>The Barrington Atlas Directory notes: Sivash area?</p>",
+          "before": "The Barrington Atlas Directory notes: Sivash area?",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": null,
+      "id": "828283",
+      "newPoint": null,
+      "newProvenance": "Barrington Atlas: BAtlas 84 Leainon",
+      "newTitle": "Leainon",
+      "oldPoint": null,
+      "oldProvenance": "Barrington Atlas: BAtlas 84 Leainon",
+      "oldTitle": "Leainon",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/828283"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "created"
+      ],
+      "changes": [
+        {
+          "after": "2026-11-26T21:27:41Z",
+          "before": "2010-10-04T18:37:17Z",
+          "field": "created"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": null,
+      "id": "828295",
+      "newPoint": null,
+      "newProvenance": "Barrington Atlas: BAtlas 84 Neon Teichos",
+      "newTitle": "Neon Teichos",
+      "oldPoint": null,
+      "oldProvenance": "Barrington Atlas: BAtlas 84 Neon Teichos",
+      "oldTitle": "Neon Teichos",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/828295"
+    },
+    {
+      "attributionUnchanged": true,
+      "changedFields": [
+        "description",
+        "details"
+      ],
+      "changes": [
+        {
+          "after": "In the ninth century BC, Ashurnasirpal II (r. 883-859 BC) built a new administrative center for himself. Kalhu (biblical Calah) — modern Nimrud, a site identified as Larissa, a city mentioned in Xenophon’s Anabasis — became the capital of the Assyrian Empire, replacing Ashur, which had served as Assyria’s capital since the third millennium BC. Located twenty miles south of modern Mosul, and occupying a strategic position six miles north of where the Tigris River meets the Greater/Upper Zab, the city served as Assyria’s capital until the reign of Sargon II (r. 721–705 BC). Although Kalhu never again became the primary residence of Assyria’s kings, that city remained a vital administrative, military, and religious center until the fall of the Assyrian Empire.",
+          "before": "In the ninth century BC, Ashurnasirpal II (r. 883-859 BC) built himself a new administrative center. Kalhu (biblical Calah) — modern Nimrud, a site identified as Larissa, a city mentioned in Xenophon’s Anabasis — became the capital of the Assyrian Empire, replacing Ashur, which had served as Assyria’s capital since the third millennium BC. The city — which is located twenty miles south of the modern Mosul and which occupied a strategic position six miles north of the point where the Tigris River meets the Greater/Upper Zab — served as Assyria’s capital until the reign of Sargon II (r. 721–705 BC). Although Kalhu never again became the primary residence of Assyria’s kings, that city remained a vital administrative, military, and religious center until the fall of the Assyrian Empire.",
+          "field": "description"
+        },
+        {
+          "after": "<p><em>The Barrington Atlas Directory</em> notes: Nimrud. The name Nimrud is believed to be derived from an association with the Biblical figure \"Nimrod\" (<em>Genesis</em> 10:11-10:12, <em>Micah</em> 5:5, <em>Chronicles</em> 1:10). In 1850, Henry Rawlinson identified the city as the Biblical city of Calah (Kalhu, Kalakh; in Hebrew כלח and in Greek χαλαχ). The site covered an area of 360 hectares.</p>\r\n<p>According to inscriptions of the ninth-century-BC Assyrian king <a class=\"external-link\" href=\"http://oracc.museum.upenn.edu/riao/theassyrianempire883745bc/ashurnasirpalii/index.html\" target=\"_self\" title=\"\">Ashurnasirpal II</a> (r. 883-859 BC), the Middle Assyrian ruler <a href=\"http://oracc.museum.upenn.edu/riao/thekingdomofassyria13631115bc/shalmaneseri/index.html\">Shalmaneser I</a> (r. 1263-1234 BC) had built the city Kalḫu. By the time Ashurnasirpal ascended the throne, it “had become dilapidated, lay dormant, (and) had turned into ruin hills” (RIAo <a class=\"external-link\" href=\"http://oracc.museum.upenn.edu/riao/Q004455\" target=\"_self\" title=\"\">Ashurnasirpal II 001</a> iii 132–133). That important king states that he had the old ruins removed down to the water table (which is said to have been at a depth of 120 layers of bricks) and then had the city constructed anew.  Inside the citadel — which was located in the southwest corner of the city, close to the Tigris River — Ashurnasirpal constructed a large, ornately decorated palace (the ‘<a class=\"external-link\" href=\"../439136375\" target=\"_self\" title=\"\">Northwest Palace</a>’), a ziggurat (dedicated to Kalḫu’s tutelary deity Ninurta), as well as several temples. At that time, Kalḫu (biblical Calah) became the capital of the Neo-Assyrian Empire; from the last quarter of the third millennium BC, <a class=\"external-link\" href=\"../893945\" target=\"_self\" title=\"\">Ashur</a> had been the principal administrative, military, and religious center of Assyria.</p>\r\n<p><a href=\"http://oracc.museum.upenn.edu/riao/theassyrianempire883745bc/shalmaneseriii/index.html\">Shalmaneser III</a> (r. 858-824 BC), Ashurnasirpal’s son and successor, had an armory (‘<a class=\"external-link\" href=\"../586635000\" target=\"_self\" title=\"\">Fort Shalmaneser</a>’) built in the southeast corner. That building, even though Kalḫu ceased to be Assyria’s capital at the end of the reign of Sargon II (r. 721–705 BC), remained in use until the end of the Assyrian Empire; for example, it was renovated by <a class=\"external-link\" href=\"http://oracc.museum.upenn.edu/rinap/rinap4/\" target=\"_self\" title=\"\">Esarhaddon</a> (r. 680–669 BC).</p>",
+          "before": "<p><em>The Barrington Atlas Directory</em> notes: Nimrud. The name Nimrud is believed to be derived from an association with the Biblical figure \"Nimrod\" (<em>Genesis</em> 10:11-10:12, <em>Micah</em> 5:5, <em>Chronicles</em> 1:10). In 1850, Henry Rawlinson identified the city as the Biblical city of Calah (Kalhu, Kalakh; in Hebrew כלח and in Greek χαλαχ). The site covered an area of 360 hectares.</p>\r\n<p>According to inscriptions of the ninth-century-BC Assyrian king <a class=\"external-link\" href=\"http://oracc.museum.upenn.edu/riao/theassyrianempire883745bc/ashurnasirpalii/index.html\" target=\"_self\" title=\"\">Ashurnasirpal II</a> (r. 883-859 BC), the Middle Assyrian ruler <a href=\"http://oracc.museum.upenn.edu/riao/thekingdomofassyria13631115bc/shalmaneseri/index.html\">Shalmaneser I</a> (r. 1263-1234 BC) had built the city Kalḫu. By the time Ashurnasirpal ascended the throne, it “had become dilapidated, lay dormant, (and) had turned into ruin hills” (RIAo <a class=\"external-link\" href=\"http://oracc.museum.upenn.edu/riao/Q004455\" target=\"_self\" title=\"\">Ashurnasirpal II 001</a> iii 132–133). That important king states that he had the old ruins removed down to the water table (which is said to have been at a depth of 120 layers of bricks) and then had the city constructed anew.  Inside the citadel — which was located in the southwest corner of the near, close to the Tigris River — Ashurnasirpal constructed a large, ornately-decorated palace (the ‘<a class=\"external-link\" href=\"../439136375\" target=\"_self\" title=\"\">Northwest Palace</a>’), a ziggurat (dedicated to Kalḫu’s tutelary deity Ninurta), as well as several temples. At that time, Kalḫu (biblical Calah) became the capital of the Neo-Assyrian Empire; from the last quarter of the third millennium BC, <a class=\"external-link\" href=\"../893945\" target=\"_self\" title=\"\">Ashur</a> had been the principal administrative, military, and religious center of Assyria.</p>\r\n<p><a href=\"http://oracc.museum.upenn.edu/riao/theassyrianempire883745bc/shalmaneseriii/index.html\">Shalmaneser III</a> (r. 858-824 BC,) Ashurnasirpal’s son and successor, had an armory (‘<a class=\"external-link\" href=\"../586635000\" target=\"_self\" title=\"\">Fort Shalmaneser</a>’) built in the southeast corner. That building, even though Kalḫu ceased to be Assyria’s capital at the end of the reign of Sargon II (r. 721–705 BC), remained in use until the end of the Assyrian Empire; for example, it was renovated by <a class=\"external-link\" href=\"http://oracc.museum.upenn.edu/rinap/rinap4/\" target=\"_self\" title=\"\">Esarhaddon</a> (r. 680–669 BC).</p>",
+          "field": "details"
+        }
+      ],
+      "decision": "manual-review-required",
+      "distanceKm": 0.0,
+      "id": "894019",
+      "newPoint": [
+        36.09997517089619,
+        43.331535265776814
+      ],
+      "newProvenance": "Barrington Atlas: BAtlas 91 E1 Kalhu/Calah/‘Larisa’?",
+      "newTitle": "Nimrud",
+      "oldPoint": [
+        36.09997517089619,
+        43.331535265776814
+      ],
+      "oldProvenance": "Barrington Atlas: BAtlas 91 E1 Kalhu/Calah/‘Larisa’?",
+      "oldTitle": "Nimrud",
+      "replacementApproved": false,
+      "uri": "https://pleiades.stoa.org/places/894019"
+    }
+  ],
+  "replacementApproved": false,
+  "source": "https://pleiades.stoa.org/downloads",
+  "unchangedRecords": 42408
+}
