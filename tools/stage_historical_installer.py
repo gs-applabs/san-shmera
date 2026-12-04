@@ -24,7 +24,12 @@ def load_calendar(path,repo):
         header="# Isolated historical calendar candidate; no date or scan certification.\n"
         el=header+"".join("|".join((r["date"],r["titleEl"],r["textEl"],""))+"\n" for r in rows)
         en=header+"".join("|".join(("saint",r["date"],"",r["titleEl"],r["titleEn"],r["textEn"]))+"\n" for r in rows)
-        if z.read("data/saints/saints-historical-review.tsv")!=el.encode() or z.read("data/i18n/en-historical-review.tsv")!=en.encode():raise ValueError("Calendar TSV changed")
+        # The pinned Windows-generated artifact has CRLF, not LF.
+        # Keep archive SHA verification and byte-exact TSV comparison; only the
+        # explicitly known Windows serialization is accepted, not arbitrary normalization.
+        for name,expected in (("data/saints/saints-historical-review.tsv",el),("data/i18n/en-historical-review.tsv",en)):
+            if z.read(name)!=expected.replace("\n","\r\n").encode("utf-8"):
+                raise ValueError("Calendar TSV changed: "+name)
         return doc,{n:z.read(n) for n in names if n.startswith("data/")}
 
 def main():

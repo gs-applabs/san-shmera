@@ -3,6 +3,13 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA alternatives 10/10 — final evidence and installer staging fix (04/12/2026)
+
+- Rights CI 47317185682/144987111729 SUCCESS: 73/73 classified (7 exact source byte, 14 build output, 11 BAML source name, 14 icon candidate, 24 exact NuGet parent, 3 packed corpus). Artifact 15830429349. 3 archive notice gaps remain, 4 exact tagged upstream texts retained. Not rights clearance.
+- Historical installer c98db316 run 47318045011 job 144990048928: build/publish, package/notice/inventory PASS; stage failed comparing LF with pinned Windows CRLF TSV. Fix exact CRLF expected bytes (archive SHA unchanged), no relaxed arbitrary normalization; new CI pending. No new public release, no original data changes.
+- Ten-session budget consumed. Full public release NO-GO; 80 bilingual records, 5 CC0 WebP candidates, 0/31 priority replacements, 331 technical comparisons outstanding, legal/scan/date validation and owner decision open. See docs/FINAL-ALTERNATIVE-RIGHTS-DECISION-EL.md. Do not equate engineering progress with approval.
+
+
 ### GIGA alternatives 9/10 — isolated historical installer (04/12/2026)
 
 - Independently replayed exact calendar/media ZIP pins 15831034267 and 15825482136. Rights CI 47317185682 still queued at checkpoint; four upstream license blobs retained, no legal approval.

@@ -4,14 +4,14 @@ Set-Location (Split-Path -Parent $PSScriptRoot)
 $stage=Join-Path $PWD 'source-staging/historical-review-app'
 $logs=Join-Path $PWD 'wpf-resource-audit'
 python tools/stage_historical_installer.py --publish dist-wpf/app --inventory wpf-resource-audit/embedded-resources.json --notices wpf-resource-audit/notices/THIRD-PARTY-NOTICES-REVIEW.txt --calendar source-staging/calendar.zip --media source-staging/media.zip --out $stage --report wpf-resource-audit/historical-scope.json
-if($LASTEXITCODE -ne 0){throw 'Limited staging failed'}
+if($LASTEXITCODE -ne 0){throw 'Historical staging failed'}
 $iscc = @("$env:LOCALAPPDATA\Programs",$env:ProgramFiles,${env:ProgramFiles(x86)}) | Where-Object { $_ -and (Test-Path $_) } | ForEach-Object { Get-ChildItem $_ -Directory -Filter 'Inno Setup*' -ErrorAction SilentlyContinue } | ForEach-Object { Join-Path $_.FullName 'ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
 if(!$iscc){choco install innosetup -y --no-progress; if($LASTEXITCODE -ne 0){throw 'Inno installation failed'}
     $iscc = @("$env:LOCALAPPDATA\Programs",$env:ProgramFiles,${env:ProgramFiles(x86)}) | Where-Object { $_ -and (Test-Path $_) } | ForEach-Object { Get-ChildItem $_ -Directory -Filter 'Inno Setup*' -ErrorAction SilentlyContinue } | ForEach-Object { Join-Path $_.FullName 'ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
 }
 if(!$iscc){throw 'Missing Inno compiler'}
 & $iscc /Q installer/ChronikologioHistoricalReview.iss
-if($LASTEXITCODE -ne 0){throw 'Limited installer compile failed'}
+if($LASTEXITCODE -ne 0){throw 'Historical installer compile failed'}
 $setup=(Resolve-Path 'source-staging/historical-review-installer/ChronikologioHistoricalReviewSetup.exe').Path
 $dir=Join-Path $env:RUNNER_TEMP ('Chronikologio-historical-'+[Guid]::NewGuid().ToString('N'))
 if(Test-Path $dir){throw 'Expected empty test path'}
