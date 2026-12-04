@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### GIGA alternatives 2/10 — bounded acquisition via official endpoints (04/12/2026)
+
+- bbc584a4 CI 21/22 workflows passed; windows-tests failed test_missing_workstream because fixture popped the new optional last entry instead of mandatory EXT-12. Fix test explicitly removing EXT-12; no approval rule weakened. WPF embedded and preview both PASS. Local runtime and web direct API calls unavailable (DNS/tool access); not proof of provider restriction.
+- New review-only acquisition via five official public endpoints: AIC item and one PD IIIF sample, CMA Byzantine CC0 metadata, LOC targeted item, Internet Archive edition file catalogue, Smithsonian unsigned S3 prefix list. Respect robots, bounded requests/no retry/no redirects, stop on restrictions, hash actual retained responses, report each blocker separately. New CI pending; no raw bytes acquired locally, no replacement or public release.
+
+
 ### FINAL CLOSURE 10/10 — verified green baseline and source-register regression fix (04/12/2026)
 
 - Exact 644e8b2421f79e44df20505383b4a02bc25cab85: 25/25 checks completed successfully, including full WPF preview, embedded-resource and limited internal installer gate. Exact Windows test logs 144924253629: 452/452 Core, 95/95 Plugin, targeted 2+3+1 additional invocations passed; ICS and pinned OPSIS host gates passed. Full prior installed audit artifact 15824103662 SHA256 c7ea295dfe2e7702a37234b31f07688c988ac82eaf3fe3c979f7514036a49f7c, internal installer artifact 15824038879 SHA256 7d766ba694bfcf78b26cbc0d8e6d3e3eedff3e896a38eba109863a29edafffe5 (GitHub metadata; not public distribution authorization). Evidence-only retention 8948e1b3 preserved.
