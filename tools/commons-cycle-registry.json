@@ -4,5 +4,11 @@
     "artifactId": 15642239845,
     "sha256": "cb0875e7b9687cb30247e1557ee5b59c0094b1c2c99e85231e9642e92c8738c5",
     "layout": "legacy-78"
+  },
+  {
+    "runId": 47083616274,
+    "artifactId": 15708076604,
+    "sha256": "cbdc510955f4a28fa887d58571ed74963c5eccf672d3d5425c8fe2d12dd14238",
+    "layout": "cycle-v1"
   }
 ]

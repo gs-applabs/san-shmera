@@ -144,3 +144,6 @@ Fourth successful pilot adds 26 tasks, cumulative 86 tasks across 80 source page
 Fifth and sixth successful pilots add 50 tasks, cumulative 136 across 128 source pages and 179 references. Seventh/eighth selection is 31 pages under the existing 4 MiB shared cap. Technical comparison is not identity or distribution clearance. New retention and acquisition require CI verification.
 
 Seventh/eighth pilots certified: 170 cumulative tasks across 159 pages. The new cycle registry replays exact retained archives offline and uses a bounded deterministic plan for the next acquisition; future successful cycles append a pinned artifact entry, not a new verifier. No image identity or redistribution approval. New CI and latest archive retention pending.
+
+## FINAL sprint release scope
+The current preview installer is not a rights-cleared release. Run `python tools/release_content_scope.py --out source-staging/release-scope` to inventory exact data and cultural-data bytes and produce an empty, digest-bound disposition ledger. Retain proposals are not approvals; Synaxarion remains blocked. No source or package modification. Next stage must independently validate an approved allowlist and actual packed payload.

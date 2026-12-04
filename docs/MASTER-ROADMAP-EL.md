@@ -2,6 +2,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### FINAL SPRINT 1/8 — exact release scope and certified cycle (04/12/2026)
+
+- 424da8e7 exact 24/24 check jobs PASS, pilot 47083616274 job 144173722211 PASS 26/26 unit cases; 23 originals, 24 additional different-decoded-pixels, 4119939 bytes, no provider stop. Exact artifact 15708076604 SHA256 cbdc510955f4a28fa887d58571ed74963c5eccf672d3d5425c8fe2d12dd14238 appended to reusable registry. Cumulative 194/591 tasks, 182 source pages, 397 remaining. Seventh/eighth archive permanently committed 7bfc5ef9; no exact checks on bot head.
+- Adopt eight-session target (maximum ten technical sessions, not guarantee of external approval); see FINAL-SPRINT-PLAN-EL.md. Current preview build copies all data then packs media/text, so it is not rights-cleared. New read-only exact-byte inventory covers data and cultural-data, per-file disposition ledger with strict digest binding, no approval flag, separate Synaxarion block, six tests and existing rights gate artifact. No deletion, no installer cutover, no public release. New CI, scope inventory metrics, current artifact retention and further retrieval pending. Future candidate staging requires reviewed allowlist and explicit owner scope decision.
+
+
 ### FINAL acceptance — reusable bounded cycle registry (03/12/2026)
 
 - 18209cd2 exact 24/24 check jobs PASS. Pilot 46951945079 job 143715446730 PASS 20/20 unit tests and 31 originals, 34 additional different-decoded-pixels, 4173820 bytes, zero provider stop. Exact artifact 15642239845 SHA256 cb0875e7b9687cb30247e1557ee5b59c0094b1c2c99e85231e9642e92c8738c5. Cumulative 170/591 tasks, 159 distinct source pages, 421 pending. Fifth/sixth archive permanently committed at 0d0fcc7c; bot head has no exact checks.
