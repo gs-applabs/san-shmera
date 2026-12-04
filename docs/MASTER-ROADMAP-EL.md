@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Priority image follow-up — two isolated review profiles (04/12/2026)
+
+- Run 47328561995 failed on Commons robots rules, retained 22/31, no additional downloads. Replayed exact 15834960247 ZIP locally (72 members), verified 22 original/WebP pairs and exact catalogue rows. Generated two actual downloadable overlay ZIPs: research-22 (22 replacements, 9 exclusions) and museum-14 (14 replacements, 17 exclusions), all 31 paths addressed without modifying source, no final approval. Full copy build CI now checks remaining references and other identical old WebP bytes. Independent NARA 540196, Harvard IMT, Nixon WHPO-7658-28, IMF 2370 catalogue leads documented; no new verified image bytes. See review-profiles.json. Do not equate exclusions with replacements.
+
+
 ### Priority image follow-up — 22/31 actual review replacements (04/12/2026)
 
 - Exact b75a3817 30/30 workflows PASS. Run 47320938492 / 144999974634, artifact 15834960247 SHA256 1d4c980200d6a3c84873c5dfe5eca3e77f4248de548a808a1263fbcc62572199. Independently verified all 22 replacement WebP SHA256, originals, decoded RGB roundtrips and exact new TSV rows. 14 museum PD/CC0, 8 LOC advisory-only, no public approval. Two Truman routes disallowed by robots; no bypass. Historical installer 47320938507 job 144999975171 PASS, 27/27 installed files and 2 extras, artifact 15833303162.
