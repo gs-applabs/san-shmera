@@ -144,7 +144,9 @@ public sealed class DayHeader : Panel
     private readonly FlagButton _flag = new() { Dock = DockStyle.Left, Width = 50 };
     private readonly Label _prev = new() { Text = "◀", Dock = DockStyle.Left, Width = 30, TextAlign = ContentAlignment.MiddleCenter, Cursor = Cursors.Hand };
     private readonly Label _next = new() { Text = "▶", Dock = DockStyle.Left, Width = 30, TextAlign = ContentAlignment.MiddleCenter, Cursor = Cursors.Hand };
-    private readonly Label _date = new() { Dock = DockStyle.Left, AutoSize = false, Width = 330, TextAlign = ContentAlignment.MiddleLeft };
+    private readonly Label _date = new() { Dock = DockStyle.Left, AutoSize = false, AutoEllipsis = true, Width = 330, TextAlign = ContentAlignment.MiddleLeft };
+    private int _preferredDateWidth = 330;
+    private bool _fittingDate;
     private readonly EllipsisLabel _old = new() { Dock = DockStyle.Fill, Tag = "muted" };
     private readonly Label _fast = new() { Dock = DockStyle.Bottom, Height = 22, AutoSize = false, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, Tag = "muted" };
     private readonly ToolTip _tip = new();
@@ -191,10 +193,34 @@ public sealed class DayHeader : Panel
 
     public void DetachSearch(Control search) => Controls.Remove(search);
 
+    protected override void OnLayout(LayoutEventArgs levent)
+    {
+        // WinForms gives a left-docked label its requested width even if right-docked
+        // controls need the same space. Reserve their widths before docking, rather
+        // than changing the supported window size or covering the search field.
+        if (_date is not null && !_fittingDate && Controls.Contains(_date))
+        {
+            _fittingDate = true;
+            try
+            {
+                int reserved = Padding.Horizontal;
+                foreach (Control child in Controls)
+                    if (child != _date && child.Dock is DockStyle.Left or DockStyle.Right)
+                        reserved += child.Width;
+                int width = Math.Min(_preferredDateWidth, Math.Max(0, ClientSize.Width - reserved));
+                if (_date.Width != width) _date.Width = width;
+            }
+            finally { _fittingDate = false; }
+        }
+        base.OnLayout(levent);
+    }
+
     public void Set(DateOnly date, DayView day, string region)
     {
         _date.Text = date.ToString("dddd d MMMM yyyy", Loc.Culture);
-        _date.Width = TextRenderer.MeasureText(_date.Text, _date.Font).Width + 24;   // as wide as the date, so the rest of the row is left to the old calendar date
+        _preferredDateWidth = TextRenderer.MeasureText(_date.Text, _date.Font).Width + 24;
+        _tip.SetToolTip(_date, _date.Text);
+        PerformLayout();
         // the old-calendar note has no room in the first row (the search and the Today button need it): it goes to the second row, after the holiday
         _old.Text = ""; _old.Visible = false;
         var oldNote = OldCalendar.Note(date);

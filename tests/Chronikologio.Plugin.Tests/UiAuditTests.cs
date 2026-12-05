@@ -184,7 +184,12 @@ public class UiAuditTests : IDisposable
         foreach (var layout in new[] { "day" })
         {
             using var window = Open(1100, 700);
+            // The constructor loads the persisted theme (or system default).
+            // Select the theme on the actual window before auditing it.
+            window.ChooseTheme("dark");
+            Application.DoEvents();
             window.PerformLayout();
+            Assert.True(ChronikologioTheme.IsDark);
             foreach (var c in All(window).Where(Shown).OfType<ScrollableControl>().Where(s => s.BackColor.A == 255))
                 Assert.True(Luminance(c.BackColor) < 0.25, $"{layout}: {Name(c)} has a light background {c.BackColor} in the dark theme");
             foreach (var tab in All(window).OfType<TabControl>())
