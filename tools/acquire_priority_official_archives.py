@@ -170,7 +170,7 @@ def main():
     attempts=[]
     # The Navy route failed certificate validation. Do not retry it or disable TLS verification.
     attempts.append({"id":"doenitz","paths":DOENITZ,"status":"held-prior-tls-failure","requests":0,"reason":"Run 47336768664 certificate verification failed"})
-    for name,paths,fn in (("tito",TITO,nixon),)
+    for name,paths,fn in (("tito",TITO,nixon),):
         c=Client()
         try:
             s,w,e=fn(c,a.out)
