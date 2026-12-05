@@ -3,7 +3,7 @@ name: windows-tests
 # The unit tests of the data and the logic (Chronikologio.Core.Tests) on every push and pull request.
 on:
   push:
-    branches: [main]
+    branches: [main, 'giga3/genealogy-graph']
   pull_request:
   workflow_dispatch:
 

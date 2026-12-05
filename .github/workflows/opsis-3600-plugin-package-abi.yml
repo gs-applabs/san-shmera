@@ -1,7 +1,7 @@
 name: Chronikologio exact plugin package ABI
 on:
   push:
-    branches: ['fix/opsis-3600-plugin-package-abi', 'feat/wpf-heritage-shell']
+    branches: ['fix/opsis-3600-plugin-package-abi', 'feat/wpf-heritage-shell', 'giga3/genealogy-graph']
   pull_request:
     branches: ['feat/wpf-heritage-shell', 'feat/retain-cultural-data']
 permissions:

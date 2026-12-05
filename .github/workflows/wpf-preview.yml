@@ -1,5 +1,8 @@
 name: WPF desktop preview
 on:
+  push:
+    branches: ['giga3/genealogy-graph']
+    paths: ['src/**', 'vendor/Opsis.UI/**', 'libs/Opsis.UI.dll', 'Directory.Build.targets', '.github/workflows/wpf-preview.yml', 'tools/**', 'installer/**', 'data/**', 'cultural-data/**']
   pull_request:
     paths: ['src/Chronikologio.Wpf/**', 'vendor/Opsis.UI/**', 'src/Chronikologio.Core/**', '.github/workflows/wpf-preview.yml', 'installer/ChronikologioHeritagePreview.iss', 'tools/build-wpf-preview.ps1', 'tools/test-wpf-installer.ps1', 'tools/check-wpf-scale.py', 'cultural-data/**', 'tests/Chronikologio.Core.Tests/ExternalSourceStagingTests.cs']
   workflow_dispatch:
