@@ -13,11 +13,12 @@ public sealed class ThemeScope : IDisposable
     private static readonly string[] Names = ["dark","light","midnight","forest","dawn","contrast","heritage-dark","heritage-light"];
     private bool _disposed;
     private ResourceDictionary? _palette;
+    private ResourceDictionary? _attachedResources;
     public ThemeScope(FrameworkElement owner,string theme="dark")
     {
+        ArgumentNullException.ThrowIfNull(owner);
         _owner=owner;
         Apply(theme);
-        _owner.Resources.MergedDictionaries.Add(_scope);
     }
     public void Apply(string theme)
     {
@@ -49,13 +50,22 @@ public sealed class ThemeScope : IDisposable
         }
         else _scope.MergedDictionaries[0]=palette;
         _palette=palette;
+
+        var resources = _owner.Resources;
+        if (!ReferenceEquals(resources, _attachedResources))
+        {
+            _attachedResources?.MergedDictionaries.Remove(_scope);
+            resources.MergedDictionaries.Add(_scope);
+            _attachedResources = resources;
+        }
     }
     public void Dispose()
     {
         _owner.Dispatcher.VerifyAccess();
         if(_disposed)return;
         _disposed=true;
-        _owner.Resources.MergedDictionaries.Remove(_scope);
+        _attachedResources?.MergedDictionaries.Remove(_scope);
+        _attachedResources = null;
         _scope.MergedDictionaries.Clear();
         _palette=null;
     }

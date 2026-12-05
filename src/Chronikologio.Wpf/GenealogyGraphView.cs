@@ -95,6 +95,6 @@ internal sealed class GenealogyGraphView : UserControl
         if(_projection is null||_projection.Nodes.Count!=2||_projection.Edges.Count!=1||_buttons.Count!=2)throw new Exception("Genealogy diagram projection failed.");
         Measure(new Size(900,600));Arrange(new Rect(0,0,900,600));UpdateLayout();
         var target=_projection.Nodes.Single(n=>n.Generation==1).Person.Id;
-        _buttons[target].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        _buttons[target].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
     }
 }
