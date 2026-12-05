@@ -13,15 +13,16 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Chronikologio.Core/Chronikologio.Core.csproj"/>
-    <ProjectReference Include="../../vendor/Opsis.UI/src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj"/>
+    <Reference Include="Opsis.UI.Wpf"><HintPath>$(OpsisWpfDll)</HintPath><Private>true</Private></Reference>
     <ProjectReference Include="../Chronikologio.Ics/Chronikologio.Ics.csproj"/>
     <PackageReference Include="SkiaSharp" Version="4.156.1"/>
   </ItemGroup>
-  <Target Name="ValidateSharedWpfVersion" BeforeTargets="PrepareForBuild">
-    <XmlPeek XmlInputPath="$(MSBuildProjectDirectory)/../../vendor/Opsis.UI/src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj" Query="/Project/PropertyGroup/Version/text()">
-      <Output TaskParameter="Result" PropertyName="_OpsisWpfVersion" />
-    </XmlPeek>
-    <Error Condition="'$(_OpsisWpfVersion)' == ''" Text="Shared WPF library version is missing." />
-    <Error Condition="$([MSBuild]::VersionLessThan('$(_OpsisWpfVersion)', '0.6.1'))" Text="Opsis.UI.Wpf 0.6.1 or newer required." />
+  <PropertyGroup>
+    <OpsisWpfDll Condition="'$(OpsisWpfDll)' == ''">$(MSBuildProjectDirectory)/libs/Opsis.UI.Wpf.dll</OpsisWpfDll>
+  </PropertyGroup>
+  <Target Name="RequireOpsisWpf061" BeforeTargets="ResolveReferences">
+    <Error Condition="!Exists('$(OpsisWpfDll)')" Text="Supply the certified .NET 11 Opsis.UI.Wpf 0.6.1 DLL using -p:OpsisWpfDll=path." />
+    <GetAssemblyIdentity AssemblyFiles="$(OpsisWpfDll)"><Output TaskParameter="Assemblies" ItemName="_OpsisWpfIdentity"/></GetAssemblyIdentity>
+    <Error Condition="'%(_OpsisWpfIdentity.Name)' != 'Opsis.UI.Wpf' Or '%(_OpsisWpfIdentity.Version)' != '0.6.1.0'" Text="Wrong WPF assembly identity." />
   </Target>
 </Project>
