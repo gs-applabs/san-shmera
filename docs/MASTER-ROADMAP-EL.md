@@ -2,6 +2,10 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 / GIGA 3 (01/12/2026)
 
+### Shared UI minimum 0.6.1 (05/12/2026)
+U147 cross-repository gate 47540057480 PASS: plugin 95/95, Core 373/373, standalone WPF smoke, both real host plugins and one common DLL. Vendor the exact certified WinForms binary and enforce its SHA256 in direct consumers; WPF preview requires at least 0.6.1 of its existing vendored WPF project. New exact source CI pending. No new dependency on the Core or independent tools, no rights or full installer clearance.
+
+
 ### GIGA 3 — OPSIS cross-repository WPF reconciliation (05/12/2026)
 Exact external CI 47510811185: Crawler plugin 112/112, Chronikologio plugin 95/95, Core 373/373 PASS; WPF compile failed CS0119 at GenealogyGraphView.cs:98. Qualify WPF Button.ClickEvent, retain graph and smoke behavior. Port upstream MIT Opsis.UI.Wpf resource-dictionary reattachment and toggle content alignment from 5acb62db99bb1a9d756fee62abefea2fcfd309d4; preserve the two Heritage palettes and all local extra styles. Existing WPF smoke now checks replacement, repeated application, disposal and toggle alignment. New Windows validation pending. No new UI library, no release or rights clearance, no legacy plugin ABI change.
 

@@ -17,4 +17,11 @@
     <ProjectReference Include="../Chronikologio.Ics/Chronikologio.Ics.csproj"/>
     <PackageReference Include="SkiaSharp" Version="4.156.1"/>
   </ItemGroup>
+  <Target Name="ValidateSharedWpfVersion" BeforeTargets="PrepareForBuild">
+    <XmlPeek XmlInputPath="$(MSBuildProjectDirectory)/../../vendor/Opsis.UI/src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj" Query="/Project/PropertyGroup/Version/text()">
+      <Output TaskParameter="Result" PropertyName="_OpsisWpfVersion" />
+    </XmlPeek>
+    <Error Condition="'$(_OpsisWpfVersion)' == ''" Text="Shared WPF library version is missing." />
+    <Error Condition="$([MSBuild]::VersionLessThan('$(_OpsisWpfVersion)', '0.6.1'))" Text="Opsis.UI.Wpf 0.6.1 or newer required." />
+  </Target>
 </Project>
