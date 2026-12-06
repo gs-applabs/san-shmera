@@ -11,3 +11,10 @@
 
 # Exact upstream license bytes must survive Windows checkout unchanged.
 /source-evidence/alternatives-giga-08/licenses/** -text
+
+# Exact priority overlay catalogues: preserve committed bytes on all operating systems.
+/data/images/personimages-wiki.tsv -text
+/data/images/eventimages.tsv -text
+/data/images/eventimages-wiki.tsv -text
+/data/images/personimages-wd.tsv -text
+/data/images/saintimages-q2.tsv -text

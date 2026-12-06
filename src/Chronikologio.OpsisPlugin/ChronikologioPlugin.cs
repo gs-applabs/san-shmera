@@ -33,14 +33,25 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
 
     public string Id => "chronikologio";
     public string Name => "Χρονικολόγιο — Timeline Calendar";
-    public string Version => typeof(ChronikologioPlugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "1.2.1";
+    private static string ProductVersion => typeof(ChronikologioPlugin).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0] ?? "1.2.1";
+    // The host uses System.Version, not SemVer. Never advertise a prerelease as stable.
+    public string Version
+    {
+        get
+        {
+            var value = typeof(ChronikologioPlugin).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+                .SingleOrDefault(a => a.Key == "OpsisHostVersion")?.Value ?? ProductVersion;
+            if (!System.Version.TryParse(value, out _)) throw new InvalidOperationException("Invalid numeric OPSIS host version.");
+            return value;
+        }
+    }
 
     public event Action<string>? NavigationRequested { add { } remove { } }
 
     // The calendar (Greece or Cyprus) is the one chosen in the stand-alone app's View menu; it is stored in the same settings file.
     // The service reads the data and makes the lines of the day on a background thread, so the bars never wait for the files.
     private DailySnapshotService Service => _service ??= new DailySnapshotService(
-        PluginDataRoot.Resolve(Path.GetDirectoryName(typeof(ChronikologioPlugin).Assembly.Location) ?? AppContext.BaseDirectory, Version),
+        PluginDataRoot.Resolve(Path.GetDirectoryName(typeof(ChronikologioPlugin).Assembly.Location) ?? AppContext.BaseDirectory, ProductVersion),
         UiSettings.Load().Region);
 
     public void Start()
@@ -118,7 +129,7 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
     public IReadOnlyList<PluginMenuItem> GetTrayMenuItems() => Array.Empty<PluginMenuItem>();
 
     public PluginAboutInfo GetAboutInfo() => new(
-        Name, Version,
+        Name, ProductVersion,
         "Εορτολόγιο, ημερολόγιο και «Σαν σήμερα» με βίους αγίων, ετυμολογίες ονομάτων και ιστορικά γεγονότα. Αντικαθιστά το ενσωματωμένο ημερολόγιο και προσθέτει τη ροή «Σαν σήμερα» στις μπάρες.",
         "Name days, calendar and \"on this day\" with saints' lives, name etymologies and history. Replaces the built-in calendar and adds the \"On this day\" feed to the bars.",
         "Χρονικολόγιο", "—",

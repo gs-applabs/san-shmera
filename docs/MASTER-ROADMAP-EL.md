@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Alpha 3 → final: exact CI failures repaired, runtime gate extended (06/12/2026)
+
+- Parallel 106c82c9 aligns plugin product metadata with WPF 2.0.0-alpha.3; retain it. Exact package ABI run 47610047138 / 145957404729 failed 94/95 because host uses System.Version, which rejects SemVer suffix. Separate explicit numeric host ordering 1.999.0.3 (above legacy 1.2.1, below final 2.0.0), preserve assembly/file ABI 1.0.0.0, product version for About/shared-library selection. Installed legacy app and plugin product version checks independent. Future stable must change host ordering to stable numeric version; no stable label now. Regression asserts ordering and ABI.
+- Hybrid run 47607833936 / 145950403582 failed exact archive comparison on Windows personimages-wiki.tsv after full tree build: checkout LF/CRLF mismatch is suspected cause, pin the five exact catalogue blobs with -text and verify raw git blob hashes before replay; retain strict original byte verification. Add actual Core runtime audit for all 31 image hashes and calendar attachment/metadata parity in GR/CY before and after pack, plus existing WPF smoke. New CI pending. Prior green 61468566 is not certification of current HEAD. Physical 0/9 and full rights NO-GO remain; no production installer or final tag created.
+
+
 ### Hybrid-31 — certified sources, exact local merge, WPF integration gate (06/12/2026)
 
 - 61468566: 39 observed exact-head CI executions success, including editorial 47540157966 / 145736385009 (31/31, 3536 full source/review files, 3500 unchanged, 23 archival +8 graphics; artifact 15940634143 SHA256 2cbead829efb66e207e29c48b498713d60fabf50c8252282571ba2c25eada2ad), official archive 47540157830 / 145736384699 (25 archival positions, six excluded, artifact 15940508580 SHA256 921f71e5271fd08e4a75e57fdb4bad0c8a74c58d037ffed92180c54b33ac96bb). WHPO 7658-28 sheet 6284x8666, exact crop 1092x745, shared by two Tito positions. Windows 47540157938 Core 453/453, Plugin 95/95 plus focused tests; WPF 47540158145 PASS; historical installer 47540157747 27/27 PASS. Neither public approval nor full physical machine certification follows.

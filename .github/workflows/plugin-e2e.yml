@@ -98,7 +98,9 @@ jobs:
           if (-not (Test-Path $dll)) { Get-Content plugin-install.log -Tail 40; throw "the plugin was not installed into $dst" }
           if ((Get-Item $dll).LastWriteTimeUtc.Ticks -eq [long]$env:OLD_PLUGIN_TIME) { throw 'the plugin file was not replaced by the upgrade' }
           if ((Get-Item $dll).VersionInfo.FileVersion -ne "1.0.0.0") { throw "Unexpected plugin DLL identity" }
-          if ((Get-Item $dll).VersionInfo.ProductVersion -notlike "$new*") { throw "Unexpected plugin product version" }
+          $pluginProduct=([xml](Get-Content src/Chronikologio.OpsisPlugin/Chronikologio.OpsisPlugin.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $actualProduct=((Get-Item $dll).VersionInfo.ProductVersion -split '\+')[0]
+          if ($actualProduct -ne $pluginProduct) { throw "Unexpected plugin product version: $actualProduct / $pluginProduct" }
           if (Get-ChildItem $dst -Filter '*.part' -ErrorAction SilentlyContinue) { throw 'half-written files are left in the plugin folder' }
           Get-ChildItem $dst | Select-Object -First 20 | ForEach-Object { $_.Name }
 

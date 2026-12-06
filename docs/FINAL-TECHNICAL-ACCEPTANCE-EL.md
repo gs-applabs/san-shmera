@@ -29,3 +29,7 @@ Remaining acceptance actions: fix parallel limited staging failure without broad
 - Internal full preview installer: [artifact 15824038879](https://github.com/gs-applabs/san-shmera/actions/runs/47298618918/artifacts/15824038879); archive SHA-256 `7d766ba694bfcf78b26cbc0d8e6d3e3eedff3e896a38eba109863a29edafffe5` (metadata, not independently downloaded). Not a rights-cleared public release.
 - Parallel source-only bbc584a4: 24/25 checks; [single failing regression](https://github.com/gs-applabs/san-shmera/actions/runs/47299753129/job/144928047909) assumes last source is required. Test corrected to cover each of 12 mandatory IDs and optional/order independence. New exact CI not yet certified. No source or production implementation changes in this closure.
 - Ten planned/reserve technical sessions completed; technical baseline accepted internally only. Physical UI/installed simultaneous host NOT RUN (0/9), rights NO-GO for full public release per FINAL-RIGHTS-DECISION-EL.md, parallel content research remains separate. No more feature work assumed, no permission to release. New exact CI must be checked before accepting a later candidate.
+
+## Alpha 3 → Final follow-up — 06/12/2026
+
+- Exact 61468566: 39 successful runs (453 Core, 95 Plugin); Editorial-31/Research-25 verified, full release not cleared. Hybrid Windows and newer plugin version contract failures identified; exact checkout and numeric host version fixes submitted, new CI required. ABI unchanged. Full physical acceptance and rights remain blocked; preserve all earlier evidence.

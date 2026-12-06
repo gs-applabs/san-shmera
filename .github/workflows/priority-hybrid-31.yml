@@ -1,7 +1,7 @@
 name: Hybrid-31 exact WPF loose and packed review
 on:
   pull_request:
-    paths: ['tools/merge_priority_hybrid.py','.github/workflows/priority-hybrid-31.yml']
+    paths: ['tools/merge_priority_hybrid.py','.gitattributes','tests/Chronikologio.Core.Tests/HybridPriorityRuntimeTests.cs','.github/workflows/priority-hybrid-31.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,6 +18,18 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '11.0.x'
+      - name: Confirm exact catalogue checkout policy
+        shell: pwsh
+        run: |
+          $files=@('personimages-wiki.tsv','eventimages.tsv','eventimages-wiki.tsv','personimages-wd.tsv','saintimages-q2.tsv')
+          foreach ($file in $files) {
+            $path="data/images/$file"
+            $attribute=git check-attr text -- $path
+            if ($LASTEXITCODE -ne 0 -or $attribute -ne "${path}: text: unset") { throw "Exact checkout policy missing: $path" }
+            $expected=git rev-parse "HEAD:$path"
+            $actual=git hash-object --no-filters $path
+            if ($LASTEXITCODE -ne 0 -or $actual -ne $expected) { throw "Raw checkout differs from committed bytes: $path" }
+          }
       - name: Replay exact certified sources
         shell: pwsh
         env:
@@ -40,6 +52,11 @@ jobs:
           $root=(Resolve-Path source-staging/hybrid-31/data).Path
           dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke $root
           if ($LASTEXITCODE -ne 0) { throw 'Hybrid loose smoke failed' }
+          $env:CHRON_HYBRID_ROOT=$root
+          $env:CHRON_HYBRID_ARCHIVE=(Resolve-Path source-staging/hybrid-31.zip).Path
+          $env:CHRON_HYBRID_BASELINE=(Resolve-Path data).Path
+          dotnet test tests/Chronikologio.Core.Tests -c Release --filter FullyQualifiedName~HybridPriorityRuntimeTests --logger 'console;verbosity=detailed'
+          if ($LASTEXITCODE -ne 0) { throw 'Hybrid loose runtime image audit failed' }
       - name: Pack isolated data and exercise same WPF runtime
         shell: pwsh
         run: |
@@ -48,6 +65,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Hybrid pack failed' }
           dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke $root
           if ($LASTEXITCODE -ne 0) { throw 'Hybrid packed smoke failed' }
+          $env:CHRON_HYBRID_ROOT=$root
+          $env:CHRON_HYBRID_ARCHIVE=(Resolve-Path source-staging/hybrid-31.zip).Path
+          $env:CHRON_HYBRID_BASELINE=(Resolve-Path data).Path
+          dotnet test tests/Chronikologio.Core.Tests -c Release --filter FullyQualifiedName~HybridPriorityRuntimeTests --logger 'console;verbosity=detailed'
+          if ($LASTEXITCODE -ne 0) { throw 'Hybrid packed runtime image audit failed' }
       - name: Preserve original data
         if: always()
         run: git diff --exit-code -- data cultural-data source-evidence
