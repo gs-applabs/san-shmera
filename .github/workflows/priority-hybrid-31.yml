@@ -1,0 +1,61 @@
+name: Hybrid-31 exact WPF loose and packed review
+on:
+  pull_request:
+    paths: ['tools/merge_priority_hybrid.py','.github/workflows/priority-hybrid-31.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hybrid:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Replay exact certified sources
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force source-staging | Out-Null
+          cmd /c "gh api repos/$env:GITHUB_REPOSITORY/actions/artifacts/15940508580/zip > source-staging/research25.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Research download failed' }
+          cmd /c "gh api repos/$env:GITHUB_REPOSITORY/actions/artifacts/15940634143/zip > source-staging/editorial31.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Editorial download failed' }
+          python -m pip install Pillow==12.2.0
+          if ($LASTEXITCODE -ne 0) { throw 'Pillow setup failed' }
+          python tools/merge_priority_hybrid.py --research source-staging/research25.zip --editorial source-staging/editorial31.zip --out source-staging/hybrid-31.zip --stage
+          if ($LASTEXITCODE -ne 0) { throw 'Hybrid full-copy audit failed' }
+      - name: Build WPF and exercise isolated loose review data
+        shell: pwsh
+        run: |
+          dotnet build src/Chronikologio.Wpf -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'WPF build failed' }
+          $root=(Resolve-Path source-staging/hybrid-31/data).Path
+          dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke $root
+          if ($LASTEXITCODE -ne 0) { throw 'Hybrid loose smoke failed' }
+      - name: Pack isolated data and exercise same WPF runtime
+        shell: pwsh
+        run: |
+          $root=(Resolve-Path source-staging/hybrid-31/data).Path
+          python tools/pack_media.py $root --remove-loose
+          if ($LASTEXITCODE -ne 0) { throw 'Hybrid pack failed' }
+          dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke $root
+          if ($LASTEXITCODE -ne 0) { throw 'Hybrid packed smoke failed' }
+      - name: Preserve original data
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hybrid-31-review-overlay-and-audit
+          path: |
+            source-staging/hybrid-31.zip
+            source-staging/hybrid-31.audit.json
+          if-no-files-found: warn
