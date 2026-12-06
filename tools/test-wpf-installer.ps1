@@ -1,3 +1,4 @@
+param([ValidateSet('2.0.0-alpha.2','2.0.0-alpha.3')][string]$PreviousVersion='2.0.0-alpha.2')
 $ErrorActionPreference = 'Stop'
 Set-Location (Split-Path -Parent $PSScriptRoot)
 $setup = (Resolve-Path 'Output/ChronikologioHeritagePreviewSetup.exe').Path
@@ -19,7 +20,6 @@ $settingsHash = (Get-FileHash $settings).Hash
 [xml]$project = Get-Content 'src/Chronikologio.Wpf/Chronikologio.Wpf.csproj' -Raw
 $version = [string]$project.Project.PropertyGroup.Version
 $fileVersion = [string]$project.Project.PropertyGroup.FileVersion
-$previousVersion = '2.0.0-alpha.2'
 $privateFixture = Join-Path $settingsRoot 'personal-calendar.json'
 $privateBackup = if (Test-Path $privateFixture) { [IO.File]::ReadAllBytes($privateFixture) } else { $null }
 # Test byte-for-byte retention of an isolated private calendar, without importing any real data.

@@ -1,0 +1,138 @@
+name: 2.0.0 final candidate and draft release
+on:
+  push:
+    branches: ['release/2.0.0']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: chronikologio-2-0-0-candidate
+  cancel-in-progress: false
+jobs:
+  draft-metadata:
+    if: github.ref == 'refs/heads/release/2.0.0'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create unpublished draft only, without assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          for p in ('src/Chronikologio.Wpf/Chronikologio.Wpf.csproj','src/Chronikologio.OpsisPlugin/Chronikologio.OpsisPlugin.csproj'):
+              assert ET.parse(p).findtext('./PropertyGroup/Version') == '2.0.0'
+          assert Path('docs/RELEASE-2.0.0-DRAFT.md').is_file()
+          PY
+          releases=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft)
+          if jq -e 'any(.[]; .tagName == "v2.0.0")' <<<"$releases" >/dev/null; then
+            echo "v2.0.0 already exists; refusing to alter any release"
+            exit 1
+          fi
+          gh release create v2.0.0 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft --title "ΧΡΟΝΙΚΟΛΟΓΙΟ 2.0.0 — Final candidate (DRAFT)" --notes-file docs/RELEASE-2.0.0-DRAFT.md
+          gh release view v2.0.0 --repo "$GITHUB_REPOSITORY" --json isDraft,tagName,targetCommitish,assets,url > draft.json
+          jq -e --arg sha "$GITHUB_SHA" '.isDraft and .tagName == "v2.0.0" and .targetCommitish == $sha and (.assets | length) == 0' draft.json
+          cat draft.json
+  candidate:
+    if: github.ref == 'refs/heads/release/2.0.0'
+    runs-on: windows-latest
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Replay exact approved-for-review overlays and previous installer
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force source-staging | Out-Null
+          cmd /c "gh api repos/$env:GITHUB_REPOSITORY/actions/artifacts/15940508580/zip > source-staging/research25.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Research download failed' }
+          cmd /c "gh api repos/$env:GITHUB_REPOSITORY/actions/artifacts/15940634143/zip > source-staging/editorial31.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Editorial download failed' }
+          cmd /c "gh api repos/$env:GITHUB_REPOSITORY/actions/artifacts/15971219265/zip > source-staging/alpha3-installer.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Prior installer download failed' }
+          if ((Get-FileHash source-staging/alpha3-installer.zip).Hash.ToLowerInvariant() -ne 'a1cad54ca74b52d9aeeafd052842618d75aab2143dd521958cde4763a1f26f22') { throw 'Prior archive hash mismatch' }
+          Expand-Archive -LiteralPath source-staging/alpha3-installer.zip -DestinationPath previous-heritage
+          python -m pip install Pillow==12.2.0
+          if ($LASTEXITCODE -ne 0) { throw 'Pillow setup failed' }
+          python tools/merge_priority_hybrid.py --research source-staging/research25.zip --editorial source-staging/editorial31.zip --out source-staging/hybrid-31.zip --stage
+          if ($LASTEXITCODE -ne 0) { throw 'Hybrid byte audit failed' }
+      - name: Core and plugin exact final-version tests
+        shell: pwsh
+        run: |
+          dotnet test tests/Chronikologio.Core.Tests -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Core failed' }
+          dotnet test tests/Chronikologio.Plugin.Tests -c Release -m:1
+          if ($LASTEXITCODE -ne 0) { throw 'Plugin failed' }
+      - name: Publish internal WPF candidate with actual Hybrid-31
+        shell: pwsh
+        run: |
+          dotnet publish src/Chronikologio.Wpf -c Release -r win-x64 --self-contained false -o dist-wpf/app
+          if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
+          if (Test-Path dist-wpf/app/data) { throw 'Unexpected pre-existing publish data' }
+          Copy-Item source-staging/hybrid-31/data dist-wpf/app/data -Recurse
+          $env:CHRON_HYBRID_ROOT=(Resolve-Path dist-wpf/app/data).Path
+          $env:CHRON_HYBRID_ARCHIVE=(Resolve-Path source-staging/hybrid-31.zip).Path
+          $env:CHRON_HYBRID_BASELINE=(Resolve-Path data).Path
+          dotnet dist-wpf/app/Chronikologio.Wpf.Preview.dll --smoke $env:CHRON_HYBRID_ROOT
+          if ($LASTEXITCODE -ne 0) { throw 'Loose WPF failed' }
+          dotnet test tests/Chronikologio.Core.Tests -c Release --filter FullyQualifiedName~HybridPriorityRuntimeTests --logger 'console;verbosity=detailed'
+          if ($LASTEXITCODE -ne 0) { throw 'Loose Core media failed' }
+          python tools/pack_media.py $env:CHRON_HYBRID_ROOT --remove-loose
+          if ($LASTEXITCODE -ne 0) { throw 'Packing failed' }
+          dotnet dist-wpf/app/Chronikologio.Wpf.Preview.dll --smoke $env:CHRON_HYBRID_ROOT
+          if ($LASTEXITCODE -ne 0) { throw 'Packed WPF failed' }
+          dotnet test tests/Chronikologio.Core.Tests -c Release --filter FullyQualifiedName~HybridPriorityRuntimeTests --logger 'console;verbosity=detailed'
+          if ($LASTEXITCODE -ne 0) { throw 'Packed Core media failed' }
+          Get-ChildItem dist-wpf/app -Filter '*.pdb' -Recurse | Remove-Item
+      - name: Verify actual final-version plugin package with staged Hybrid-31
+        shell: pwsh
+        run: |
+          dotnet publish src/Chronikologio.OpsisPlugin -c Release -o candidate-plugin -m:1
+          if ($LASTEXITCODE -ne 0) { throw 'Plugin publish failed' }
+          if (Test-Path candidate-plugin/data) { Remove-Item -LiteralPath candidate-plugin/data -Recurse -Force }
+          Copy-Item dist-wpf/app/data candidate-plugin/data -Recurse
+          Compress-Archive -Path candidate-plugin/* -DestinationPath candidate-plugin.zip
+          & ./tools/check-plugin-package-abi.ps1 -Package candidate-plugin.zip -ExpectedProductVersion '2.0.0' | Tee-Object -FilePath candidate-plugin-abi.json
+      - name: Compile isolated installer and test Alpha 3 to 2.0.0
+        shell: pwsh
+        run: |
+          $compiler = @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and (Test-Path $_) } | ForEach-Object { Get-ChildItem $_ -Directory -Filter 'Inno Setup*' -ErrorAction SilentlyContinue } | ForEach-Object { Join-Path $_.FullName 'ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (!$compiler) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' } }
+          ./tools/build-wpf-preview.ps1 -InstallerOnly
+          if ($LASTEXITCODE -ne 0) { throw 'Installer compile failed' }
+          ./tools/test-wpf-installer.ps1 -PreviousVersion '2.0.0-alpha.3'
+          if ($LASTEXITCODE -ne 0) { throw 'Installer tests failed' }
+      - name: Preserve source data and report internal candidate status
+        if: always()
+        shell: pwsh
+        run: |
+          git diff --exit-code -- data cultural-data source-evidence
+          if ($LASTEXITCODE -ne 0) { throw 'Original data changed' }
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: final-candidate-audit-only
+          path: |
+            source-staging/hybrid-31.audit.json
+            candidate-plugin-abi.json
+            wpf-installer-audit/installed-payload.json
+            wpf-installer-audit/result.txt
+            wpf-installer-audit/resources.json
+            wpf-installer-audit/dpi.json
+          if-no-files-found: error

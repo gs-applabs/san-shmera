@@ -37,3 +37,7 @@ Remaining acceptance actions: fix parallel limited staging failure without broad
 ## Hybrid-31 runtime acceptance — 06/12/2026
 
 - Exact f76a7d29 run 47610585035 / 145959096609 PASS: full isolated copy audit and WPF loose/packed smoke; 31/31 image bytes and attached calendar positions for GR/CY in both modes. Artifact 15971192093, SHA256 d7c2eba7a0b42c5c9c728d779802aee90264b47039255a382aa3f895f1824922. Source unchanged. The product-version test in ABI run 47610585042 failed; corrected to assert product and host versions separately, package check now also verifies product metadata. New exact CI not yet accepted. Physical 0/9 and full rights NO-GO unchanged.
+
+## Alpha 3 exact base accepted; stable-numbered draft candidate (06/12/2026)
+
+- 658f404cf3399793d857ef7182414e7ff80d601f: 40/40 GitHub Actions successful, no pending or failed. Release candidate on separate branch with new exact installer and Hybrid-31 tests. Owner requested release; draft metadata only. Public scope not yet established, physical tests remain 0/9. No public final publication inferred.

@@ -3,6 +3,11 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Release candidate 2.0.0 — branch release/2.0.0 (06/12/2026)
+
+- Verified exact Alpha 3 base 658f404c: 40/40 CI PASS, no pending/failure. Hybrid run 47611355515 and WPF 47611355582 passed; Alpha 3 installer artifact 15971219265 SHA256 a1cad54ca74b52d9aeeafd052842618d75aab2143dd521958cde4763a1f26f22. Owner requested final & release. Separate release branch, WPF product 2.0.0/FileVersion 2.0.0.4, plugin product and numeric host 2.0.0 with ABI 1.0.0.0 preserved. Legacy app remains 1.2.1. New push workflow creates metadata-only draft (no release assets, no publish), independently runs exact 2.0.0 tests, stages actual Hybrid-31, packs WPF/plugin, verifies upgrade from pinned Alpha 3 installer, resource/installed payload and uninstallation. New CI pending, not final certification. Public repository and rights unresolved: no new full-corpus distribution, public release, main merge or production installer migration. Existing public v1.2.1 remains. Physical acceptance 0/9, rights and production installer scope still open; see docs/RELEASE-2.0.0-DRAFT.md.
+
+
 ### Final continuation — Hybrid-31 runtime accepted, plugin test repaired (06/12/2026)
 
 - Exact f76a7d29 Hybrid run 47610585035 / 145959096609 PASS, artifact 15971192093 SHA256 d7c2eba7a0b42c5c9c728d779802aee90264b47039255a382aa3f895f1824922; inner archive 93d47cb9ecc3b3ad5628f69c7e6c40e629d66f6551438edd0116367c87f4d5fe. Exact Windows checkout and full-source-copy byte audit passed; 31/31 media bytes and linked calendar positions for both GR/CY before and after pack; both WPF smoke runs passed. Source unchanged. No distribution clearance inferred.
