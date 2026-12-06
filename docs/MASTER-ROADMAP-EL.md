@@ -3,6 +3,12 @@
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
+### Final continuation — Hybrid-31 runtime accepted, plugin test repaired (06/12/2026)
+
+- Exact f76a7d29 Hybrid run 47610585035 / 145959096609 PASS, artifact 15971192093 SHA256 d7c2eba7a0b42c5c9c728d779802aee90264b47039255a382aa3f895f1824922; inner archive 93d47cb9ecc3b3ad5628f69c7e6c40e629d66f6551438edd0116367c87f4d5fe. Exact Windows checkout and full-source-copy byte audit passed; 31/31 media bytes and linked calendar positions for both GR/CY before and after pack; both WPF smoke runs passed. Source unchanged. No distribution clearance inferred.
+- f76a7d29 package ABI run 47610585042 / 145959096522 failed only PluginDllIdentityIsSeparateFromProductVersion: outdated equality assumed semantic product 2.0.0-alpha.3 equals numeric host 1.999.0.3. Replace equality with independent exact assembly informational/product metadata, explicit numeric host metadata, version ordering and ABI assertions. Add actual published ZIP product-version check against project version, retain strict assembly/file ABI. No runtime change or new feature. Latest rerun required; no final tag, full rights and physical acceptance remain open.
+
+
 ### Alpha 3 → final: exact CI failures repaired, runtime gate extended (06/12/2026)
 
 - Parallel 106c82c9 aligns plugin product metadata with WPF 2.0.0-alpha.3; retain it. Exact package ABI run 47610047138 / 145957404729 failed 94/95 because host uses System.Version, which rejects SemVer suffix. Separate explicit numeric host ordering 1.999.0.3 (above legacy 1.2.1, below final 2.0.0), preserve assembly/file ABI 1.0.0.0, product version for About/shared-library selection. Installed legacy app and plugin product version checks independent. Future stable must change host ordering to stable numeric version; no stable label now. Regression asserts ordering and ABI.

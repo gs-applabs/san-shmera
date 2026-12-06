@@ -1,3 +1,4 @@
+using System.Reflection;
 using Chronikologio.OpsisPlugin;
 using OpsisNewsCrawler.Plugin.Abstractions;
 using Xunit;
@@ -111,7 +112,19 @@ public class PluginTests
         Assert.Equal(new Version(1, 0, 0, 0), assembly.GetName().Version);
         Assert.Equal("1.0.0.0", System.Diagnostics.FileVersionInfo.GetVersionInfo(assembly.Location).FileVersion);
         var product = System.Diagnostics.FileVersionInfo.GetVersionInfo(assembly.Location).ProductVersion!;
-        Assert.Equal(product.Split('+')[0], new ChronikologioPlugin().Version);
+        var semantic = product.Split('+')[0];
+        Assert.Equal(semantic, assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0]);
+        var numeric = Assert.Single(assembly.GetCustomAttributes<AssemblyMetadataAttribute>(), a => a.Key == "OpsisHostVersion").Value;
+        var plugin = new ChronikologioPlugin();
+        Assert.Equal(numeric, plugin.Version);
+        Assert.True(Version.TryParse(plugin.Version, out var hostVersion), plugin.Version);
+        var stable = Version.Parse(semantic.Split('-')[0]);
+        if (semantic.Contains('-'))
+        {
+            Assert.True(hostVersion! < stable, "The preview cannot outrank the final release.");
+            Assert.True(hostVersion! > new Version(1,2,1), "The host must recognize the upgrade from the previous release.");
+        }
+        else Assert.Equal(stable, hostVersion);
     }
 
     [Fact]

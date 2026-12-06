@@ -33,3 +33,7 @@ Remaining acceptance actions: fix parallel limited staging failure without broad
 ## Alpha 3 → Final follow-up — 06/12/2026
 
 - Exact 61468566: 39 successful runs (453 Core, 95 Plugin); Editorial-31/Research-25 verified, full release not cleared. Hybrid Windows and newer plugin version contract failures identified; exact checkout and numeric host version fixes submitted, new CI required. ABI unchanged. Full physical acceptance and rights remain blocked; preserve all earlier evidence.
+
+## Hybrid-31 runtime acceptance — 06/12/2026
+
+- Exact f76a7d29 run 47610585035 / 145959096609 PASS: full isolated copy audit and WPF loose/packed smoke; 31/31 image bytes and attached calendar positions for GR/CY in both modes. Artifact 15971192093, SHA256 d7c2eba7a0b42c5c9c728d779802aee90264b47039255a382aa3f895f1824922. Source unchanged. The product-version test in ABI run 47610585042 failed; corrected to assert product and host versions separately, package check now also verifies product metadata. New exact CI not yet accepted. Physical 0/9 and full rights NO-GO unchanged.

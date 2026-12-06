@@ -25,7 +25,9 @@ jobs:
           dotnet publish src/Chronikologio.OpsisPlugin/Chronikologio.OpsisPlugin.csproj -c Release -o candidate -m:1
           if($LASTEXITCODE -ne 0){throw 'Plugin publish failed'}
           Compress-Archive -Path candidate/* -DestinationPath Chronikologio-Plugin-candidate.zip
-          & ./tools/check-plugin-package-abi.ps1 -Package Chronikologio-Plugin-candidate.zip | Tee-Object -FilePath abi-evidence.json
+          $product=([xml](Get-Content src/Chronikologio.OpsisPlugin/Chronikologio.OpsisPlugin.csproj -Raw)).Project.PropertyGroup.Version
+          if ([string]::IsNullOrWhiteSpace($product)) { throw 'Missing plugin product version' }
+          & ./tools/check-plugin-package-abi.ps1 -Package Chronikologio-Plugin-candidate.zip -ExpectedProductVersion $product | Tee-Object -FilePath abi-evidence.json
       - uses: actions/upload-artifact@v4
         if: success()
         with:
