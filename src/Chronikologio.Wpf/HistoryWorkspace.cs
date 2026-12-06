@@ -8,133 +8,290 @@ namespace Chronikologio.Wpf;
 
 internal sealed class HistoryWorkspace : UserControl
 {
-    private const int PageSize=100;
+    private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly HistoryCatalog _catalog;
-    private readonly TextBox _query=Input("Αναζήτηση / ID",300,220),_from=Input("Από έτος",6,80),_to=Input("Έως έτος",6,80);
-    private readonly ComboBox _kind=Combo("Είδος",new[]{"Όλα","Γεγονότα","Γεννήσεις","Θάνατοι"}),_region;
+    private readonly TextBox _query=Input(T("Αναζήτηση / ID","Search / ID"),300,220),_from=Input(T("Από έτος","From year"),6,80),_to=Input(T("Έως έτος","To year"),6,80);
+    private readonly ComboBox _kind=Combo(T("Είδος","Kind"),new[]{T("Όλα","All"),T("Γεγονότα","Events"),T("Γεννήσεις","Births"),T("Θάνατοι","Deaths")}),_region;
     private readonly string[] _regions;
-    private readonly CheckBox _verified=Check("Επαληθευμένα");
-    private readonly ListBox _list=List("Ιστορική βιβλιοθήκη");
+    private readonly CheckBox _verified=Check(T("Επαληθευμένα","Verified"));
+    private readonly ListBox _list=List(T("Ιστορική βιβλιοθήκη","History library"));
     private readonly TextBlock _detail=Text(),_status=Text();
-    private readonly Button _previous,_next;
-    private int _offset;
+    private readonly Button _copy,_sources,_sameYear,_sameName,_atlas,_sameSource;
+    private readonly Action<string>? _searchAtlas;
+    private readonly string? _authorityPath;
+    private readonly CataloguePager _pager;
+    private readonly ComboBox _period=Combo(T("Χρονολογικό διάστημα","Date range"),new[]{T("Επιλέξτε διάστημα","Choose range"),T("Προ Χριστού","BCE"),"1–499","500–1499","1500–1799","1800–1899","1900–1999","2000–9999"},160);
+    private static readonly (int From,int To)[] Periods=[(-99999,-1),(1,499),(500,1499),(1500,1799),(1800,1899),(1900,1999),(2000,9999)];
+    private readonly ComboBox _theme=Combo(T("Θεματική αναζήτηση","Topic search"),new[]{T("Όλα τα θέματα","All topics")}.Concat(HistoryCatalog.Themes.Select(x=>T(x.Greek,x.English))),220);
+    private readonly CheckBox _timeline=Check(T("Χρονολόγιο","Timeline"));
+    private sealed record Filters(string Query,string Kind,int? From,int? To,bool Verified,string Region,string Theme="");
+    private Filters? _active;
     private static readonly string[] Kinds=["all","event","birth","death"];
-    public HistoryWorkspace(DayStore store)
+    public HistoryWorkspace(DayStore store,Action<string>? searchAtlas=null,string? authorityPath=null)
     {
+        _searchAtlas=searchAtlas;_authorityPath=authorityPath;
+        _atlas=Button(T("Αναζήτηση στον άτλαντα","Search atlas"),SearchAtlas);_atlas.IsEnabled=false;
+        _atlas.ToolTip=T("Αναζήτηση του ενεργού όρου ως ονόματος τόπου, όχι πιστοποιημένη γεωγραφική σύνδεση.","Search the submitted term as a place name, not a verified geographic link.");
         _catalog=new HistoryCatalog(store,Loc.Language);
-        _regions=new[]{""}.Concat(_catalog.Regions).ToArray();_region=Combo("Περιοχή",_regions.Select(x=>x==""?"Όλες οι περιοχές":x));
+        _regions=new[]{""}.Concat(_catalog.Regions).ToArray();_region=Combo(T("Περιοχή","Region"),_regions.Select(x=>x==""?T("Όλες οι περιοχές","All regions"):x));
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>ShowDetail();
-        _previous=Button("Προηγούμενη",()=>Refresh(Math.Max(0,_offset-PageSize)));
-        _next=Button("Επόμενη",()=>Refresh(_offset+PageSize));
-        var page=Page("Ιστορική βιβλιοθήκη","Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.",
-            Row(_query,_kind,_region),Row(_from,_to,_verified,Button("Αναζήτηση",()=>Refresh(0),true)),
-            Row(_previous,_next,Button("Αντιγραφή συνδέσμου",CopyLink),Button("Πηγές",Sources),Button("Κουίζ χρονολογιών",Quiz)),_status);
+        _pager=new CataloguePager(RenderPage);
+        _timeline.Checked+=(_,_)=>_list.DisplayMemberPath=nameof(HistoryCatalog.Entry.ChronologyLabel);
+        _timeline.Unchecked+=(_,_)=>_list.DisplayMemberPath=nameof(HistoryCatalog.Entry.Title);
+        _copy=Button(T("Αντιγραφή συνδέσμου","Copy link"),CopyLink);_sources=Button(T("Πηγές","Sources"),Sources);
+        _sameYear=Button(T("Ίδιο έτος","Same year"),SameYear);
+        _sameName=Button(T("Ίδιο όνομα","Same recorded name"),SameName);
+        _sameSource=Button(T("Κοινή πηγή","Shared source"),SameSource);
+        var page=Page(T("Ιστορική βιβλιοθήκη","History library"),T("Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.","Dated records from the existing DayStore · negative years for BCE · verification as recorded."),
+            Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(),true)),
+            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_sameSource,_atlas,Button(T("Ιστορικές ταυτότητες","Historical identities"),ShowAuthority)),Row(_period,Button(T("Εφαρμογή διαστήματος","Apply range"),ApplyPeriod)),Row(_theme,Button(T("Θεματικό χρονολόγιο","Topic timeline"),ApplyTheme)),_pager.View,_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
-        _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh(0);};
-        Refresh(0);
+        _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
+        Refresh();
+    }
+    private void Reset(){_query.Text=_from.Text=_to.Text="";_kind.SelectedIndex=_region.SelectedIndex=_period.SelectedIndex=_theme.SelectedIndex=0;_verified.IsChecked=false;Refresh();}
+    private void ApplyTheme()
+    {
+        if(HistoryLink.TryParse(_query.Text,out _))_query.Text="";
+        _timeline.IsChecked=true;Refresh();
+    }
+    private void ApplyPeriod()
+    {
+        if(_period.SelectedIndex<1||_period.SelectedIndex>Periods.Length)return;
+        var (from,to)=Periods[_period.SelectedIndex-1];
+        // Numeric date ranges, not inferred cultural classifications.
+        if(HistoryLink.TryParse(_query.Text,out _))_query.Text="";
+        _from.Text=from.ToString(CultureInfo.InvariantCulture);_to.Text=to.ToString(CultureInfo.InvariantCulture);
+        _timeline.IsChecked=true;Refresh();
     }
     private bool Bounds(out int? a,out int? b)
     {
         static bool Year(string s,out int? n){n=null;if(string.IsNullOrWhiteSpace(s))return true;if(!int.TryParse(s,NumberStyles.AllowLeadingSign,CultureInfo.InvariantCulture,out var y)||y==0||y< -99999||y>9999)return false;n=y;return true;}
         a=b=null;return Year(_from.Text,out a)&&Year(_to.Text,out b)&&!(a.HasValue&&b.HasValue&&a>b);
     }
-    private void Refresh(int offset)
+    private void Refresh()
     {
+        _pager.Reset();_active=null;_atlas.IsEnabled=false;
         if(HistoryLink.TryParse(_query.Text,out var id))
         {
-            var entry=_catalog.FindById(id);SetRows(entry is null?[]:new[]{entry},entry is null?0:1,0);return;
+            var entry=_catalog.FindById(id);SetRows(entry is null?[]:new[]{entry},entry is null?0:1);return;
         }
-        if(!Bounds(out var a,out var b)){SetRows([],0,0);_status.Text="Μη έγκυρο εύρος ετών.";return;}
-        var p=_catalog.Search(_query.Text,Kinds[Math.Max(0,_kind.SelectedIndex)],a,b,_verified.IsChecked==true,offset,PageSize,_regions[Math.Max(0,_region.SelectedIndex)]);
-        if(offset>0&&p.Entries.Count==0){Refresh(0);return;}
-        SetRows(p.Entries,p.Total,offset);
+        if(!Bounds(out var a,out var b)){SetRows([],0);_status.Text=T("Μη έγκυρο εύρος ετών.","Invalid year range.");return;}
+        _active=new(_query.Text,Kinds[Math.Max(0,_kind.SelectedIndex)],a,b,_verified.IsChecked==true,_regions[Math.Max(0,_region.SelectedIndex)],_theme.SelectedIndex>0?HistoryCatalog.Themes[_theme.SelectedIndex-1].Id:"");
+        RenderPage();
     }
-    private void SetRows(IReadOnlyList<HistoryCatalog.Entry> entries,int total,int offset)
+    private void RenderPage()
     {
-        _offset=offset;_list.ItemsSource=entries;_list.SelectedIndex=entries.Count==0?-1:0;
-        _previous.IsEnabled=offset>0;_next.IsEnabled=offset+entries.Count<total;
-        _status.Text=$"{total} εγγραφές · {(total==0?0:offset+1)}–{offset+entries.Count}";
+        if(_active is not { } f)return;
+        _atlas.IsEnabled=_searchAtlas is not null&&!string.IsNullOrWhiteSpace(f.Query);
+        var p=_catalog.Search(f.Query,f.Kind,f.From,f.To,f.Verified,_pager.Offset,CataloguePager.Size,f.Region,f.Theme);
+        SetRows(p.Entries,p.Total);
+        if(f.Theme.Length>0)_status.Text+=" · "+T("Αντιστοίχιση λέξεων, όχι πιστοποιημένη θεματική ταξινόμηση","Keyword matches, not verified topic classification");
+    }
+    private void SetRows(IReadOnlyList<HistoryCatalog.Entry> entries,int total)
+    {
+        _list.ItemsSource=entries;_list.SelectedIndex=entries.Count==0?-1:0;ShowDetail();_pager.Update(total,entries.Count);
+        _status.Text=$"{total} {T("εγγραφές","records")}";
     }
     private void ShowDetail()
     {
-        _detail.Text=_list.SelectedItem is HistoryCatalog.Entry e
-            ?$"{e.Title}\n{e.Day:D2}/{e.Month:D2} · {e.Year?.ToString()??"—"} · {e.Region}\n{e.Status?.ToString()??"Χωρίς ένδειξη"}\n\n{e.Summary}\n\n{e.Details}\n\nID: {e.Key}\n"+string.Join("\n",e.Sources.Select(s=>s.Citation+"\n"+s.Url))
-            :"Δεν επιλέχθηκε τεκμήριο.";
+        var selected=_list.SelectedItem as HistoryCatalog.Entry;
+        _sameYear.IsEnabled=selected?.Year is int year&&year!=0&&year>=-99999&&year<=9999;
+        _sameName.IsEnabled=selected is not null&&(selected.Kind is "birth" or "death");
+        _copy.IsEnabled=selected is not null&&HistoryLink.IsValidId(selected.Key);
+        _sources.IsEnabled=selected is not null&&selected.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null);
+        _sameSource.IsEnabled=_sources.IsEnabled;
+        _detail.Text=selected is HistoryCatalog.Entry e
+            ?$"{e.Title}\n{e.Day:D2}/{e.Month:D2} · {e.Year?.ToString()??"—"} · {e.Region}\n{e.Status?.ToString()??T("Χωρίς ένδειξη","Not indicated")}\n\n{e.Summary}\n\n{e.Details}\n\nID: {e.Key}\n"+string.Join("\n",e.Sources.Select(s=>s.Citation+"\n"+s.Url))
+            :T("Δεν επιλέχθηκε τεκμήριο.","No record selected.");
+        if(selected is not null&&_active is {Theme.Length:>0} f)
+            _detail.Text+="\n\n"+T("Λέξεις θεματικής αντιστοίχισης: ","Matched topic keywords: ")+string.Join(", ",HistoryCatalog.ThemeMatches(selected,f.Theme));
+    }
+    internal string QueryText=>_query.Text;
+    internal void SearchForTerm(string term)
+    {
+        // Literal cross-catalogue query, never interpret a place title as a deep link.
+        _query.Text=term.Trim();_from.Text=_to.Text="";
+        _kind.SelectedIndex=_region.SelectedIndex=_theme.SelectedIndex=_period.SelectedIndex=0;_verified.IsChecked=false;
+        _pager.Reset();_active=new(_query.Text,"all",null,null,false,"");RenderPage();
+        _status.Text+=" · "+T("Αντιστοιχίσεις κειμένου, όχι τεκμηριωμένες συνδέσεις","Text matches, not verified links");
+    }
+    private void SearchAtlas()
+    {
+        if(_searchAtlas is not null&&_active is { } f&&!string.IsNullOrWhiteSpace(f.Query))
+            _searchAtlas(f.Query.Trim());
+    }
+    internal void SearchAtlasForSmoke()=>_atlas.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+    private void SameYear()
+    {
+        if(_list.SelectedItem is not HistoryCatalog.Entry e||e.Year is not int year||year==0||year< -99999||year>9999)return;
+        _query.Text="";_from.Text=_to.Text=year.ToString(CultureInfo.InvariantCulture);
+        _kind.SelectedIndex=_region.SelectedIndex=_theme.SelectedIndex=_period.SelectedIndex=0;_verified.IsChecked=false;
+        _timeline.IsChecked=true;Refresh();
+    }
+    private void ShowAuthority()
+    {
+        var entry=_list.SelectedItem as HistoryCatalog.Entry;
+        var query=entry?.Kind is "birth" or "death"?entry.Title:"";
+        var dialog=new AuthorityReviewWindow(Window.GetWindow(this),_authorityPath,query);
+        dialog.ShowDialog();
+    }
+    private void SameName()=>ShowReferences(false);
+    private void SameSource()=>ShowReferences(true);
+    private void ShowReferences(bool bySource)
+    {
+        if(_list.SelectedItem is not HistoryCatalog.Entry e)return;
+        if(bySource?!e.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null):e.Kind is not ("birth" or "death"))return;
+        var list=List(bySource?T("Εγγραφές με κοινή πηγή","Shared-source records"):T("Εγγραφές με ίδιο όνομα","Same-name records"));
+        list.DisplayMemberPath=nameof(HistoryCatalog.Entry.ChronologyLabel);
+        var status=Text();
+        var dialog=new Window{Title=bySource?T("Κοινές πηγές","Shared sources"):T("Συσχετίσεις ονόματος","Name references"),Width=720,Height=520,MinWidth=400,MinHeight=300};
+        DialogChrome.Attach(dialog,Window.GetWindow(this));
+        var open=Button(T("Άνοιγμα τεκμηρίου","Open record"),()=>{if(list.SelectedItem is HistoryCatalog.Entry entry){dialog.Close();OpenEntry(entry.Key);}},true);
+        open.IsEnabled=false;
+        var evidence=Text();
+        list.SelectionChanged+=(_,_)=>{open.IsEnabled=list.SelectedItem is HistoryCatalog.Entry;evidence.Text=bySource&&list.SelectedItem is HistoryCatalog.Entry other?string.Join("\n",HistoryCatalog.SharedSourceUrls(e,other)):"";};
+        CataloguePager? pager=null;
+        void Render()
+        {
+            var result=bySource?_catalog.SameSource(e.Key,pager!.Offset,CataloguePager.Size):_catalog.SameRecordedName(e.Key,pager!.Offset,CataloguePager.Size);
+            list.ItemsSource=result.Entries;list.SelectedIndex=result.Entries.Count==0?-1:0;
+            open.IsEnabled=result.Entries.Count>0;
+            pager.Update(result.Total,result.Entries.Count);
+            status.Text=result.Total==0?T("Δεν βρέθηκαν άλλες εγγραφές.","No other records found."):$"{result.Total} · "+(bySource?T("Κοινές διευθύνσεις πηγής","Shared source URLs"):T("Πιθανές συσχετίσεις ονόματος","Candidate name references"));
+        }
+        pager=new CataloguePager(Render);
+        var page=Page(dialog.Title,bySource?T("Κοινή διεύθυνση HTTPS, όχι απόδειξη ιστορικής σχέσης. Η πηγή μπορεί να περιλαμβάνει διαφορετικά τεκμήρια.","Shared HTTPS URL, not proof of a historical relationship. A source may cover unrelated records."):T("Ακριβής αντιστοίχιση καταγεγραμμένου ονόματος, όχι πιστοποίηση ταυτότητας. Ελέγξτε τις χρονολογίες και τις πηγές.","Exact recorded-name match, not identity verification. Check dates and sources."),Row(open,Button(T("Κλείσιμο","Close"),dialog.Close)),pager.View,status,evidence);
+        page.Children.Add(list);dialog.Content=new Border{Padding=new Thickness(16),Child=page};Render();
+        dialog.ShowDialog();
     }
     private void CopyLink()
     {
         if(_list.SelectedItem is not HistoryCatalog.Entry e||!HistoryLink.IsValidId(e.Key))return;
-        try{Clipboard.SetText(HistoryLink.Create(e.Key));_status.Text="Ο σύνδεσμος αντιγράφηκε.";}
-        catch(System.Runtime.InteropServices.ExternalException){_status.Text="Το πρόχειρο δεν είναι διαθέσιμο.";}
+        try{Clipboard.SetText(HistoryLink.Create(e.Key));_status.Text=T("Ο σύνδεσμος αντιγράφηκε.","Link copied.");}
+        catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Το πρόχειρο δεν είναι διαθέσιμο.","Clipboard unavailable.");}
     }
     private void Sources()
     {
         if(_list.SelectedItem is not HistoryCatalog.Entry entry)return;
-        var valid=entry.Sources.Select(s=>HistoryLink.SourceUri(s.Url)).OfType<Uri>().Distinct().ToArray();
-        if(valid.Length==0){_status.Text="Δεν υπάρχουν έγκυρες HTTPS πηγές.";return;}
-        var owner=Window.GetWindow(this);var w=new Window{Title="Πηγές τεκμηρίου",Owner=owner,Width=640,Height=440,WindowStartupLocation=WindowStartupLocation.CenterOwner};
-        if(owner is not null){w.Resources.MergedDictionaries.Add(owner.Resources);w.Closed+=(_,_)=>w.Resources.MergedDictionaries.Remove(owner.Resources);}
-        w.SetResourceReference(BackgroundProperty,"OpsisBackgroundBrush");w.SetResourceReference(ForegroundProperty,"OpsisTextBrush");
-        var p=new StackPanel{Margin=new Thickness(16)};
-        foreach(var uri in valid)
-        {
-            p.Children.Add(Text(uri.AbsoluteUri));p.Children.Add(Row(Button("Αντιγραφή",()=>{try{Clipboard.SetText(uri.AbsoluteUri);}catch(System.Runtime.InteropServices.ExternalException){_status.Text="Μη διαθέσιμο πρόχειρο.";}}),Button("Άνοιγμα",()=>{if(MessageBox.Show(w,uri.AbsoluteUri,"Άνοιγμα εξωτερικής πηγής;",MessageBoxButton.YesNo)==MessageBoxResult.Yes)try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(uri.AbsoluteUri){UseShellExecute=true});}catch(System.ComponentModel.Win32Exception ex){_status.Text=ex.Message;}})));
-        }
-        w.Content=Scroll(p);w.ShowDialog();
+        if(!entry.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null)){_status.Text=T("Δεν υπάρχουν έγκυρες HTTPS πηγές.","No valid HTTPS sources.");return;}
+        EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),entry.Sources);
     }
     private void Quiz()
     {
-        if(!Bounds(out var a,out var b)){_status.Text="Μη έγκυρο εύρος.";return;}
+        if(!Bounds(out var a,out var b)){_status.Text=T("Μη έγκυρο εύρος.","Invalid range.");return;}
         var questions=_catalog.CreateYearQuiz(10,Random.Shared,_regions[Math.Max(0,_region.SelectedIndex)],a,b);
-        if(questions.Count==0){_status.Text="Δεν υπάρχουν αρκετά επαληθευμένα τεκμήρια για κουίζ.";return;}
+        if(questions.Count==0){_status.Text=T("Δεν υπάρχουν αρκετά επαληθευμένα τεκμήρια για κουίζ.","Not enough verified records for a quiz.");return;}
         var owner=Window.GetWindow(this);var dialog=new QuizWindow(questions,owner);dialog.ShowDialog();
     }
     internal bool OpenEntry(string link)
     {
         if(!HistoryLink.TryParse(link,out var id))return false;
-        _query.Text=HistoryLink.Create(id);Refresh(0);return _list.Items.Count==1;
+        _query.Text=HistoryLink.Create(id);Refresh();return _list.Items.Count==1;
     }
+    internal bool IsEnglishUi=>_kind.Items[0]?.ToString()=="All"&&_status.Text.Contains("records");
     internal void RunSmoke()
     {
         if(_list.Items.Count==0)throw new Exception("Empty catalogue.");
         var e=(HistoryCatalog.Entry)_list.Items[0];if(!OpenEntry(e.Key))throw new Exception("Could not open history ID.");
         if(_list.Items.Count!=1||((HistoryCatalog.Entry)_list.Items[0]).Key!=e.Key)throw new Exception("Exact history link failed.");
-        _query.Text="";_kind.SelectedIndex=1;Refresh(0);
+        _query.Text="";_kind.SelectedIndex=1;Refresh();
         if(_list.Items.Count==0||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Kind!="event"))throw new Exception("Kind filter failed.");
-        _kind.SelectedIndex=0;Refresh(0);
+        _from.Text="0";Refresh();if(_list.Items.Count!=0||_copy.IsEnabled||_sources.IsEnabled||_sameSource.IsEnabled)throw new Exception("History invalid filter state failed.");
+        Reset();if(_list.Items.Count==0)throw new Exception("History reset failed.");
+        _timeline.IsChecked=true;if(_list.DisplayMemberPath!=nameof(HistoryCatalog.Entry.ChronologyLabel)||!((HistoryCatalog.Entry)_list.Items[0]).ChronologyLabel.Contains(" · "))throw new Exception("Timeline display failed.");
+        _timeline.IsChecked=false;if(_list.DisplayMemberPath!=nameof(HistoryCatalog.Entry.Title))throw new Exception("Timeline restore failed.");
+        var dated=_catalog.Search("","all",1900,1999,false).Entries.FirstOrDefault();
+        if(dated is not null)
+        {
+            if(!OpenEntry(dated.Key)||!_sameYear.IsEnabled)throw new Exception("Same-year action unavailable.");
+            SameYear();
+            if(!_timeline.IsChecked.GetValueOrDefault()||_list.Items.Count==0||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Year!=dated.Year))
+                throw new Exception("Same-year historical context failed.");
+            _timeline.IsChecked=false;Reset();
+        }
+        _period.SelectedIndex=6;ApplyPeriod();
+        if(_active is not {From:1900,To:1999}||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Year is null||x.Year<1900||x.Year>1999))
+            throw new Exception("History date range preset failed.");
+        _timeline.IsChecked=false;Reset();
+        _theme.SelectedIndex=1;ApplyTheme();
+        var topicExpected=_catalog.Search("","all",null,null,false,themeId:"science");
+        if(_pager.Total!=topicExpected.Total||_active?.Theme!="science"||!_timeline.IsChecked.GetValueOrDefault()||
+            !_list.Items.Cast<HistoryCatalog.Entry>().Select(x=>x.Key).SequenceEqual(topicExpected.Entries.Select(x=>x.Key)))
+            throw new Exception("Topic timeline failed.");
+        if(_list.Items.Count>0&&!_detail.Text.Contains(T("Λέξεις θεματικής αντιστοίχισης:","Matched topic keywords:")))throw new Exception("Topic evidence missing.");
+        _timeline.IsChecked=false;Reset();
+        var person=_catalog.Search("","birth",null,null,false).Entries.FirstOrDefault();
+        if(person is not null)
+        {
+            if(!OpenEntry(person.Key)||!_sameName.IsEnabled)throw new Exception("Same-name action unavailable.");
+            Reset();
+        }
+        if(_pager.Total>CataloguePager.Size)
+        {
+            int total=_pager.Total;
+            _query.Text="nonexistent-fixture-query";_pager.NextForSmoke();
+            if(_pager.Offset!=CataloguePager.Size||_pager.Total!=total||_list.Items.Count==0)throw new Exception("History page lost active filters.");
+            _pager.PreviousForSmoke();if(_pager.Offset!=0)throw new Exception("History previous page failed.");
+            Refresh();if(_pager.Total!=0||_list.Items.Count!=0)throw new Exception("New filter did not reset page.");
+            Reset();
+        }
+        if(_authorityPath is not null&&System.IO.File.Exists(_authorityPath))
+        {
+            var authority=new AuthorityReviewWindow(Window.GetWindow(this),_authorityPath,"");
+            try{authority.RunSmoke();}finally{authority.Close();}
+        }
+        var questions=_catalog.CreateYearQuiz(3,new Random(42));
+        if(questions.Count==0)
+        {
+            // The real library is allowed to have no eligible verified questions.
+            Quiz();
+            if(!_status.Text.Contains(T("Δεν υπάρχουν αρκετά επαληθευμένα","Not enough verified")))throw new Exception("Empty quiz state failed.");
+        }
+        else if(questions.Any(q=>q.Evidence.Status!=Verification.Verified))throw new Exception("Unverified quiz evidence.");
+        // UI-only synthetic fixtures, never added to DayStore or the public quiz.
+        var fixtures=Enumerable.Range(1,3).Select(i=>new HistoryCatalog.QuizQuestion(
+            new HistoryCatalog.Entry("synthetic-"+i,"event",1,1,1900+i,"SYNTHETIC UI TEST "+i,"Not a historical claim","",null,Array.Empty<SourceRef>(),null),
+            new[]{1901,1902,1903,1904},1900+i)).ToArray();
+        var quiz=new QuizWindow(fixtures,Window.GetWindow(this));try{quiz.RunSmoke();}finally{quiz.Close();}
     }
 }
 
 internal sealed class QuizWindow : Window
 {
+    private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly IReadOnlyList<HistoryCatalog.QuizQuestion> _questions;
     private readonly TextBlock _prompt=Text("",21),_feedback=Text(),_score=Text();
     private readonly StackPanel _choices=new();
     private readonly Button _next;
-    private int _index,_correct;private bool _answered;
+    private int _index,_correct;private bool _answered,_finished;
     public QuizWindow(IReadOnlyList<HistoryCatalog.QuizQuestion> questions,Window? owner)
     {
-        _questions=questions;Title="Κουίζ χρονολογιών";Width=640;Height=550;MinWidth=480;MinHeight=420;WindowStartupLocation=WindowStartupLocation.CenterOwner;
-        SetResourceReference(BackgroundProperty,"OpsisBackgroundBrush");SetResourceReference(ForegroundProperty,"OpsisTextBrush");
-        // A separate Window has no inherited resource scope; use the owner's existing palette.
-        if(owner is not null){Owner=owner;Resources.MergedDictionaries.Add(owner.Resources);Closed+=(_,_)=>Resources.MergedDictionaries.Remove(owner.Resources); }
-        _next=Button("Επόμενη",Advance,true);
+        _questions=questions;Title=T("Κουίζ χρονολογιών","Year quiz");Width=640;Height=550;MinWidth=480;MinHeight=420;WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        DialogChrome.Attach(this,owner);
+        _next=Button(T("Επόμενη","Next"),Advance,true);
         var p=new StackPanel{Margin=new Thickness(20)};
-        foreach(var element in new UIElement[]{_score,_prompt,_choices,_feedback,Row(_next,Button("Κλείσιμο",Close))})p.Children.Add(element);
+        foreach(var element in new UIElement[]{_score,_prompt,_choices,_feedback,Row(_next,Button(T("Κλείσιμο","Close"),Close))})p.Children.Add(element);
         Content=Scroll(p);ShowQuestion();
     }
     private void ShowQuestion()
     {
         var q=_questions[_index];_answered=false;_next.IsEnabled=false;_choices.Children.Clear();_feedback.Text="";
-        _score.Text=$"{_index+1}/{_questions.Count} · Σωστές: {_correct}";_prompt.Text="Ποιο έτος;\n"+q.Evidence.Title;
+        _score.Text=$"{_index+1}/{_questions.Count} · {T("Σωστές","Correct")}: {_correct}";_prompt.Text=T("Ποιο έτος;\n","Which year?\n")+q.Evidence.Title;
         foreach(var year in q.Choices)_choices.Children.Add(Button(year.ToString(CultureInfo.InvariantCulture),()=>Answer(year)));
     }
     private void Answer(int year)
     {
-        if(_answered)return;_answered=true;var q=_questions[_index];if(year==q.AnswerYear)_correct++;
-        _score.Text=$"{_index+1}/{_questions.Count} · Σωστές: {_correct}";
-        _feedback.Text=$"Σωστή απάντηση: {q.AnswerYear}\n{q.Evidence.Summary}\n"+string.Join("\n",q.Evidence.Sources.Select(s=>s.Citation+" "+s.Url));
+        if(_answered||_finished)return;_answered=true;var q=_questions[_index];if(year==q.AnswerYear)_correct++;
+        _score.Text=$"{_index+1}/{_questions.Count} · {T("Σωστές","Correct")}: {_correct}";
+        _feedback.Text=(year==q.AnswerYear?T("Σωστά!","Correct!"):T("Λάθος επιλογή.","Incorrect choice."))+"\n"+$"{T("Σωστή απάντηση","Correct answer")}: {q.AnswerYear}\n{q.Evidence.Summary}\n"+string.Join("\n",q.Evidence.Sources.Select(s=>s.Citation+" "+s.Url));
         foreach(UIElement e in _choices.Children)e.IsEnabled=false;_next.IsEnabled=true;
     }
-    private void Advance(){if(!_answered)return;if(++_index<_questions.Count)ShowQuestion();else{_prompt.Text="Ολοκληρώθηκε";_feedback.Text=$"{_correct}/{_questions.Count}";_choices.Children.Clear();_next.IsEnabled=false;}}
+    private void Advance(){if(!_answered||_finished)return;if(++_index<_questions.Count)ShowQuestion();else{_finished=true;_prompt.Text=T("Ολοκληρώθηκε","Completed");_feedback.Text=$"{_correct}/{_questions.Count}";_choices.Children.Clear();_next.IsEnabled=false;}}
+    internal void RunSmoke()
+    {
+        Advance();if(_index!=0||_next.IsEnabled)throw new Exception("Quiz advanced before answer.");
+        for(int i=0;i<_questions.Count;i++){var q=_questions[i];Answer(i==0?q.Choices.First(y=>y!=q.AnswerYear):q.AnswerYear);Answer(q.AnswerYear);if(_correct!=i||!_next.IsEnabled)throw new Exception("Quiz scoring failed.");Advance();}
+        Advance();Answer(0);if(!_finished||_index!=_questions.Count||_correct!=_questions.Count-1||_next.IsEnabled)throw new Exception("Quiz completion failed.");
+    }
 }

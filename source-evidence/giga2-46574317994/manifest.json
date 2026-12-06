@@ -1,0 +1,23 @@
+{
+  "artifactId": 15452441298,
+  "artifactSha256": "ef90741a737dd099e2ec1b5d6856654b18ca09942bc0a22b0009defe18121a69",
+  "files": [
+    {
+      "bytes": 465657,
+      "file": "commons-evidence.json",
+      "sha256": "51b650e62d8d6897fc95f94ca4ca02345381de753c4c2d1248eaeac25c2a5f3d"
+    },
+    {
+      "bytes": 10235,
+      "file": "remaining-titles.json",
+      "sha256": "0213bbdda4078d3124a8ff0251d2327de5923a4797b9d83f40969b768f40dcba"
+    }
+  ],
+  "publicReleaseApproved": false,
+  "purpose": "review-only",
+  "remaining": 228,
+  "reviewed": 200,
+  "runId": 46574317994,
+  "schemaVersion": 1,
+  "sourceStatus": "blocked-partial-http-429"
+}

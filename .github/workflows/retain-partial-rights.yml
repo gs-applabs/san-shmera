@@ -1,0 +1,27 @@
+name: Verify GIGA 2 partial rights evidence
+on:
+  pull_request:
+    paths: ['tools/retain_partial_rights.py','source-evidence/giga2-46574317994/**','.github/workflows/retain-partial-rights.yml']
+permissions:
+  contents: read
+jobs:
+  retain:
+    if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify permanent partial evidence offline
+        run: python tools/retain_partial_rights.py --verify-only
+      - name: Verify original corpus unchanged
+        run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: giga2-partial-rights-retained
+          path: source-evidence/giga2-46574317994/
+          if-no-files-found: error

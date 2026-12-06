@@ -42,7 +42,16 @@ public class HostLoadingTests
             Assert.True(typeof(IPluginWidgetProvider).IsAssignableFrom(type));
             var plugin = Assert.IsAssignableFrom<IOpsisNewsCrawlerPlugin>(Activator.CreateInstance(type));
             Assert.Equal("chronikologio", plugin.Id);
-            Assert.True(Version.TryParse(plugin.Version, out _), plugin.Version);   // Opsis compares versions to keep the newer copy
+            Assert.True(Version.TryParse(plugin.Version, out var hostVersion), plugin.Version);
+            var product = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+            var stable = Version.Parse(product.Split('-')[0]);
+            Assert.Equal(new Version(1,0,0,0), assembly.GetName().Version);
+            if (product.Contains('-'))
+            {
+                Assert.True(hostVersion! < stable, "Prerelease must not outrank the final release.");
+                Assert.True(hostVersion! > new Version(1,2,1), "Prerelease must outrank the previous host version.");
+            }
+            else Assert.Equal(stable, hostVersion);
         }
         finally { context.Unload(); }
     }
@@ -152,6 +161,26 @@ public class HostLoadingTests
 
             plugin.Stop();
             Assert.Null(PluginFeeds.Find("san-simera"));
+            Assert.Empty(feed.GetItems());
+            plugin.Stop(); // idempotent retirement
+            Assert.Null(PluginFeeds.Find("san-simera"));
+
+            try
+            {
+                plugin.Start();
+                plugin.Start(); // a repeated host notification must not create another service
+                var restarted = PluginFeeds.Find("san-simera");
+                Assert.NotNull(restarted);
+                var restartedItems = restarted!.GetItems();
+                for (var waited=0; restartedItems.Count==0 && waited<400; waited++)
+                { Thread.Sleep(50); restartedItems=restarted.GetItems(); }
+                Assert.NotEmpty(restartedItems);
+                Assert.All(restartedItems, i=>Assert.False(string.IsNullOrWhiteSpace(i.Text)));
+                plugin.Refresh();
+            }
+            finally { plugin.Stop(); }
+            Assert.Null(PluginFeeds.Find("san-simera"));
+            Assert.Empty(feed.GetItems());
         }
         finally { context.Unload(); }
     }

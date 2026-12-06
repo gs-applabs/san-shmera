@@ -19,10 +19,52 @@ public sealed class GedcomPreviewTests
         Assert.True(doc.IgnoredLines>=2);
     }
     [Fact]
+    public void SiblingsReflectSharedFamilyMembershipWithoutSelfOrDuplicates()
+    {
+        var fixture=Data.Replace("0 @F1@ FAM","0 @I4@ INDI\n1 NAME Shared /Fixture/\n0 @F1@ FAM").Replace("0 TRLR","1 CHIL @I4@\n0 @F2@ FAM\n1 CHIL @I3@\n1 CHIL @I4@\n0 TRLR");
+        var doc=GedcomPreview.Parse(Header+fixture);
+        Assert.Equal("@I4@",Assert.Single(doc.SiblingsOf("@I3@")).Id);
+        Assert.Equal("@I3@",Assert.Single(doc.SiblingsOf("@I4@")).Id);
+        Assert.Empty(doc.SiblingsOf("@I1@"));
+    }
+    [Fact]
+    public void DisplayLabelDistinguishesHomonymsAndUnnamedPeople()
+    {
+        var doc=GedcomPreview.Parse(Header+Data.Replace("1 NAME Β /Δοκιμή/","1 NAME Αλέξανδρος /Δοκιμή/").Replace("1 NAME Γ /Δοκιμή/\n",""));
+        Assert.Equal(doc.People[0].Name,doc.People[1].Name);
+        Assert.NotEqual(doc.People[0].DisplayLabel,doc.People[1].DisplayLabel);
+        Assert.Equal("@I3@",doc.People[2].DisplayLabel);
+        Assert.Equal("@I3@",Assert.Single(doc.ChildrenOf("@I1@")).DisplayLabel);
+    }
+    [Fact]
+    public void GenerationsUseMinimumDistanceAndDeduplicateExplicitPaths()
+    {
+        var fixture=Data.Replace("0 @F1@ FAM","0 @I4@ INDI\n1 NAME Fourth /Fixture/\n0 @I5@ INDI\n1 NAME Fifth /Fixture/\n0 @F1@ FAM")
+            .Replace("0 TRLR","0 @F2@ FAM\n1 HUSB @I3@\n1 CHIL @I4@\n0 @F3@ FAM\n1 HUSB @I1@\n1 CHIL @I4@\n0 @F4@ FAM\n1 HUSB @I4@\n1 CHIL @I5@\n0 TRLR");
+        var doc=GedcomPreview.Parse(Header+fixture);
+        var descendants=doc.Generations("@I1@",false);
+        Assert.Equal(3,descendants.Count);
+        Assert.Equal(1,descendants.Single(x=>x.Person.Id=="@I4@").Generation);
+        Assert.Equal(2,descendants.Single(x=>x.Person.Id=="@I5@").Generation);
+        var ancestors=doc.Generations("@I5@",true);
+        Assert.Equal(4,ancestors.Count);
+        Assert.Equal(1,ancestors.Single(x=>x.Person.Id=="@I4@").Generation);
+        Assert.Equal(3,ancestors.Single(x=>x.Person.Id=="@I2@").Generation);
+        Assert.DoesNotContain(ancestors,x=>x.Person.Id=="@I5@");
+        Assert.Empty(doc.Generations("@missing@",true));
+    }
+    [Fact]
     public void RejectsCyclesAcrossFamilies()
     {
         var cyclic=Data.Replace("0 TRLR","0 @F2@ FAM\n1 HUSB @I3@\n1 CHIL @I1@\n0 TRLR");
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+cyclic));
+    }
+    [Fact]
+    public void RejectsAmbiguousHeaderDeclarations()
+    {
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header.Replace("1 CHAR UTF-8","1 CHAR ANSEL\n1 CHAR UTF-8")+Data));
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header.Replace("2 VERS 5.5.1","2 VERS 7.0\n2 VERS 5.5.1")+Data));
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header.Replace("0 HEAD","0 HEAD unexpected")+Data));
     }
     [Fact]
     public void RejectsDanglingDuplicateMalformedAndUnsupportedData()

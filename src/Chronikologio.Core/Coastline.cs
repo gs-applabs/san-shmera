@@ -12,7 +12,9 @@ public static class Coastline
     {
         using var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if(s.Length>MaxBytes)throw new InvalidDataException("Coastline too large.");
-        var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);return Parse(bytes);
+        var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);
+        if(s.ReadByte()!=-1)throw new InvalidDataException("Coastline changed while reading.");
+        return Parse(bytes);
     }
     public static IReadOnlyList<Point[]> Parse(byte[] b)
     {

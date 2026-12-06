@@ -1,0 +1,530 @@
+[
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Camilo_Jos%C3%A9_Cela._Fototeca._Biblioteca_Virtual_del_Patrimonio_Bibliogr%C3%A1fico.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 49192,
+        "file": "photos/people/05-11-b-1916-ed58a8.webp",
+        "sha256": "8e75168879fbcd43476c20ef325520b0d7c02e75acf30cc7587e30955f25f81d",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/05-11-b-1916-ed58a8.webp"
+    ],
+    "originalBytes": 218231,
+    "originalSha1": "4ade3c952e8b0705ce8c67bfda1026d8d73fc808",
+    "pageId": 93828801,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:Camilo José Cela. Fototeca. Biblioteca Virtual del Patrimonio Bibliográfico.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Claudius_crop.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 57238,
+        "file": "photos/people/10-13-d-54-cff7eb.webp",
+        "sha256": "037747c58c46c0c63c3123fb305c31dd5918d6339657e6061b8e9246d65b35c2",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/10-13-d-54-cff7eb.webp"
+    ],
+    "originalBytes": 5847685,
+    "originalSha1": "680b40b7972d5409c1d3d2a760703a7386e1e296",
+    "pageId": 23198004,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 2.5",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/2.5",
+      "Restrictions": ""
+    },
+    "title": "File:Claudius crop.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:DOL_1940_06_11_1_Kriegseintritt_Italiens_cr.png",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 147742,
+        "file": "photos/events/06-10-t117.webp",
+        "sha256": "8f231a310637fab7374921e7008e213339cfe54ae53d84d45dfd29e3a6a0e80e",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/events/06-10-t117.webp"
+    ],
+    "originalBytes": 1269718,
+    "originalSha1": "0bc4c23f8cf0ddae1e08ad523b9b8ea172cba528",
+    "pageId": 147253640,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:DOL 1940 06 11 1 Kriegseintritt Italiens cr.png"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Engraving;_German_abbess_and_physician_Hildegard_von_Bingen_Wellcome_L0005783.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 293096,
+        "file": "photos/people/09-17-d-1179-10007a.webp",
+        "sha256": "b34804c699f3edfb1284353cec16d0e57dc437e2cea9c518cbaec34c909c8767",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/09-17-d-1179-10007a.webp"
+    ],
+    "originalBytes": 1012560,
+    "originalSha1": "41ca3cf85982c6b75d586e01eb589ce139b39ac9",
+    "pageId": 35870796,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:Engraving; German abbess and physician Hildegard von Bingen Wellcome L0005783.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Francis_Crick_1995.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 70762,
+        "file": "photos/people/07-28-d-2004-c3e575.webp",
+        "sha256": "65b5435f00b680a62318edfde6750395cd715bb089504519437758b83262ae6b",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/07-28-d-2004-c3e575.webp"
+    ],
+    "originalBytes": 1203124,
+    "originalSha1": "7b967359ca1b177694591d357ce38af204bcb9b0",
+    "pageId": 32751447,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:Francis Crick 1995.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Hermann_Emil_Fischer._Photograph_by_Atelier_Victoria,_1895._Wellcome_V0027668_(cropped).jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 481404,
+        "file": "photos/people/07-15-d-1919-793f55.webp",
+        "sha256": "f0ae25b46d8ddc94cfb60f74107b352abcffd608cd684cee0b8c96ddba5a7622",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/07-15-d-1919-793f55.webp"
+    ],
+    "originalBytes": 2073815,
+    "originalSha1": "59df747382a97d2d629e38d8dcbf8eb78a0f5584",
+    "pageId": 180238528,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:Hermann Emil Fischer. Photograph by Atelier Victoria, 1895. Wellcome V0027668 (cropped).jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:JSJoseSaramago.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 10596,
+        "file": "photos/people/06-18-d-2010-5df718.webp",
+        "sha256": "26f28502cf7c237ad0ee28bf971ab7b143f2c5daaadca129507957f31ebbc048",
+        "status": "different-bytes-review-derivative"
+      },
+      {
+        "bytes": 10596,
+        "file": "photos/people/11-16-b-1922-b6a285.webp",
+        "sha256": "26f28502cf7c237ad0ee28bf971ab7b143f2c5daaadca129507957f31ebbc048",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/06-18-d-2010-5df718.webp",
+      "photos/people/11-16-b-1922-b6a285.webp"
+    ],
+    "originalBytes": 46482,
+    "originalSha1": "111ef9cdd68b3a90789a8b57c9f3128cf9164744",
+    "pageId": 6766202,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 2.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/2.0",
+      "Restrictions": ""
+    },
+    "title": "File:JSJoseSaramago.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:John_Dalton._Line_engraving_by_W._H._Worthington,_1823,_afte_Wellcome_V0006489.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 180312,
+        "file": "photos/people/07-27-d-1844-9a9c20.webp",
+        "sha256": "721fcad3a51522066c2797e594a15534c02f451219eac57e6c46845d663e948d",
+        "status": "different-bytes-review-derivative"
+      },
+      {
+        "bytes": 203916,
+        "file": "photos/people/09-06-b-1766-01e68f.webp",
+        "sha256": "e8ffd317da789677d1788de58df76ff24db9469774af676186f83c74a938c3a8",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/07-27-d-1844-9a9c20.webp",
+      "photos/people/09-06-b-1766-01e68f.webp"
+    ],
+    "originalBytes": 8517959,
+    "originalSha1": "0224bb67a1257565654e20d41b11aebb321ba8c2",
+    "pageId": 36422189,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:John Dalton. Line engraving by W. H. Worthington, 1823, afte Wellcome V0006489.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Marcus_Aurelius_Louvre_MR561_n02.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 67490,
+        "file": "photos/people/03-17-d-180-f82140.webp",
+        "sha256": "5b39023be30fab6c176cfc625af33b0dcac589d391600727a8ba20bcb4efc23f",
+        "status": "different-bytes-review-derivative"
+      },
+      {
+        "bytes": 75384,
+        "file": "photos/people/04-26-b-121-2e9ea1.webp",
+        "sha256": "57fa0bda81fb4671091514fed775eae041c86cc07c1b46caf62bf4f0e46129db",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/03-17-d-180-f82140.webp",
+      "photos/people/04-26-b-121-2e9ea1.webp"
+    ],
+    "originalBytes": 9026609,
+    "originalSha1": "601cd900f07ba805f066afe728af21ba148ea76a",
+    "pageId": 12915724,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 2.5",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/2.5",
+      "Restrictions": ""
+    },
+    "title": "File:Marcus Aurelius Louvre MR561 n02.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Portrait_of_Giordano_Bruno_in_%22Opere%22_Wellcome_L0015152_(cropped).jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 295036,
+        "file": "photos/people/02-17-d-1600-d4b008.webp",
+        "sha256": "aa284b73bbe6af592fd8647823b2d3afea48de9caf1335b63b0aa2d3b558ddbf",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/02-17-d-1600-d4b008.webp"
+    ],
+    "originalBytes": 751268,
+    "originalSha1": "877e903fe42aff6d3867426065f2755e6859ecbb",
+    "pageId": 133537203,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:Portrait of Giordano Bruno in \"Opere\" Wellcome L0015152 (cropped).jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Pseudo-Vitellius_Louvre_MR684.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 63006,
+        "file": "photos/people/09-24-b-15-3446d4.webp",
+        "sha256": "184353242db4d3e8d6ca9afc1c4418d31ddc248a057dc89430fbb927c3917392",
+        "status": "different-bytes-review-derivative"
+      },
+      {
+        "bytes": 63006,
+        "file": "photos/people/12-22-d-69-0dbfa9.webp",
+        "sha256": "184353242db4d3e8d6ca9afc1c4418d31ddc248a057dc89430fbb927c3917392",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/09-24-b-15-3446d4.webp",
+      "photos/people/12-22-d-69-0dbfa9.webp"
+    ],
+    "originalBytes": 3299042,
+    "originalSha1": "05776263f15d96438b52492cb58c59d092f1e14f",
+    "pageId": 3416048,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 2.5",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/2.5",
+      "Restrictions": ""
+    },
+    "title": "File:Pseudo-Vitellius Louvre MR684.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:SaintPaisiosofMountAthos.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 70896,
+        "file": "icons/07-12-s28.webp",
+        "sha256": "8bed3e08b5844d3abbd3966a493491433444c2e1f0c1832603f076ecea5c48e4",
+        "status": "different-bytes-review-derivative"
+      },
+      {
+        "bytes": 71128,
+        "file": "icons/07-12-u238.webp",
+        "sha256": "d7e65b87f33e67b41af00b22fcef5419a7e3a3c4416d909ede0a3527192484e5",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "icons/07-12-s28.webp",
+      "icons/07-12-u238.webp"
+    ],
+    "originalBytes": 166035,
+    "originalSha1": "ed434f3d46327512d85efff00c6e85b61c2aee0d",
+    "pageId": 149413029,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:SaintPaisiosofMountAthos.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Sayyid_Hassan_Nasrallah_2019_(4x5_cropped).jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 48650,
+        "file": "photos/people/09-27-d-2024-581395.webp",
+        "sha256": "731bae84d4226e1288086e89d64b0a6feb8fb0bfd26828efb41384c5ad3ef828",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/09-27-d-2024-581395.webp"
+    ],
+    "originalBytes": 546390,
+    "originalSha1": "5e2120f3a501baf81c1e4c682ba7588d85bd97f5",
+    "pageId": 176632467,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:Sayyid Hassan Nasrallah 2019 (4x5 cropped).jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:TE-Collage_Boston.png",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 151056,
+        "file": "photos/events/w-03-05-1770-3b41b.webp",
+        "sha256": "f1e1ea8d890f2c9d338306abef58ee4add197da67c90c1881f646900e4ce60a7",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/events/w-03-05-1770-3b41b.webp"
+    ],
+    "originalBytes": 3111172,
+    "originalSha1": "f672eb90887d3e65f4484eaac3c12525b807908f",
+    "pageId": 10387006,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 3.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "Restrictions": ""
+    },
+    "title": "File:TE-Collage Boston.png"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Teodorico_re_dei_Goti_(493-526).png",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 77232,
+        "file": "photos/people/05-12-b-454-8b1d7e.webp",
+        "sha256": "72408c76b9e31736e2a18c9e71d4d5542d1827094d915fee5f7133c774afef09",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/05-12-b-454-8b1d7e.webp"
+    ],
+    "originalBytes": 573609,
+    "originalSha1": "cf75d23d4c9dba393c62680a614759a29bdd00d1",
+    "pageId": 20366534,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 3.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/3.0",
+      "Restrictions": ""
+    },
+    "title": "File:Teodorico re dei Goti (493-526).png"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Theodosius_II_Louvre_Ma1036.jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 72818,
+        "file": "photos/events/w-02-27-425-db3f0.webp",
+        "sha256": "5e15592586161136b08612b53a5590dae90ca75f006973739a178e27c629815e",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/events/w-02-27-425-db3f0.webp"
+    ],
+    "originalBytes": 4165599,
+    "originalSha1": "6bae471981bb13c301f427f8c0d9030c4b39d3c5",
+    "pageId": 7488727,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 2.5",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/2.5",
+      "Restrictions": ""
+    },
+    "title": "File:Theodosius II Louvre Ma1036.jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:Thomas_Carlyle._Photograph_by_Elliott_%26_Fry._Wellcome_V0027634_(Cropped).jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 180984,
+        "file": "photos/people/12-04-b-1795-1fed8b.webp",
+        "sha256": "40f9f9723507e2e00bb2f0397e12e222dc56c15abbd108964f3f5e2a9e6668d9",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/12-04-b-1795-1fed8b.webp"
+    ],
+    "originalBytes": 2390862,
+    "originalSha1": "6d8b38d538d96bf1a937e13ce59c3be5a9e3f955",
+    "pageId": 116839536,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:Thomas Carlyle. Photograph by Elliott & Fry. Wellcome V0027634 (Cropped).jpg"
+  },
+  {
+    "descriptionUrl": "https://commons.wikimedia.org/wiki/File:%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D0%BC%D0%B8%D1%80_%D0%92%D1%8B%D1%81%D0%BE%D1%86%D0%BA%D0%B8%D0%B9_-_%D0%BF%D0%BE%D1%80%D1%82%D1%80%D0%B5%D1%82_(cropped).jpg",
+    "localAssetMatchVerified": false,
+    "localByteChecks": [
+      {
+        "bytes": 54716,
+        "file": "photos/people/01-25-b-1938-18ef75.webp",
+        "sha256": "7ec578483bb6b046276a9dceab4ed998f45c2569f0c23a7f60750487ce03a682",
+        "status": "different-bytes-review-derivative"
+      },
+      {
+        "bytes": 54716,
+        "file": "photos/people/07-25-d-1980-89e76c.webp",
+        "sha256": "7ec578483bb6b046276a9dceab4ed998f45c2569f0c23a7f60750487ce03a682",
+        "status": "different-bytes-review-derivative"
+      }
+    ],
+    "localFiles": [
+      "photos/people/01-25-b-1938-18ef75.webp",
+      "photos/people/07-25-d-1980-89e76c.webp"
+    ],
+    "originalBytes": 125822,
+    "originalSha1": "cabb44c08e4776a6e8bd2e1d5f0741234d5dacf5",
+    "pageId": 178023912,
+    "publicReleaseApproved": false,
+    "rights": {
+      "AttributionRequired": "true",
+      "Copyrighted": "True",
+      "LicenseShortName": "CC BY 4.0",
+      "LicenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "Restrictions": ""
+    },
+    "title": "File:Владимир Высоцкий - портрет (cropped).jpg"
+  }
+]

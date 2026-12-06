@@ -1,0 +1,20 @@
+# Source snapshots are byte-for-byte evidence. Never normalize their line endings.
+# Keep these exact original blobs on Windows and Unix; manifest SHA-256 covers raw bytes.
+/cultural-data/places.csv -text
+/cultural-data/coastline.shp -text
+/cultural-data/met.json -text
+/source-evidence/giga2-46505903627/** -text
+/source-evidence/giga2-46571820545/** -text
+/source-evidence/giga2-46574317994/** -text
+/source-evidence/giga2-46578493114/** -text
+/source-evidence/giga2-46579465038/** -text
+
+# Exact upstream license bytes must survive Windows checkout unchanged.
+/source-evidence/alternatives-giga-08/licenses/** -text
+
+# Exact priority overlay catalogues: preserve committed bytes on all operating systems.
+/data/images/personimages-wiki.tsv -text
+/data/images/eventimages.tsv -text
+/data/images/eventimages-wiki.tsv -text
+/data/images/personimages-wd.tsv -text
+/data/images/saintimages-q2.tsv -text

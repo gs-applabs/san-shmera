@@ -72,19 +72,24 @@ public sealed class UpdateChecker
     /// <summary>The name the account had before: GitHub redirects it, and releases published then keep this address.</summary>
     public const string LegacyRepository = "giorstergiopoulos-design/san-shmera";
     public const string InstallerName = "ChronikologioSetup.exe";
+    public const string HeritageInstallerName = "ChronikologioHeritagePreviewSetup.exe";
+    private static bool SupportedInstaller(string name) => name is InstallerName or HeritageInstallerName;
     public static readonly TimeSpan MinInterval = TimeSpan.FromHours(24);
     private const int MaxJsonBytes = 2 * 1024 * 1024;
 
     private readonly HttpClient _http;
     private readonly string? _statePath;
-    private static readonly HttpClient SharedHttp = new() { Timeout = TimeSpan.FromSeconds(15) };
+    private readonly string _installerName;
+    private static readonly HttpClient SharedHttp = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromSeconds(15) };
 
     /// <param name="http">The client (the tests give one with a fake handler); null makes the real one.</param>
     /// <param name="statePath">Where the state is kept (null = in %AppData%).</param>
-    public UpdateChecker(HttpClient? http = null, string? statePath = null)
+    public UpdateChecker(HttpClient? http = null, string? statePath = null, string installerName = InstallerName)
     {
         _http = http ?? SharedHttp;
-        _statePath = statePath;
+        if (!SupportedInstaller(installerName)) throw new ArgumentException("Unsupported installer channel.", nameof(installerName));
+        _installerName = installerName;
+        _statePath = statePath ?? (installerName == HeritageInstallerName ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Chronikologio", "WpfPreview", "update-state.json") : null);
     }
 
     public static Version Current => typeof(UpdateChecker).Assembly.GetName().Version ?? new Version(0, 0, 0);
@@ -93,6 +98,7 @@ public sealed class UpdateChecker
     public static Version Norm(Version v) => new(v.Major, v.Minor, Math.Max(v.Build, 0));
 
     public static string ApiUrl => $"https://api.github.com/repos/{Repository}/releases/latest";
+    public static string HeritageApiUrl => $"https://api.github.com/repos/{Repository}/releases?per_page=30";
 
     /// <summary>Only the files of the releases of our repository are accepted for download.</summary>
     public static bool IsTrustedDownloadUrl(string url) =>
@@ -104,7 +110,7 @@ public sealed class UpdateChecker
     {
         if (!IsTrustedDownloadUrl(url) || !Uri.TryCreate(url, UriKind.Absolute, out var u) ||
             !u.IsDefaultPort || u.UserInfo.Length != 0 || u.Query.Length != 0 || u.Fragment.Length != 0 ||
-            !TryParseTag(tag, out _)) return false;
+            !(asset == HeritageInstallerName || asset == HeritageInstallerName + ".sha256" ? HeritageVersion.TryParse(tag,out _) || TryParseTag(tag,out _) : TryParseTag(tag,out _))) return false;
         var suffix = "/releases/download/" + Uri.EscapeDataString(tag) + "/" + asset;
         return u.AbsolutePath == "/" + Repository + suffix || u.AbsolutePath == "/" + LegacyRepository + suffix;
     }
@@ -123,20 +129,33 @@ public sealed class UpdateChecker
     }
 
     /// <summary>Asks GitHub (when it is time) and says what was found. <paramref name="manual"/> = the user asked: no waiting time and a skipped version is shown again.</summary>
-    public async Task<UpdateCheckResult> CheckAsync(Version current, bool manual = false, DateTime? nowUtc = null, CancellationToken ct = default)
+    public Task<UpdateCheckResult> CheckAsync(Version current, bool manual = false, DateTime? nowUtc = null, CancellationToken ct = default)
+        => CheckInternalAsync(current,null,manual,nowUtc,ct);
+
+    public Task<UpdateCheckResult> CheckHeritageAsync(string currentTag, bool manual=false, DateTime? nowUtc=null, CancellationToken ct=default)
+    {
+        if(_installerName!=HeritageInstallerName||!HeritageVersion.TryParse(currentTag.Split('+')[0],out var current))
+            return Task.FromResult(new UpdateCheckResult(UpdateOutcome.BadAnswer,null,"invalid Heritage channel or current version"));
+        return CheckInternalAsync(current.Number,current,manual,nowUtc,ct);
+    }
+
+    private async Task<UpdateCheckResult> CheckInternalAsync(Version current, HeritageVersion? heritage, bool manual, DateTime? nowUtc, CancellationToken ct)
     {
         var now = nowUtc ?? DateTime.UtcNow;
-        var state = UpdateState.Load(_statePath);
-        if (!manual && state.LastCheckUtc != default && now - state.LastCheckUtc < MinInterval) return new UpdateCheckResult(UpdateOutcome.TooSoon);
+        var statePath=heritage.HasValue?_statePath+".release-list":_statePath;
+        var state = UpdateState.Load(statePath);
+        if (!manual && state.LastCheckUtc != default && now >= state.LastCheckUtc && now - state.LastCheckUtc < MinInterval) return new UpdateCheckResult(UpdateOutcome.TooSoon);
 
         string json;
         try
         {
-            using var request = new HttpRequestMessage(HttpMethod.Get, ApiUrl);
+            using var request = new HttpRequestMessage(HttpMethod.Get, heritage.HasValue?HeritageApiUrl:ApiUrl);
             request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
             request.Headers.UserAgent.ParseAdd("Chronikologio-UpdateCheck");
             if (state.ETag.Length > 0 && state.CachedJson.Length > 0) request.Headers.TryAddWithoutValidation("If-None-Match", state.ETag);
             using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
+            if (response.RequestMessage?.RequestUri != request.RequestUri)
+                return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "unexpected release metadata endpoint");
             if (response.StatusCode == HttpStatusCode.NotModified && state.CachedJson.Length > 0) json = state.CachedJson;
             else if (!response.IsSuccessStatusCode) return new UpdateCheckResult(UpdateOutcome.NoNetwork, null, $"HTTP {(int)response.StatusCode}");
             else
@@ -164,42 +183,102 @@ public sealed class UpdateChecker
             return new UpdateCheckResult(UpdateOutcome.NoNetwork, null, ex.Message);   // offline: nothing is remembered, the next try may come soon
         }
 
+        var parsed = heritage is { } preview?ParseHeritage(json,preview):Parse(json, current, _installerName);
+        if (parsed.Outcome == UpdateOutcome.BadAnswer)
+        {
+            // A malformed response (including a corrupt 304 cache) must not
+            // suppress the next automatic check for 24 hours.
+            state.ETag = ""; state.CachedJson = ""; state.LastCheckUtc = default;
+            state.Save(statePath);
+            return parsed;
+        }
         state.LastCheckUtc = now;
-        var parsed = Parse(json, current);
         if (parsed.Outcome == UpdateOutcome.Available && !manual && parsed.Update!.Tag == state.SkippedTag)
             parsed = new UpdateCheckResult(UpdateOutcome.Skipped, parsed.Update);
-        state.Save(_statePath);
+        state.Save(statePath);
         return parsed;
     }
 
     /// <summary>Reads the answer of GitHub: the newest published release, its installer and the file with the hash.</summary>
-    public static UpdateCheckResult Parse(string json, Version current)
+    public static UpdateCheckResult Parse(string json, Version current, string installerName = InstallerName)
     {
+        if (!SupportedInstaller(installerName)) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "unsupported installer channel");
         try
         {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
-            if (root.ValueKind != JsonValueKind.Object) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "not an object");
+            if (!UniqueObject(root)) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "invalid or ambiguous release object");
             if ((root.TryGetProperty("draft", out var d) && d.ValueKind == JsonValueKind.True) || (root.TryGetProperty("prerelease", out var p) && p.ValueKind == JsonValueKind.True))
                 return new UpdateCheckResult(UpdateOutcome.UpToDate);
             var tag = root.TryGetProperty("tag_name", out var t) ? t.GetString() : null;
             if (!TryParseTag(tag, out var version)) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "bad tag");
             if (Norm(version) <= Norm(current)) return new UpdateCheckResult(UpdateOutcome.UpToDate);
-            string installer = "", hash = ""; long size = 0;
-            if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
-                foreach (var a in assets.EnumerateArray())
-                {
-                    var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
-                    var url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                    if (name == InstallerName && url is not null) { installer = url; size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0; }
-                    else if (name == InstallerName + ".sha256" && url is not null) hash = url;
-                }
-            var page = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? "" : "";
-            var notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
-            if (!IsTrustedAssetUrl(installer, tag!, InstallerName) || !IsTrustedAssetUrl(hash, tag!, InstallerName + ".sha256")) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "no trusted installer and hash file");
-            return new UpdateCheckResult(UpdateOutcome.Available, new UpdateInfo(tag!, version, page, installer, hash, notes, size));
+            return ParseAssets(root,tag!,version,installerName);
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException) { return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, ex.Message); }
+    }
+
+    private static bool UniqueObject(JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object) return false;
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        return element.EnumerateObject().All(p => names.Add(p.Name));
+    }
+
+    private static UpdateCheckResult ParseAssets(JsonElement root,string tag,Version version,string installerName)
+    {
+        string installer = "", hash = ""; long size = 0;
+        bool installerSeen = false, hashSeen = false;
+        if (root.TryGetProperty("assets", out var assets) && assets.ValueKind == JsonValueKind.Array)
+            foreach (var a in assets.EnumerateArray())
+            {
+                if (!UniqueObject(a)) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "invalid or ambiguous release asset");
+                var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
+                var url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
+                if (name == installerName)
+                {
+                    if (installerSeen) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "duplicate installer asset");
+                    installerSeen = true; installer = url ?? "";
+                    if (a.TryGetProperty("size", out var s) && (!s.TryGetInt64(out size) || size <= 0 || size > UpdateInstaller.MaxInstallerBytes))
+                        return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "invalid installer size");
+                }
+                else if (name == installerName + ".sha256")
+                {
+                    if (hashSeen) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "duplicate hash asset");
+                    hashSeen = true; hash = url ?? "";
+                }
+            }
+        var page = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? "" : "";
+        var notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
+        if (!IsTrustedAssetUrl(installer, tag, installerName) || !IsTrustedAssetUrl(hash, tag, installerName + ".sha256")) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "no trusted installer and hash file");
+        return new UpdateCheckResult(UpdateOutcome.Available, new UpdateInfo(tag, version, page, installer, hash, notes, size));
+    }
+
+    private static UpdateCheckResult ParseHeritage(string json,HeritageVersion current)
+    {
+        try
+        {
+            using var doc=JsonDocument.Parse(json);
+            if(doc.RootElement.ValueKind!=JsonValueKind.Array)return new(UpdateOutcome.BadAnswer,null,"not a release list");
+            UpdateInfo? best=null;HeritageVersion bestVersion=default;bool newer=false,invalid=false;
+            foreach(var root in doc.RootElement.EnumerateArray().Take(30))
+            {
+                if(!UniqueObject(root)){invalid=true;continue;}
+                if(!root.TryGetProperty("draft",out var draft)||draft.ValueKind!=JsonValueKind.False)continue;
+                if(!root.TryGetProperty("tag_name",out var tagValue)||tagValue.ValueKind!=JsonValueKind.String)continue;
+                var tag=tagValue.GetString()!;
+                if(!HeritageVersion.TryParse(tag,out var candidate)||candidate.CompareTo(current)<=0)continue;
+                if(!root.TryGetProperty("prerelease",out var pre)||pre.ValueKind!=(candidate.Stage==3?JsonValueKind.False:JsonValueKind.True))continue;
+                newer=true;
+                UpdateCheckResult result;
+                try{result=ParseAssets(root,tag,candidate.Number,HeritageInstallerName);}
+                catch(InvalidOperationException){invalid=true;continue;}
+                if(result.Outcome==UpdateOutcome.BadAnswer){invalid=true;continue;}
+                if(result.Update is { } update&&(best is null||candidate.CompareTo(bestVersion)>0)){best=update;bestVersion=candidate;}
+            }
+            return best is not null?new(UpdateOutcome.Available,best):new(invalid?UpdateOutcome.BadAnswer:newer?UpdateOutcome.NoInstaller:UpdateOutcome.UpToDate);
+        }
+        catch(JsonException ex){return new(UpdateOutcome.BadAnswer,null,ex.Message);}
     }
 
     /// <summary>The user chose "skip this version": it is not offered again (a manual check shows it anyway).</summary>
@@ -208,6 +287,7 @@ public sealed class UpdateChecker
         var state = UpdateState.Load(_statePath);
         state.SkippedTag = tag;
         state.Save(_statePath);
+        if(_installerName==HeritageInstallerName){var listState=UpdateState.Load(_statePath+".release-list");listState.SkippedTag=tag;listState.Save(_statePath+".release-list");}
     }
 }
 
@@ -216,9 +296,14 @@ public sealed class UpdateInstaller
 {
     public const long MaxInstallerBytes = 700L * 1024 * 1024;   // the installer with the photographs is already close to 400 MB
     private readonly HttpClient _http;
+    private readonly string _installerName;
 
     private static readonly HttpClient SharedHttp = new(new HttpClientHandler { AllowAutoRedirect = false }) { Timeout = TimeSpan.FromMinutes(20) };
-    public UpdateInstaller(HttpClient? http = null) => _http = http ?? SharedHttp;
+    public UpdateInstaller(HttpClient? http = null, string installerName = UpdateChecker.InstallerName)
+    {
+        if (installerName is not (UpdateChecker.InstallerName or UpdateChecker.HeritageInstallerName)) throw new ArgumentException("Unsupported installer channel.", nameof(installerName));
+        _http = http ?? SharedHttp; _installerName = installerName;
+    }
 
     public static string UpdateFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Chronikologio", "update");
 
@@ -277,15 +362,18 @@ public sealed class UpdateInstaller
 
     public async Task<VerifiedDownload> DownloadVerifiedAsync(UpdateInfo info, string folder, IProgress<int>? progress = null, CancellationToken ct = default)
     {
-        if (!UpdateChecker.IsTrustedAssetUrl(info.InstallerUrl, info.Tag, UpdateChecker.InstallerName) || !UpdateChecker.IsTrustedAssetUrl(info.HashUrl, info.Tag, UpdateChecker.InstallerName + ".sha256")) throw new UpdateException(UpdateFailure.Untrusted);
+        if (!UpdateChecker.IsTrustedAssetUrl(info.InstallerUrl, info.Tag, _installerName) || !UpdateChecker.IsTrustedAssetUrl(info.HashUrl, info.Tag, _installerName + ".sha256")) throw new UpdateException(UpdateFailure.Untrusted);
+        if (info.Size < 0) throw new UpdateException(UpdateFailure.BadSize);
+        if (info.Size > MaxInstallerBytes) throw new UpdateException(UpdateFailure.TooLarge);
+        ct.ThrowIfCancellationRequested();
         Directory.CreateDirectory(folder);
-        PruneOldDownloads(folder, DateTime.UtcNow);
+        PruneOldDownloads(folder, DateTime.UtcNow, _installerName);
         // Each download owns its files. Never delete another process's installer or partial download.
 
         string? expected;
         try
         {
-            using var hashResponse = await GetAssetAsync(info.HashUrl, info.Tag, UpdateChecker.InstallerName + ".sha256", ct).ConfigureAwait(false);
+            using var hashResponse = await GetAssetAsync(info.HashUrl, info.Tag, _installerName + ".sha256", ct).ConfigureAwait(false);
             if (!hashResponse.IsSuccessStatusCode || !UpdateChecker.IsTrustedRedirectTarget(hashResponse.RequestMessage?.RequestUri)) throw new UpdateException(UpdateFailure.Network);
             var buffer = new byte[4096];
             await using var hs = await hashResponse.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
@@ -302,19 +390,23 @@ public sealed class UpdateInstaller
             expected = ParseHash(Encoding.UTF8.GetString(buffer, 0, n));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException) { throw new UpdateException(UpdateFailure.Network, ex.Message); }
+        ct.ThrowIfCancellationRequested();
         if (expected is null) throw new UpdateException(UpdateFailure.NoHash);
 
         var downloadDir = Path.Combine(folder, "download-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(downloadDir);
-        var part = Path.Combine(downloadDir, InstallerNamePart);
-        var final = Path.Combine(downloadDir, UpdateChecker.InstallerName);
+        var part = Path.Combine(downloadDir, _installerName + ".part");
+        var final = Path.Combine(downloadDir, _installerName);
         try
         {
-            using var response = await GetAssetAsync(info.InstallerUrl, info.Tag, UpdateChecker.InstallerName, ct).ConfigureAwait(false);
+            using var response = await GetAssetAsync(info.InstallerUrl, info.Tag, _installerName, ct).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode) throw new UpdateException(UpdateFailure.Network, $"HTTP {(int)response.StatusCode}");
             if (!UpdateChecker.IsTrustedRedirectTarget(response.RequestMessage?.RequestUri)) throw new UpdateException(UpdateFailure.Untrusted);
-            var total = response.Content.Headers.ContentLength ?? info.Size;
+            var declaredLength = response.Content.Headers.ContentLength;
+            var total = declaredLength ?? info.Size;
             if (total > MaxInstallerBytes) throw new UpdateException(UpdateFailure.TooLarge);
+            if (declaredLength is 0 || (info.Size > 0 && declaredLength.HasValue && declaredLength.Value != info.Size))
+                throw new UpdateException(UpdateFailure.BadSize);
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(TimeSpan.FromMinutes(20));
             using var sha = SHA256.Create();
@@ -326,6 +418,7 @@ public sealed class UpdateInstaller
                 {
                     done += read;
                     if (done > MaxInstallerBytes) throw new UpdateException(UpdateFailure.TooLarge);
+                    if (total > 0 && done > total) throw new UpdateException(UpdateFailure.BadSize);
                     sha.TransformBlock(buf, 0, read, null, 0);
                     await dst.WriteAsync(buf.AsMemory(0, read), deadline.Token).ConfigureAwait(false);
                     if (total > 0)
@@ -336,6 +429,9 @@ public sealed class UpdateInstaller
                 }
                 sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
             }
+            ct.ThrowIfCancellationRequested();
+            var actualLength = new FileInfo(part).Length;
+            if (actualLength == 0 || (total > 0 && actualLength != total)) throw new UpdateException(UpdateFailure.BadSize);
             var actual = Convert.ToHexString(sha.Hash!).ToLowerInvariant();
             if (!string.Equals(actual, expected, StringComparison.Ordinal))
             {
@@ -358,8 +454,9 @@ public sealed class UpdateInstaller
     }
 
     // Only prune exact names in old download GUID folders, never user files, links or active installers.
-    internal static int PruneOldDownloads(string folder, DateTime nowUtc)
+    internal static int PruneOldDownloads(string folder, DateTime nowUtc, string installerName = UpdateChecker.InstallerName)
     {
+        if (installerName is not (UpdateChecker.InstallerName or UpdateChecker.HeritageInstallerName)) return 0;
         var removed = 0;
         try
         {
@@ -374,7 +471,7 @@ public sealed class UpdateInstaller
                         (dir.Attributes & FileAttributes.ReparsePoint) != 0 || dir.LastWriteTimeUtc >= nowUtc.AddDays(-30)) continue;
                     var entries = dir.EnumerateFileSystemInfos().Take(2).ToArray();
                     if (entries.Length != 1 || entries[0] is not FileInfo file ||
-                        file.Name != UpdateChecker.InstallerName || (file.Attributes & FileAttributes.ReparsePoint) != 0 ||
+                        file.Name != installerName || (file.Attributes & FileAttributes.ReparsePoint) != 0 ||
                         file.LastWriteTimeUtc >= nowUtc.AddDays(-30)) continue;
                     using (var probe = file.Open(FileMode.Open, FileAccess.Read, FileShare.None)) { }
                     file.Delete();
@@ -388,32 +485,38 @@ public sealed class UpdateInstaller
         return removed;
     }
 
-    public static bool LaunchVerified(VerifiedDownload download, Func<string, SignatureState>? signatureCheck = null)
+    public static bool LaunchVerified(VerifiedDownload download, Func<string, SignatureState>? signatureCheck = null, string? expectedInstallerName = null, string? logPath = null)
     {
+        if (expectedInstallerName is not null &&
+            (expectedInstallerName is not (UpdateChecker.InstallerName or UpdateChecker.HeritageInstallerName) ||
+             !string.Equals(Path.GetFileName(download.Path), expectedInstallerName, StringComparison.OrdinalIgnoreCase)))
+        {
+            Log("refused: wrong installer channel", logPath);
+            return false;
+        }
         using var stream = new FileStream(download.Path, FileMode.Open, FileAccess.Read, FileShare.Read);
         if (stream.Length <= 0 || stream.Length > MaxInstallerBytes ||
             !Convert.ToHexString(SHA256.HashData(stream)).Equals(download.Sha256, StringComparison.OrdinalIgnoreCase))
         {
-            Log("refused: installer changed after download");
+            Log("refused: installer changed after download", logPath);
             return false;
         }
-        return Launch(download.Path, signatureCheck);
+        return Launch(download.Path, signatureCheck, logPath);
     }
 
-    private const string InstallerNamePart = "ChronikologioSetup.exe.part";
 
     /// <summary>Starts the installer by the shell (it asks for administrator rights by itself when it needs them). No PowerShell, no hidden helper. False when the signature is invalid.</summary>
-    public static bool Launch(string installerPath, Func<string, SignatureState>? signatureCheck = null)
+    public static bool Launch(string installerPath, Func<string, SignatureState>? signatureCheck = null, string? logPath = null)
     {
         var state = (signatureCheck ?? Authenticode.Check)(installerPath);
-        if (state == SignatureState.Invalid) { Log($"refused: the signature of {installerPath} is not valid"); return false; }
-        Log($"starting {installerPath} (signature: {state})");
+        if (state == SignatureState.Invalid) { Log($"refused: the signature of {installerPath} is not valid", logPath); return false; }
+        Log($"starting {installerPath} (signature: {state})", logPath);
         Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true, Arguments = "/CLOSEAPPLICATIONS" });
         return true;
     }
 }
 
-public enum UpdateFailure { Network, HashMismatch, NoHash, Untrusted, TooLarge }
+public enum UpdateFailure { Network, HashMismatch, NoHash, Untrusted, TooLarge, BadSize }
 
 public sealed class UpdateException : Exception
 {

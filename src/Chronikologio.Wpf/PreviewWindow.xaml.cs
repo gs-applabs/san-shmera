@@ -2,6 +2,8 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Automation;
+using System.Windows.Automation.Peers;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Media.Animation;
@@ -13,12 +15,23 @@ namespace Chronikologio.Wpf;
 public partial class PreviewWindow : Window,IDisposable
 {
     private ThemeScope? _theme;
+    private string? _appliedPalette;
+    private bool _appliedHighContrast;
     private readonly DayPreviewModel _model;
     private DayStore _store;
     private readonly PreviewSettings _settings;
     private readonly string _settingsPath;
     private bool _ready;
     private bool _changing;
+    private bool _reading;
+    private PersonalWorkspace.Draft? _personalDraft;
+    private CancellationTokenSource? _startupUpdate;
+    private UpdateInfo? _startupOffer;
+    private bool _disposed;
+    private FeedPublication? _feedOwner;
+    private System.Windows.Threading.DispatcherTimer? _feedTimer;
+    private (DateOnly Date,string Region,string Language)? _lastFeed;
+    private ImageRef? _featureThumbnail,_detailThumbnail;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly string _privatePath;
     private readonly string? _smokeRoot;
@@ -29,49 +42,380 @@ public partial class PreviewWindow : Window,IDisposable
         _privatePath=Path.Combine(_smokeRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview"),"personal-calendar.json");
         _settingsPath=_smokeRoot is null?PreviewSettings.DefaultPath:Path.Combine(_smokeRoot,"settings.json");
         InitializeComponent();
-        _theme=new ThemeScope(this,settings.Theme);
+        _appliedPalette=SystemAppearance.Resolve(settings.Theme);_appliedHighContrast=SystemParameters.HighContrast;
+        _theme=new ThemeScope(this,_appliedPalette);
+        Activated+=RefreshWindowsAppearance;
         _model=new DayPreviewModel(store);
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
-        LanguagePicker.SelectedIndex=settings.Language=="en"?1:0;RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;
-        _ready=true;ApplyShellLanguage();
-        InputBindings.Add(new KeyBinding(_model.Today,Key.Home,ModifierKeys.Control));
-        PreviewKeyDown+=(_,e)=>{if(e.Key==Key.K&&Keyboard.Modifiers==ModifierKeys.Control){ShowGlobal().FocusQuery();e.Handled=true;}};
+        LanguagePicker.SelectedIndex=PreviewSettings.LanguageIndex(settings.Language);RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;DailyReminderPreference.IsChecked=settings.DailyPersonalReminder;ArchiveReminderPreference.IsChecked=settings.ArchivePersonalReminder;
+        if(!smoke){Width=Math.Min(settings.Width,Math.Max(MinWidth,SystemParameters.WorkArea.Width));Height=Math.Min(settings.Height,Math.Max(MinHeight,SystemParameters.WorkArea.Height));WindowStartupLocation=WindowStartupLocation.CenterScreen;if(settings.Maximized)WindowState=WindowState.Maximized;}
+        FeedPreference.IsChecked=settings.AutomaticPublicFeed;StartupUpdatePreference.IsChecked=settings.StartupUpdateCheck;
+        _reading=settings.ReadingMode;SetNavigation(settings.NavigationVisible);ReadingSizePicker.SelectedIndex=settings.ReadingFontSize switch{17=>1,20=>2,_=>0};ApplyReadingSize();
+        _ready=true;ApplyShellLanguage();RefreshReminder();ConfigureFeed();
+        if(settings.DailyPersonalReminder)RefreshDailyReminderState();
+        Loaded+=StartStartupCheck;
+        Closing+=(_,e)=>{if(_smokeRoot is null&&(Workspace.Content is PersonalWorkspace personal?personal.IsDirty:_personalDraft is not null)&&MessageBox.Show(this,T("Υπάρχουν μη αποθηκευμένες αλλαγές στο προσωπικό ημερολόγιο. Έξοδος χωρίς αποθήκευση;","Unsaved personal calendar changes exist. Exit without saving?"),T("Χρονικολόγιο","Chronikologio"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes){e.Cancel=true;return;}if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
+        _model.PropertyChanged+=ModelChanged;
+        RefreshDayImages();RefreshFilterCards();
+
+        PreviewKeyDown+=(_,e)=>{if(HandleShortcut(e.Key,Keyboard.Modifiers))e.Handled=true;};
     }
+    private void ModelChanged(object? sender,System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if(e.PropertyName is nameof(DayPreviewModel.ActiveSection) or nameof(DayPreviewModel.EventCount) or nameof(DayPreviewModel.FeastCount) or nameof(DayPreviewModel.PeopleCount))RefreshFilterCards();
+        if(e.PropertyName==nameof(DayPreviewModel.HasNames))RefreshNamesPanel();
+        if(e.PropertyName==nameof(DayPreviewModel.HasTimeline))RefreshTimelinePanel();
+        if(e.PropertyName is nameof(DayPreviewModel.FeaturedRecord) or nameof(DayPreviewModel.Selected)){DayStatus.Text="";RefreshDayImages();}
+    }
+    // One dispatch path for actual key events and the installed WPF smoke gate.
+    internal bool HandleShortcut(Key key,ModifierKeys modifiers)
+    {
+        if(modifiers==ModifierKeys.Control)
+        {
+            switch(key)
+            {
+                case Key.K: ShowGlobal().FocusQuery();return true;
+                case Key.F: ShowDay();Search.Focus();Search.SelectAll();return true;
+                case Key.R: ShowDay();ToggleReading(this,new RoutedEventArgs());return true;
+                case Key.T: CycleTheme();return true;
+                case Key.M: ToggleNavigation(this,new RoutedEventArgs());return true;
+                case Key.Home: _model.Today.Execute(null);OpenHome(this,new RoutedEventArgs());return true;
+                case Key.OemComma: OpenSettings(this,new RoutedEventArgs());return true;
+                case Key.D1: ShowCalendar();return true;
+                case Key.D2: ShowAstronomy();return true;
+                case Key.D3: ShowPersonal();return true;
+                case Key.D4: ShowHistory();return true;
+            }
+        }
+        // Keep the existing unmodified F1/Escape behavior, without swallowing
+        // unrelated Alt/Shift/Control combinations used by native controls.
+        if(modifiers==ModifierKeys.None)
+        {
+            if(key==Key.F1){OpenHelp(this,new RoutedEventArgs());return true;}
+            if(key==Key.Escape&&(Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible))
+            {ShowDay();return true;}
+        }
+        return false;
+    }
+    private void RefreshNavigation()
+    {
+        Button? active=SettingsView.Visibility==Visibility.Visible?null:Workspace.Visibility==Visibility.Visible?Workspace.Content switch
+        {
+            CalendarBrowser=>NavCalendar,CalendarWorkspace=>NavTools,NameSearchWorkspace=>NavNames,AtlasWorkspace=>NavAtlas,MuseumWorkspace=>NavMuseum,AstronomyWorkspace=>NavAstronomy,GenealogyWorkspace=>NavGenealogy,HistoryWorkspace=>NavHistory,PersonalWorkspace=>NavPersonal,_=>null
+        }:_model.ActiveSection switch{"feast"=>NavFeast,"name"=>NavNameDays,"holiday"=>NavHoliday,"event"=>NavEvents,"domestic"=>NavDomestic,"world"=>NavWorld,"birth"=>NavBirths,"death"=>NavDeaths,_=>NavHome};
+        foreach(var b in new[]{NavHome,NavNames,NavCalendar,NavTools,NavAtlas,NavMuseum,NavAstronomy,NavGenealogy,NavHistory,NavPersonal,NavFeast,NavNameDays,NavHoliday,NavEvents,NavDomestic,NavWorld,NavBirths,NavDeaths})
+        {
+            bool selected=ReferenceEquals(b,active);b.SetResourceReference(Control.BorderBrushProperty,selected?"OpsisAccentBrush":"OpsisSurfaceBrush");b.BorderThickness=new Thickness(selected?2:1);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(b,selected?T("Ενεργή ενότητα","Active section"):"");
+        }
+        if(active==NavFeast||active==NavNameDays||active==NavHoliday||active==NavNames||active==NavCalendar||active==NavTools)CalendarGroup.IsExpanded=true;
+        if(active==NavEvents||active==NavDomestic||active==NavWorld||active==NavBirths||active==NavDeaths)HistoryGroup.IsExpanded=true;
+    }
+    private void RefreshFilterCards()
+    {
+        void Update(Button card,string section,int count,string label)
+        {
+            bool active=_model.ActiveSection==section;
+            card.SetResourceReference(Control.BorderBrushProperty,active?"OpsisAccentBrush":"OpsisBorderBrush");
+            card.BorderThickness=new Thickness(active?2:1);
+            System.Windows.Automation.AutomationProperties.SetName(card,label+": "+count);
+            System.Windows.Automation.AutomationProperties.SetItemStatus(card,active?T("Ενεργό φίλτρο","Active filter"):T("Μη ενεργό φίλτρο","Inactive filter"));
+        }
+        Update(EventCard,"event",_model.EventCount,T("Γεγονότα","Events"));
+        Update(CelebrationCard,"celebrations",_model.FeastCount,T("Εορτές / Αργίες","Feasts / Holidays"));
+        Update(PeopleCard,"people",_model.PeopleCount,T("Πρόσωπα","People"));RefreshNavigation();
+    }
+    private void RefreshDayImages()
+    {
+        if(DayView.Visibility!=Visibility.Visible||!_settings.ShowImages){ReleaseDayImages();return;}
+        SetThumbnail(FeatureImage,FeatureCredits,_reading?null:_model.FeaturedRecord?.Images?.FirstOrDefault(),ref _featureThumbnail);
+        FeatureMedia.Visibility=FeatureImage.Source is null?Visibility.Collapsed:Visibility.Visible;
+        SetThumbnail(DetailImage,DetailCredits,_model.Selected?.Images?.FirstOrDefault(),ref _detailThumbnail);
+        DetailImage.Visibility=DetailImage.Source is null?Visibility.Collapsed:Visibility.Visible;
+    }
+    private void SetThumbnail(Image target,TextBlock credits,ImageRef? item,ref ImageRef? loaded)
+    {
+        if(item is not null&&Equals(loaded,item)&&target.Source is not null)return;
+        loaded=null;target.Source=null;credits.Text="";credits.ToolTip=null;
+        if(item is null)return;
+        try{target.Source=ReferenceEquals(target,DetailImage)&&Equals(_featureThumbnail,item)&&FeatureImage.Source is not null?FeatureImage.Source:SelectedImageWindow.Decode(_store.ReadImageBytes(item),480);loaded=item;credits.Text=item.Creator+" · "+item.License;credits.ToolTip=item.Caption+"\n"+item.SourceUrl+"\n"+T("Εκκρεμεί έλεγχος δικαιωμάτων","Rights review pending");}
+        catch(Exception ex) when(ex is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or NotSupportedException){credits.Text=T("Η εικόνα δεν είναι διαθέσιμη","Image unavailable");credits.ToolTip=null;}
+    }
+    private void ReleaseDayImages(){_featureThumbnail=null;_detailThumbnail=null;FeatureMedia.Visibility=Visibility.Collapsed;DetailImage.Visibility=Visibility.Collapsed;FeatureImage.Source=null;DetailImage.Source=null;FeatureCredits.Text="";DetailCredits.Text="";FeatureCredits.ToolTip=null;DetailCredits.ToolTip=null;}
     private void ClearWorkspace()
     {
+        bool personal=Workspace.Content is PersonalWorkspace;
+        if(Workspace.Content is PersonalWorkspace editor)_personalDraft=editor.CaptureDraft();
         if(Workspace.Content is IDisposable disposable)disposable.Dispose();
         Workspace.Content=null;
         Workspace.BeginAnimation(OpacityProperty,null);
         Workspace.Opacity=1;
+        if(personal&&_settings.PersonalStartupReminder)RefreshReminder();
     }
-    private void ShowDay(){ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;}
+    private void ShowDay(){bool changed=DayView.Visibility!=Visibility.Visible;SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshNavigation();RefreshDayImages();if(changed)AnimateOnce(DayView);}
+    private void AnimateOnce(UIElement element)
+    {
+        element.BeginAnimation(OpacityProperty,null);element.Opacity=1;
+        if(_settings.Motion&&SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast&&WindowState!=WindowState.Minimized)
+            element.BeginAnimation(OpacityProperty,new DoubleAnimation(0.82,1,TimeSpan.FromMilliseconds(180)){FillBehavior=FillBehavior.Stop});
+    }
+    private void ToggleNavigation(object sender,RoutedEventArgs e)
+    {
+        SetNavigation(NavigationPanel.Visibility!=Visibility.Visible);
+        _settings.NavigationVisible=NavigationPanel.Visibility==Visibility.Visible;SaveSettings();
+    }
+    private void SetNavigation(bool open)
+    {
+        NavigationPanel.Visibility=open?Visibility.Visible:Visibility.Collapsed;
+        NavigationColumn.Width=new GridLength(open?238:0);NavigationGap.Width=new GridLength(open?16:0);
+    }
+    private void ShortcutsResized(object sender,SizeChangedEventArgs e)
+    {
+        if(sender is System.Windows.Controls.Primitives.UniformGrid grid)grid.Columns=e.NewSize.Width<620?2:4;
+    }
+    private void ToggleReading(object sender,RoutedEventArgs e)
+    {
+        _reading=!_reading;_settings.ReadingMode=_reading;ApplyReadingMode();RefreshDayImages();SaveSettings();
+    }
+    private void ApplyReadingMode()
+    {
+        var visibility=_reading?Visibility.Collapsed:Visibility.Visible;
+        FeaturedPanel.Visibility=FastingSummary.Visibility=CounterGrid.Visibility=ShortcutGrid.Visibility=visibility;RefreshNamesPanel();RefreshTimelinePanel();
+        ReadingToggle.Content=_reading?T("Πλήρης επισκόπηση","Full overview"):T("Λειτουργία ανάγνωσης","Reading mode");
+        System.Windows.Automation.AutomationProperties.SetItemStatus(ReadingToggle,_reading?T("Ενεργή","Active"):T("Ανενεργή","Inactive"));
+    }
+    private void RefreshNamesPanel(){DailyNamesPanel.Visibility=!_reading&&_model.HasNames?Visibility.Visible:Visibility.Collapsed;}
+    private void RefreshTimelinePanel(){DailyTimelinePanel.Visibility=!_reading&&_model.HasTimeline?Visibility.Visible:Visibility.Collapsed;}
+    private void TimelineSelectionChanged(object sender,SelectionChangedEventArgs e)
+    {
+        if(!_ready||DailyTimeline.SelectedItem is not DayPreviewModel.Record record)return;
+        if(_model.SelectTimelineRecord(record))DailyRecords.ScrollIntoView(record);
+    }
+    private string? FeedFolder=>_smokeRoot is null?null:Path.Combine(_smokeRoot,"automatic-feed");
+    private void ConfigureFeed()
+    {
+        if(!_settings.AutomaticPublicFeed){StopFeed();return;}
+        _feedOwner??=new FeedPublication(FeedFolder);
+        if(_feedTimer is null)
+        {
+            _feedTimer=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMinutes(1)};
+            _feedTimer.Tick+=FeedTick;_feedTimer.Start();
+        }
+        FeedTick(null,EventArgs.Empty);
+    }
+    private void FeedTick(object? sender,EventArgs e)
+    {
+        if(_feedOwner is null)return;
+        var key=(DateOnly.FromDateTime(DateTime.Today),_store.Region,Loc.Language);
+        if(_lastFeed==key&&_feedOwner.HasOwnership)return;
+        var result=_feedOwner.Publish(_store,key.Item1);
+        if(result is FeedWriteResult.Written or FeedWriteResult.Unchanged)_lastFeed=key;
+        FeedPreferenceStatus.Text=FeedWorkspace.ResultText(result);
+    }
+    private void StopFeed()
+    {
+        if(_feedTimer is not null){_feedTimer.Stop();_feedTimer.Tick-=FeedTick;_feedTimer=null;}
+        _feedOwner?.Dispose();_feedOwner=null;_lastFeed=null;FeedPreferenceStatus.Text="";
+    }
+    private void FeedPreferenceChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;_settings.AutomaticPublicFeed=FeedPreference.IsChecked==true;ConfigureFeed();SaveSettings();
+    }
+    private FeedWriteResult PublishFeed()
+    {
+        if(_feedOwner is not null)return _feedOwner.Publish(_store);
+        using var once=new FeedPublication(FeedFolder);return once.Publish(_store);
+    }
+    private void OpenFeed(object sender,RoutedEventArgs e)=>ShowWorkspace(new FeedWorkspace(_store,PublishFeed));
+    private void OpenDayText(object sender,RoutedEventArgs e)=>ShowWorkspace(new DayTextWorkspace(_model.DateTitle,_model.Fasting,_model.AllRecords,_settings.ReadingFontSize));
+    private void CopyRecord(object sender,RoutedEventArgs e)
+    {
+        if(_model.Selected is not { } record)return;
+        try{Clipboard.SetText(DayTextWorkspace.Format(record));DayStatus.Text=T("Το τεκμήριο αντιγράφηκε.","Record copied.");}
+        catch(System.Runtime.InteropServices.ExternalException){DayStatus.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}
+    }
+    private void OpenDaySources(object sender,RoutedEventArgs e)
+    {
+        if(_model.Selected?.Sources is not { } sources)return;
+        ShowWorkspace(new EvidenceWorkspace(sources));
+    }
+    private void OpenDiagnostics(object sender,RoutedEventArgs e)=>ShowWorkspace(new DiagnosticsWorkspace(_store,_settings.Theme));
+    private void OpenHome(object sender,RoutedEventArgs e)
+    {
+        _model.Filter="";_model.SelectSection.Execute("all");ShowDay();
+    }
+    private void OpenFeatured(object sender,RoutedEventArgs e)
+    {
+        OpenHome(sender,e);if(_model.FeaturedRecord is { } record)_model.Selected=record;
+    }
+    private void OpenUpdates(object sender,RoutedEventArgs e)=>ShowWorkspace(new UpdateWorkspace(_startupOffer));
+    private void StartupUpdateChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;
+        _settings.StartupUpdateCheck=StartupUpdatePreference.IsChecked==true;
+        if(!_settings.StartupUpdateCheck){_startupUpdate?.Cancel();_startupOffer=null;RefreshUpdateBanner();}
+        SaveSettings();
+    }
+    private async void StartStartupCheck(object sender,RoutedEventArgs e)
+    {
+        Loaded-=StartStartupCheck;
+        if(_smokeRoot is not null||_disposed||!_settings.StartupUpdateCheck)return;
+        var cts=new CancellationTokenSource();_startupUpdate=cts;
+        try
+        {
+            var result=await new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).CheckHeritageAsync(UpdateWorkspace.CurrentTag,ct:cts.Token);
+            if(!_disposed&&!cts.IsCancellationRequested&&_settings.StartupUpdateCheck&&result.Outcome==UpdateOutcome.Available)
+            {_startupOffer=result.Update;RefreshUpdateBanner();}
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.Net.Http.HttpRequestException or OperationCanceledException){}
+        finally{if(ReferenceEquals(_startupUpdate,cts))_startupUpdate=null;cts.Dispose();}
+    }
+    private void RefreshUpdateBanner()
+    {
+        UpdateBanner.Visibility=_startupOffer is null?Visibility.Collapsed:Visibility.Visible;
+        if(_startupOffer is { } offer)UpdateBanner.Content=T("Διαθέσιμη έκδοση: ","Available release: ")+offer.Tag;
+    }
+    private void ResetAppearanceClicked(object sender,RoutedEventArgs e)
+    {
+        if(MessageBox.Show(this,T("Επαναφορά μόνο των ρυθμίσεων εμφάνισης; Τα προσωπικά δεδομένα και οι επιλογές δημοσίευσης διατηρούνται.","Reset appearance only? Private data and publication preferences are retained."),T("Επαναφορά εμφάνισης","Reset appearance"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)ResetAppearance();
+    }
+    private void ResetAppearance()
+    {
+        var defaults=new PreviewSettings();_ready=false;
+        try
+        {
+            _settings.Theme=defaults.Theme;_settings.Motion=defaults.Motion;_settings.ShowImages=defaults.ShowImages;
+            _settings.ReadingMode=defaults.ReadingMode;_settings.ReadingFontSize=defaults.ReadingFontSize;_settings.NavigationVisible=defaults.NavigationVisible;
+            ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,_settings.Theme);ApplyAppearance(_settings.Theme);
+            Motion.IsChecked=_settings.Motion;ImagePreference.IsChecked=_settings.ShowImages;ReadingSizePicker.SelectedIndex=0;
+            _reading=_settings.ReadingMode;SetNavigation(_settings.NavigationVisible);ApplyReadingSize();ApplyReadingMode();RefreshDayImages();
+        }
+        finally{_ready=true;}
+        SaveSettings();
+    }
+    private void OpenHelp(object sender,RoutedEventArgs e)=>OpenWorkspace(()=>new HelpWorkspace());
+    private void OpenSettings(object sender,RoutedEventArgs e)
+    {
+        RefreshAstronomyPicker();
+        if(SettingsView.Visibility==Visibility.Visible)return;
+        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;RefreshDailyReminderState();RefreshNavigation();AnimateOnce(SettingsView);
+    }
+    private sealed record AstronomyChoice(string Id,string Label);
+    private void RefreshAstronomyPicker()
+    {
+        bool previous=_changing;_changing=true;
+        try
+        {
+            AstronomySitePicker.ItemsSource=new[]{"auto"}.Concat(SkyCalendar.Sites.Select(s=>s.Id))
+                .Select(id=>new AstronomyChoice(id,AstronomyWorkspace.SiteName(id))).ToArray();
+            AstronomySitePicker.SelectedValue=_settings.AstronomySite;
+        }
+        finally{_changing=previous;}
+    }
+    private void AstronomySiteChanged(object sender,SelectionChangedEventArgs e)
+    {
+        if(!_ready||_changing||AstronomySitePicker.SelectedValue is not string id)return;
+        if(id!="auto"&&!SkyCalendar.Sites.Any(s=>s.Id==id))return;
+        if(id==_settings.AstronomySite)return;
+        _settings.AstronomySite=id;SaveSettings();
+    }
+    private void RefreshReminder()
+    {
+        ReminderBanner.Visibility=Visibility.Collapsed;
+        ArchiveReminderPreference.Content=T("Συμπερίληψη αρχειοθετημένων σειρών στις υπενθυμίσεις","Include archived series in reminders");
+        if(!_settings.PersonalStartupReminder)return;
+        try
+        {
+            var today=DateOnly.FromDateTime(DateTime.Today);
+            var due=DailyReminder.Summary(_privatePath,today,6,_settings.ArchivePersonalReminder);
+            ReminderBanner.Content=T("Προσωπικές υπενθυμίσεις","Personal reminders")+": "+due.Today+" / "+due.Total+" · "+T("σήμερα / 7 ημέρες","today / 7 days")+(due.Unavailable>0?" · "+T("Μερικά πρωτότυπα δεν αξιολογήθηκαν","Some originals could not be evaluated"):"");
+            ReminderBanner.Visibility=Visibility.Visible;
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or ArgumentException)
+        {ReminderBanner.Content=T("Οι προσωπικές υπενθυμίσεις δεν φορτώθηκαν","Personal reminders could not load");ReminderBanner.Visibility=Visibility.Visible;}
+    }
+    private void ReminderChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;_settings.PersonalStartupReminder=ReminderPreference.IsChecked==true;RefreshReminder();SaveSettings();
+    }
+    private void ArchiveReminderChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;_settings.ArchivePersonalReminder=ArchiveReminderPreference.IsChecked==true;RefreshReminder();SaveSettings();
+    }
+    private void RefreshDailyReminderState()
+    {
+        if(_smokeRoot is not null||!_settings.DailyPersonalReminder)return;
+        try
+        {
+            var active=DailyReminder.IsConfigured();
+            DailyReminderPreference.IsChecked=active;
+            DailyReminderStatus.Text=active?T("Η ημερήσια εργασία είναι ενεργή.","Daily task is active."):T("Η εργασία δεν βρέθηκε ή δεν είναι ενεργή. Επιλέξτε ξανά για ενεργοποίηση.","Task missing or inactive. Select again to enable.");
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Runtime.InteropServices.COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            DailyReminderPreference.IsChecked=false;
+            DailyReminderStatus.Text=T("Δεν ήταν δυνατός ο έλεγχος: ","Could not verify: ")+ex.Message;
+        }
+    }
+    private void DailyReminderChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;
+        var enabled=DailyReminderPreference.IsChecked==true;
+        var previous=_settings.DailyPersonalReminder;
+        try
+        {
+            // The one-shot runner checks persisted opt-in before reading private data.
+            // Persist disabling first, so even a failed task removal cannot show reminders.
+            if(enabled&&_smokeRoot is null)DailyReminder.Configure(true);
+            _settings.DailyPersonalReminder=enabled;
+            _settings.Save(_settingsPath);
+            if(!enabled&&_smokeRoot is null)DailyReminder.Configure(false);
+            DailyReminderStatus.Text=enabled?T("Η ημερήσια εργασία ρυθμίστηκε.","Daily task configured."):T("Η ημερήσια εργασία απενεργοποιήθηκε.","Daily task disabled.");
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.Runtime.InteropServices.COMException or Microsoft.CSharp.RuntimeBinder.RuntimeBinderException)
+        {
+            _settings.DailyPersonalReminder=PreviewSettings.Load(_settingsPath).DailyPersonalReminder;
+            if(enabled&&!previous&&!_settings.DailyPersonalReminder&&_smokeRoot is null)
+                try{DailyReminder.Configure(false);}catch(Exception){}
+            DailyReminderPreference.IsChecked=_settings.DailyPersonalReminder;
+            DailyReminderStatus.Text=T("Η αλλαγή δεν ολοκληρώθηκε: ","Change could not complete: ")+ex.Message;
+        }
+    }
+    private void ImagesChanged(object sender,RoutedEventArgs e)
+    {
+        if(!_ready)return;_settings.ShowImages=ImagePreference.IsChecked==true;RefreshDayImages();SaveSettings();
+    }
     private void OpenDay(object sender,RoutedEventArgs e)=>ShowDay();
     private void DaySectionClicked(object sender,RoutedEventArgs e)=>ShowDay();
     private DateOnly CurrentDate=>DateOnly.FromDateTime(_model.SelectedDate??DateTime.Today);
     private T ShowWorkspace<T>(T page) where T:UserControl
     {
-        ClearWorkspace();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
-        if(Motion.IsChecked==true&&SystemParameters.ClientAreaAnimation&&!SystemParameters.HighContrast)
-        {
-            var animation=new DoubleAnimation(0.65,1,TimeSpan.FromMilliseconds(160)){FillBehavior=FillBehavior.Stop};
-            Workspace.BeginAnimation(OpacityProperty,animation);
-        }
+        SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
+        RefreshNavigation();AnimateOnce(Workspace);
         return page;
     }
-    private CalendarWorkspace ShowCalendar()=>ShowWorkspace(new CalendarWorkspace(CurrentDate,_store.Region));
-    private AstronomyWorkspace ShowAstronomy()=>ShowWorkspace(new AstronomyWorkspace(CurrentDate));
-    private HistoryWorkspace ShowHistory()=>ShowWorkspace(new HistoryWorkspace(_store));
+    // Match the legacy same-page navigation guard. Construct only on a real
+    // change of workspace; never cache inactive controls or private genealogy.
+    private T OpenWorkspace<T>(Func<T> factory) where T:UserControl
+    {
+        if(Workspace.Visibility==Visibility.Visible&&Workspace.Content is T current)return current;
+        return ShowWorkspace(factory());
+    }
+    private CalendarWorkspace ShowCalendar()=>OpenWorkspace(()=>new CalendarWorkspace(CurrentDate,_store.Region));
+    private AstronomyWorkspace ShowAstronomy()=>OpenWorkspace(()=>new AstronomyWorkspace(CurrentDate,_settings.AstronomySite=="auto"?(_store.Region=="cy"?"nicosia":"athens"):_settings.AstronomySite,
+            site=>{_settings.AstronomySite=site;RefreshAstronomyPicker();SaveSettings();}));
+    private HistoryWorkspace ShowHistory()=>OpenWorkspace(()=>new HistoryWorkspace(_store,term=>ShowAtlas().SearchForTerm(term),Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46505903627","authority-candidates.json")));
     private void NavigateDate(DateOnly d){_model.SetDate(d);_model.SelectSection.Execute("all");_model.Filter="";ShowDay();}
-    private CalendarBrowser ShowCalendarBrowser()=>ShowWorkspace(new CalendarBrowser(_store,CurrentDate,NavigateDate));
-    private NameSearchWorkspace ShowNames()=>ShowWorkspace(new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
-    private GlobalSearchWorkspace ShowGlobal()=>ShowWorkspace(new GlobalSearchWorkspace(_store,CurrentDate.Year,NavigateDate,OpenHistoryEntry));
-    private string CulturalRoot=>Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"cultural-data");
-    private MuseumWorkspace ShowMuseum()=>ShowWorkspace(new MuseumWorkspace(CulturalRoot));
+    private CalendarBrowser ShowCalendarBrowser()=>OpenWorkspace(()=>new CalendarBrowser(_store,CurrentDate,NavigateDate));
+    private NameSearchWorkspace ShowNames()=>OpenWorkspace(()=>new NameSearchWorkspace(_store,CurrentDate.Year,NavigateDate));
+    private GlobalSearchWorkspace ShowGlobal()=>OpenWorkspace(()=>new GlobalSearchWorkspace(_store,CurrentDate.Year,NavigateDate,OpenHistoryEntry));
+    private string CulturalRoot=>_smokeRoot is not null&&Environment.GetEnvironmentVariable("CHRON_SOURCE_REVIEW_CULTURAL_ROOT") is {Length:>0} reviewRoot?Path.GetFullPath(reviewRoot):Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"cultural-data");
+    private MuseumWorkspace ShowMuseum()=>OpenWorkspace(()=>new MuseumWorkspace(CulturalRoot,Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46571820545","met.json")));
     private void OpenMuseum(object sender,RoutedEventArgs e)=>ShowMuseum();
-    private AtlasWorkspace ShowAtlas()=>ShowWorkspace(new AtlasWorkspace(CulturalRoot));
+    private AtlasWorkspace ShowAtlas()=>OpenWorkspace(()=>new AtlasWorkspace(CulturalRoot,term=>ShowHistory().SearchForTerm(term)));
     private void OpenAtlas(object sender,RoutedEventArgs e)=>ShowAtlas();
-    private GenealogyWorkspace ShowGenealogy()=>ShowWorkspace(new GenealogyWorkspace());
+    private GenealogyWorkspace ShowGenealogy()=>OpenWorkspace(()=>new GenealogyWorkspace());
     private void OpenGlobal(object sender,RoutedEventArgs e)=>ShowGlobal().FocusQuery();
     private void OpenGenealogy(object sender,RoutedEventArgs e)=>ShowGenealogy();
     private void OpenNames(object sender,RoutedEventArgs e)=>ShowNames();
@@ -79,23 +423,52 @@ public partial class PreviewWindow : Window,IDisposable
     private void OpenImages(object sender,RoutedEventArgs e)
     {
         if(_model.Selected?.Images is {Count:>0} images)new SelectedImageWindow(this,_store,images).ShowDialog();
-        else PreferenceStatus.Text=T("Δεν υπάρχουν εικόνες για την επιλεγμένη εγγραφή.","No images for the selected record.");
+        else DayStatus.Text=T("Δεν υπάρχουν εικόνες για την επιλεγμένη εγγραφή.","No images for the selected record.");
     }
-    private PersonalWorkspace ShowPersonal()=>ShowWorkspace(new PersonalWorkspace(_privatePath));
+    private PersonalWorkspace ShowPersonal()
+    {
+        if(Workspace.Visibility==Visibility.Visible&&Workspace.Content is PersonalWorkspace current)return current;
+        var page=ShowWorkspace(new PersonalWorkspace(_privatePath,_smokeRoot is null?Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","personal-calendar.json"):null));
+        if(_personalDraft is { } draft){page.RestoreDraft(draft);_personalDraft=null;}
+        return page;
+    }
     public bool OpenHistoryEntry(string link)=>HistoryLink.TryParse(link,out var id)&&ShowHistory().OpenEntry(id);
     private void OpenCalendar(object sender,RoutedEventArgs e)=>ShowCalendar();
     private void OpenAstronomy(object sender,RoutedEventArgs e)=>ShowAstronomy();
     private void OpenHistory(object sender,RoutedEventArgs e)=>ShowHistory();
     private void OpenPersonal(object sender,RoutedEventArgs e)=>ShowPersonal();
+    private void QuickThemeClicked(object sender,RoutedEventArgs e)
+    {
+        var next=SystemAppearance.Resolve(_settings.Theme) switch { "heritage-light"=>"heritage-dark", "heritage-dark"=>"heritage-light", "light"=>"dark", _=>"light" };
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,next);
+    }
+    private void CycleTheme()
+    {
+        int index=Array.IndexOf(PreviewSettings.Themes,_settings.Theme);
+        ThemePicker.SelectedIndex=(index+1)%PreviewSettings.Themes.Length;
+    }
+    private void RefreshWindowsAppearance(object? sender,EventArgs e){if(!_disposed&&_ready)ApplyAppearance(_settings.Theme);}
+    private void ApplyAppearance(string preference)
+    {
+        if(_theme is null)return;
+        var effective=SystemAppearance.Resolve(preference);bool contrast=SystemParameters.HighContrast;
+        if(effective==_appliedPalette&&contrast==_appliedHighContrast)return;
+        _theme.Apply(effective);_appliedPalette=effective;_appliedHighContrast=contrast;
+    }
     private void ThemeChanged(object sender,SelectionChangedEventArgs e)
     {
         if(_theme is not null&&ThemePicker.SelectedItem is ComboBoxItem {Tag:string name})
-        {_theme.Apply(name);if(_ready){_settings.Theme=name;SaveSettings();}}
+        {ApplyAppearance(name);if(_ready){_settings.Theme=name;SaveSettings();}}
     }
     private void SaveSettings()
     {
         try{_settings.Save(_settingsPath);PreferenceStatus.Text="";}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){PreferenceStatus.Text=ex.Message;}
+    }
+    private void ApplyReadingSize(){ReadingDetail.FontSize=_settings.ReadingFontSize;ReadingDetail.LineHeight=Math.Ceiling(_settings.ReadingFontSize*1.7);ReadingEvidence.FontSize=_settings.ReadingFontSize;}
+    private void ReadingSizeChanged(object sender,SelectionChangedEventArgs e)
+    {
+        if(!_ready)return;_settings.ReadingFontSize=ReadingSizePicker.SelectedIndex switch{1=>17,2=>20,_=>14};ApplyReadingSize();SaveSettings();
     }
     private void MotionChanged(object sender,RoutedEventArgs e)
     {
@@ -104,22 +477,22 @@ public partial class PreviewWindow : Window,IDisposable
     private void PreferencesChanged(object sender,SelectionChangedEventArgs e)
     {
         if(!_ready||_changing)return;
-        var lang=LanguagePicker.SelectedIndex==1?"en":"el";
+        var lang=PreviewSettings.LanguageSetting(LanguagePicker.SelectedIndex);
         var region=RegionPicker.SelectedIndex==1?"cy":"gr";
         try
         {
             _changing=true;
             var store=region==_store.Region?_store:DayStore.Load(_store.DataRoot,region);
             if(store.Errors.Count>0||store.DayCount==0)throw new IOException("Unable to load regional library.");
-            ShowDay();_store=store;Loc.Set(lang);_model.ChangeStore(store);_settings.Region=region;_settings.Language=lang;
-            ApplyShellLanguage();SaveSettings();
+            bool settingsOpen=SettingsView.Visibility==Visibility.Visible;ReleaseDayImages();_store=store;Loc.Set(Countries.Resolve(lang,region));_model.ChangeStore(store);_settings.Region=region;_settings.Language=lang;
+            ApplyShellLanguage();RefreshReminder();if(!settingsOpen)ShowDay();FeedTick(null,EventArgs.Empty);SaveSettings();
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException)
-        {LanguagePicker.SelectedIndex=_settings.Language=="en"?1:0;RegionPicker.SelectedIndex=_settings.Region=="cy"?1:0;PreferenceStatus.Text=ex.Message;}
+        {LanguagePicker.SelectedIndex=PreviewSettings.LanguageIndex(_settings.Language);RegionPicker.SelectedIndex=_settings.Region=="cy"?1:0;PreferenceStatus.Text=ex.Message;}
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
+        ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Σκούρο","Dark"),("Φωτεινό","Light"),("Μεσάνυχτα","Midnight"),("Δάσος","Forest"),("Αυγή","Dawn"),("Υψηλή αντίθεση","Contrast"),("Heritage σκοτεινό","Heritage Dark"),("Heritage φωτεινό","Heritage Light"),("Εικόνα τεκμηρίου","Record image"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Ημερήσια υπενθύμιση στις 09:00 (και με κλειστή εφαρμογή)","Daily reminder at 09:00 (also when closed)"),("Έλεγχος ενημερώσεων","Check for updates"),("Ανά χώρα","By country"),("Τόπος αστρονομίας","Astronomy site"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
@@ -130,15 +503,65 @@ public partial class PreviewWindow : Window,IDisposable
     {
         string Translate(string value)
         {foreach(var pair in ShellText)if(value==pair.El||value==pair.En)return T(pair.El,pair.En);return value;}
-        void Walk(DependencyObject node)
-        {
-            if(node is TextBlock text&&System.Windows.Data.BindingOperations.GetBindingExpression(text,TextBlock.TextProperty) is null)text.Text=Translate(text.Text);
-            if(node is ContentControl control&&control.Content is string value)control.Content=Translate(value);
-            foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>())Walk(child);
-        }
-        Walk(this);Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
-        Language=System.Windows.Markup.XmlLanguage.GetLanguage(Loc.Language=="en"?"en-GB":"el-GR");
-        System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));
+        UiLanguage.Apply(this,Translate,Workspace);
+        RefreshAstronomyPicker();
+        AutomationProperties.SetName(NavigationToggle,T("Πλοήγηση","Navigation"));
+        AutomationProperties.SetName(HelpButton,T("Βοήθεια","Help"));
+        AutomationProperties.SetName(GlobalSearchButton,T("Καθολική αναζήτηση","Global search"));
+        AutomationProperties.SetName(SettingsButton,T("Ρυθμίσεις","Settings"));
+        AutomationProperties.SetName(QuickThemeButton,T("Φωτεινό / Σκοτεινό","Light / Dark"));
+        AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));
+        AutomationProperties.SetName(DailyRecords,T("Καταχωρίσεις ημέρας","Daily records"));
+        AutomationProperties.SetName(LanguagePicker,T("Γλώσσα","Language"));
+        AutomationProperties.SetName(RegionPicker,T("Χώρα","Country"));
+        AutomationProperties.SetName(ThemePicker,T("Θέμα εμφάνισης","Theme"));
+        AutomationProperties.SetName(ReadingSizePicker,T("Μέγεθος κειμένου ανάγνωσης","Reading text size"));
+        AutomationProperties.SetName(AstronomySitePicker,T("Τόπος αστρονομίας","Astronomy site"));
+        AutomationProperties.SetName(DailyTimeline,T("Γραμμή ιστορικών ετών","Historical year timeline"));
+        Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
+        DailyDatePicker.Language=UiLanguage.Current;DailyDatePicker.FirstDayOfWeek=DayOfWeek.Monday;
+        DailyTimelinePanel.Header=T("Γραμμή ιστορικών ετών","Historical year timeline");DailyNamesPanel.Header=T("Ονόματα που εορτάζουν","Names celebrated today");
+        // Refresh existing bindings without replacing them when culture and region change.
+        NavDomestic.GetBindingExpression(ContentControl.ContentProperty)?.UpdateTarget();NavWorld.GetBindingExpression(ContentControl.ContentProperty)?.UpdateTarget();
+        System.Windows.Automation.AutomationProperties.SetName(QuickThemeButton,T("Φωτεινό / Σκοτεινό","Light / Dark"));
+        System.Windows.Automation.AutomationProperties.SetHelpText(QuickThemeButton,T("Εναλλαγή φωτεινής και σκοτεινής εμφάνισης. Ctrl+T: επόμενο θέμα.","Toggle light and dark appearance. Ctrl+T: next theme."));
+        System.Windows.Automation.AutomationProperties.SetName(DetailImage,T("Εικόνα τεκμηρίου","Record image"));
+        System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));RefreshFilterCards();ApplyReadingMode();RefreshUpdateBanner();
+    }
+    private void AssertShellLanguage(bool english)
+    {
+        Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);UpdateLayout();
+        string Expected(string el,string en)=>english?en:el;
+        if(!string.Equals(DailyDatePicker.Language.IetfLanguageTag,Expected("el-GR","en-GB"),StringComparison.OrdinalIgnoreCase)||DailyDatePicker.FirstDayOfWeek!=DayOfWeek.Monday)
+            throw new Exception($"Calendar culture failed: {DailyDatePicker.Language.IetfLanguageTag}, {DailyDatePicker.FirstDayOfWeek}.");
+        if(DailyTimelinePanel.Header?.ToString()!=Expected("Γραμμή ιστορικών ετών","Historical year timeline")||DailyNamesPanel.Header?.ToString()!=Expected("Ονόματα που εορτάζουν","Names celebrated today"))
+            throw new Exception("Daily group localization failed.");
+        if(System.Windows.Automation.AutomationProperties.GetName(QuickThemeButton)!=Expected("Φωτεινό / Σκοτεινό","Light / Dark"))
+            throw new Exception("Theme accessible label failed.");
+        AssertAccessibleControl(NavigationToggle,"shell.navigation",Expected("Πλοήγηση","Navigation"),PatternInterface.Invoke);
+        AssertAccessibleControl(HelpButton,"shell.help",Expected("Βοήθεια","Help"),PatternInterface.Invoke);
+        AssertAccessibleControl(GlobalSearchButton,"shell.search",Expected("Καθολική αναζήτηση","Global search"),PatternInterface.Invoke);
+        AssertAccessibleControl(SettingsButton,"shell.settings",Expected("Ρυθμίσεις","Settings"),PatternInterface.Invoke);
+        AssertAccessibleControl(QuickThemeButton,"shell.theme",Expected("Φωτεινό / Σκοτεινό","Light / Dark"),PatternInterface.Invoke);
+        AssertAccessibleControl(Search,"day.search",Expected("Αναζήτηση τίτλου ημέρας","Search selected day titles"),PatternInterface.Value);
+        AssertAccessibleControl(DailyRecords,"day.records",Expected("Καταχωρίσεις ημέρας","Daily records"),PatternInterface.Selection);
+        AssertAccessibleControl(LanguagePicker,"settings.language",Expected("Γλώσσα","Language"),PatternInterface.Selection);
+        AssertAccessibleControl(RegionPicker,"settings.country",Expected("Χώρα","Country"),PatternInterface.Selection);
+        AssertAccessibleControl(ThemePicker,"settings.theme",Expected("Θέμα εμφάνισης","Theme"),PatternInterface.Selection);
+        AssertAccessibleControl(ReadingSizePicker,"settings.reading-size",Expected("Μέγεθος κειμένου ανάγνωσης","Reading text size"),PatternInterface.Selection);
+        AssertAccessibleControl(AstronomySitePicker,"settings.astronomy-site",Expected("Τόπος αστρονομίας","Astronomy site"),PatternInterface.Selection);
+        if(!System.Windows.Data.BindingOperations.IsDataBound(NavDomestic,ContentControl.ContentProperty)||!System.Windows.Data.BindingOperations.IsDataBound(NavWorld,ContentControl.ContentProperty))
+            throw new Exception("Country caption binding lost.");
+        if(NavDomestic.Content?.ToString()!=_model.DomesticCaption||NavWorld.Content?.ToString()!=_model.WorldCaption)
+            throw new Exception($"Country caption mismatch: {NavDomestic.Content} / {_model.DomesticCaption}; {NavWorld.Content} / {_model.WorldCaption}.");
+        if(((ComboBoxItem)ThemePicker.Items[0]).Content?.ToString()!=Expected("Σκούρο","Dark"))
+            throw new Exception("Theme label localization failed.");
+    }
+    private static void AssertAccessibleControl(FrameworkElement element,string id,string name,PatternInterface pattern)
+    {
+        var peer=UIElementAutomationPeer.CreatePeerForElement(element);
+        if(peer is null||peer.GetAutomationId()!=id||peer.GetName()!=name||peer.GetPattern(pattern) is null)
+            throw new Exception("Accessibility peer contract failed: "+id);
     }
     public void RunSmoke()
     {
@@ -146,13 +569,47 @@ public partial class PreviewWindow : Window,IDisposable
         if(_model.Records.Count==0)throw new Exception("No records on fixture date.");
         _model.SelectSection.Execute("event");
         if(_model.Records.Count==0||_model.Records.Any(x=>x.Kind!="event"))throw new Exception("Event filter failed.");
+        var actualEvents=_store.GetDay(new DateOnly(2026,3,25)).Events;
+        _model.SelectSection.Execute("domestic");if(_model.Records.Count!=actualEvents.Count(e=>Countries.IsDomestic(_store.Region,e))||_model.Records.Any(r=>r.Domestic!=true))throw new Exception("Domestic event filter failed.");
+        _model.SelectSection.Execute("world");if(_model.Records.Count!=actualEvents.Count(e=>!Countries.IsDomestic(_store.Region,e))||_model.Records.Any(r=>r.Domestic!=false)||_model.DomesticCount+_model.WorldCount!=_model.EventCount)throw new Exception("World event filter failed.");
+        _model.SelectSection.Execute("celebrations");if(_model.Records.Count!=_model.FeastCount||_model.Records.Any(r=>r.Kind is not ("feast" or "holiday")))throw new Exception("Celebrations filter failed.");
+        _model.SelectSection.Execute("people");if(_model.Records.Count!=_model.PeopleCount||_model.Records.Any(r=>r.Kind is not ("birth" or "death")))throw new Exception("People filter failed.");
         _model.Filter="unlikely-no-match-1";
-        if(_model.Records.Count!=0)throw new Exception("Search filter failed.");
+        if(_model.Records.Count!=0||string.IsNullOrWhiteSpace(_model.EmptyMessage)||_model.HasSelectedImages)throw new Exception("Search filter failed.");
         _model.Filter="";_model.SelectSection.Execute("all");
         _model.Next.Execute(null);_model.Previous.Execute(null);
         if(_model.SelectedDate!=new DateTime(2026,3,25))throw new Exception("Date navigation failed.");
         ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-30000;Top=-30000;
-        Show();
+        Show();if(_model.HasNames!=(DailyNamesPanel.Visibility==Visibility.Visible))throw new Exception("Celebrating names visibility failed.");
+        if(_model.TimelineRecords.Count==0||!_model.TimelineRecords.Select(r=>r.Year).SequenceEqual(_model.TimelineRecords.Select(r=>r.Year).OrderBy(y=>y)))throw new Exception("Daily timeline ordering failed.");
+        DailyTimelinePanel.IsExpanded=true;UpdateLayout();DailyTimeline.SelectedIndex=DailyTimeline.Items.Count-1;
+        if(!ReferenceEquals(_model.Selected,DailyTimeline.SelectedItem))throw new Exception("Daily timeline navigation failed.");
+        var timelineRecord=(DayPreviewModel.Record)DailyTimeline.SelectedItem;
+        _model.Filter="unlikely-no-match-timeline";if(_model.HasTimeline||DailyTimelinePanel.Visibility!=Visibility.Collapsed||_model.SelectTimelineRecord(timelineRecord))throw new Exception("Timeline stale/empty state failed.");
+        _model.Filter="";DailyTimelinePanel.IsExpanded=false;
+        // Legacy shortcut parity through the same handler used by PreviewKeyDown.
+        if(!HandleShortcut(Key.D1,ModifierKeys.Control)||Workspace.Content is not CalendarWorkspace)throw new Exception("Ctrl+1 calendar shortcut failed.");
+        if(!HandleShortcut(Key.D2,ModifierKeys.Control)||Workspace.Content is not AstronomyWorkspace)throw new Exception("Ctrl+2 astronomy shortcut failed.");
+        if(!HandleShortcut(Key.D3,ModifierKeys.Control)||Workspace.Content is not PersonalWorkspace)throw new Exception("Ctrl+3 personal shortcut failed.");
+        if(!HandleShortcut(Key.D4,ModifierKeys.Control)||Workspace.Content is not HistoryWorkspace)throw new Exception("Ctrl+4 history shortcut failed.");
+        if(!HandleShortcut(Key.OemComma,ModifierKeys.Control)||SettingsView.Visibility!=Visibility.Visible)throw new Exception("Ctrl+comma settings shortcut failed.");
+        if(HandleShortcut(Key.D1,ModifierKeys.Control|ModifierKeys.Shift)||HandleShortcut(Key.D1,ModifierKeys.None))throw new Exception("Unexpected shortcut interception.");
+        if(!HandleShortcut(Key.Escape,ModifierKeys.None)||DayView.Visibility!=Visibility.Visible)throw new Exception("Escape settings shortcut failed.");
+        if(!HandleShortcut(Key.F1,ModifierKeys.None)||Workspace.Content is not HelpWorkspace)throw new Exception("F1 shortcut failed.");
+        if(!HandleShortcut(Key.Escape,ModifierKeys.None)||HandleShortcut(Key.Escape,ModifierKeys.None))throw new Exception("Escape navigation guard failed.");
+        // All ordinary workspace navigation is idempotent while active, but
+        // a real departure still disposes/releases controls and private state.
+        void Same<T>(Func<T> open) where T:UserControl
+        {
+            var first=open();
+            if(!ReferenceEquals(first,open()))throw new Exception("Active workspace recreated: "+typeof(T).Name);
+            ShowDay();
+            if(Workspace.Content is not null)throw new Exception("Inactive workspace retained: "+typeof(T).Name);
+            if(ReferenceEquals(first,open()))throw new Exception("Inactive workspace reused: "+typeof(T).Name);
+            ShowDay();
+        }
+        Same(ShowCalendar);Same(ShowCalendarBrowser);Same(ShowNames);Same(ShowGlobal);
+        Same(ShowHistory);Same(ShowAtlas);Same(ShowMuseum);Same(ShowGenealogy);
         var browser=ShowCalendarBrowser();browser.RunSmoke();ShowDay();
         ShowNames().RunSmoke();ShowDay();
         ShowGlobal().RunSmoke();ShowDay();
@@ -163,26 +620,161 @@ public partial class PreviewWindow : Window,IDisposable
             ShowAtlas().AssertPackLoaded(CulturalRoot);ShowDay();
             ShowMuseum().AssertPackLoaded(CulturalRoot);ShowDay();
         }
-        ShowAtlas().RunSmoke();ShowDay();
+        var crossAtlas=ShowAtlas();crossAtlas.RunSmoke();
+        if(!ReferenceEquals(crossAtlas,ShowAtlas()))throw new Exception("Active atlas state lost.");
+        crossAtlas.SearchHistoryForSmoke();
+        if(Workspace.Content is not HistoryWorkspace crossHistory||crossHistory.QueryText!="SYNTHETIC UNKNOWN DATE")
+            throw new Exception("Atlas to history text search failed.");
+        if(!ReferenceEquals(crossHistory,ShowHistory())||crossHistory.QueryText!="SYNTHETIC UNKNOWN DATE")
+            throw new Exception("Active historical search lost.");
+        crossHistory.SearchAtlasForSmoke();
+        if(Workspace.Content is not AtlasWorkspace returnedAtlas||returnedAtlas.QueryText!="SYNTHETIC UNKNOWN DATE")
+            throw new Exception("History to atlas text search failed.");
+        ShowDay();
         ShowMuseum().RunSmoke();ShowDay();
         LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;
         if(_store.Region!="cy"||Loc.Language!="en"||!_model.CountLabel.EndsWith("records"))throw new Exception("Region/language preferences failed.");
+        AssertShellLanguage(true);
         var saved=PreviewSettings.Load(_settingsPath);if(saved.Region!="cy"||saved.Language!="en")throw new Exception("Preferences persistence failed.");
+        ShowNames().RunSmoke();ShowDay();ShowGlobal().RunSmoke();ShowDay();
+        var englishCalendar=ShowCalendar();if(!englishCalendar.IsEnglishUi)throw new Exception("English calendar tools failed.");englishCalendar.RunSmoke();ShowDay();
+        var englishSky=ShowAstronomy();if(!englishSky.IsEnglishUi)throw new Exception("English astronomy failed.");ShowDay();
+        var englishHistory=ShowHistory();if(!englishHistory.IsEnglishUi)throw new Exception("English history failed.");ShowDay();
+        var englishAtlas=ShowAtlas();if(!englishAtlas.IsEnglishUi)throw new Exception("English atlas failed.");ShowDay();
+        var englishMuseum=ShowMuseum();if(!englishMuseum.IsEnglishUi)throw new Exception("English museum failed.");ShowDay();
+        var englishGenealogy=ShowGenealogy();if(!englishGenealogy.IsEnglishUi)throw new Exception("English genealogy failed.");ShowDay();
+        var englishPersonal=ShowPersonal();if(!englishPersonal.IsEnglishUi)throw new Exception("English personal calendar failed.");ShowDay();
         LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;
+        AssertShellLanguage(false);
         var sample=_store.AllEvents.SelectMany(e=>e.Images??Array.Empty<ImageRef>()).FirstOrDefault();
         if(sample is null)throw new Exception("No image fixture in real library.");
+        var thumb=SelectedImageWindow.Decode(_store.ReadImageBytes(sample),480);if(Math.Max(thumb.PixelWidth,thumb.PixelHeight)>480||!thumb.IsFrozen)throw new Exception("Thumbnail limit failed.");
         var decoded=SelectedImageWindow.Decode(_store.ReadImageBytes(sample));if(decoded.PixelWidth<=0||!decoded.IsFrozen)throw new Exception("Image decode failed.");
+        var viewer=new SelectedImageWindow(this,_store,new[]{sample,sample});try
+        {
+            if(viewer.Owner!=this||viewer.ShowInTaskbar||!viewer.Resources.MergedDictionaries.Contains(Resources))throw new Exception("Dialog scope failed.");
+            viewer.RunSmoke();
+        }
+        finally{viewer.Close();}
+        if(viewer.Resources.MergedDictionaries.Contains(Resources))throw new Exception("Dialog resource scope retained after close.");
         var calendar=ShowCalendar();calendar.RunSmoke();UpdateLayout();ShowDay();
+        OpenSettings(this,new RoutedEventArgs());
+        AstronomySitePicker.SelectedValue="patras";
+        if(PreviewSettings.Load(_settingsPath).AstronomySite!="patras")throw new Exception("Astronomy setting not persisted.");
+        var selectedAstronomy=ShowAstronomy();
+        if(selectedAstronomy.SelectedSiteId!="patras"||!ReferenceEquals(selectedAstronomy,ShowAstronomy()))throw new Exception("Astronomy preference or same-page preservation failed.");
+        selectedAstronomy.SelectSiteForSmoke("limassol");
+        OpenSettings(this,new RoutedEventArgs());
+        if(AstronomySitePicker.SelectedValue as string!="limassol"||PreviewSettings.Load(_settingsPath).AstronomySite!="limassol")throw new Exception("Astronomy workspace setting not synchronized.");
+        AstronomySitePicker.SelectedValue="auto";
+        RegionPicker.SelectedIndex=1;
+        if(ShowAstronomy().SelectedSiteId!="nicosia")throw new Exception("Automatic Cyprus astronomy site failed.");
+        OpenSettings(this,new RoutedEventArgs());RegionPicker.SelectedIndex=0;
+        if(ShowAstronomy().SelectedSiteId!="athens"||PreviewSettings.Load(_settingsPath).AstronomySite!="auto")throw new Exception("Automatic Greece astronomy site failed.");
+        ShowDay();
         var astronomy=ShowAstronomy();astronomy.RunSmoke();ShowDay();
-        var history=ShowHistory();history.RunSmoke();ShowDay();
+        var history=ShowHistory();history.RunSmoke();if(System.Windows.Automation.AutomationProperties.GetItemStatus(NavHistory)!="Ενεργή ενότητα")throw new Exception("Active navigation failed.");ShowDay();
         if(OpenHistoryEntry("file:///C:/Windows"))throw new Exception("Unsafe history link accepted.");
         if(!OpenHistoryEntry("birth:01-01:1484:8a13fb59"))throw new Exception("Known historical link failed.");ShowDay();
         var personal=ShowPersonal();personal.RunSmoke();ShowDay();
+        _model.SelectSection.Execute("event");UpdateLayout();if(!HistoryGroup.IsExpanded||System.Windows.Automation.AutomationProperties.GetItemStatus(NavEvents)!="Ενεργή ενότητα")throw new Exception("Daily navigation state failed.");
+        _model.SelectSection.Execute("people");UpdateLayout();
+        if(PeopleCard.BorderThickness.Left!=2||System.Windows.Automation.AutomationProperties.GetItemStatus(PeopleCard)!="Ενεργό φίλτρο")throw new Exception("Active filter accessibility failed.");
+        _model.Filter="unlikely-no-match-1";UpdateLayout();if(ImagesButton.IsEnabled||CopyRecordButton.IsEnabled||DaySourcesButton.IsEnabled)throw new Exception("Empty state action enabled.");
+        var featuredBefore=_model.FeaturedRecord;
+        if(_model.HasMultipleFeatured){_model.FeaturedNext.Execute(null);if(ReferenceEquals(featuredBefore,_model.FeaturedRecord))throw new Exception("Featured carousel next failed.");_model.FeaturedPrevious.Execute(null);if(!ReferenceEquals(featuredBefore,_model.FeaturedRecord))throw new Exception("Featured carousel previous failed.");}
+        OpenFeatured(this,new RoutedEventArgs());
+        if(_model.FeaturedRecord is not null && !ReferenceEquals(_model.Selected,_model.FeaturedRecord))throw new Exception("Featured navigation failed.");
+        if(_model.EventCount!=_model.Records.Count(r=>r.Kind=="event"))throw new Exception("Dashboard event count failed.");
+        if(string.IsNullOrWhiteSpace(_model.FeaturedTitle))throw new Exception("Missing day feature title.");
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
+        QuickThemeClicked(this,new RoutedEventArgs());
+        if(_settings.Theme!="heritage-light")throw new Exception("Heritage quick theme failed.");
+        QuickThemeClicked(this,new RoutedEventArgs());
+        if(_settings.Theme!="heritage-dark")throw new Exception("Heritage quick theme reversal failed.");
+        if(SystemAppearance.Resolve("system",()=>true)!="dark"||SystemAppearance.Resolve("system",()=>false)!="light"||SystemAppearance.Resolve("forest",()=>false)!="forest")throw new Exception("System theme resolution failed.");
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"system");
+        if(PreviewSettings.Load(_settingsPath).Theme!="system"||_appliedPalette is not ("dark" or "light"))throw new Exception("System theme persistence failed.");
+        CycleTheme();if(_settings.Theme!="dark")throw new Exception("Theme cycle wrap failed.");
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
+        OpenSettings(this,new RoutedEventArgs());
+        if(SettingsView.Visibility!=Visibility.Visible||DayView.Visibility==Visibility.Visible)throw new Exception("Settings navigation failed.");
+        ReadingSizePicker.SelectedIndex=2;if(ReadingDetail.FontSize!=20||ReadingEvidence.FontSize!=20||PreviewSettings.Load(_settingsPath).ReadingFontSize!=20)throw new Exception("Reading size preference failed.");
+        ReadingSizePicker.SelectedIndex=0;if(ReadingDetail.FontSize!=14)throw new Exception("Reading size restore failed.");
+        StartupUpdatePreference.IsChecked=true;if(!PreviewSettings.Load(_settingsPath).StartupUpdateCheck||_startupUpdate is not null)throw new Exception("Startup update opt-in failed.");
+        ThemePicker.SelectedIndex=0;Motion.IsChecked=true;ImagePreference.IsChecked=false;ReadingSizePicker.SelectedIndex=2;
+        ResetAppearance();var restored=PreviewSettings.Load(_settingsPath);
+        if(restored.Theme!="heritage-dark"||restored.Motion||!restored.ShowImages||restored.ReadingFontSize!=14||!restored.StartupUpdateCheck||restored.Region!="gr"||restored.Language!="el")throw new Exception("Appearance reset modified unrelated preferences.");
+        StartupUpdatePreference.IsChecked=false;if(PreviewSettings.Load(_settingsPath).StartupUpdateCheck)throw new Exception("Startup update opt-out failed.");
+        FeedPreference.IsChecked=true;
+        if(!PreviewSettings.Load(_settingsPath).AutomaticPublicFeed||_feedOwner?.HasOwnership!=true||!File.Exists(Path.Combine(FeedFolder!,FeedExchange.FileName)))throw new Exception("Opt-in feed failed.");
+        FeedPreference.IsChecked=false;if(_feedOwner is not null||_feedTimer is not null||PreviewSettings.Load(_settingsPath).AutomaticPublicFeed)throw new Exception("Feed opt-out failed.");
+        ReminderPreference.IsChecked=true;
+        if(!PreviewSettings.Load(_settingsPath).PersonalStartupReminder||ReminderBanner.Visibility!=Visibility.Visible)throw new Exception("Reminder preference failed.");
+        ReminderPreference.IsChecked=false;
+        if(PreviewSettings.Load(_settingsPath).PersonalStartupReminder||ReminderBanner.Visibility!=Visibility.Collapsed)throw new Exception("Reminder opt-out failed.");
+        DailyReminderPreference.IsChecked=true;DailyReminderChanged(this,new RoutedEventArgs());
+        if(!PreviewSettings.Load(_settingsPath).DailyPersonalReminder)throw new Exception("Daily reminder opt-in failed.");
+        DailyReminderPreference.IsChecked=false;DailyReminderChanged(this,new RoutedEventArgs());
+        if(PreviewSettings.Load(_settingsPath).DailyPersonalReminder)throw new Exception("Daily reminder opt-out failed.");
+        if(ArchiveReminderPreference.IsChecked==true)throw new Exception("Archive reminders must be opt-in.");
+        ArchiveReminderPreference.IsChecked=true;ArchiveReminderChanged(this,new RoutedEventArgs());
+        if(!PreviewSettings.Load(_settingsPath).ArchivePersonalReminder)throw new Exception("Archive reminder opt-in failed.");
+        ArchiveReminderPreference.IsChecked=false;ArchiveReminderChanged(this,new RoutedEventArgs());
+        if(PreviewSettings.Load(_settingsPath).ArchivePersonalReminder)throw new Exception("Archive reminder opt-out failed.");
+        if(DailyReminder.CountDue(Path.Combine(_smokeRoot!,"missing-reminder-calendar.json"),DateOnly.FromDateTime(DateTime.Today))!=0)throw new Exception("Empty daily reminder failed.");
+        ImagePreference.IsChecked=false;
+        if(PreviewSettings.Load(_settingsPath).ShowImages||FeatureImage.Source is not null||DetailImage.Source is not null)throw new Exception("Image preference failed.");
+        ImagePreference.IsChecked=true;
+        if(!PreviewSettings.Load(_settingsPath).ShowImages)throw new Exception("Image preference restore failed.");
+        var legacy=Path.Combine(_smokeRoot!,"legacy.json");var migrated=Path.Combine(_smokeRoot!,"migrated.json");
+        File.WriteAllText(legacy,"{\"Theme\":\"light\",\"Language\":\"en\",\"Region\":\"cy\",\"Animations\":true,\"AstronomySite\":\"nicosia\",\"PersonalStartupReminder\":true,\"Width\":1400,\"Height\":900,\"Maximized\":true}");
+        var migration=PreviewSettings.LoadOrMigrate(migrated,legacy);
+        if(migration.Theme!="heritage-light"||migration.Language!="en"||migration.Region!="cy"||!migration.Motion||!migration.PersonalStartupReminder||migration.Width!=1400||migration.Height!=900||!migration.Maximized||migration.AstronomySite!="nicosia"||!File.Exists(legacy))throw new Exception("Legacy settings migration failed.");
+        migration.Theme="forest";migration.Save(migrated);
+        if(PreviewSettings.LoadOrMigrate(migrated,legacy).Theme!="forest")throw new Exception("Existing settings overwritten.");
+        var legacyAuto=Path.Combine(_smokeRoot!,"legacy-auto.json");var migratedAuto=Path.Combine(_smokeRoot!,"migrated-auto.json");
+        var legacyAutoText="{\"Language\":\"auto\",\"Region\":\"cy\",\"Width\":\"invalid\",\"Height\":null,\"Animations\":true}";
+        File.WriteAllText(legacyAuto,legacyAutoText);
+        var automatic=PreviewSettings.LoadOrMigrate(migratedAuto,legacyAuto);
+        if(automatic.Language!="auto"||automatic.Region!="cy"||automatic.Width!=1280||automatic.Height!=820||!automatic.Motion||
+           PreviewSettings.Load(migratedAuto).Language!="auto"||File.ReadAllText(legacyAuto)!=legacyAutoText)
+            throw new Exception("Automatic language migration or invalid legacy dimension handling failed.");
+        LanguagePicker.SelectedIndex=2;RegionPicker.SelectedIndex=1;
+        if(Loc.Language!=Countries.Resolve("auto","cy")||PreviewSettings.Load(_settingsPath).Language!="auto")throw new Exception("Country language selection failed.");
+        RegionPicker.SelectedIndex=0;
+        if(Loc.Language!=Countries.Resolve("auto","gr")||PreviewSettings.Load(_settingsPath).Language!="auto")throw new Exception("Country language persistence failed.");
+        LanguagePicker.SelectedIndex=1;
+        if(Loc.Language!="en"||PreviewSettings.Load(_settingsPath).Language!="en")throw new Exception("Explicit language override failed.");
+        LanguagePicker.SelectedIndex=0;
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
+        ShowDay();ToggleReading(this,new RoutedEventArgs());UpdateLayout();
+        if(!PreviewSettings.Load(_settingsPath).ReadingMode||CounterGrid.Visibility!=Visibility.Collapsed||FeaturedPanel.Visibility!=Visibility.Collapsed||DailyTimelinePanel.Visibility!=Visibility.Collapsed||FeatureImage.Source is not null)throw new Exception("Reading mode failed.");
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-reading.png");}
+        ToggleReading(this,new RoutedEventArgs());if(PreviewSettings.Load(_settingsPath).ReadingMode||CounterGrid.Visibility!=Visibility.Visible)throw new Exception("Overview restore failed.");
+        ToggleNavigation(this,new RoutedEventArgs());if(PreviewSettings.Load(_settingsPath).NavigationVisible||NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation preference failed.");
+        ToggleNavigation(this,new RoutedEventArgs());if(!PreviewSettings.Load(_settingsPath).NavigationVisible)throw new Exception("Navigation preference restore failed.");
+        OpenDayText(this,new RoutedEventArgs());if(Workspace.Content is not DayTextWorkspace text||text.RecordCount!=_model.AllRecords.Count)throw new Exception("Full day text failed.");
+        if(!string.IsNullOrEmpty(dir))Capture(dir,"wpf-day-text.png");ShowDay();
+        OpenFeed(this,new RoutedEventArgs());if(Workspace.Content is not FeedWorkspace feed)throw new Exception("Feed navigation failed.");feed.RunSmoke(Path.Combine(_smokeRoot!,"feed-test"));
+        if(!string.IsNullOrEmpty(dir))Capture(dir,"wpf-feed.png");ShowDay();
+        OpenDiagnostics(this,new RoutedEventArgs());if(Workspace.Content is not DiagnosticsWorkspace diagnostic||!diagnostic.HasLibrary)throw new Exception("Diagnostics navigation failed.");
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-diagnostics.png");}
+        ShowDay();
+        OpenUpdates(this,new RoutedEventArgs());if(Workspace.Content is not UpdateWorkspace updates||!updates.InitialActionsSafe)throw new Exception("Update navigation or initial action guard failed.");
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-updates.png");}
+        ShowDay();
+        OpenHelp(this,new RoutedEventArgs());
+        if(Workspace.Content is not HelpWorkspace)throw new Exception("Help navigation failed.");
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-help.png");}
+        ShowDay();OpenSettings(this,new RoutedEventArgs());
+        if(!string.IsNullOrEmpty(dir)){Directory.CreateDirectory(dir);Capture(dir,"wpf-settings.png");}
+        ShowDay();
         for(int i=0;i<ThemePicker.Items.Count;i++)
         {
             ThemePicker.SelectedIndex=i;
-            UpdateLayout();
+            UpdateLayout();AssertListSelection();
+            OpenSettings(this,new RoutedEventArgs());UpdateLayout();AssertComboAppearance();ShowDay();
             if(string.IsNullOrEmpty(dir))continue;
             Directory.CreateDirectory(dir);
             Capture(dir,$"wpf-theme-{i}.png");
@@ -201,14 +793,107 @@ public partial class PreviewWindow : Window,IDisposable
             }
             ShowDay();
         }
-        if(!string.IsNullOrEmpty(dir)){LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;}
+        ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
+        if(!string.IsNullOrEmpty(dir)){DailyRecords.ScrollIntoView(DailyRecords.SelectedItem);UpdateLayout();Capture(dir,"wpf-list-selection.png");}
+        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(ShortcutGrid.Columns!=2)throw new Exception("Compact shortcut layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);}
+        AssertHeaderLayout();
     }
-    private void Capture(string dir,string name)
+    private void AssertComboAppearance()
     {
-        UpdateLayout();var root=(FrameworkElement)Content;
-        var bmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth),(int)Math.Ceiling(root.ActualHeight),96,96,PixelFormats.Pbgra32);
+        ThemePicker.ApplyTemplate();UpdateLayout();
+        if(ThemePicker.Template.FindName("DropToggle",ThemePicker) is not System.Windows.Controls.Primitives.ToggleButton toggle||
+            ThemePicker.Template.FindName("PART_Popup",ThemePicker) is not System.Windows.Controls.Primitives.Popup popup||
+            ThemePicker.Template.FindName("PopupChrome",ThemePicker) is not Border chrome||
+            chrome.Background is not SolidColorBrush fill||TryFindResource("OpsisSurfaceBrush") is not SolidColorBrush surface||fill.Color!=surface.Color)
+            throw new Exception("Shared combo template or popup palette failed.");
+        int original=ThemePicker.SelectedIndex;
+        // Popup opening is deferred until Loaded and binding/layout dispatcher work.
+        void Drain(){Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);UpdateLayout();}
+        Drain();
+        ThemePicker.SetCurrentValue(ComboBox.IsDropDownOpenProperty,true);
+        try
+        {
+            Drain();
+            if(!ThemePicker.IsDropDownOpen||!popup.IsOpen||toggle.IsChecked!=true)
+                throw new Exception($"Combo popup synchronization failed: loaded={ThemePicker.IsLoaded}, combo={ThemePicker.IsDropDownOpen}, popup={popup.IsOpen}, toggle={toggle.IsChecked}.");
+        }
+        finally{ThemePicker.SetCurrentValue(ComboBox.IsDropDownOpenProperty,false);Drain();}
+        if(popup.IsOpen||toggle.IsChecked!=false||ThemePicker.SelectedIndex!=original)throw new Exception("Combo close or selection retention failed.");
+    }
+    private void AssertListSelection()
+    {
+        if(DailyRecords.Items.Count==0)return;
+        DailyRecords.SelectedIndex=0;
+        DailyRecords.ScrollIntoView(DailyRecords.Items[0]);UpdateLayout();
+        if(DailyRecords.ItemContainerGenerator.ContainerFromIndex(0) is not ListBoxItem item)throw new Exception("Daily list container unavailable.");
+        item.ApplyTemplate();
+        if(item.Template.FindName("SelectionStripe",item) is not Border stripe||stripe.Visibility!=Visibility.Visible||
+            item.Template.FindName("ItemChrome",item) is not Border chrome||chrome.BorderBrush is not SolidColorBrush border||
+            TryFindResource("OpsisAccentBrush") is not SolidColorBrush accent||border.Color!=accent.Color)
+            throw new Exception("Shared list selection indicators failed.");
+        if(item.Template.FindName("ItemFocus",item) is not Border focus||focus.IsHitTestVisible)throw new Exception("List keyboard focus overlay missing.");
+        DailyRecords.SelectedIndex=-1;UpdateLayout();
+        if(stripe.Visibility!=Visibility.Hidden)throw new Exception("List selection stripe remained after deselect.");
+        DailyRecords.SelectedIndex=0;
+    }
+    private void AssertHeaderLayout(bool update=true)
+    {
+        if(update)UpdateLayout();
+        var children=HeaderActions.Children.OfType<Button>().ToArray();
+        if(children.Length!=4)throw new Exception("Missing header actions.");
+        var boxes=children.Select(b=>new Rect(b.TranslatePoint(new Point(0,0),HeaderBar),b.RenderSize)).ToArray();
+        foreach(var bounds in boxes)
+            if(bounds.Width<20||bounds.Height<30||bounds.Left< -1||bounds.Top< -1||bounds.Right>HeaderBar.ActualWidth+1||bounds.Bottom>HeaderBar.ActualHeight+1)
+                throw new Exception("Header action outside layout: "+bounds);
+        for(int i=0;i<boxes.Length;i++)for(int j=i+1;j<boxes.Length;j++)
+        {
+            var overlap=Rect.Intersect(boxes[i],boxes[j]);
+            if(!overlap.IsEmpty&&overlap.Width>1&&overlap.Height>1)throw new Exception("Overlapping header actions.");
+        }
+    }
+    private void CaptureDpiMatrix(string dir)
+    {
+        Width=850;Height=620;
+        foreach(var (theme,language) in new[]{("heritage-dark","el"),("heritage-light","en")})
+        {
+            ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,theme);
+            LanguagePicker.SelectedIndex=language=="en"?1:0;
+            ShowDay();UpdateLayout();AssertHeaderLayout();
+            foreach(int dpi in new[]{120,144,192})Capture(dir,$"wpf-scale-{theme}-{dpi}.png",dpi);
+        }
+        foreach(var theme in new[]{"heritage-dark","heritage-light"})
+        {
+            ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,theme);
+            ShowDay();UpdateLayout();AssertHeaderLayout();
+            CaptureLargeViewport(dir,$"wpf-large-{theme}-192.png");
+        }
+        Width=1280;Height=820;LanguagePicker.SelectedIndex=0;ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
+        ShowDay();AssertHeaderLayout();
+    }
+    private void CaptureLargeViewport(string dir,string name)
+    {
+        // HWND dimensions can be clamped by the runner display.
+        var root=(FrameworkElement)Content;
+        double oldWidth=root.Width,oldHeight=root.Height;
+        try
+        {
+            root.Width=1920;root.Height=1080;
+            var margin=root.Margin;
+            var size=new Size(1920+margin.Left+margin.Right,1080+margin.Top+margin.Bottom);
+            root.Measure(size);root.Arrange(new Rect(new Point(0,0),size));
+            if(Math.Abs(root.ActualWidth-1920)>0.5||Math.Abs(root.ActualHeight-1080)>0.5)
+                throw new Exception($"Explicit viewport layout failed: {root.ActualWidth} x {root.ActualHeight}");
+            AssertHeaderLayout(false);Capture(dir,name,192,false);
+        }
+        finally{root.Width=oldWidth;root.Height=oldHeight;root.InvalidateMeasure();UpdateLayout();}
+    }
+    private void Capture(string dir,string name,int dpi=96,bool update=true)
+    {
+        if(update)UpdateLayout();var root=(FrameworkElement)Content;
+        double scale=dpi/96d;
+        var bmp=new RenderTargetBitmap((int)Math.Ceiling(root.ActualWidth*scale),(int)Math.Ceiling(root.ActualHeight*scale),dpi,dpi,PixelFormats.Pbgra32);
         bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream=File.Create(Path.Combine(dir,name));encoder.Save(stream);
     }
-    public void Dispose(){ClearWorkspace();_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
+    public void Dispose(){if(_disposed)return;_disposed=true;Activated-=RefreshWindowsAppearance;Loaded-=StartStartupCheck;_startupUpdate?.Cancel();StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_personalDraft=null;_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
 }

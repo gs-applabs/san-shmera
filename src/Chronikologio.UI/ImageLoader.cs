@@ -55,7 +55,7 @@ public static class ImageLoader
         return new Bitmap(original);   // an independent copy: nothing keeps the stream
     }
 
-    private static Image DecodeWebp(byte[] bytes)
+    internal static Image DecodeWebp(byte[] bytes)
     {
         try
         {

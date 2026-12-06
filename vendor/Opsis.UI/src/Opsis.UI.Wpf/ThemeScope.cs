@@ -10,7 +10,7 @@ public sealed class ThemeScope : IDisposable
     private readonly FrameworkElement _owner;
     private readonly ResourceDictionary _scope = new();
     private readonly ResourceDictionary _controls = new() { Source = new Uri("/Opsis.UI.Wpf;component/Themes/Controls.xaml", UriKind.Relative) };
-    private static readonly string[] Names = ["dark","light","midnight","forest","dawn","contrast"];
+    private static readonly string[] Names = ["dark","light","midnight","forest","dawn","contrast","heritage-dark","heritage-light"];
     private bool _disposed;
     private ResourceDictionary? _palette;
     public ThemeScope(FrameworkElement owner,string theme="dark")

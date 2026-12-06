@@ -4,7 +4,10 @@ namespace Chronikologio.Core;
 public sealed class HistoryCatalog
 {
     public sealed record Entry(string Key,string Kind,int Month,int Day,int? Year,string Title,string Summary,
-        string Region,Verification? Status,IReadOnlyList<SourceRef> Sources,string? Details);
+        string Region,Verification? Status,IReadOnlyList<SourceRef> Sources,string? Details)
+    {
+        public string ChronologyLabel => (Year?.ToString(System.Globalization.CultureInfo.InvariantCulture)??"—")+$" · {Day:D2}/{Month:D2} · "+Title;
+    }
     private sealed record Indexed(Entry Value,string SearchText);
     private readonly Indexed[] _entries;
     public HistoryCatalog(DayStore store,string language)
@@ -31,12 +34,34 @@ public sealed class HistoryCatalog
     public IReadOnlyList<string> Regions => _entries.Select(x=>x.Value.Region).Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.CurrentCultureIgnoreCase).ToArray();
     public Entry? FindById(string id) => _entries.FirstOrDefault(x=>x.Value.Key==id)?.Value;
     public sealed record Page(int Total,IReadOnlyList<Entry> Entries);
-    public Page Search(string? text,string kind,int? fromYear,int? toYear,bool verifiedOnly,int offset=0,int limit=100,string? region=null)
+
+    // Search lenses are transparent bilingual keywords, NOT editorial classifications.
+    // Use the existing title/summary/region index; never persist inferred metadata.
+    public sealed record Theme(string Id,string Greek,string English,IReadOnlyList<string> Terms);
+    private static Theme Lens(string id,string el,string en,params string[] terms)=>new(id,el,en,Array.AsReadOnly(terms));
+    public static IReadOnlyList<Theme> Themes{get;}=Array.AsReadOnly(new[]
+    {
+        Lens("science","Επιστήμη και τεχνολογία","Science and technology","επιστήμη","επιστημον","αστρονομ","φυσικ","χημεία","τεχνολογ","εφεύρε","science","scientific","astronomy","physics","chemistry","technology","invention"),
+        Lens("arts","Τέχνες και λογοτεχνία","Arts and literature","λογοτεχν","ποιητ","ζωγραφ","μουσικ","θέατρο","κινηματογρ","literature","poet","painting","music","theatre","theater","cinema"),
+        Lens("politics","Πολιτική και θεσμοί","Politics and institutions","κυβέρνη","εκλογ","βουλή","σύνταγμα","δημοκρατ","government","election","parliament","constitution","democracy"),
+        Lens("economy","Οικονομία και εμπόριο","Economy and trade","οικονομ","εμπόρι","τράπεζ","νομισμ","βιομηχαν","economy","economic","trade","bank","currency","industry"),
+        Lens("education","Εκπαίδευση","Education","εκπαίδευ","πανεπιστήμ","σχολεί","παιδεία","education","university","school"),
+        Lens("exploration","Εξερευνήσεις και μεταφορές","Exploration and transport","εξερευν","ναυσιπλο","σιδηροδρ","αεροπορ","διαστημ","exploration","navigation","railway","aviation","spaceflight")
+    });
+    private static string[] FoldedTerms(Theme theme)=>theme.Terms.Select(TextNorm.Fold).Where(t=>t.Length>0).Distinct(StringComparer.Ordinal).ToArray();
+    public static IReadOnlyList<string> ThemeMatches(Entry entry,string themeId)
+    {
+        var theme=Themes.SingleOrDefault(x=>x.Id==themeId)??throw new ArgumentException("Unknown theme.",nameof(themeId));
+        var text=TextNorm.Fold(entry.Title+" "+entry.Summary+" "+entry.Region);
+        return theme.Terms.Where(t=>text.Contains(TextNorm.Fold(t),StringComparison.Ordinal)).ToArray();
+    }
+    public Page Search(string? text,string kind,int? fromYear,int? toYear,bool verifiedOnly,int offset=0,int limit=100,string? region=null,string? themeId=null)
     {
         if (fromYear.HasValue && toYear.HasValue && fromYear>toYear) throw new ArgumentException("Reversed year range.");
         if (kind is not ("all" or "event" or "birth" or "death")) throw new ArgumentException("Unknown kind.");
         if (offset<0 || limit<1 || limit>500) throw new ArgumentOutOfRangeException(nameof(limit));
         var query=TextNorm.Fold((text??"").Trim());
+        var terms=string.IsNullOrEmpty(themeId)?Array.Empty<string>():FoldedTerms(Themes.SingleOrDefault(x=>x.Id==themeId)??throw new ArgumentException("Unknown theme.",nameof(themeId)));
         var result=new List<Entry>(limit);
         int total=0;
         foreach (var x in _entries)
@@ -46,11 +71,52 @@ public sealed class HistoryCatalog
                 !string.IsNullOrEmpty(region) && !string.Equals(region,e.Region,StringComparison.Ordinal) ||
                 fromYear.HasValue && (!e.Year.HasValue || e.Year.Value<fromYear.Value) ||
                 toYear.HasValue && (!e.Year.HasValue || e.Year.Value>toYear.Value) ||
+                terms.Length>0&&!terms.Any(t=>x.SearchText.Contains(t,StringComparison.Ordinal)) ||
                 query.Length>0 && !x.SearchText.Contains(query,StringComparison.Ordinal) && !string.Equals(e.Key,(text??"").Trim(),StringComparison.Ordinal)) continue;
             if (total>=offset && result.Count<limit) result.Add(e);
             total++;
         }
         return new(total,result.AsReadOnly());
+    }
+    /// <summary>Candidate references by exact folded recorded name only. Never resolves identity.</summary>
+    public Page SameRecordedName(string key,int offset=0,int limit=100)
+    {
+        if(offset<0||limit<1||limit>500)throw new ArgumentOutOfRangeException(nameof(limit));
+        var selected=FindById(key);
+        if(selected is null||selected.Kind is not ("birth" or "death"))return new(0,Array.Empty<Entry>());
+        var name=TextNorm.Fold(selected.Title);
+        if(string.IsNullOrWhiteSpace(name))return new(0,Array.Empty<Entry>());
+        var rows=new List<Entry>(limit);int total=0;
+        foreach(var x in _entries)
+        {
+            var e=x.Value;
+            if(e.Key==key||e.Kind is not ("birth" or "death")||TextNorm.Fold(e.Title)!=name)continue;
+            if(total++>=offset&&rows.Count<limit)rows.Add(e);
+        }
+        return new(total,rows.AsReadOnly());
+    }
+    // Shared exact source URI is a navigation aid, not proof of a historical relationship.
+    private static HashSet<string> SourceKeys(Entry entry)=>entry.Sources.Select(s=>HistoryLink.SourceUri(s.Url))
+        .OfType<Uri>().Select(uri=>uri.AbsoluteUri).ToHashSet(StringComparer.Ordinal);
+    public static IReadOnlyList<string> SharedSourceUrls(Entry first,Entry second)
+    {
+        var keys=SourceKeys(first);keys.IntersectWith(SourceKeys(second));
+        return keys.OrderBy(x=>x,StringComparer.Ordinal).ToArray();
+    }
+    public Page SameSource(string key,int offset=0,int limit=100)
+    {
+        if(offset<0||limit<1||limit>500)throw new ArgumentOutOfRangeException(nameof(limit));
+        var selected=FindById(key);
+        if(selected is null)return new(0,Array.Empty<Entry>());
+        var keys=SourceKeys(selected);
+        if(keys.Count==0)return new(0,Array.Empty<Entry>());
+        var rows=new List<Entry>(limit);int total=0;
+        foreach(var x in _entries)
+        {
+            if(x.Value.Key==key||!x.Value.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is Uri uri&&keys.Contains(uri.AbsoluteUri)))continue;
+            if(total++>=offset&&rows.Count<limit)rows.Add(x.Value);
+        }
+        return new(total,rows.AsReadOnly());
     }
     public sealed record QuizQuestion(Entry Evidence,IReadOnlyList<int> Choices,int AnswerYear);
 

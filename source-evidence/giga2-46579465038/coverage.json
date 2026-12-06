@@ -1,0 +1,28 @@
+{
+  "distinctLocalPaths": 736,
+  "exactLocalContentDuplicateGroups": 141,
+  "localByteStatuses": {
+    "different-bytes-review-derivative": 736
+  },
+  "localComparisons": 736,
+  "localPathsWithMultipleSourcePages": {},
+  "note": "Source declarations, not derivative identification or redistribution approval. All 546 are review candidates; not all 3267 local images.",
+  "publicReleaseApproved": false,
+  "purpose": "inventory-only-not-legal-clearance",
+  "remainingSourceGroups": 0,
+  "sourceDeclaredAttributionRequired": {
+    "false": 528,
+    "true": 18
+  },
+  "sourceDeclaredLicenses": {
+    "CC BY 2.0": 1,
+    "CC BY 2.5": 4,
+    "CC BY 3.0": 2,
+    "CC BY 4.0": 11,
+    "CC0": 10,
+    "Public domain": 518
+  },
+  "sourceGroups": 546,
+  "sourceRowsMissingOrUnknownArtist": 443,
+  "sourceRowsWithRestrictions": 8
+}

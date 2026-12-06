@@ -30,15 +30,16 @@ internal static class Program
             Environment.GetEnvironmentVariable("CHRON_AUDIT_NO_UPDATES") != "1") window.EnableUpdates();
         // The lines of "On this day" for the News Crawler when it runs without Opsis: a small file, written only when its content changes.
         // Keep only the newest queued request; writes from this process are serialized.
+        using var ownership=new FeedPublication();
         using var publisher = new Chronikologio.Core.LatestWork<Chronikologio.Core.DayStore>(
-            store => Chronikologio.Core.FeedExchange.TryWrite(store));
+            store => ownership.Publish(store));
         window.PublishFeed = publisher.Submit;
         var publishedDate = DateOnly.FromDateTime(DateTime.Today);
         using var dayTimer = new System.Windows.Forms.Timer { Interval = 60_000 };
         dayTimer.Tick += (_, _) =>
         {
             var today = DateOnly.FromDateTime(DateTime.Today);
-            if (today == publishedDate) return;
+            if (today == publishedDate && ownership.HasOwnership) return;
             publishedDate = today;
             window.PublishFeedNow();
         };

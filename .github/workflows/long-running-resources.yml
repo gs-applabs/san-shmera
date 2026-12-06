@@ -14,8 +14,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: chron-long-resource-${{ github.ref }}
-  cancel-in-progress: true
+  group: chron-long-resource-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
 
 jobs:
   desktop:

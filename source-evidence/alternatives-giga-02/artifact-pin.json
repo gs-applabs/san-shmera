@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "purpose": "alternative-source-evidence-review-only",
+  "publicReleaseApproved": false,
+  "runId": 47302863674,
+  "jobId": 144938479704,
+  "artifactId": 15825126396,
+  "sha256": "d402e9f1a4e8a0806170cd61a7db67284f56df49eee5d1934d48b5736daa1d2d",
+  "bytes": 29055,
+  "files": [
+    {
+      "file": "artic-23.json",
+      "bytes": 767,
+      "sha256": "5d45223365c3b7b82458b41309a5ecf0b4b8d3074d7de8e1a9b7c4826aa799f1"
+    },
+    {
+      "file": "cleveland.json",
+      "bytes": 54360,
+      "sha256": "dad49ea3ec8f496f6688d3bb731748856694c2a5adda82c375d95ebc2a28e6dc"
+    },
+    {
+      "file": "delehaye-catalogue.json",
+      "bytes": 9217,
+      "sha256": "e31df6a1dfb06d7cee924b36a7f257624b0a487532232401408fb926f7f23013"
+    },
+    {
+      "file": "loc-2005696435.json",
+      "bytes": 45170,
+      "sha256": "4e757432ffbe0ee27e8a171ffe996a73b46a9f2a8cf1f29b51bba5ff1f3602ea"
+    },
+    {
+      "file": "smithsonian-list.xml",
+      "bytes": 501,
+      "sha256": "dbe6e464a00852354a3ab359810ec68baf8ae35002b3c56d36ea10c3d7130bd2"
+    }
+  ],
+  "notes": "Artifact downloaded independently and all five member sizes and hashes verified; provider data is review-only."
+}

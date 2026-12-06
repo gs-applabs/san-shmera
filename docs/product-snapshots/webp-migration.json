@@ -1,0 +1,345 @@
+{
+  "purpose": "lossless-screenshot-migration",
+  "originalCommit": "6d197ad5b88fe62fe48adb0092a1bd7f94117de1",
+  "originalsPreservedInGitHistory": true,
+  "files": [
+    {
+      "source": "docs/product-snapshots/details-dark-0325.png",
+      "candidate": "docs/product-snapshots/details-dark-0325.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "641df2c227eb88d473490515d5902d84bae2719b19a37a337311bcd98ed31e0b",
+      "originalBytes": 46245,
+      "candidateSha256": "5afc498b2eca59063faa42cc7fe173b0624de7f9ff0f9848a3ef876b554868c7",
+      "candidateBytes": 21422,
+      "width": 700,
+      "height": 640,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/details-dark-0709.png",
+      "candidate": "docs/product-snapshots/details-dark-0709.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "7cf53f086804115a4bb470e6020a3a658651f3f91ef456a2ca05b125d56d1e8a",
+      "originalBytes": 44457,
+      "candidateSha256": "d4a81eaeef6cef656a00392e5a94fcc21743380e21fdd83c952bf5e91ab6e71c",
+      "candidateBytes": 11396,
+      "width": 700,
+      "height": 640,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/details-dark-1206.png",
+      "candidate": "docs/product-snapshots/details-dark-1206.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "0eb80f95ac1da97a2afd4b9dd503e630ba18fda2aab457d1bc0850888f93d64e",
+      "originalBytes": 45612,
+      "candidateSha256": "cdf258f62b73d161febf73123b6a9b5431c21060026a655d743dd8d9de3148b7",
+      "candidateBytes": 18500,
+      "width": 700,
+      "height": 640,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/details-light-0325.png",
+      "candidate": "docs/product-snapshots/details-light-0325.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "b255b2cdcbe6e337bee18d3c80462db3dd2a0920dcb189a2a629fa7b307d4dae",
+      "originalBytes": 46243,
+      "candidateSha256": "16416558909d0beb229dc00a5f3f89cf41201d69647c5f270e5d33c82fc6bf68",
+      "candidateBytes": 21418,
+      "width": 700,
+      "height": 640,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/details-light-0709.png",
+      "candidate": "docs/product-snapshots/details-light-0709.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "028d99d06fa6a327f24e069c8680c6c1e938468232352cf7a130cb1316364158",
+      "originalBytes": 44368,
+      "candidateSha256": "f5d848a391e8a5b96484a9b05fc471c0cc631837cee5e1dc238815534c136d0f",
+      "candidateBytes": 11366,
+      "width": 700,
+      "height": 640,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/details-light-1206.png",
+      "candidate": "docs/product-snapshots/details-light-1206.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "84d5df5b19769e8ff9212756e9257396bc95aa4f0a77abbda6eea14b411a5a4e",
+      "originalBytes": 45572,
+      "candidateSha256": "3feaffcb68331099d59b557430c10dc9faf08b66828fc6791a9d645edce40cd4",
+      "candidateBytes": 18472,
+      "width": 700,
+      "height": 640,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/panel-dark-0325.png",
+      "candidate": "docs/product-snapshots/panel-dark-0325.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "2b1c89995da12d0ddcd00179070376300e160a161aca9564ecccb7ea0c1ec666",
+      "originalBytes": 62424,
+      "candidateSha256": "c90acc2e47285fff608536e80a1afa088ab0862ef0acb99d2bb1c3268db2d693",
+      "candidateBytes": 42108,
+      "width": 380,
+      "height": 560,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/panel-dark-0709.png",
+      "candidate": "docs/product-snapshots/panel-dark-0709.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "03df5636b128b45597e6f99796caeeb33cb8c80de3f439e114a6cefebb54975b",
+      "originalBytes": 19700,
+      "candidateSha256": "d60824ecb2bcbe5624cf3ac4ad907beed07559f5d2b381839f12c85c8f0aae32",
+      "candidateBytes": 10202,
+      "width": 380,
+      "height": 560,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/panel-dark-1206.png",
+      "candidate": "docs/product-snapshots/panel-dark-1206.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "203b442410a9a1c37fc669af1bfca40c0819149639eefce373c8669521543b60",
+      "originalBytes": 63192,
+      "candidateSha256": "74fe916d2d1ad76671b825f23412ae8c9ebf1c99d9df43ddb6f83533e05d032d",
+      "candidateBytes": 39192,
+      "width": 380,
+      "height": 560,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/panel-light-0325.png",
+      "candidate": "docs/product-snapshots/panel-light-0325.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "50208da9452e60d98cbcb50a5e83eddecbe077190fb4a7cf7279c53d112ed9dc",
+      "originalBytes": 62784,
+      "candidateSha256": "709552506096d3598531ec48a6b5ac5766729639d55945bf2385a4cb62afc651",
+      "candidateBytes": 42194,
+      "width": 380,
+      "height": 560,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/panel-light-0709.png",
+      "candidate": "docs/product-snapshots/panel-light-0709.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "7d204001d3f994ef17909989c1d78bcd20e2a6251ad22128d2f3d987492030cc",
+      "originalBytes": 20068,
+      "candidateSha256": "15405b474d37c8ff4d2a90f548e410a3759dad1d3690e1fa5d8b65629b3ff9fb",
+      "candidateBytes": 10164,
+      "width": 380,
+      "height": 560,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/panel-light-1206.png",
+      "candidate": "docs/product-snapshots/panel-light-1206.webp",
+      "status": "staged-lossless",
+      "references": [
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "aa03c640676c87d4a35688ece414471812b94d7b4d985987a936581a9c03dc18",
+      "originalBytes": 63590,
+      "candidateSha256": "213dc62dc1ae2434938a6b317324d18fc8232fcd17a61760cc7773ddcd7650af",
+      "candidateBytes": 39260,
+      "width": 380,
+      "height": 560,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/window-day-dark.png",
+      "candidate": "docs/product-snapshots/window-day-dark.webp",
+      "status": "staged-lossless",
+      "references": [
+        "README.md",
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "76fbe8ff6d72c0d7d8c272f56ed8eb98a6b9308a65c0a831f4cfc28d6e422f4e",
+      "originalBytes": 118129,
+      "candidateSha256": "9704021042e2c3b1b9b35046978cc6a257682ea98370e99e7fce6aedc5fe2969",
+      "candidateBytes": 65358,
+      "width": 1044,
+      "height": 779,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    },
+    {
+      "source": "docs/product-snapshots/window-day-light.png",
+      "candidate": "docs/product-snapshots/window-day-light.webp",
+      "status": "staged-lossless",
+      "references": [
+        "README.md",
+        "docs/SHOWCASE.md",
+        "docs/product-snapshots/README.md",
+        "tools/apply_screenshot_webp.py"
+      ],
+      "originalPreserved": true,
+      "publicReleaseApproved": false,
+      "originalSha256": "45d7d3a8e5a17b1327b9e097a366ffc30f958f548315ea23c9247eb13c457837",
+      "originalBytes": 118145,
+      "candidateSha256": "ceff6a8aadd275a30f2a49b6471b94b55dbc2f9ba0e97415b77685e2717264c7",
+      "candidateBytes": 65442,
+      "width": 1044,
+      "height": 779,
+      "originalMetadataKeys": [
+        "dpi",
+        "gamma",
+        "srgb"
+      ],
+      "rgbaVerified": true
+    }
+  ]
+}

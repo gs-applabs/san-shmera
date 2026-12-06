@@ -1,0 +1,38 @@
+[
+  {
+    "runId": 46951945079,
+    "artifactId": 15642239845,
+    "sha256": "cb0875e7b9687cb30247e1557ee5b59c0094b1c2c99e85231e9642e92c8738c5",
+    "layout": "legacy-78"
+  },
+  {
+    "runId": 47083616274,
+    "artifactId": 15708076604,
+    "sha256": "cbdc510955f4a28fa887d58571ed74963c5eccf672d3d5425c8fe2d12dd14238",
+    "layout": "cycle-v1"
+  },
+  {
+    "runId": 47288922472,
+    "artifactId": 15818437361,
+    "sha256": "95ec30c1a2b990449a59d22552f52c55a7e7ad8bf030d83dd3f59c1a8d3edce3",
+    "layout": "cycle-v1"
+  },
+  {
+    "runId": 47289483979,
+    "artifactId": 15819572962,
+    "sha256": "fe14c1ee4cffecc96b8e18e6dc127ad18a4c5ded304d023779af9cc3a856a2c6",
+    "layout": "cycle-v1"
+  },
+  {
+    "runId": 47290442144,
+    "artifactId": 15820019240,
+    "sha256": "f81ed680d15bfba356665ee96f1f7a5a5b312c0cb7dc2674e78ca05fa5d7ae70",
+    "layout": "cycle-v1"
+  },
+  {
+    "runId": 47291398806,
+    "artifactId": 15818629934,
+    "sha256": "49183c2cffe88f345c3fc82ad2bfd7d1a0c7650c3f19dcb7558c8603bf39fb04",
+    "layout": "cycle-v1"
+  }
+]

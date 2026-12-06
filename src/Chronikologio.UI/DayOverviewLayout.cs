@@ -389,6 +389,7 @@ public sealed class DayOverviewLayout : DayLayout
     }
 
     private int _heroNames;
+    private bool _hasNames;
 
     // the card is as high as its parts need: the chips of the names may take one or two rows
     private void FitHero()
@@ -405,24 +406,25 @@ public sealed class DayOverviewLayout : DayLayout
     // the card is as high as the two texts need (the page scrolls when a day has many names)
     private void FitNames()
     {
-        if (!_namesCard.Visible) return;
-        var w = Math.Max(200, _namesCard.Width - 28);
-        Size Measure(Label l) => TextRenderer.MeasureText(l.Text, l.Font, new Size(w, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+        if (!_hasNames) return;
+        var w = Math.Max(1, _namesCard.ClientSize.Width - 28);
+        Size Measure(Label l) => TextRenderer.MeasureText(l.Text, l.Font, new Size(w, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.TextBoxControl);
         _namesAll.Width = w; _etymText.Width = w; _namesTitle.Width = w; _etymTitle.Width = w;
         var y = 10;
-        _namesTitle.Top = y; y += 26;
+        _namesTitle.Top = y; _namesTitle.Height = Measure(_namesTitle).Height + 4; y += _namesTitle.Height + 4;
         _namesAll.Top = y; _namesAll.Height = Measure(_namesAll).Height + 4; y += _namesAll.Height + 10;
         var hasEtym = _etymText.Text.Length > 0;
         _etymTitle.Visible = _etymText.Visible = hasEtym;
-        if (hasEtym) { _etymTitle.Top = y; y += 26; _etymText.Top = y; _etymText.Height = Measure(_etymText).Height + 4; y += _etymText.Height; }
+        if (hasEtym) { _etymTitle.Top = y; _etymTitle.Height = Measure(_etymTitle).Height + 4; y += _etymTitle.Height + 4; _etymText.Top = y; _etymText.Height = Measure(_etymText).Height + 4; y += _etymText.Height; }
         _namesCard.Height = y + 12;
     }
 
     private void ShowNames(DayView day)
     {
         var names = day.Names.GroupBy(n => n.Name).Select(g => g.First()).ToList();
-        _namesCard.Visible = names.Count > 0;
-        if (names.Count == 0) return;
+        _hasNames = names.Count > 0;
+        _namesCard.Visible = _hasNames;
+        if (!_hasNames) return;
         _namesTitle.Text = Loc.T("names.title");
         _etymTitle.Text = Loc.T("names.etymology");
         _namesAll.Text = string.Join(" · ", names.Select(n => n.Variants.Length > 0 ? $"{n.Name} ({string.Join(", ", n.Variants.Distinct())})" : n.Name));
