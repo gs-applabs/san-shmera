@@ -13,8 +13,19 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Chronikologio.Core/Chronikologio.Core.csproj"/>
-    <ProjectReference Include="../../vendor/Opsis.UI/src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj"/>
+    <ProjectReference Include="../../vendor/Opsis.UI/src/Opsis.UI.Wpf/Opsis.UI.Wpf.csproj" Condition="'$(OpsisWpfDll)' == ''"/>
+    <Reference Include="Opsis.UI.Wpf" Condition="'$(OpsisWpfDll)' != ''">
+      <HintPath>$(OpsisWpfDll)</HintPath>
+      <Private>true</Private>
+    </Reference>
     <ProjectReference Include="../Chronikologio.Ics/Chronikologio.Ics.csproj"/>
     <PackageReference Include="SkiaSharp" Version="4.156.1"/>
   </ItemGroup>
+  <Target Name="ValidateExternalOpsisWpfDll" BeforeTargets="ResolveReferences" Condition="'$(OpsisWpfDll)' != ''">
+    <Error Condition="!Exists('$(OpsisWpfDll)')" Text="The supplied Opsis.UI.Wpf candidate DLL does not exist."/>
+    <GetAssemblyIdentity AssemblyFiles="$(OpsisWpfDll)">
+      <Output TaskParameter="Assemblies" ItemName="_OpsisWpfIdentity"/>
+    </GetAssemblyIdentity>
+    <Error Condition="'%(_OpsisWpfIdentity.Name)' != 'Opsis.UI.Wpf' Or $([MSBuild]::VersionLessThan('%(_OpsisWpfIdentity.Version)', '0.6.1.0'))" Text="Opsis.UI.Wpf 0.6.1 or newer is required."/>
+  </Target>
 </Project>
