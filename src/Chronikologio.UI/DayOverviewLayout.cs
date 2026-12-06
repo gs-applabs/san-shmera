@@ -402,10 +402,13 @@ public sealed class DayOverviewLayout : DayLayout
         _hero.Height = Math.Max(176, 20 + 30 + _heroText.Height + wanted + 24 + 22 + 28);
     }
 
+    // Control.Visible reads false while any parent is still hidden (first day shown before the window), so keep our own flag
+    private bool _hasNames;
+
     // the card is as high as the two texts need (the page scrolls when a day has many names)
     private void FitNames()
     {
-        if (!_namesCard.Visible) return;
+        if (!_hasNames) return;
         var w = Math.Max(200, _namesCard.Width - 28);
         Size Measure(Label l) => TextRenderer.MeasureText(l.Text, l.Font, new Size(w, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
         _namesAll.Width = w; _etymText.Width = w; _namesTitle.Width = w; _etymTitle.Width = w;
@@ -421,8 +424,9 @@ public sealed class DayOverviewLayout : DayLayout
     private void ShowNames(DayView day)
     {
         var names = day.Names.GroupBy(n => n.Name).Select(g => g.First()).ToList();
-        _namesCard.Visible = names.Count > 0;
-        if (names.Count == 0) return;
+        _hasNames = names.Count > 0;
+        _namesCard.Visible = _hasNames;
+        if (!_hasNames) return;
         _namesTitle.Text = Loc.T("names.title");
         _etymTitle.Text = Loc.T("names.etymology");
         _namesAll.Text = string.Join(" · ", names.Select(n => n.Variants.Length > 0 ? $"{n.Name} ({string.Join(", ", n.Variants.Distinct())})" : n.Name));
