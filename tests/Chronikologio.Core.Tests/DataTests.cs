@@ -43,7 +43,7 @@ public class DataTests
             Assert.False(string.IsNullOrWhiteSpace(c.Summary), c.Title);
             Assert.NotEmpty(c.Sources);
             // the memories found in the Megas Synaxaristis have a name only when the database knows the etymology of the name
-            if (!c.Sources.Any(s => s.Url?.Contains("synaxarion.gr/gr/sid/", StringComparison.Ordinal) == true)) Assert.NotEmpty(c.Names);
+            if (!c.Sources.Any(s => s.Url?.Contains("synaxarion.gr/gr/sid/", StringComparison.Ordinal) == true || s.Url?.Contains("wikipedia.org/wiki/%CE%A0", StringComparison.Ordinal) == true)) Assert.NotEmpty(c.Names);
             Assert.All(c.Names, n => Assert.False(string.IsNullOrWhiteSpace(n.Etymology.Meaning), n.Name));
         }
         foreach (var e in Store.AllEvents)
@@ -77,7 +77,7 @@ public class DataTests
         foreach (var sources in Store.AllCommemorations.Select(c => c.Sources).Concat(Store.AllEvents.Select(e => e.Sources)))
         {
             var wiki = sources.Where(IsWikipedia).ToList();
-            if (wiki.Count == 0) continue;
+            if (wiki.Count == 0 || wiki.All(w => w.Url!.Contains("%CE%A0%CF%8D%CE%BB%CE%B7", StringComparison.Ordinal))) continue;   // the calendar list of the saints (Wikipedia portal) is the source of those rows, stated openly
             Assert.All(wiki, s => Assert.Equal("encyclopedia-pointer", s.Kind));
             Assert.Contains(sources, s => s.Kind == "official-reference" && !string.IsNullOrEmpty(s.Url) && !IsWikipedia(s));
         }

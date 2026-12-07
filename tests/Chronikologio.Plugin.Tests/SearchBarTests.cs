@@ -84,7 +84,7 @@ public class SearchBarTests : IDisposable
             var day = store.GetDay(date.Month, date.Day);
             foreach (var c in day.Commemorations)
             {
-                var priority = c.Sources.Any(s => s.Url?.Contains("synaxarion.gr/gr/sid/", StringComparison.Ordinal) == true) ? 1 : 0;
+                var priority = c.Sources.Any(s => s.Url?.Contains("synaxarion.gr/gr/sid/", StringComparison.Ordinal) == true || s.Url?.Contains("%CE%A0%CF%8D%CE%BB%CE%B7", StringComparison.Ordinal) == true) ? 1 : 0;
                 foreach (var n in c.Names)
                     entries.Add((TextNorm.Fold(n.Name + " " + string.Join(" ", n.Variants)), n.Name, "name", date.Month, date.Day, priority));
                 entries.Add((TextNorm.Fold(c.Title), c.Title, "saint", date.Month, date.Day, priority));

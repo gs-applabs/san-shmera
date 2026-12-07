@@ -109,7 +109,7 @@ public sealed class DayStore
                     var name = Path.GetFileName(file);
                     if (name.Equals(EntryIds.RegistryFile, StringComparison.Ordinal)) continue;   // read by ApplyIds
                     // the saints of the Megas Synaxaristis of the Church of Greece belong to the Greek calendar only
-                    if (name.StartsWith("saints-syn", StringComparison.Ordinal) && region != "gr") continue;
+                    if ((name.StartsWith("saints-syn", StringComparison.Ordinal) || name.StartsWith("saints-wp", StringComparison.Ordinal)) && region != "gr") continue;
                     if (name.StartsWith("en-", StringComparison.Ordinal)) store.AddEnglish(source, file, errors);
                     else if (name.StartsWith("lives", StringComparison.Ordinal)) store.AddLives(source, file, errors);
                     else if (name.StartsWith("analysis", StringComparison.Ordinal)) store.AddAnalysis(source, file, errors);
@@ -229,8 +229,10 @@ public sealed class DayStore
             }
             if (!_days.TryGetValue((month, day), out var slot)) _days[(month, day)] = slot = (new(), new());
             // a fifth field is the number of the page of the saint on synaxarion.gr: the memory was found in the Megas Synaxaristis, so the date is cross-checked (Reviewed) and the page is the source
-            var fromSynaxarion = f.Length == 5 && f[4].Trim().Length > 0;
-            var sources = fromSynaxarion ? new[] { new SourceRef("calendar-crosscheck", "Μέγας Συναξαριστής (synaxarion.gr)", $"https://www.synaxarion.gr/gr/sid/{f[4].Trim()}/sxsaintinfo.aspx") } : SaintsSource;
+            var fromSynaxarion = f.Length == 5 && f[4].Trim().Length > 0 && !f[4].Trim().StartsWith("wp:", StringComparison.Ordinal);
+            var fromWikipedia = f.Length == 5 && f[4].Trim().StartsWith("wp:", StringComparison.Ordinal);
+            if (fromWikipedia) fromSynaxarion = false;
+            var sources = fromWikipedia ? new[] { new SourceRef("encyclopedia-pointer", "Βικιπαίδεια — Πύλη:Ορθοδοξία/Εορτολόγιο (CC BY-SA 4.0)", "https://el.wikipedia.org/wiki/" + Uri.EscapeDataString(f[4].Trim()[3..]).Replace("%2F", "/")) } : fromSynaxarion ? new[] { new SourceRef("calendar-crosscheck", "Μέγας Συναξαριστής (synaxarion.gr)", $"https://www.synaxarion.gr/gr/sid/{f[4].Trim()}/sxsaintinfo.aspx") } : SaintsSource;
             slot.C.Add(new Commemoration(f[1].Trim(), f[2].Trim(), null, names.ToArray(), fromSynaxarion ? Verification.Reviewed : Verification.Unverified, sources));
         }
     }

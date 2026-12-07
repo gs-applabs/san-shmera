@@ -89,7 +89,7 @@ public class NameDumpTests
         {
             var store = DayStore.Load(Path.Combine(dir!, "data"), region);
             // only the database that was written by hand: the memories taken from the Megas Synaxaristis are not counted (they are what is compared with it)
-            foreach (var (m, d, c) in store.AllCommemorationsByDay().Where(x => !x.C.Sources.Any(s => s.Url?.Contains("synaxarion.gr/gr/sid/", StringComparison.Ordinal) == true)))
+            foreach (var (m, d, c) in store.AllCommemorationsByDay().Where(x => !x.C.Sources.Any(s => s.Url?.Contains("synaxarion.gr/gr/sid/", StringComparison.Ordinal) == true || s.Url?.Contains("wikipedia.org/wiki/%CE%A0", StringComparison.Ordinal) == true)))
             {
                 lines.Add($"title|{m:00}-{d:00}|{c.Title}");
                 foreach (var n in c.Names) lines.Add($"{m:00}-{d:00}|{n.Name}|{string.Join(",", n.Variants)}|{n.Etymology.Origin}|{n.Etymology.Meaning}");

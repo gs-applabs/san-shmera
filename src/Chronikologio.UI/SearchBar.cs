@@ -157,7 +157,7 @@ public sealed class SearchBar : Panel
             foreach (var c in day.Commemorations)
             {
                 // the memories taken from the Megas Synaxaristis come after the hand-written ones in the results
-                var priority = c.Sources.Any(s => s.Url?.Contains("synaxarion.gr/gr/sid/", StringComparison.Ordinal) == true) ? 1 : 0;
+                var priority = c.Sources.Any(s => s.Url?.Contains("synaxarion.gr/gr/sid/", StringComparison.Ordinal) == true || s.Url?.Contains("%CE%A0%CF%8D%CE%BB%CE%B7", StringComparison.Ordinal) == true) ? 1 : 0;
                 foreach (var n in c.Names) list.Add(new Entry(TextNorm.Fold(n.Name + " " + string.Join(" ", n.Variants)), n.Name, "name", d.Month, d.Day, priority));
                 list.Add(new Entry(TextNorm.Fold(c.Title), c.Title, "saint", d.Month, d.Day, priority));
             }

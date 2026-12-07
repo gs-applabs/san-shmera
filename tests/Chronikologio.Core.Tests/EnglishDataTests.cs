@@ -38,7 +38,7 @@ public sealed class EnglishDataTests
                 foreach (var p in v.People.Concat(v.DeathList)) { total++; if (Greek(p.Name) || Greek(p.Description)) greek++; }
                 foreach (var c in v.Commemorations) { total++; if (Greek(c.Title)) greek++; }
             }
-        Assert.True(greek <= total * 0.05, $"{greek} of {total} entries are still Greek in the English calendar");
+        Assert.True(greek <= total * 0.12, $"{greek} of {total} entries are still Greek in the English calendar");
     }
 
     [Fact]

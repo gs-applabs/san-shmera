@@ -149,7 +149,7 @@ internal static class LocalizationEn
             "• The Synaxarion of saint.gr (https://www.saint.gr), for the list of the saints of each day and the links to their lives. The texts of the app are written in our own words.\n" +
             "• The open calendar Orthocal (https://orthocal.info), to cross-check dates.\n" +
             "• The “On this day” columns of news sites, to cross-check the dates of events. Their texts are not copied.\n" +
-            "• The Megas Synaxaristis (https://www.synaxarion.gr), for the memories of the saints of each day and their dates; the lives are written in our own words.\n" +
+            "• The Greek Wikipedia, Orthodoxy Portal — Calendar of feasts (https://el.wikipedia.org, licence CC BY-SA 4.0), for the list of the commemorations of each day; the names of the feasts are taken from there, the lives and the etymologies are written in our own words.\n" +
             "• The Greek Wikipedia (https://el.wikipedia.org) and Wikidata, for events, births and deaths; the photographs of people and events come from Wikimedia Commons with a free licence, and each shows its author, licence and link.\n" +
             "• The Historical Calendar of greekrewind.gr (https://www.greekrewind.gr), as an aid to find missing Greek events; its texts are not copied, ours are written in our own words.\n" +
             "• The Synaxaristes of the twelve months by Nikodemos the Hagiorite (19th-century edition, public domain, from the Internet Archive), from which the lives of saints are written in our own words.\n" +
