@@ -38,8 +38,8 @@ UninstallDisplayIcon={app}\{#MyAppExe}
 SetupIconFile=..\src\Chronikologio.Windows\chronikologio.ico
 ; the pictures of the pages (made from the icon by tools\installer\Make-WizardImages.ps1)
 WizardStyle=modern dynamic
-WizardImageFile=assets\wizard-large.bmp
-WizardImageFileDynamicDark=assets\wizard-large.bmp
+WizardImageFile=wizard-product-light.png
+WizardImageFileDynamicDark=wizard-product-dark.png
 WizardSmallImageFile=assets\wizard-small.png
 WizardSmallImageFileDynamicDark=assets\wizard-small.png
 ; The running programs that hold the files are closed by the [Code] section below (Opsis loads the plugins into its own process), without a question.
