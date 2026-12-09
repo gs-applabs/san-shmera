@@ -262,4 +262,11 @@ public sealed class UpdateTests : IDisposable
         Assert.Equal(UpdateChecker.Norm(new Version(0, 9, 0, 0)), UpdateChecker.Norm(v));
         Assert.False(UpdateChecker.TryParseTag("latest", out _));
     }
+
+    [Fact]
+    public void InstallerCannotBelongToAnOlderRelease()
+    {
+        var url = $"https://github.com/{UpdateChecker.Repository}/releases/download/v0.8.0/ChronikologioSetup.exe";
+        Assert.Equal(UpdateOutcome.NoInstaller, UpdateChecker.Parse(Release("v0.9.0", installerUrl: url), Now).Outcome);
+    }
 }
