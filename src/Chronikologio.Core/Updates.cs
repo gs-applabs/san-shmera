@@ -84,6 +84,11 @@ public sealed class UpdateChecker
         && (u.AbsolutePath.StartsWith($"/{Repository}/releases/download/", StringComparison.Ordinal)
             || u.AbsolutePath.StartsWith($"/{LegacyRepository}/releases/download/", StringComparison.Ordinal));
 
+    internal static bool MatchesReleaseAsset(string url, string tag, string asset) =>
+        !string.IsNullOrWhiteSpace(tag) && System.Text.RegularExpressions.Regex.IsMatch(tag, @"\Av?\d+\.\d+\.\d+(?:\.\d+)?\z") &&
+        new[] { Repository, LegacyRepository }.Any(repo =>
+            url == $"https://github.com/{repo}/releases/download/{Uri.EscapeDataString(tag)}/{asset}");
+
     /// <summary>After the redirects the file must come from GitHub or its CDN.</summary>
     public static bool IsTrustedRedirectTarget(Uri? u) =>
         u is { Scheme: "https" } && (u.Host == "github.com" || u.Host.EndsWith(".githubusercontent.com", StringComparison.Ordinal) || u.Host == "objects.githubusercontent.com");
@@ -154,15 +159,23 @@ public sealed class UpdateChecker
                 {
                     var name = a.TryGetProperty("name", out var n) ? n.GetString() : null;
                     var url = a.TryGetProperty("browser_download_url", out var u) ? u.GetString() : null;
-                    if (name == InstallerName && url is not null) { installer = url; size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0; }
-                    else if (name == InstallerName + ".sha256" && url is not null) hash = url;
+                    if (name == InstallerName && url is not null)
+                    {
+                        if (installer.Length > 0) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "duplicate installer");
+                        installer = url; size = a.TryGetProperty("size", out var s) && s.TryGetInt64(out var sz) ? sz : 0;
+                    }
+                    else if (name == InstallerName + ".sha256" && url is not null)
+                    {
+                        if (hash.Length > 0) return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, "duplicate checksum");
+                        hash = url;
+                    }
                 }
             var page = root.TryGetProperty("html_url", out var h) ? h.GetString() ?? "" : "";
             var notes = root.TryGetProperty("body", out var b) ? b.GetString() ?? "" : "";
-            if (!IsTrustedDownloadUrl(installer) || !IsTrustedDownloadUrl(hash)) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "no trusted installer and hash file");
+            if (!MatchesReleaseAsset(installer, tag!, InstallerName) || !MatchesReleaseAsset(hash, tag!, InstallerName + ".sha256")) return new UpdateCheckResult(UpdateOutcome.NoInstaller, null, "no trusted installer and hash file");
             return new UpdateCheckResult(UpdateOutcome.Available, new UpdateInfo(tag!, version, page, installer, hash, notes, size));
         }
-        catch (JsonException ex) { return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, ex.Message); }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or ArgumentException) { return new UpdateCheckResult(UpdateOutcome.BadAnswer, null, ex.Message); }
     }
 
     /// <summary>The user chose "skip this version": it is not offered again (a manual check shows it anyway).</summary>
@@ -205,26 +218,32 @@ public sealed class UpdateInstaller
     }
 
     /// <summary>Downloads installer and hash to <paramref name="folder"/>; the installer is kept only if its SHA-256 is the published one. Throws <see cref="UpdateException"/> otherwise.</summary>
-    public async Task<string> DownloadAsync(UpdateInfo info, string folder, IProgress<int>? progress = null, CancellationToken ct = default)
+    public async Task<string> DownloadAsync(UpdateInfo info, string folder, IProgress<int>? progress = null, CancellationToken ct = default) =>
+        (await DownloadVerifiedAsync(info, folder, progress, ct).ConfigureAwait(false)).Path;
+
+    public async Task<(string Path, string Sha256)> DownloadVerifiedAsync(UpdateInfo info, string folder, IProgress<int>? progress = null, CancellationToken ct = default)
     {
-        if (!UpdateChecker.IsTrustedDownloadUrl(info.InstallerUrl) || !UpdateChecker.IsTrustedDownloadUrl(info.HashUrl)) throw new UpdateException(UpdateFailure.Untrusted);
+        if (!UpdateChecker.MatchesReleaseAsset(info.InstallerUrl, info.Tag, UpdateChecker.InstallerName) ||
+            !UpdateChecker.MatchesReleaseAsset(info.HashUrl, info.Tag, UpdateChecker.InstallerName + ".sha256")) throw new UpdateException(UpdateFailure.Untrusted);
         Directory.CreateDirectory(folder);
-        foreach (var old in Directory.GetFiles(folder, "ChronikologioSetup*")) { try { File.Delete(old); } catch (IOException) { } catch (UnauthorizedAccessException) { } }
+        // Each attempt owns its own staging file. Keep any earlier verified download until a replacement succeeds.
 
         string? expected;
         try
         {
             using var hashResponse = await _http.GetAsync(info.HashUrl, HttpCompletionOption.ResponseHeadersRead, ct).ConfigureAwait(false);
             if (!hashResponse.IsSuccessStatusCode || !UpdateChecker.IsTrustedRedirectTarget(hashResponse.RequestMessage?.RequestUri)) throw new UpdateException(UpdateFailure.Network);
-            var buffer = new byte[4096];
+            var buffer = new byte[4097];
             await using var hs = await hashResponse.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
-            var n = await hs.ReadAsync(buffer, ct).ConfigureAwait(false);   // the hash file is tiny: 4 KB are read at most
+            int n = 0, read;
+            while (n < buffer.Length && (read = await hs.ReadAsync(buffer.AsMemory(n), ct).ConfigureAwait(false)) > 0) n += read;
+            if (n > 4096) throw new UpdateException(UpdateFailure.NoHash);
             expected = ParseHash(Encoding.UTF8.GetString(buffer, 0, n));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException) { throw new UpdateException(UpdateFailure.Network, ex.Message); }
         if (expected is null) throw new UpdateException(UpdateFailure.NoHash);
 
-        var part = Path.Combine(folder, InstallerNamePart);
+        var part = Path.Combine(folder, Guid.NewGuid().ToString("N") + "-" + InstallerNamePart);
         var final = Path.Combine(folder, UpdateChecker.InstallerName);
         try
         {
@@ -254,26 +273,42 @@ public sealed class UpdateInstaller
                 File.Delete(part);
                 throw new UpdateException(UpdateFailure.HashMismatch, $"expected {expected}, got {actual}");
             }
+            ct.ThrowIfCancellationRequested();
+            using (var verified = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.Read))
+                if (!string.Equals(Convert.ToHexString(SHA256.HashData(verified)), expected, StringComparison.OrdinalIgnoreCase))
+                    throw new UpdateException(UpdateFailure.HashMismatch);
             File.Move(part, final, true);
-            return final;
+            return (final, expected);
         }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
         {
-            try { if (File.Exists(part)) File.Delete(part); } catch (IOException) { }
             throw new UpdateException(UpdateFailure.Network, ex.Message);
+        }
+        finally
+        {
+            try { if (File.Exists(part)) File.Delete(part); } catch (IOException) { } catch (UnauthorizedAccessException) { }
         }
     }
 
     private const string InstallerNamePart = "ChronikologioSetup.exe.part";
 
     /// <summary>Starts the installer by the shell (it asks for administrator rights by itself when it needs them). No PowerShell, no hidden helper. False when the signature is invalid.</summary>
+    public static bool LaunchVerified(string installerPath, string expectedSha256)
+    {
+        using var locked = new FileStream(installerPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        if (!string.Equals(Convert.ToHexString(SHA256.HashData(locked)), expectedSha256, StringComparison.OrdinalIgnoreCase))
+            throw new UpdateException(UpdateFailure.HashMismatch);
+        return Launch(installerPath);
+    }
+
     public static bool Launch(string installerPath, Func<string, SignatureState>? signatureCheck = null)
     {
         var state = (signatureCheck ?? Authenticode.Check)(installerPath);
         if (state == SignatureState.Invalid) { Log($"refused: the signature of {installerPath} is not valid"); return false; }
         Log($"starting {installerPath} (signature: {state})");
-        Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true, Arguments = "/CLOSEAPPLICATIONS" });
-        return true;
+        using var process = Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true, Arguments = "/CLOSEAPPLICATIONS" });
+        return process != null;
     }
 }
 

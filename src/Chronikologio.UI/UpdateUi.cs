@@ -57,16 +57,24 @@ public static class UpdateUi
         var bar = new ProgressBar { Left = 16, Top = 52, Width = 410, Height = 18, Maximum = 100 };
         form.Controls.Add(label);
         form.Controls.Add(bar);
+        using var cancellation = new CancellationTokenSource();
+        var cancel = new Opsis.UI.FlatButton { Text = Loc.T("upd.cancel"), Left = 16, Top = 80, Width = 180, Height = 32 };
+        cancel.Click += (_, _) => cancellation.Cancel();
+        form.Controls.Add(cancel);
         TitleBar.Apply(form.Handle, p.IsDark);
         form.Show(owner);
         try
         {
             var progress = new Progress<int>(v => { bar.Value = Math.Clamp(v, 0, 100); label.Text = string.Format(Loc.T("upd.downloading"), v); });
-            var path = await new UpdateInstaller().DownloadAsync(info, UpdateInstaller.UpdateFolder, progress);
+            var verified = await new UpdateInstaller().DownloadVerifiedAsync(info, UpdateInstaller.UpdateFolder, progress, cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
             label.Text = Loc.T("upd.verified");
-            if (!UpdateInstaller.Launch(path)) { Failed(form, new UpdateException(UpdateFailure.Untrusted, "signature")); return false; }
+            if (!UpdateInstaller.LaunchVerified(verified.Path, verified.Sha256)) { Failed(form, new UpdateException(UpdateFailure.Untrusted, "signature")); return false; }
             return true;
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return false; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        { Failed(owner, new UpdateException(UpdateFailure.Network, ex.Message)); return false; }
         catch (UpdateException ex)
         {
             UpdateInstaller.Log($"failed: {ex.Failure}: {ex.Message}");
@@ -91,7 +99,11 @@ public static class UpdateUi
     /// <summary>Message for a result of a check that the user asked for by hand.</summary>
     public static void ShowManualResult(IWin32Window? owner, UpdateCheckResult r)
     {
-        var text = r.Outcome switch
+        var text = ManualResultText(r);
+        if (text.Length > 0) MessageBox.Show(owner, text, Loc.T("upd.title"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+    }
+
+    internal static string ManualResultText(UpdateCheckResult r) => r.Outcome switch
         {
             UpdateOutcome.UpToDate => string.Format(Loc.T("upd.uptodate"), UpdateChecker.Norm(UpdateChecker.Current)),
             UpdateOutcome.NoNetwork => Loc.T("upd.nonet"),
@@ -99,6 +111,4 @@ public static class UpdateUi
             UpdateOutcome.NoInstaller => Loc.T("upd.noinstaller"),
             _ => ""
         };
-        if (text.Length > 0) MessageBox.Show(owner, text, Loc.T("upd.title"), MessageBoxButtons.OK, MessageBoxIcon.Information);
-    }
 }
