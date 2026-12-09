@@ -1,0 +1,150 @@
+name: Chronikologio 1.2.2 exact release candidate
+on:
+  push:
+    branches: ['release/1.2.2-rc']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 75
+    env:
+      HOST_REF: e2387591908d1c6a4b4eecc1d9eb4406af48d2b2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/checkout@v4
+        with:
+          repository: gs-applabs/Opsis
+          ref: ${{ env.HOST_REF }}
+          path: host
+          persist-credentials: false
+      - name: Pin the production shared DLL before compiling the candidate
+        shell: powershell
+        run: |
+          if ((git -C host rev-parse HEAD).Trim() -ne $env:HOST_REF) { throw 'Incorrect host source' }
+          if ((git -C host hash-object lib/Opsis.UI.dll).Trim() -ne 'f29fad8de13bcf795c19b5bd747e6d68837e115e') { throw 'Unexpected production UI blob' }
+          $abi = (Get-FileHash host/lib/OpsisNewsCrawler.Plugin.Abstractions.dll -Algorithm SHA256).Hash
+          if ((Get-FileHash libs/OpsisNewsCrawler.Plugin.Abstractions.dll -Algorithm SHA256).Hash -ne $abi) { throw 'Shared ABI mismatch' }
+          if ((Get-FileHash libs/Opsis.UI.dll -Algorithm SHA256).Hash -ne (Get-FileHash host/lib/Opsis.UI.dll -Algorithm SHA256).Hash) { throw 'Candidate source must contain the exact certified UI binary' }
+      - name: Build tested standalone installer and ZIP from the same existing installer payload
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $iscc = @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and (Test-Path $_) } |
+            ForEach-Object { Get-ChildItem $_ -Directory -Filter 'Inno Setup*' -ErrorAction SilentlyContinue } | Sort-Object Name -Descending |
+            ForEach-Object { Join-Path $_.FullName 'ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+          if (-not $iscc) { choco install innosetup -y --no-progress; if ($LASTEXITCODE -ne 0) { throw 'Inno Setup installation failed' } }
+          cmd /d /c "build-installer.bat < nul"
+          if ($LASTEXITCODE -ne 0) { throw 'Existing installer build or tests failed' }
+          if ((Get-Item dist/app/Chronikologio.exe).VersionInfo.FileVersion -ne '1.2.2.0') { throw 'Wrong standalone version' }
+          if ((Get-Item dist/plugin/Chronikologio.OpsisPlugin.dll).VersionInfo.ProductVersion -notmatch '^1\.2\.2(?:\+|$)') { throw 'Wrong plugin product version' }
+          $setup = (Resolve-Path Output/ChronikologioSetup.exe).Path
+          $setupHash = (Get-FileHash $setup -Algorithm SHA256).Hash
+          if ($setupHash -ne ((Get-Content Output/ChronikologioSetup.exe.sha256 -Raw).Trim() -split '\s+')[0]) { throw 'Installer digest mismatch' }
+          Compress-Archive -Path dist/plugin/* -DestinationPath Chronikologio-Plugin.zip
+          & ./tools/check-plugin-package-abi.ps1 -Package Chronikologio-Plugin.zip | Tee-Object -FilePath abi-evidence.json
+          (Get-FileHash Chronikologio-Plugin.zip -Algorithm SHA256).Hash.ToLowerInvariant() + ' *Chronikologio-Plugin.zip' | Set-Content Chronikologio-Plugin.zip.sha256 -Encoding ascii
+      - name: Verify standalone upgrade from exact released 1.2.1 and uninstall
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $e = Join-Path $PWD 'installer-evidence'
+          New-Item -ItemType Directory -Force $e | Out-Null
+          $old = Join-Path $env:RUNNER_TEMP 'Chronikologio-1.2.1.exe'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/gs-applabs/san-shmera/releases/download/v1.2.1/ChronikologioSetup.exe' -OutFile $old -TimeoutSec 300
+          if ((Get-FileHash $old -Algorithm SHA256).Hash -ne '5eb58e0e668388b20cf31b7776dd55410583c207df3126b86c0001ebdc52f178') { throw 'Old release hash mismatch' }
+          $dir = Join-Path $env:RUNNER_TEMP 'Chronikologio-122-upgrade'
+          function Install($setup,$label) {
+            $p = Start-Process $setup -ArgumentList ('/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /COMPONENTS=app /DIR="'+$dir+'" /LOG="'+(Join-Path $e ($label+'.log'))+'"') -PassThru
+            if (!$p.WaitForExit(240000)) { Stop-Process -Id $p.Id -Force; throw "Installer timeout: $label" }
+            if ($p.ExitCode -ne 0) { throw "Installer failed: $label $($p.ExitCode)" }
+          }
+          Install $old 'old'
+          if ((Get-Item (Join-Path $dir 'Chronikologio.exe')).VersionInfo.FileVersion -ne '1.2.1.0') { throw 'Old installed version mismatch' }
+          Install (Resolve-Path Output/ChronikologioSetup.exe).Path 'upgrade'
+          if ((Get-Item (Join-Path $dir 'Chronikologio.exe')).VersionInfo.FileVersion -ne '1.2.2.0') { throw 'Upgraded version mismatch' }
+          if ((Get-FileHash (Join-Path $dir 'Chronikologio.exe')).Hash -ne (Get-FileHash dist/app/Chronikologio.exe).Hash) { throw 'Installed app differs from candidate' }
+          $uninstaller = @(Get-ChildItem $dir -Filter 'unins*.exe' -File)
+          if ($uninstaller.Count -ne 1) { throw 'Expected one uninstaller' }
+          $p = Start-Process $uninstaller[0].FullName -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART' -PassThru
+          if (!$p.WaitForExit(180000)) { Stop-Process -Id $p.Id -Force; throw 'Uninstall timeout' }
+          if ($p.ExitCode -ne 0 -or (Test-Path (Join-Path $dir 'Chronikologio.exe'))) { throw 'Uninstall failed' }
+          [ordered]@{source=$env:GITHUB_SHA;from='1.2.1';to='1.2.2';setupSha256=(Get-FileHash Output/ChronikologioSetup.exe).Hash;scope='standalone upgrade and uninstall only';publication=$false} | ConvertTo-Json | Set-Content (Join-Path $e 'result.json')
+      - name: Verify the exact candidate ZIP in the real host with released Crawler
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $e = Join-Path $PWD 'host-evidence'
+          New-Item -ItemType Directory -Force $e | Out-Null
+          $zip = (Resolve-Path Chronikologio-Plugin.zip).Path
+          $hash = (Get-FileHash $zip -Algorithm SHA256).Hash
+          $abi = Get-Content abi-evidence.json -Raw | ConvertFrom-Json
+          if ($abi.packageSha256 -ne $hash) { throw 'Verified package bytes changed' }
+          dotnet publish host/Opsis.csproj -c Release -r win-x64 --self-contained false -o host-publish -m:1 --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Host build failed' }
+          $root = Join-Path $env:LOCALAPPDATA 'Programs\Opsis - Desktop Customization'
+          if (Test-Path $root) { throw 'Expected clean isolated Windows runner' }
+          Copy-Item host-publish $root -Recurse
+          $exe = Join-Path $root 'Opsis.exe'
+          if ((Get-Item $exe).VersionInfo.FileVersion -ne '3.0.0.3600') { throw 'Wrong host version' }
+          $env:OPSIS_APPDATA = Join-Path $env:RUNNER_TEMP 'chron-abi-host'
+          $env:OPSIS_E2E = '1'
+          $plugins = Join-Path $env:OPSIS_APPDATA 'plugins'
+          $chron = Join-Path $plugins 'Chronikologio'
+          New-Item -ItemType Directory -Force $plugins | Out-Null
+          Expand-Archive -LiteralPath $zip -DestinationPath $chron
+          $entry = @(Get-ChildItem $chron -Recurse -File -Filter Chronikologio.OpsisPlugin.dll)
+          if ($entry.Count -ne 1 -or $entry[0].Directory.FullName -ne $chron) { throw 'Unexpected candidate layout' }
+          $uiHash = (Get-FileHash (Join-Path $root 'Opsis.UI.dll') -Algorithm SHA256).Hash
+          if ((Get-FileHash (Join-Path $chron 'Opsis.UI.dll') -Algorithm SHA256).Hash -ne $uiHash) { throw 'Candidate UI bytes mismatch' }
+          $crawler = Join-Path $env:RUNNER_TEMP 'Crawler-0.31.0.exe'
+          Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/gs-applabs/OpsisNewsCrawler/releases/download/v0.31.0/OpsisNewsCrawler-Setup.exe' -OutFile $crawler -TimeoutSec 300
+          if ((Get-FileHash $crawler -Algorithm SHA256).Hash.ToLowerInvariant() -ne '4718cb73af484d9728e9dfe63a2d240fa1745858cad998c85fdcf660d3cf71e3') { throw 'Released Crawler hash mismatch' }
+          $argsList = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /MODE=integrated /PLUGINROOT="' + $plugins + '" /DEPS=none /LOG="' + (Join-Path $e 'crawler-install.log') + '"'
+          $p = Start-Process $crawler -ArgumentList $argsList -PassThru
+          if (!$p.WaitForExit(180000)) { Stop-Process -Id $p.Id -Force; throw 'Crawler setup timeout' }
+          if ($p.ExitCode -ne 0) { throw 'Crawler setup failed' }
+          $dir = Join-Path $plugins 'Opsis - Desktop Customization'
+          foreach ($shared in 'Opsis.UI.dll','OpsisNewsCrawler.Plugin.Abstractions.dll') {
+            if ((Get-FileHash (Join-Path $root $shared)).Hash -ne (Get-FileHash (Join-Path $dir $shared)).Hash) { throw "Crawler shared DLL mismatch: $shared" }
+          }
+          $p = Start-Process $exe -ArgumentList ('--test-plugin-widget "' + $e + '"') -PassThru
+          if (!$p.WaitForExit(150000)) { Stop-Process -Id $p.Id -Force; throw 'Host smoke timeout' }
+          if ($p.ExitCode -ne 0) { throw "Host exit $($p.ExitCode)" }
+          $summary = Get-Content (Join-Path $e 'plugin-widget.txt') -Raw
+          foreach ($pattern in 'replaced=True','feeds=san-simera','pluginDlls=.*chronikologio@1\.0\.0\.0','pluginDlls=.*\.opsisnewscrawler@1\.0\.0\.0') {
+            if ($summary -notmatch $pattern) { throw "Missing runtime evidence: $pattern" }
+          }
+          $log = Join-Path $env:OPSIS_APPDATA 'plugins.log'
+          Copy-Item $log (Join-Path $e 'plugins.log')
+          if (Select-String $log -Pattern 'Failed to load|failed to start|MissingMethodException|ReflectionTypeLoadException|FileLoadException' -Quiet) { throw 'Host plugin load error' }
+          [ordered]@{packageSha256=$hash;candidateSource=$env:GITHUB_SHA;hostSource=$env:HOST_REF;uiSha256=$uiHash;crawler='released 0.31.0 installer';runtime='pass';publishedReleaseChanged=$false} | ConvertTo-Json | Set-Content (Join-Path $e 'result.json') -Encoding utf8
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Chronikologio-1.2.2-installer-diagnostics
+          path: installer-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Chronikologio-host-diagnostics
+          path: host-evidence/
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Chronikologio-1.2.2-verified-release-candidate
+          path: |
+            Chronikologio-Plugin.zip
+            Chronikologio-Plugin.zip.sha256
+            abi-evidence.json
+            Output/ChronikologioSetup.exe
+            Output/ChronikologioSetup.exe.sha256
+          if-no-files-found: error
+          retention-days: 30
