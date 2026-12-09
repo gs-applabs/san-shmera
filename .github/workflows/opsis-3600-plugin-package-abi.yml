@@ -1,7 +1,7 @@
 name: Chronikologio exact plugin package ABI
 on:
   push:
-    branches: ['fix/opsis-3600-plugin-package-abi', 'feat/wpf-heritage-shell', 'giga3/genealogy-graph']
+    branches: ['fix/opsis-3600-plugin-package-abi', 'feat/wpf-heritage-shell', 'giga3/genealogy-graph', 'qa/opsis-3600-exact-chronikologio-package']
   pull_request:
     branches: ['feat/wpf-heritage-shell', 'feat/retain-cultural-data']
 permissions:
@@ -18,7 +18,7 @@ jobs:
         with:
           dotnet-version: '11.0.x'
       - name: Test, publish and verify actual candidate ZIP
-        shell: pwsh
+        shell: powershell
         run: |
           dotnet test tests/Chronikologio.Plugin.Tests/Chronikologio.Plugin.Tests.csproj -c Release -m:1
           if($LASTEXITCODE -ne 0){throw 'Plugin tests failed'}
