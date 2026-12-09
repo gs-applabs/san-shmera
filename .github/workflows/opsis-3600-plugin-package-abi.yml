@@ -1,0 +1,35 @@
+name: Chronikologio exact plugin package ABI
+on:
+  push:
+    branches: ['fix/r3-published-1.2.1-plugin-abi']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Test, publish and verify actual candidate ZIP
+        shell: powershell
+        run: |
+          dotnet test tests/Chronikologio.Plugin.Tests/Chronikologio.Plugin.Tests.csproj -c Release -m:1
+          if($LASTEXITCODE -ne 0){throw 'Plugin tests failed'}
+          dotnet publish src/Chronikologio.OpsisPlugin/Chronikologio.OpsisPlugin.csproj -c Release -o candidate -m:1
+          if($LASTEXITCODE -ne 0){throw 'Plugin publish failed'}
+          Compress-Archive -Path candidate/* -DestinationPath Chronikologio-Plugin.zip
+          if (!(Test-Path -LiteralPath Chronikologio-Plugin.zip)) { throw 'Candidate ZIP missing' }
+          & ./tools/check-plugin-package-abi.ps1 -Package Chronikologio-Plugin-candidate.zip | Tee-Object -FilePath abi-evidence.json
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Chronikologio-plugin-ABI-verified-candidate
+          path: |
+            Chronikologio-Plugin-candidate.zip
+            abi-evidence.json
+          retention-days: 30
