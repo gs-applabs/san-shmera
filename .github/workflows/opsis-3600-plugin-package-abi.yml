@@ -24,12 +24,13 @@ jobs:
           if($LASTEXITCODE -ne 0){throw 'Plugin publish failed'}
           Compress-Archive -Path candidate/* -DestinationPath Chronikologio-Plugin.zip
           if (!(Test-Path -LiteralPath Chronikologio-Plugin.zip)) { throw 'Candidate ZIP missing' }
-          & ./tools/check-plugin-package-abi.ps1 -Package Chronikologio-Plugin-candidate.zip | Tee-Object -FilePath abi-evidence.json
+          & ./tools/check-plugin-package-abi.ps1 -Package Chronikologio-Plugin.zip | Tee-Object -FilePath abi-evidence.json
       - uses: actions/upload-artifact@v4
         if: success()
         with:
           name: Chronikologio-plugin-ABI-verified-candidate
           path: |
-            Chronikologio-Plugin-candidate.zip
+            Chronikologio-Plugin.zip
             abi-evidence.json
+          if-no-files-found: error
           retention-days: 30
