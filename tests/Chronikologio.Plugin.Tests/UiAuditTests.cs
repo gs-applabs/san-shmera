@@ -180,10 +180,13 @@ public class UiAuditTests : IDisposable
     [Fact]
     public void DarkThemeUsesDarkBackgroundsInEveryLayout()
     {
-        ChronikologioTheme.Set("dark");
+        // MainWindow restores the persisted theme on startup; don't accidentally test the runner's system theme.
+        new UiSettings { Theme = "dark" }.Save(_settings);
         foreach (var layout in new[] { "day" })
         {
             using var window = Open(1100, 700);
+            Assert.Equal("dark", ChronikologioTheme.Name);
+            Assert.True(ChronikologioTheme.IsDark);
             window.PerformLayout();
             foreach (var c in All(window).Where(Shown).OfType<ScrollableControl>().Where(s => s.BackColor.A == 255))
                 Assert.True(Luminance(c.BackColor) < 0.25, $"{layout}: {Name(c)} has a light background {c.BackColor} in the dark theme");
