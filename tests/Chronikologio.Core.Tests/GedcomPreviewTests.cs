@@ -54,6 +54,27 @@ public sealed class GedcomPreviewTests
         Assert.Empty(doc.Generations("@missing@",true));
     }
     [Fact]
+    public void GraphContainsOnlyExplicitEdgesAndBoundsDisplayWithoutLosingCounts()
+    {
+        var doc=GedcomPreview.Parse(Header+Data);
+        var graph=GenealogyGraph.Build(doc,"@I3@",true,1,2);
+        Assert.Equal(2,graph.Nodes.Count);
+        Assert.Equal(3,graph.ReachablePeople);
+        Assert.Equal(1,graph.OmittedPeople);
+        Assert.Equal("@I3@",graph.Nodes[0].Person.Id);
+        var edge=Assert.Single(graph.Edges);
+        Assert.Equal("@I1@",edge.ParentId);
+        Assert.Equal("@I3@",edge.ChildId);
+        var full=GenealogyGraph.Build(doc,"@I3@",true);
+        Assert.Equal(2,full.Edges.Count);
+        Assert.Equal(0,full.OmittedPeople);
+        Assert.DoesNotContain(full.Edges,e=>e.ParentId=="@I1@"&&e.ChildId=="@I2@");
+        Assert.Throws<ArgumentOutOfRangeException>(()=>GenealogyGraph.Build(doc,"@I3@",true,5));
+        Assert.Throws<ArgumentException>(()=>GenealogyGraph.Build(doc,"@missing@",true));
+        var empty=GenealogyGraph.Build(doc,"@I3@",false);
+        Assert.Single(empty.Nodes);Assert.Empty(empty.Edges);
+    }
+    [Fact]
     public void RejectsCyclesAcrossFamilies()
     {
         var cyclic=Data.Replace("0 TRLR","0 @F2@ FAM\n1 HUSB @I3@\n1 CHIL @I1@\n0 TRLR");

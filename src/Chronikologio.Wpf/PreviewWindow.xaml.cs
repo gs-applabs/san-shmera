@@ -563,8 +563,37 @@ public partial class PreviewWindow : Window,IDisposable
         if(peer is null||peer.GetAutomationId()!=id||peer.GetName()!=name||peer.GetPattern(pattern) is null)
             throw new Exception("Accessibility peer contract failed: "+id);
     }
+    private static void VerifySharedWpfScope()
+    {
+        var owner = new Grid();
+        var original = owner.Resources;
+        using var scope = new ThemeScope(owner, "heritage-dark");
+        if (original.MergedDictionaries.Count != 1) throw new Exception("Initial theme scope missing.");
+        var replacement = new ResourceDictionary { ["HostMarker"] = "retained" };
+        owner.Resources = replacement;
+        scope.Apply("heritage-light");
+        scope.Apply("heritage-dark");
+        if (original.MergedDictionaries.Count != 0 || replacement.MergedDictionaries.Count != 1 ||
+            !Equals(replacement["HostMarker"], "retained")) throw new Exception("Theme scope replacement failed.");
+        var toggle = new System.Windows.Controls.Primitives.ToggleButton
+        {
+            Content = "_Toggle", Style = (Style)owner.FindResource("OpsisWpfToggle"),
+            HorizontalContentAlignment = HorizontalAlignment.Right, VerticalContentAlignment = VerticalAlignment.Bottom
+        };
+        owner.Children.Add(toggle);
+        owner.Measure(new Size(400, 100)); owner.Arrange(new Rect(0, 0, 400, 100));
+        toggle.ApplyTemplate();
+        if (toggle.Template.FindName("ToggleContent", toggle) is not ContentPresenter label ||
+            label.HorizontalAlignment != HorizontalAlignment.Right || label.VerticalAlignment != VerticalAlignment.Bottom ||
+            !label.RecognizesAccessKey) throw new Exception("Shared toggle content alignment failed.");
+        scope.Dispose();
+        if (replacement.MergedDictionaries.Count != 0 || !Equals(replacement["HostMarker"], "retained"))
+            throw new Exception("Theme scope disposal failed.");
+    }
+
     public void RunSmoke()
     {
+        VerifySharedWpfScope();
         _model.SetDate(new DateOnly(2026,3,25));
         if(_model.Records.Count==0)throw new Exception("No records on fixture date.");
         _model.SelectSection.Execute("event");

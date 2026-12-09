@@ -1,7 +1,7 @@
 name: 2.0.0 final candidate and draft release
 on:
   push:
-    branches: ['release/2.0.0']
+    branches: ['release/2.0.0', 'integration/2.0.0-r3-next15']
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
           jq -e --arg sha "$GITHUB_SHA" '.isDraft and .tagName == "v2.0.0" and .targetCommitish == $sha and (.assets | length) == 0' draft.json
           cat draft.json
   candidate:
-    if: github.ref == 'refs/heads/release/2.0.0'
+    if: github.ref == 'refs/heads/release/2.0.0' || github.ref == 'refs/heads/integration/2.0.0-r3-next15'
     runs-on: windows-latest
     timeout-minutes: 55
     steps:
@@ -79,11 +79,17 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Core failed' }
           dotnet test tests/Chronikologio.Plugin.Tests -c Release -m:1
           if ($LASTEXITCODE -ne 0) { throw 'Plugin failed' }
+      - name: Verify canonical shared WPF package
+        shell: powershell
+        run: |
+          $dll = 'src/Chronikologio.Wpf/libs/Opsis.UI.Wpf.dll'
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne '12A60D9DD46D019BD58B94A79ABC26E16524AD84F10E5371D4FA015CDA51DB70') { throw 'Wrong shared WPF bytes' }
       - name: Publish internal WPF candidate with actual Hybrid-31
         shell: pwsh
         run: |
           dotnet publish src/Chronikologio.Wpf -c Release -r win-x64 --self-contained false -o dist-wpf/app
           if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
+          if ((Get-FileHash dist-wpf/app/Opsis.UI.Wpf.dll -Algorithm SHA256).Hash -ne '12A60D9DD46D019BD58B94A79ABC26E16524AD84F10E5371D4FA015CDA51DB70') { throw 'Published WPF bytes differ' }
           if (Test-Path dist-wpf/app/data) { throw 'Unexpected pre-existing publish data' }
           Copy-Item source-staging/hybrid-31/data dist-wpf/app/data -Recurse
           $env:CHRON_HYBRID_ROOT=(Resolve-Path dist-wpf/app/data).Path
