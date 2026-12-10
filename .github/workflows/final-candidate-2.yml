@@ -1,7 +1,7 @@
 name: 2.0.0 final candidate and draft release
 on:
   push:
-    branches: ['release/2.0.0', 'integration/2.0.0-r3-next15']
+    branches: ['release/2.0.0', 'integration/2.0.0-r3-next15', 'release/2.0.0-opsis-3620']
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,7 +41,7 @@ jobs:
           jq -e --arg sha "$GITHUB_SHA" '.isDraft and .tagName == "v2.0.0" and .targetCommitish == $sha and (.assets | length) == 0' draft.json
           cat draft.json
   candidate:
-    if: github.ref == 'refs/heads/release/2.0.0' || github.ref == 'refs/heads/integration/2.0.0-r3-next15'
+    if: github.ref == 'refs/heads/release/2.0.0' || github.ref == 'refs/heads/integration/2.0.0-r3-next15' || github.ref == 'refs/heads/release/2.0.0-opsis-3620'
     runs-on: windows-latest
     timeout-minutes: 55
     steps:

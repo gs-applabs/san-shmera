@@ -1,5 +1,7 @@
-name: OPSIS 3.0 RC packed plugin gate
+name: OPSIS 3.0.0.3620 packed plugin gate
 on:
+  push:
+    branches: ['release/2.0.0-opsis-3620']
   pull_request:
     paths:
       - '.github/workflows/opsis-rc-packed.yml'
@@ -21,8 +23,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: gs-applabs/Opsis
-          # Actual unified 3.0 RC from PR #18/#20, pinned for reproducible results.
-          ref: 29364bced92e610e8190fe3bc19e892617f461a1
+          # Released OPSIS 3.0.0.3620 (tag v3.0.0.3620), pinned for reproducible results.
+          ref: d2212b7f6981036c1c9a10d5cde0ae3b53debef1
           path: _opsis-rc
           persist-credentials: false
       - uses: actions/setup-dotnet@v4
