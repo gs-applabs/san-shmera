@@ -79,7 +79,7 @@ public static partial class GedcomPreview
         var people=new List<Person>();var families=new List<Family>();var ids=new HashSet<string>(StringComparer.Ordinal);
         var parent=new List<string>();var child=new List<string>();
         string type="",id="",name="",birth="",death="",eventTag="",headerTag="",version="",charset="";
-        bool head=false,trailer=false,versionSeen=false,charsetSeen=false;int prior=-1,ignored=0,relationships=0;
+        bool head=false,trailer=false,versionSeen=false,charsetSeen=false,husbandSeen=false,wifeSeen=false;int prior=-1,ignored=0,relationships=0;
         void Flush()
         {
             if(type=="INDI")
@@ -99,7 +99,7 @@ public static partial class GedcomPreview
                 relationships+=count;
                 families.Add(new(id,Array.AsReadOnly(parent.ToArray()),Array.AsReadOnly(child.ToArray())));
             }
-            name=birth=death=eventTag="";parent.Clear();child.Clear();
+            name=birth=death=eventTag="";parent.Clear();child.Clear();husbandSeen=wifeSeen=false;
         }
         using var reader=new StringReader(text);
         while(reader.ReadLine() is string line)
@@ -157,6 +157,10 @@ public static partial class GedcomPreview
             else if(type=="FAM"&&level==1&&tag is "HUSB" or "WIFE" or "CHIL")
             {
                 if(!PointerPattern().IsMatch(value))throw new InvalidDataException("Invalid family pointer.");
+                // The supported GEDCOM subset has one HUSB and one WIFE slot per family.
+                // Two distinct pointers in the same slot are ambiguous, not a second role.
+                if(tag=="HUSB"){if(husbandSeen)throw new InvalidDataException("Duplicate HUSB role.");husbandSeen=true;}
+                if(tag=="WIFE"){if(wifeSeen)throw new InvalidDataException("Duplicate WIFE role.");wifeSeen=true;}
                 var list=tag=="CHIL"?child:parent;
                 if(list.Count>=MaxPeople)throw new InvalidDataException("Too many family members.");
                 list.Add(value);

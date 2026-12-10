@@ -97,6 +97,15 @@ public sealed class GedcomPreviewTests
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("0 TRLR","")));
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("1 CHIL @I3@","1 CHIL @I1@")));
     }
+    [Theory]
+    [InlineData("HUSB")]
+    [InlineData("WIFE")]
+    public void RejectsDuplicateFamilyRoleEvenForDistinctPeople(string role)
+    {
+        var fixture=Data.Replace("1 HUSB @I1@\n1 WIFE @I2@", "1 "+role+" @I1@\n1 "+role+" @I2@");
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+fixture));
+    }
+
     [Fact]
     public void RepeatedFamilyMembershipCannotExpandUnboundedGraph()
     {
