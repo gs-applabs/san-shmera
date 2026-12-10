@@ -100,7 +100,10 @@ public static class FeedExchange
             Directory.CreateDirectory(dir);
             temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             using (var stream = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
                 stream.Write(bytes);
+                stream.Flush(flushToDisk: true);
+            }
             File.Move(temp, path, overwrite: true);
             return FeedWriteResult.Written;
         }
