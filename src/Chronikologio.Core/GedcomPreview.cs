@@ -123,7 +123,7 @@ public static partial class GedcomPreview
                 if(tag=="HEAD")throw new InvalidDataException("Duplicate GEDCOM HEAD.");
                 if(tag=="TRLR"){if(xref!=""||value!="")throw new InvalidDataException("Invalid trailer.");trailer=true;continue;}
                 if(xref.Length>0&&!ids.Add(xref))throw new InvalidDataException("Duplicate GEDCOM ID.");
-                if(tag is "INDI" or "FAM"&&xref.Length==0)throw new InvalidDataException("Missing GEDCOM ID.");
+                if(tag is "INDI" or "FAM" && (xref.Length==0 || value.Length!=0))throw new InvalidDataException("Invalid GEDCOM record header.");
                 if(tag is not ("INDI" or "FAM"))ignored++;
                 continue;
             }

@@ -74,6 +74,14 @@ public sealed class GedcomPreviewTests
         var empty=GenealogyGraph.Build(doc,"@I3@",false);
         Assert.Single(empty.Nodes);Assert.Empty(empty.Edges);
     }
+    [Theory]
+    [InlineData("0 @I1@ INDI","0 @I1@ INDI unexpected")]
+    [InlineData("0 @F1@ FAM","0 @F1@ FAM unexpected")]
+    public void RejectsUnexpectedRecordHeaderValues(string original,string replacement)
+    {
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace(original,replacement)));
+    }
+
     [Fact]
     public void RejectsCyclesAcrossFamilies()
     {
