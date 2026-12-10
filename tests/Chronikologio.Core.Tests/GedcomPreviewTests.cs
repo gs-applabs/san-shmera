@@ -97,4 +97,18 @@ public sealed class GedcomPreviewTests
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("0 TRLR","")));
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("1 CHIL @I3@","1 CHIL @I1@")));
     }
+    [Fact]
+    public void RepeatedFamilyMembershipCannotExpandUnboundedGraph()
+    {
+        var fixture=new System.Text.StringBuilder(Header);
+        fixture.Append("0 @P@ INDI\n");
+        for(int i=0;i<100;i++)fixture.Append($"0 @C{i}@ INDI\n");
+        for(int f=0;f<300;f++)
+        {
+            fixture.Append($"0 @F{f}@ FAM\n1 HUSB @P@\n");
+            for(int i=0;i<100;i++)fixture.Append($"1 CHIL @C{i}@\n");
+        }
+        fixture.Append("0 TRLR\n");
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(fixture.ToString()));
+    }
 }

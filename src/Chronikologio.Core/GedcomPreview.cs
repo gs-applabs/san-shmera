@@ -7,7 +7,7 @@ namespace Chronikologio.Core;
 /// network, executable content, identity inference or public feed. Dates remain literal.</summary>
 public static partial class GedcomPreview
 {
-    public const int MaxBytes=8*1024*1024, MaxPeople=10000, MaxFamilies=10000;
+    public const int MaxBytes=8*1024*1024, MaxPeople=10000, MaxFamilies=10000, MaxRelationships=50000;
     public sealed record Person(string Id,string Name,string Birth,string Death)
     {
         // Explicit private record identifier distinguishes homonyms; no inferred identity.
@@ -31,13 +31,13 @@ public static partial class GedcomPreview
         {
             var people=People.ToDictionary(p=>p.Id,StringComparer.Ordinal);
             if(!people.ContainsKey(id))return Array.Empty<GenerationMember>();
-            var edges=new Dictionary<string,List<string>>(StringComparer.Ordinal);
+            var edges=new Dictionary<string,HashSet<string>>(StringComparer.Ordinal);
             foreach(var family in Families)
                 foreach(var parent in family.Parents)
                     foreach(var child in family.Children)
                     {
                         var from=ancestors?child:parent;var to=ancestors?parent:child;
-                        if(!edges.TryGetValue(from,out var list))edges[from]=list=new();
+                        if(!edges.TryGetValue(from,out var list))edges[from]=list=new(StringComparer.Ordinal);
                         list.Add(to);
                     }
             var seen=new HashSet<string>(StringComparer.Ordinal){id};
@@ -79,7 +79,7 @@ public static partial class GedcomPreview
         var people=new List<Person>();var families=new List<Family>();var ids=new HashSet<string>(StringComparer.Ordinal);
         var parent=new List<string>();var child=new List<string>();
         string type="",id="",name="",birth="",death="",eventTag="",headerTag="",version="",charset="";
-        bool head=false,trailer=false,versionSeen=false,charsetSeen=false;int prior=-1,ignored=0;
+        bool head=false,trailer=false,versionSeen=false,charsetSeen=false;int prior=-1,ignored=0,relationships=0;
         void Flush()
         {
             if(type=="INDI")
@@ -92,6 +92,11 @@ public static partial class GedcomPreview
                 if(families.Count>=MaxFamilies)throw new InvalidDataException("Too many families.");
                 if(parent.Count>2||parent.Distinct().Count()!=parent.Count||child.Distinct().Count()!=child.Count||parent.Intersect(child).Any())
                     throw new InvalidDataException("Invalid family relationships.");
+                // Bound explicit edge expansion before constructing graph indexes.
+                // Parents without children also consume membership budget.
+                int count=parent.Count+child.Count+parent.Count*child.Count;
+                if(count>MaxRelationships-relationships)throw new InvalidDataException("Too many family relationships.");
+                relationships+=count;
                 families.Add(new(id,Array.AsReadOnly(parent.ToArray()),Array.AsReadOnly(child.ToArray())));
             }
             name=birth=death=eventTag="";parent.Clear();child.Clear();
