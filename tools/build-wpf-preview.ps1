@@ -19,8 +19,11 @@ $iscc = @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x8
     ForEach-Object { Join-Path $_.FullName 'ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
 if (!$iscc) { throw 'Inno Setup compiler not found' }
 [xml]$project = Get-Content 'src/Chronikologio.Wpf/Chronikologio.Wpf.csproj' -Raw
-$version = [string]$project.Project.PropertyGroup.Version
-$fileVersion = [string]$project.Project.PropertyGroup.FileVersion
+$versionNodes = @($project.SelectNodes('/Project/PropertyGroup/Version'))
+$fileVersionNodes = @($project.SelectNodes('/Project/PropertyGroup/FileVersion'))
+if ($versionNodes.Count -ne 1 -or $fileVersionNodes.Count -ne 1) { throw 'Expected exactly one Heritage version and file version' }
+$version = $versionNodes[0].InnerText
+$fileVersion = $fileVersionNodes[0].InnerText
 if ($version -notmatch '^\d+\.\d+\.\d+(-(alpha|beta|rc)\.[1-9]\d*)?$' -or $fileVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Invalid Heritage version properties' }
 $publishedVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $dest 'Chronikologio.Wpf.Preview.dll'))
 if ($publishedVersion.FileVersion -ne $fileVersion -or (($publishedVersion.ProductVersion -split '\+')[0] -ne $version)) { throw 'Published assembly does not match project version' }

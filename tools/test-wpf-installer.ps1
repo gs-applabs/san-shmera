@@ -18,8 +18,11 @@ New-Item -ItemType Directory -Force $settingsRoot | Out-Null
 '{"Language":"el","Region":"gr","Theme":"heritage-dark","Motion":false,"ShowImages":true,"Width":850,"Height":620,"Maximized":false}' | Set-Content $settings -Encoding utf8
 $settingsHash = (Get-FileHash $settings).Hash
 [xml]$project = Get-Content 'src/Chronikologio.Wpf/Chronikologio.Wpf.csproj' -Raw
-$version = [string]$project.Project.PropertyGroup.Version
-$fileVersion = [string]$project.Project.PropertyGroup.FileVersion
+$versionNodes = @($project.SelectNodes('/Project/PropertyGroup/Version'))
+$fileVersionNodes = @($project.SelectNodes('/Project/PropertyGroup/FileVersion'))
+if ($versionNodes.Count -ne 1 -or $fileVersionNodes.Count -ne 1) { throw 'Expected exactly one Heritage version and file version' }
+$version = $versionNodes[0].InnerText
+$fileVersion = $fileVersionNodes[0].InnerText
 $privateFixture = Join-Path $settingsRoot 'personal-calendar.json'
 $privateBackup = if (Test-Path $privateFixture) { [IO.File]::ReadAllBytes($privateFixture) } else { $null }
 # Test byte-for-byte retention of an isolated private calendar, without importing any real data.

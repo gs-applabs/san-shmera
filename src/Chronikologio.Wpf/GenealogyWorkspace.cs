@@ -18,18 +18,19 @@ internal sealed class GenealogyWorkspace : UserControl
     private readonly Stack<string> _back=new();
     private readonly CataloguePager _pager;
     private GedcomPreview.Person[] _matches=[];
-    private readonly Button _backButton=new(),_ancestors,_descendants;
+    private readonly Button _backButton=new(),_ancestors,_descendants,_diagram;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public GenealogyWorkspace()
     {
         _pager=new CataloguePager(()=>RenderPage());
         _ancestors=Button(T("Πρόγονοι","Ancestors"),()=>ShowGenerations(true));
         _descendants=Button(T("Απόγονοι","Descendants"),()=>ShowGenerations(false));
-        _ancestors.IsEnabled=_descendants.IsEnabled=false;
+        _diagram=Button(T("Γενεαλογικό διάγραμμα","Family diagram"),ShowDiagram,true);
+        _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=false;
         _backButton.Content=T("Προηγούμενο πρόσωπο","Previous person");_backButton.IsEnabled=false;_backButton.SetResourceReference(StyleProperty,"OpsisWpfButton");_backButton.Click+=(_,_)=>GoBack();
         var page=Page(T("Ιδιωτική γενεαλογία","Private genealogy"),
             T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Δεν αποθηκεύονται, δεν δημοσιεύονται και δεν φορτώνονται συνημμένα.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No persistence, public feed or attachment loading."),
-            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants),_pager.View,_status);
+            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram),_pager.View,_status);
         _people.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);_people.SelectionChanged+=(_,_)=>Detail();
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
@@ -60,7 +61,7 @@ internal sealed class GenealogyWorkspace : UserControl
     private void Detail()
     {
         _relations.Children.Clear();
-        _ancestors.IsEnabled=_descendants.IsEnabled=_document is not null&&_people.SelectedItem is GedcomPreview.Person;
+        _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_document is not null&&_people.SelectedItem is GedcomPreview.Person;
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person p){_detail.Text="";return;}
         // Resolve each relationship only once per selection; retain full lists for the chooser.
         var parents=_document.ParentsOf(p.Id);
@@ -102,6 +103,16 @@ internal sealed class GenealogyWorkspace : UserControl
         var page=Page(title,$"{people.Count}",Row(Button(T("Μετάβαση","Go to person"),OpenSelected,true),Button(T("Κλείσιμο","Close"),w.Close)));
         page.Children.Add(list);w.Content=new Border{Padding=new Thickness(16),Child=page};w.ShowDialog();
     }
+    private void ShowDiagram()
+    {
+        if(_document is null||_people.SelectedItem is not GedcomPreview.Person selected)return;
+        var window=new Window{Title=T("Γενεαλογικό διάγραμμα","Family diagram"),Width=1050,Height=700,MinWidth=480,MinHeight=400};
+        DialogChrome.Attach(window,Window.GetWindow(this));
+        var graph=new GenealogyGraphView(_document,selected.Id,id=>{window.Close();Navigate(id);});
+        window.Content=new Border{Padding=new Thickness(16),Child=graph};
+        window.Closed+=(_,_)=>window.Content=null;
+        window.ShowDialog();
+    }
     private void ShowGenerations(bool ancestors)
     {
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person selected)return;
@@ -140,12 +151,15 @@ internal sealed class GenealogyWorkspace : UserControl
         _backButton.IsEnabled=_back.Count>0;
     }
     private void GoBack(){if(_back.TryPop(out var id))Navigate(id,false);_backButton.IsEnabled=_back.Count>0;}
-    private void Clear(){_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
+    private void Clear(){_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()
     {
         _document=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Fictional /Fixture/\n0 @I2@ INDI\n1 NAME Child /Fixture/\n0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR\n");
         Refresh();if(!_ancestors.IsEnabled||!_descendants.IsEnabled||_document.Generations("@I1@",false).Count!=1)throw new Exception("Genealogy generation actions failed.");if(_people.Items.Count!=2||!_detail.Text.Contains("Child"))throw new Exception("Genealogy preview failed.");
+        string? opened=null;
+        var diagram=new GenealogyGraphView(_document,"@I1@",id=>opened=id);
+        diagram.RunSmoke();if(!_diagram.IsEnabled||opened!="@I2@")throw new Exception("Genealogy diagram navigation failed.");
         _search.Text="Child";Refresh();if(_people.Items.Count!=1||!_detail.Text.Contains("Fictional"))throw new Exception("Genealogy search failed.");
         _search.Text="";Refresh();
         Navigate("@I2@");if((_people.SelectedItem as GedcomPreview.Person)?.Id!="@I2@")throw new Exception("Relationship navigation failed.");
@@ -157,6 +171,6 @@ internal sealed class GenealogyWorkspace : UserControl
         Navigate("@I205@");if(_pager.Offset!=200||_people.Items.Count!=5||(_people.SelectedItem as GedcomPreview.Person)?.Id!="@I205@")throw new Exception("Genealogy cross-page navigation failed.");
         GoBack();if(_pager.Offset!=0||(_people.SelectedItem as GedcomPreview.Person)?.Id!="@I1@")throw new Exception("Genealogy cross-page back failed.");
         _pager.NextForSmoke();if(_pager.Offset!=100||_people.Items.Count!=100)throw new Exception("Genealogy next page failed.");
-        Clear();if(_document is not null||_people.Items.Count!=0||_relations.Children.Count!=0||_detail.Text.Length!=0||_ancestors.IsEnabled||_descendants.IsEnabled)throw new Exception("Private genealogy clear failed.");
+        Clear();if(_document is not null||_people.Items.Count!=0||_relations.Children.Count!=0||_detail.Text.Length!=0||_ancestors.IsEnabled||_descendants.IsEnabled||_diagram.IsEnabled)throw new Exception("Private genealogy clear failed.");
     }
 }
