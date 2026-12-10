@@ -29,9 +29,27 @@ public sealed class IcsArchive
     {
         if((File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)throw new InvalidDataException("Archive links are not allowed.");
     }
+    // The local archive owns a single ordinary directory tree. Inspect existing
+    // ancestors before creating anything; a junction above the leaf is unsafe too.
+    private void RejectLinkedRoot()
+    {
+        for(string? path=_root;path!=null;path=Path.GetDirectoryName(path))
+        {
+            try
+            {
+                var attributes=File.GetAttributes(path);
+                if((attributes&FileAttributes.ReparsePoint)!=0||(attributes&FileAttributes.Directory)==0)
+                    throw new InvalidDataException("Archive directory or ancestor is not an ordinary directory.");
+            }
+            catch(FileNotFoundException){}
+            catch(DirectoryNotFoundException){}
+        }
+    }
     private void EnsureRoot()
     {
-        Directory.CreateDirectory(_root);RejectLink(_root);
+        RejectLinkedRoot();
+        Directory.CreateDirectory(_root);
+        RejectLinkedRoot();
     }
     private static byte[] ReadBytes(string path)
     {
@@ -55,7 +73,8 @@ public sealed class IcsArchive
     {
         EnsureRoot();
         var path=Path.Combine(_root,"archive.lock");
-        if(File.Exists(path))RejectLink(path);
+        // A dangling link is not an absent lock file.
+        try{RejectLink(path);}catch(FileNotFoundException){}
         return new FileStream(path,FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);
     }
     private void CheckCombined()

@@ -173,4 +173,28 @@ public sealed class IcsArchiveTests:IDisposable
         Assert.Equal(entry,Assert.Single(reopened.List()));
         Assert.False(reopened.HasPendingCombinedBackup);
     }
+    [Fact]
+    public void ArchiveRejectsLinkedAncestorBeforeCreatingPrivateDirectory()
+    {
+        var actual=Path.Combine(_root,"actual");
+        var link=Path.Combine(_root,"alias");
+        Directory.CreateDirectory(actual);
+        try
+        {
+            if(OperatingSystem.IsWindows())
+            {
+                var start=new System.Diagnostics.ProcessStartInfo("cmd.exe"){UseShellExecute=false,CreateNoWindow=true};
+                start.ArgumentList.Add("/d");start.ArgumentList.Add("/c");start.ArgumentList.Add("mklink");
+                start.ArgumentList.Add("/J");start.ArgumentList.Add(link);start.ArgumentList.Add(actual);
+                using var process=System.Diagnostics.Process.Start(start)!;
+                Assert.True(process.WaitForExit(10000));Assert.Equal(0,process.ExitCode);
+            }
+            else Directory.CreateSymbolicLink(link,actual);
+            var archive=new IcsArchive(Path.Combine(link,"private"));
+            var date=new DateOnly(2026,3,25);
+            Assert.Throws<InvalidDataException>(()=>archive.Import(Source(),date,date));
+            Assert.False(Directory.Exists(Path.Combine(actual,"private")));
+        }
+        finally{if(Directory.Exists(link))Directory.Delete(link);}
+    }
 }
