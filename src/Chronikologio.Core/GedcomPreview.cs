@@ -14,7 +14,7 @@ public static partial class GedcomPreview
         public string DisplayLabel=>string.IsNullOrWhiteSpace(Name)?Id:$"{Name} ({Id})";
     }
     public sealed record Family(string Id,IReadOnlyList<string> Parents,IReadOnlyList<string> Children);
-    public enum SearchField { NameOrId, Birth, Death, All }
+    public enum SearchField { NameOrId, Birth, Death, All, FamilyId }
     public sealed record Document(IReadOnlyList<Person> People,IReadOnlyList<Family> Families,int IgnoredLines)
     {
         // Search only explicit GEDCOM text; dates are never parsed, normalized
@@ -25,6 +25,8 @@ public static partial class GedcomPreview
             if(query.Length>250)throw new ArgumentException("Search exceeds length limit.");
             if(!Enum.IsDefined(field))throw new ArgumentOutOfRangeException(nameof(field));
             if(query.Length==0)return People.ToArray();
+            if(field==SearchField.FamilyId)
+                return Resolve(Families.Where(f=>f.Id==query).SelectMany(f=>f.Parents.Concat(f.Children))).ToArray();
             var compare=culture.CompareInfo;
             const System.Globalization.CompareOptions options=System.Globalization.CompareOptions.IgnoreCase|System.Globalization.CompareOptions.IgnoreNonSpace;
             bool Contains(string value)=>compare.IndexOf(value,query,options)>=0;

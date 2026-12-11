@@ -29,7 +29,7 @@ internal sealed class GenealogyWorkspace : UserControl
         _diagram=Button(T("Γενεαλογικό διάγραμμα","Family diagram"),ShowDiagram,true);
         _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=false;
         _backButton.Content=T("Προηγούμενο πρόσωπο","Previous person");_backButton.IsEnabled=false;_backButton.SetResourceReference(StyleProperty,"OpsisWpfButton");_backButton.Click+=(_,_)=>GoBack();
-        _searchField.ItemsSource=new[]{T("Όνομα / ID","Name / ID"),T("Γέννηση","Birth"),T("Θάνατος","Death"),T("Όλα τα πεδία","All fields")};
+        _searchField.ItemsSource=new[]{T("Όνομα / ID","Name / ID"),T("Γέννηση","Birth"),T("Θάνατος","Death"),T("Όλα τα πεδία","All fields"),T("ID οικογένειας","Family ID")};
         _searchField.SelectedIndex=0;
         System.Windows.Automation.AutomationProperties.SetName(_searchField,T("Πεδίο αναζήτησης","Search field"));
         _searchField.SelectionChanged+=(_,_)=>Refresh();

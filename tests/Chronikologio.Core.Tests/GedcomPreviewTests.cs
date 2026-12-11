@@ -20,6 +20,18 @@ public sealed class GedcomPreviewTests
     }
 
     [Fact]
+    public void FamilySearchReturnsOnlyExplicitMembersOfExactId()
+    {
+        var fixture=Data.Replace("0 @F1@ FAM","0 @I4@ INDI\n0 @F1@ FAM");
+        var doc=GedcomPreview.Parse(Header+fixture);
+        var culture=System.Globalization.CultureInfo.GetCultureInfo("el-GR");
+        Assert.Equal(new[]{"@I1@","@I2@","@I3@"},doc.Search("@F1@",GedcomPreview.SearchField.FamilyId,culture).Select(p=>p.Id).ToArray());
+        Assert.Empty(doc.Search("@f1@",GedcomPreview.SearchField.FamilyId,culture));
+        Assert.Empty(doc.Search("F1",GedcomPreview.SearchField.FamilyId,culture));
+        Assert.Equal(4,doc.Search("",GedcomPreview.SearchField.FamilyId,culture).Length);
+    }
+
+    [Fact]
     public void ReadsLiteralDatesAndExplicitFamilyRelationshipsOnly()
     {
         var doc=GedcomPreview.Parse(Header+Data);
