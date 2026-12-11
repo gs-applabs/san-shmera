@@ -337,7 +337,7 @@ public partial class PreviewWindow : Window,IDisposable
     {
         OpenHome(sender,e);if(_model.FeaturedRecord is { } record){_model.Selected=record;OpenPanel();}
     }
-    private void OpenUpdates(object sender,RoutedEventArgs e)=>ShowWorkspace(new UpdateWorkspace(_startupOffer));
+    private void OpenUpdates(object sender,RoutedEventArgs e)=>ShowWorkspace(new UpdateWorkspace(_startupOffer,()=>Workspace.Content is PersonalWorkspace personal?personal.IsDirty:_personalDraft is not null));
     private void StartupUpdateChanged(object sender,RoutedEventArgs e)
     {
         if(!_ready)return;
@@ -348,7 +348,15 @@ public partial class PreviewWindow : Window,IDisposable
     private async void StartStartupCheck(object sender,RoutedEventArgs e)
     {
         Loaded-=StartStartupCheck;
-        if(_smokeRoot is not null||_disposed||!_settings.StartupUpdateCheck)return;
+        if(_smokeRoot is not null)return;
+        // like GearWin: once at the start and then once a day while the program stays open
+        var daily=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromHours(24)};
+        daily.Tick+=(_,_)=>CheckForUpdate();Closed+=(_,_)=>daily.Stop();daily.Start();
+        CheckForUpdate();
+    }
+    private async void CheckForUpdate()
+    {
+        if(_disposed||!_settings.StartupUpdateCheck||_startupUpdate is not null)return;
         var cts=new CancellationTokenSource();_startupUpdate=cts;
         try
         {

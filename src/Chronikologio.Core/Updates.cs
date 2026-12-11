@@ -115,6 +115,12 @@ public sealed class UpdateChecker
         return u.AbsolutePath == "/" + Repository + suffix || u.AbsolutePath == "/" + LegacyRepository + suffix;
     }
 
+    /// <summary>The page with the notes of a release is opened only when it belongs to our repository.</summary>
+    public static bool IsTrustedReleasePage(string? url) =>
+        Uri.TryCreate(url, UriKind.Absolute, out var u) && u.Scheme == Uri.UriSchemeHttps && u.Host == "github.com" && u.IsDefaultPort && u.UserInfo.Length == 0
+        && (u.AbsolutePath.StartsWith($"/{Repository}/releases/", StringComparison.Ordinal)
+            || u.AbsolutePath.StartsWith($"/{LegacyRepository}/releases/", StringComparison.Ordinal));
+
     /// <summary>After the redirects the file must come from GitHub or its CDN.</summary>
     public static bool IsTrustedRedirectTarget(Uri? u) =>
         u is { Scheme: "https", IsDefaultPort: true, UserInfo.Length: 0, Fragment.Length: 0 } &&
@@ -305,6 +311,12 @@ public sealed class UpdateInstaller
         _http = http ?? SharedHttp; _installerName = installerName;
     }
 
+    public const string DefaultArguments = "/CLOSEAPPLICATIONS";
+
+    /// <summary>One-click update: the setup shows only its progress, closes the running program and, with /RELAUNCH=1, opens it again.</summary>
+    public static string UnattendedArguments(string installLog) =>
+        $"/SILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /RELAUNCH=1 /LOG=\"{installLog}\"";
+
     public static string UpdateFolder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Chronikologio", "update");
 
     public static string LogPath => Path.Combine(UpdateFolder, "last-update.log");
@@ -485,7 +497,7 @@ public sealed class UpdateInstaller
         return removed;
     }
 
-    public static bool LaunchVerified(VerifiedDownload download, Func<string, SignatureState>? signatureCheck = null, string? expectedInstallerName = null, string? logPath = null)
+    public static bool LaunchVerified(VerifiedDownload download, Func<string, SignatureState>? signatureCheck = null, string? expectedInstallerName = null, string? logPath = null, string arguments = DefaultArguments)
     {
         if (expectedInstallerName is not null &&
             (expectedInstallerName is not (UpdateChecker.InstallerName or UpdateChecker.HeritageInstallerName) ||
@@ -501,17 +513,17 @@ public sealed class UpdateInstaller
             Log("refused: installer changed after download", logPath);
             return false;
         }
-        return Launch(download.Path, signatureCheck, logPath);
+        return Launch(download.Path, signatureCheck, logPath, arguments);
     }
 
 
     /// <summary>Starts the installer by the shell (it asks for administrator rights by itself when it needs them). No PowerShell, no hidden helper. False when the signature is invalid.</summary>
-    public static bool Launch(string installerPath, Func<string, SignatureState>? signatureCheck = null, string? logPath = null)
+    public static bool Launch(string installerPath, Func<string, SignatureState>? signatureCheck = null, string? logPath = null, string arguments = DefaultArguments)
     {
         var state = (signatureCheck ?? Authenticode.Check)(installerPath);
         if (state == SignatureState.Invalid) { Log($"refused: the signature of {installerPath} is not valid", logPath); return false; }
         Log($"starting {installerPath} (signature: {state})", logPath);
-        Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true, Arguments = "/CLOSEAPPLICATIONS" });
+        Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true, Arguments = arguments });
         return true;
     }
 }

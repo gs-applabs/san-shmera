@@ -6,83 +6,72 @@ using Chronikologio.Core;
 
 namespace Chronikologio.Wpf;
 
-// Only official Heritage channel assets; launch requires an explicit user confirmation and a fresh verification.
+// Only official Heritage channel assets. One button does the whole update, after the user confirms:
+// download, SHA-256, a second check just before the start, then the setup closes the program and opens it again.
 internal sealed class UpdateWorkspace : UserControl,IDisposable
 {
     private CancellationTokenSource? _work;
     private UpdateInfo? _offer;
-    private UpdateInstaller.VerifiedDownload? _verified;
+    private readonly Func<bool> _unsaved;
     private readonly TextBlock _status=new(){TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,8)};
     private readonly TextBlock _notes=new(){TextWrapping=TextWrapping.Wrap};
-    private readonly TextBox _verifiedPath=new(){IsReadOnly=true,TextWrapping=TextWrapping.Wrap,Visibility=Visibility.Collapsed};
     private readonly ProgressBar _progress=new(){Minimum=0,Maximum=100,Height=12,Visibility=Visibility.Collapsed,Margin=new Thickness(0,8,0,8)};
-    private readonly Button _check=new(),_download=new(){IsEnabled=false},_cancel=new(){IsEnabled=false},_copy=new(){IsEnabled=false},_install=new(){IsEnabled=false};
+    private readonly Button _check=new(),_update=new(){IsEnabled=false},_page=new(){IsEnabled=false},_skip=new(){IsEnabled=false},_cancel=new(){IsEnabled=false};
     private bool _disposed;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private static string Folder=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview","update");
     internal static string CurrentTag=>System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(UpdateWorkspace).Assembly)?.InformationalVersion??"";
-    public UpdateWorkspace(UpdateInfo? initialOffer=null)
+    public UpdateWorkspace(UpdateInfo? initialOffer=null,Func<bool>? unsaved=null)
     {
+        _unsaved=unsaved??(()=>false);
         var panel=new StackPanel{Margin=new Thickness(20),MaxWidth=800,HorizontalAlignment=HorizontalAlignment.Left};
         panel.Children.Add(new TextBlock{Text=T("Ενημερώσεις","Updates"),FontSize=28,FontWeight=FontWeights.SemiBold});
-        panel.Children.Add(new TextBlock{Text=T("Επίσημο πακέτο Heritage WPF και SHA-256. Η λήψη είναι προαιρετική. Η εγκατάσταση απαιτεί επιβεβαίωση και δικαιώματα διαχειριστή.","Official Heritage WPF package and SHA-256. Download is optional. Installation requires confirmation and administrator rights."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,12)});
-        _check.Content=T("Έλεγχος τώρα","Check now");_download.Content=T("Λήψη και επαλήθευση","Download and verify");_cancel.Content=T("Ακύρωση","Cancel");_copy.Content=T("Αντιγραφή διαδρομής","Copy path");_install.Content=T("Εγκατάσταση ενημέρωσης","Install update");
+        panel.Children.Add(new TextBlock{Text=T("Τρέχουσα έκδοση: ","Current version: ")+CurrentTag.Split('+')[0],Margin=new Thickness(0,8,0,0)});
+        panel.Children.Add(new TextBlock{Text=T("Η «Ενημέρωση» κατεβάζει το επίσημο πακέτο από το GitHub, ελέγχει το SHA-256 και το εγκαθιστά. Το πρόγραμμα κλείνει και ανοίγει ξανά.","“Update” downloads the official package from GitHub, checks its SHA-256 and installs it. The program closes and opens again."),TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,12,0,12)});
+        _check.Content=T("Έλεγχος τώρα","Check now");_update.Content=T("Ενημέρωση","Update");_page.Content=T("Σημειώσεις έκδοσης","Release notes");_skip.Content=T("Παράλειψη έκδοσης","Skip this version");_cancel.Content=T("Ακύρωση","Cancel");
         var row=new WrapPanel();
-        foreach(var b in new[]{_check,_download,_cancel,_copy,_install}){b.SetResourceReference(StyleProperty,"OpsisWpfButton");b.Margin=new Thickness(0,0,8,6);row.Children.Add(b);}
-        _check.Click+=Check;_download.Click+=Download;_cancel.Click+=Cancel;_copy.Click+=CopyPath;_install.Click+=Install;
-        _verifiedPath.SetResourceReference(StyleProperty,"OpsisWpfTextBox");
-        System.Windows.Automation.AutomationProperties.SetName(_verifiedPath,T("Επαληθευμένο αρχείο","Verified file"));
+        foreach(var b in new[]{_check,_update,_page,_skip,_cancel}){b.SetResourceReference(StyleProperty,"OpsisWpfButton");b.Margin=new Thickness(0,0,8,6);row.Children.Add(b);}
+        _check.Click+=Check;_update.Click+=Update;_page.Click+=OpenPage;_skip.Click+=Skip;_cancel.Click+=Cancel;
         System.Windows.Automation.AutomationProperties.SetName(_progress,T("Πρόοδος λήψης","Download progress"));
-        panel.Children.Add(row);panel.Children.Add(_progress);panel.Children.Add(_status);panel.Children.Add(_verifiedPath);panel.Children.Add(_notes);
+        panel.Children.Add(row);panel.Children.Add(_progress);panel.Children.Add(_status);panel.Children.Add(_notes);
         Content=new ScrollViewer{Content=panel,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
-        if(initialOffer is not null){_offer=initialOffer;_download.IsEnabled=true;_status.Text=T("Διαθέσιμη έκδοση: ","Available release: ")+initialOffer.Tag;_notes.Text=initialOffer.Notes.Length>12000?initialOffer.Notes[..12000]:initialOffer.Notes;}
+        if(initialOffer is not null){_offer=initialOffer;Enable();_status.Text=Offered(initialOffer);_notes.Text=Short(initialOffer.Notes);}
+    }
+    private static string Offered(UpdateInfo info)=>T("Διαθέσιμη έκδοση: ","Available release: ")+info.Tag;
+    private static string Short(string notes)=>notes.Length>12000?notes[..12000]:notes;
+    private void Enable()
+    {
+        _check.IsEnabled=true;_cancel.IsEnabled=false;_update.IsEnabled=_skip.IsEnabled=_offer is not null;
+        _page.IsEnabled=_offer is { } info&&UpdateChecker.IsTrustedReleasePage(info.PageUrl);
     }
     private CancellationTokenSource Begin()
     {
-        var cts=new CancellationTokenSource();_work=cts;_check.IsEnabled=_download.IsEnabled=false;_cancel.IsEnabled=true;_copy.IsEnabled=_install.IsEnabled=false;return cts;
+        var cts=new CancellationTokenSource();_work=cts;_check.IsEnabled=_update.IsEnabled=_page.IsEnabled=_skip.IsEnabled=false;_cancel.IsEnabled=true;return cts;
     }
     private void End(CancellationTokenSource cts)
     {
         if(ReferenceEquals(_work,cts))_work=null;
         cts.Dispose();
-        if(!_disposed){_check.IsEnabled=true;_download.IsEnabled=_offer is not null;_cancel.IsEnabled=false;_copy.IsEnabled=_install.IsEnabled=_verified is not null;_progress.Visibility=Visibility.Collapsed;}
+        if(!_disposed){Enable();_progress.Visibility=Visibility.Collapsed;}
     }
     private void Cancel(object sender,RoutedEventArgs e)=>_work?.Cancel();
-    private void CopyPath(object sender,RoutedEventArgs e)
+    private void OpenPage(object sender,RoutedEventArgs e)
     {
-        if(_disposed||_work is not null||_verified is not { } result)return;
-        if(!File.Exists(result.Path)){_verified=null;_copy.IsEnabled=_install.IsEnabled=false;_verifiedPath.Visibility=Visibility.Collapsed;_status.Text=T("Το αρχείο δεν υπάρχει πλέον.","The file is no longer available.");return;}
-        try{Clipboard.SetText(result.Path);_status.Text=T("Η διαδρομή αντιγράφηκε.","Path copied.");}
-        catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Το πρόχειρο δεν είναι διαθέσιμο.","Clipboard unavailable.");}
+        if(_offer is not { } info||!UpdateChecker.IsTrustedReleasePage(info.PageUrl))return;
+        try{System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(info.PageUrl){UseShellExecute=true});}
+        catch(System.ComponentModel.Win32Exception){_status.Text=T("Δεν άνοιξε ο περιηγητής.","The browser did not open.");}
     }
-    private async void Install(object sender,RoutedEventArgs e)
+    private void Skip(object sender,RoutedEventArgs e)
     {
-        if(_disposed||_work is not null||_verified is not { } result||_offer is not { } offer)return;
-        var confirm=T("Εγκατάσταση της έκδοσης ","Install release ")+offer.Tag+"?\n"+T("Το Χρονικολόγιο ενδέχεται να κλείσει. Θα ζητηθούν δικαιώματα διαχειριστή. Το πακέτο μπορεί να μην έχει ψηφιακή υπογραφή· θα επαληθευτεί ξανά το SHA-256.","Chronikologio may close. Administrator rights will be requested. The package may be unsigned; SHA-256 will be checked again.");
-        if(MessageBox.Show(Window.GetWindow(this),confirm,T("Εγκατάσταση ενημέρωσης","Install update"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        var cts=Begin();_cancel.IsEnabled=false;
-        _status.Text=T("Επανέλεγχος εγκαταστάτη…","Rechecking installer…");
-        try
-        {
-            var launched=await Task.Run(()=>UpdateInstaller.LaunchVerified(result,expectedInstallerName:UpdateChecker.HeritageInstallerName,logPath:Path.Combine(Folder,"last-update.log")),cts.Token);
-            if(_disposed)return;
-            _status.Text=launched?T("Ο εγκαταστάτης εκκινήθηκε. Η ολοκλήρωση γίνεται από τον Inno Setup.","Installer launched. Complete the update in Inno Setup."):T("Ο εγκαταστάτης απορρίφθηκε. Κάντε νέα λήψη.","Installer rejected. Download again.");
-            _verified=null;_verifiedPath.Visibility=Visibility.Collapsed;
-        }
-        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException or OperationCanceledException)
-        {
-            // Do not leave an install action enabled for a vanished or otherwise
-            // rejected file. Require a new verified download after any failure.
-            _verified=null;_verifiedPath.Text="";_verifiedPath.Visibility=Visibility.Collapsed;
-            if(!_disposed)_status.Text=T("Η εκκίνηση δεν ολοκληρώθηκε. Κάντε νέα λήψη.","Installer launch did not complete. Download again.");
-        }
-        finally{End(cts);}
+        if(_work is not null||_offer is not { } info)return;
+        new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).Skip(info.Tag);
+        _offer=null;_notes.Text="";Enable();_status.Text=T("Η έκδοση δεν θα προταθεί ξανά αυτόματα: ","This release will not be offered automatically again: ")+info.Tag;
     }
-    internal bool InitialActionsSafe=>!_install.IsEnabled&&!_download.IsEnabled&&!_copy.IsEnabled&&_check.IsEnabled;
+    internal bool InitialActionsSafe=>!_update.IsEnabled&&!_page.IsEnabled&&!_skip.IsEnabled&&_check.IsEnabled;
     private async void Check(object sender,RoutedEventArgs e)
     {
         if(_disposed||_work is not null)return;
-        _offer=null;_verified=null;_verifiedPath.Text="";_verifiedPath.Visibility=Visibility.Collapsed;_notes.Text="";
+        _offer=null;_notes.Text="";
         var cts=Begin();_status.Text=T("Έλεγχος…","Checking…");
         try
         {
@@ -92,7 +81,7 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
             _offer=result.Outcome==UpdateOutcome.Available?result.Update:null;
             _status.Text=result.Outcome switch
             {
-                UpdateOutcome.Available=>T("Διαθέσιμη έκδοση: ","Available release: ")+result.Update!.Tag,
+                UpdateOutcome.Available=>Offered(result.Update!),
                 UpdateOutcome.UpToDate=>T("Δεν βρέθηκε νεότερη έκδοση Heritage στις πρόσφατες δημοσιεύσεις.","No newer Heritage release found among recent releases."),
                 UpdateOutcome.NoInstaller=>T("Δεν βρέθηκε αξιόπιστο πακέτο Heritage.","No trusted Heritage package found."),
                 _=>T("Δεν ολοκληρώθηκε ο έλεγχος.","Check could not complete.")
@@ -104,28 +93,35 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
         {if(!_disposed)_status.Text=T("Αδυναμία ελέγχου.","Check unavailable.");}
         finally{End(cts);}
     }
-    private async void Download(object sender,RoutedEventArgs e)
+    private async void Update(object sender,RoutedEventArgs e)
     {
         if(_disposed||_work is not null||_offer is not { } info)return;
-        _verified=null;var cts=Begin();_verifiedPath.Visibility=Visibility.Collapsed;_verifiedPath.Text="";_progress.Value=0;_progress.Visibility=Visibility.Visible;
+        if(_unsaved()){_status.Text=T("Αποθηκεύστε πρώτα τις αλλαγές στο προσωπικό ημερολόγιο.","Save the personal calendar changes first.");return;}
+        var confirm=T("Λήψη και εγκατάσταση της έκδοσης ","Download and install release ")+info.Tag+";\n"+T("Το Χρονικολόγιο θα κλείσει και θα ανοίξει ξανά. Θα ζητηθούν δικαιώματα διαχειριστή. Το πακέτο μπορεί να μην έχει ψηφιακή υπογραφή· ελέγχεται το SHA-256.","Chronikologio will close and open again. Administrator rights will be requested. The package may be unsigned; its SHA-256 is checked.");
+        if(MessageBox.Show(Window.GetWindow(this),confirm,T("Ενημέρωση","Update"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        var cts=Begin();_progress.Value=0;_progress.Visibility=Visibility.Visible;
         _status.Text=T("Λήψη και επαλήθευση…","Downloading and verifying…");
         try
         {
-            var progress=new Progress<int>(value=>{if(!_disposed&&ReferenceEquals(_work,cts))_progress.Value=value;});
-            var result=await new UpdateInstaller(installerName:UpdateChecker.HeritageInstallerName).DownloadVerifiedAsync(info,Folder,progress,cts.Token);
+            var progress=new Progress<int>(value=>{if(!_disposed&&ReferenceEquals(_work,cts)){_progress.Value=value;if(value<100)_status.Text=T("Λήψη… ","Downloading… ")+value+"%";}});
+            var download=await new UpdateInstaller(installerName:UpdateChecker.HeritageInstallerName).DownloadVerifiedAsync(info,Folder,progress,cts.Token);
             if(_disposed)return;
             cts.Token.ThrowIfCancellationRequested();
-            _verified=result;_verifiedPath.Text=result.Path+"\nSHA-256: "+result.Sha256;_verifiedPath.Visibility=Visibility.Visible;
-            _status.Text=T("Το SHA-256 επαληθεύτηκε. Δεν εκτελέστηκε εγκατάσταση.","SHA-256 verified. No installation was launched.");
+            if(_unsaved()){_status.Text=T("Αποθηκεύστε πρώτα τις αλλαγές στο προσωπικό ημερολόγιο.","Save the personal calendar changes first.");return;}
+            _cancel.IsEnabled=false;_status.Text=T("Εκκίνηση της εγκατάστασης…","Starting the setup…");
+            var log=Path.Combine(Folder,"last-install.log");
+            var launched=await Task.Run(()=>UpdateInstaller.LaunchVerified(download,expectedInstallerName:UpdateChecker.HeritageInstallerName,logPath:Path.Combine(Folder,"last-update.log"),arguments:UpdateInstaller.UnattendedArguments(log)));
+            if(_disposed)return;
+            _status.Text=launched?T("Η εγκατάσταση ξεκίνησε. Το πρόγραμμα θα κλείσει και θα ανοίξει ξανά.","The setup has started. The program will close and open again."):T("Ο εγκαταστάτης απορρίφθηκε. Δοκιμάστε ξανά.","The installer was rejected. Try again.");
         }
         catch(OperationCanceledException){if(!_disposed)_status.Text=T("Ακυρώθηκε.","Cancelled.");}
-        catch(UpdateException ex){if(!_disposed)_status.Text=cts.IsCancellationRequested?T("Ακυρώθηκε.","Cancelled."):T("Αποτυχία επαλήθευσης ή λήψης: ","Download or verification failed: ")+ex.Failure;}
-        catch(Exception ex) when(ex is IOException or HttpRequestException or UnauthorizedAccessException)
-        {if(!_disposed)_status.Text=T("Αδυναμία λήψης.","Download unavailable.");}
+        catch(UpdateException ex){if(!_disposed)_status.Text=cts.IsCancellationRequested?T("Ακυρώθηκε.","Cancelled."):ex.Failure==UpdateFailure.HashMismatch?T("Η λήψη απορρίφθηκε: το αρχείο δεν ταιριάζει με το SHA-256 και δεν εκτελέστηκε.","Download rejected: the file does not match its SHA-256 and was not run."):T("Αποτυχία λήψης ή επαλήθευσης: ","Download or verification failed: ")+ex.Failure;}
+        catch(Exception ex) when(ex is IOException or HttpRequestException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
+        {if(!_disposed)_status.Text=T("Η ενημέρωση δεν ολοκληρώθηκε.","The update did not complete.");}
         finally{End(cts);}
     }
     public void Dispose()
     {
-        if(_disposed)return;_disposed=true;_check.Click-=Check;_download.Click-=Download;_cancel.Click-=Cancel;_copy.Click-=CopyPath;_install.Click-=Install;_work?.Cancel();
+        if(_disposed)return;_disposed=true;_check.Click-=Check;_update.Click-=Update;_page.Click-=OpenPage;_skip.Click-=Skip;_cancel.Click-=Cancel;_work?.Cancel();
     }
 }

@@ -42,11 +42,18 @@ english.LaunchHeritage=Launch Heritage Preview
 greek.LaunchHeritage=Εκκίνηση Χρονολογίου Heritage
 [Run]
 Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchHeritage}"; Flags: nowait postinstall skipifsilent runasoriginaluser
+; One-click update from the program (/RELAUNCH=1): it opens again when the setup ends, without the rights of the setup.
+Filename: "{app}\{#MyAppExe}"; Check: WantsRelaunch; Flags: nowait runasoriginaluser
 
 [UninstallRun]
 Filename: "{app}\{#MyAppExe}"; Parameters: "--remove-installation-reminder-tasks"; Flags: runhidden waituntilterminated; RunOnceId: "HeritageReminderCleanup"
 
 [Code]
+function WantsRelaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
 function InitializeSetup: Boolean;
 var
   FindRec: TFindRec;
