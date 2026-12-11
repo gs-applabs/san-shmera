@@ -23,7 +23,11 @@ public sealed record ImageRef(string File, string Caption, string Creator, strin
 public sealed record Etymology(string Origin, string Meaning, string? Note = null);
 
 /// <summary>A name that celebrates on the day, with its etymology. Variants are other forms (Κοσμάς, Κοσμούλα...).</summary>
-public sealed record NameDay(string Name, string[] Variants, Etymology Etymology);
+public sealed record NameDay(string Name, string[] Variants, Etymology Etymology)
+{
+    /// <summary>In the English view, the Greek forms of the name and its variants (for the search).</summary>
+    public string[] Originals { get; init; } = Array.Empty<string>();
+}
 
 /// <summary>
 /// A saint, group of saints or feast of a tradition on a fixed date.
@@ -56,7 +60,9 @@ public sealed record HistoricalEvent(
 {
     private static readonly HashSet<string> GreekRegions = new(StringComparer.Ordinal)
     {
-        "Ελλάδα", "Κύπρος", "Κωνσταντινούπολη", "Μικρά Ασία", "Θεσσαλονίκη", "Κρήτη", "Πόντος", "Ήπειρος", "Μακεδονία", "Θράκη"
+        "Ελλάδα", "Κύπρος", "Κωνσταντινούπολη", "Μικρά Ασία", "Θεσσαλονίκη", "Κρήτη", "Πόντος", "Ήπειρος", "Μακεδονία", "Θράκη",
+        // the same places in the English view
+        "Greece", "Cyprus", "Constantinople", "Asia Minor", "Thessalonica", "Crete", "Pontus", "Epirus", "Macedonia", "Thrace"
     };
 
     /// <summary>Events of Greek history (Greece, Cyprus, the Greek world) are listed before those of world history.</summary>
@@ -64,18 +70,18 @@ public sealed record HistoricalEvent(
     public bool IsGreek => GreekRegions.Contains(Region);
 
     [JsonIgnore]
-    public bool IsCypriot => Region == "Κύπρος";
+    public bool IsCypriot => Region is "Κύπρος" or "Cyprus";
 }
 
 /// <summary>A notable person born on the day. Persons of the Greek world (Region "Ελλάδα") are listed before the others. Year is negative for BC.</summary>
 public sealed record Person(int Year, string Name, string Description, string Region, ImageRef[]? Images = null, string? Id = null, string? Details = null)
 {
-    public bool IsGreek => Region is "Ελλάδα" or "Κύπρος";
+    public bool IsGreek => Region is "Ελλάδα" or "Κύπρος" or "Greece" or "Cyprus";
 
-    public bool IsCypriot => Region == "Κύπρος";
+    public bool IsCypriot => Region is "Κύπρος" or "Cyprus";
 
     /// <summary>"1879" or "100 π.Χ.".</summary>
-    public string YearText => Year < 0 ? $"{-Year} π.Χ." : Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
+    public string YearText => Year < 0 ? $"{-Year} {(Loc.Language == "en" ? "BC" : "π.Χ.")}" : Year.ToString(System.Globalization.CultureInfo.InvariantCulture);
 }
 
 /// <summary>Sources to add to the events of the same day and year (so a hand-written event can get documentation without being edited).</summary>

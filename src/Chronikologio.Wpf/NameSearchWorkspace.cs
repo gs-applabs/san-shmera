@@ -57,7 +57,7 @@ internal sealed class NameSearchWorkspace : UserControl
         {
             foreach(var d in _annual.Days)
             {
-                foreach(var n in d.Names.Where(n=>Match(n.Name)||n.Variants.Any(Match)).DistinctBy(n=>n.Name))
+                foreach(var n in d.Names.Where(n=>Match(n.Name)||n.Variants.Any(Match)||n.Originals.Any(Match)).DistinctBy(n=>n.Name))
                 {
                     if(total>=_pager.Offset&&hits.Count<CataloguePager.Size)hits.Add(new Hit(d.Date.Month,d.Date.Day,n));
                     total++;

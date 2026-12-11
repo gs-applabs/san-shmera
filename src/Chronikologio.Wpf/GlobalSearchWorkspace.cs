@@ -74,7 +74,7 @@ internal sealed class GlobalSearchWorkspace : UserControl
                 var date=day.Date;
                 if(kind is 0 or 2)foreach(var c in day.Feasts.Where(c=>Match(c.Title)))
                     Add(()=>new($"{date:dd/MM} · {c.Title}",date.Month,date.Day,c.Summary+"\n"+c.Details+"\n"+string.Join("\n",c.Sources.Select(s=>s.Citation+" "+s.Url))));
-                if(kind is 0 or 3)foreach(var n in day.Names.Where(n=>Match(n.Name)||n.Variants.Any(Match)).DistinctBy(n=>n.Name))
+                if(kind is 0 or 3)foreach(var n in day.Names.Where(n=>Match(n.Name)||n.Variants.Any(Match)||n.Originals.Any(Match)).DistinctBy(n=>n.Name))
                     Add(()=>new($"{date:dd/MM} · {n.Name}",date.Month,date.Day,n.Etymology.Origin+" · "+n.Etymology.Meaning+"\n"+n.Etymology.Note));
             }
         }

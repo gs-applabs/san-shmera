@@ -110,7 +110,8 @@ public sealed class DayStore
                     if (name.Equals(EntryIds.RegistryFile, StringComparison.Ordinal)) continue;   // read by ApplyIds
                     // the saints of the Megas Synaxaristis of the Church of Greece belong to the Greek calendar only
                     if ((name.StartsWith("saints-syn", StringComparison.Ordinal) || name.StartsWith("saints-wp", StringComparison.Ordinal)) && region != "gr") continue;
-                    if (name.StartsWith("en-", StringComparison.Ordinal)) store.AddEnglish(source, file, errors);
+                    if (name.Equals("text-en.tsv", StringComparison.Ordinal)) store._english.Add(source.ReadLines(file));
+                    else if (name.StartsWith("en-", StringComparison.Ordinal)) store.AddEnglish(source, file, errors);
                     else if (name.StartsWith("lives", StringComparison.Ordinal)) store.AddLives(source, file, errors);
                     else if (name.StartsWith("analysis", StringComparison.Ordinal)) store.AddAnalysis(source, file, errors);
                     else if (name.StartsWith("bios", StringComparison.Ordinal)) store.AddBios(source, file, errors);
@@ -291,6 +292,8 @@ public sealed class DayStore
             _en[EntryIds.Key(f[0], month, day, year, f[3].Trim())] = (f[4].Trim(), f[5].Trim());
         }
     }
+
+    private readonly EnglishText _english = new();
 
     private static bool ContainsGreek(string s) => s.Any(ch => ch is >= (char)0x370 and <= (char)0x3FF or >= (char)0x1F00 and <= (char)0x1FFF);
 
@@ -684,7 +687,7 @@ public sealed class DayStore
         var view = _days.TryGetValue((month, day), out var s)
             ? new DayView(month, day, s.C, s.E.OrderBy(e => Rank(e.Region, e.IsGreek)).ThenBy(e => e.Year ?? int.MaxValue).ToList(), null, births, null, deaths)
             : new DayView(month, day, Array.Empty<Commemoration>(), Array.Empty<HistoricalEvent>(), null, births, null, deaths);
-        return language == "en" ? InEnglish(view) : view;
+        return language == "en" ? _english.Apply(InEnglish(view)) : view;
     }
 
     /// <summary>Gives every entry its stable identifier: the one of the registry file, or the one made from its content when it is not registered yet.</summary>
@@ -717,7 +720,7 @@ public sealed class DayStore
     public DayView GetDay(DateOnly date)
     {
         var view = GetDay(date.Month, date.Day) with { Holidays = Core.Holidays.On(date, Region) };
-        if (date.Year is < 1900 or > 2099) return view;
+        if (date.Year is < 1900 or > 2099) return Loc.Language == "en" ? _english.Apply(view) : view;
         view = view with { Fasting = Core.Fasting.For(date) };
 
         var easter = Paschalion.OrthodoxEaster(date.Year);
@@ -730,12 +733,18 @@ public sealed class DayStore
             {
                 if (month == 2 && day == 29 && !DateTime.IsLeapYear(date.Year)) continue;   // 29 February exists only in leap years
                 if (new DateOnly(date.Year, month, day) <= easter)
-                    commemorations.AddRange(slot.C.Where(c => c.TransfersAfterEaster));
+                {
+                    var moved = slot.C.Where(c => c.TransfersAfterEaster).ToList();
+                    commemorations.AddRange(Loc.Language == "en"
+                        ? InEnglish(new DayView(month, day, moved, Array.Empty<HistoricalEvent>())).Commemorations
+                        : moved);
+                }
             }
         }
 
         commemorations.AddRange(Paschalion.Movable(date.Year, Region).Where(m => m.Date == date).Select(m => m.Feast));
-        return view with { Commemorations = commemorations };
+        view = view with { Commemorations = commemorations };
+        return Loc.Language == "en" ? _english.Apply(view) : view;
     }
 
     /// <summary>Every (month, day) on which a name (or one of its variants) celebrates; accents and case are ignored.</summary>
