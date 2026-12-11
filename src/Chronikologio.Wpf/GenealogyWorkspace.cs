@@ -12,6 +12,7 @@ internal sealed class GenealogyWorkspace : UserControl
     private const int InlineRelationsLimit=50;
     private GedcomPreview.Document? _document;
     private readonly TextBox _search=Input(T("Όνομα","Name"),160,240);
+    private readonly ComboBox _searchField=new(){Width=160,SelectedIndex=0};
     private readonly ListBox _people=List(T("Πρόσωπα","People"));
     private readonly TextBlock _detail=Text(),_status=Text();
     private readonly StackPanel _relations=new();
@@ -28,9 +29,13 @@ internal sealed class GenealogyWorkspace : UserControl
         _diagram=Button(T("Γενεαλογικό διάγραμμα","Family diagram"),ShowDiagram,true);
         _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=false;
         _backButton.Content=T("Προηγούμενο πρόσωπο","Previous person");_backButton.IsEnabled=false;_backButton.SetResourceReference(StyleProperty,"OpsisWpfButton");_backButton.Click+=(_,_)=>GoBack();
+        _searchField.ItemsSource=new[]{T("Όνομα / ID","Name / ID"),T("Γέννηση","Birth"),T("Θάνατος","Death"),T("Όλα τα πεδία","All fields")};
+        _searchField.SelectedIndex=0;
+        System.Windows.Automation.AutomationProperties.SetName(_searchField,T("Πεδίο αναζήτησης","Search field"));
+        _searchField.SelectionChanged+=(_,_)=>Refresh();
         var page=Page(T("Ιδιωτική γενεαλογία","Private genealogy"),
             T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Δεν αποθηκεύονται, δεν δημοσιεύονται και δεν φορτώνονται συνημμένα.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No persistence, public feed or attachment loading."),
-            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram),_pager.View,_status);
+            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram),_pager.View,_status);
         _people.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);_people.SelectionChanged+=(_,_)=>Detail();
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
@@ -46,9 +51,7 @@ internal sealed class GenealogyWorkspace : UserControl
     private void Refresh()
     {
         if(_document is null)return;
-        var q=_search.Text.Trim();
-        var compare=Loc.Culture.CompareInfo;
-        _matches=_document.People.Where(p=>q.Length==0||compare.IndexOf(p.Name,q,System.Globalization.CompareOptions.IgnoreCase|System.Globalization.CompareOptions.IgnoreNonSpace)>=0||p.Id==q).ToArray();
+        _matches=_document.Search(_search.Text,(GedcomPreview.SearchField)Math.Max(0,_searchField.SelectedIndex),Loc.Culture);
         _pager.Reset();RenderPage();
     }
     private void RenderPage(string? selectedId=null)

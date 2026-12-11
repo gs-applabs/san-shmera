@@ -14,8 +14,29 @@ public static partial class GedcomPreview
         public string DisplayLabel=>string.IsNullOrWhiteSpace(Name)?Id:$"{Name} ({Id})";
     }
     public sealed record Family(string Id,IReadOnlyList<string> Parents,IReadOnlyList<string> Children);
+    public enum SearchField { NameOrId, Birth, Death, All }
     public sealed record Document(IReadOnlyList<Person> People,IReadOnlyList<Family> Families,int IgnoredLines)
     {
+        // Search only explicit GEDCOM text; dates are never parsed, normalized
+        // into guessed dates, or matched as inferred genealogical facts.
+        public Person[] Search(string query, SearchField field, System.Globalization.CultureInfo culture)
+        {
+            query=query.Trim();
+            if(query.Length>250)throw new ArgumentException("Search exceeds length limit.");
+            if(!Enum.IsDefined(field))throw new ArgumentOutOfRangeException(nameof(field));
+            if(query.Length==0)return People.ToArray();
+            var compare=culture.CompareInfo;
+            const System.Globalization.CompareOptions options=System.Globalization.CompareOptions.IgnoreCase|System.Globalization.CompareOptions.IgnoreNonSpace;
+            bool Contains(string value)=>compare.IndexOf(value,query,options)>=0;
+            return People.Where(p=>field switch
+            {
+                SearchField.NameOrId=>p.Id==query||Contains(p.Name),
+                SearchField.Birth=>Contains(p.Birth),
+                SearchField.Death=>Contains(p.Death),
+                SearchField.All=>p.Id==query||Contains(p.Name)||Contains(p.Birth)||Contains(p.Death),
+                _=>false
+            }).ToArray();
+        }
         public IReadOnlyList<Person> ParentsOf(string id)=>Resolve(Families.Where(f=>f.Children.Contains(id)).SelectMany(f=>f.Parents));
         public IReadOnlyList<Person> ChildrenOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Children));
         public IReadOnlyList<Person> PartnersOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Parents).Where(p=>p!=id));

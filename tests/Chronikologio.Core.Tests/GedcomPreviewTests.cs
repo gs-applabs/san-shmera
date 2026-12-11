@@ -8,6 +8,18 @@ public sealed class GedcomPreviewTests
     private const string Header="0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n";
     private const string Data="0 @I1@ INDI\n1 NAME Αλέξανδρος /Δοκιμή/\n1 BIRT\n2 DATE ABT 1900\n1 OBJE\n2 FILE https://example.invalid/private\n0 @I2@ INDI\n1 NAME Β /Δοκιμή/\n0 @I3@ INDI\n1 NAME Γ /Δοκιμή/\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n0 TRLR\n";
     [Fact]
+    public void SearchUsesOnlySelectedLiteralFieldsAndPreservesIds()
+    {
+        var doc=GedcomPreview.Parse(Header+Data);
+        var culture=System.Globalization.CultureInfo.GetCultureInfo("el-GR");
+        Assert.Equal("@I1@",Assert.Single(doc.Search("αλεξανδρος",GedcomPreview.SearchField.NameOrId,culture)).Id);
+        Assert.Equal("@I1@",Assert.Single(doc.Search("ABT 1900",GedcomPreview.SearchField.Birth,culture)).Id);
+        Assert.Empty(doc.Search("1900",GedcomPreview.SearchField.Death,culture));
+        Assert.Equal("@I1@",Assert.Single(doc.Search("1900",GedcomPreview.SearchField.All,culture)).Id);
+        Assert.Equal("@I2@",Assert.Single(doc.Search("@I2@",GedcomPreview.SearchField.NameOrId,culture)).Id);
+    }
+
+    [Fact]
     public void ReadsLiteralDatesAndExplicitFamilyRelationshipsOnly()
     {
         var doc=GedcomPreview.Parse(Header+Data);
