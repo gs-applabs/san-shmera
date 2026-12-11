@@ -17,6 +17,10 @@
     <ProjectReference Include="../Chronikologio.Ics/Chronikologio.Ics.csproj"/>
     <PackageReference Include="SkiaSharp" Version="4.156.1"/>
   </ItemGroup>
+  <ItemGroup>
+    <!-- Optional OPSIS family introduction (IntroWindow.cs): MP4 copy of the approved master. -->
+    <None Include="Assets/intro/*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest"/>
+  </ItemGroup>
   <PropertyGroup>
     <OpsisWpfDll Condition="'$(OpsisWpfDll)' == ''">$(MSBuildProjectDirectory)/libs/Opsis.UI.Wpf.dll</OpsisWpfDll>
   </PropertyGroup>

@@ -44,7 +44,11 @@ Name: "{group}\Chronikologio Heritage Preview"; Filename: "{app}\{#MyAppExe}"; W
 [CustomMessages]
 english.LaunchHeritage=Launch Heritage Preview
 greek.LaunchHeritage=Εκκίνηση Χρονολογίου Heritage
+english.PlayIntro=Watch the OPSIS introduction (15 s)
+greek.PlayIntro=Προβολή της εισαγωγής OPSIS (15 δευτ.)
 [Run]
+; Optional OPSIS introduction, as in Opsis: no nowait, so it ends (or is skipped, 22 s at most) before the program starts.
+Filename: "{app}\{#MyAppExe}"; Parameters: "--installer-intro {language}"; Description: "{cm:PlayIntro}"; Flags: waituntilterminated postinstall skipifsilent runasoriginaluser
 Filename: "{app}\{#MyAppExe}"; Description: "{cm:LaunchHeritage}"; Flags: nowait postinstall skipifsilent runasoriginaluser
 ; One-click update from the program (/RELAUNCH=1): it opens again when the setup ends, without the rights of the setup.
 Filename: "{app}\{#MyAppExe}"; Check: WantsRelaunch; Flags: nowait runasoriginaluser

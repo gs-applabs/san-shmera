@@ -20,6 +20,7 @@ internal sealed class PreviewSettings
     public bool ArchivePersonalReminder{get;set;}
     public bool AutomaticPublicFeed{get;set;}
     public bool StartupUpdateCheck{get;set;}
+    public bool WelcomeSeen{get;set;}
     public double Width{get;set;}=1280;
     public double Height{get;set;}=820;
     public bool Maximized{get;set;}

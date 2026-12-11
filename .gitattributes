@@ -18,3 +18,7 @@
 /data/images/eventimages-wiki.tsv -text
 /data/images/personimages-wd.tsv -text
 /data/images/saintimages-q2.tsv -text
+
+
+# Installer intro: exact bytes (SHA-256 checked at run time).
+*.mp4 binary

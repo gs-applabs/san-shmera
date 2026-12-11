@@ -55,6 +55,7 @@ public partial class PreviewWindow : Window,IDisposable
         _ready=true;ApplyShellLanguage();RefreshReminder();ConfigureFeed();
         if(settings.DailyPersonalReminder)RefreshDailyReminderState();
         Loaded+=StartStartupCheck;
+        Loaded+=ShowFirstWelcome;
         Closing+=(_,e)=>{if(_smokeRoot is null&&(Workspace.Content is PersonalWorkspace personal?personal.IsDirty:_personalDraft is not null)&&MessageBox.Show(this,T("Υπάρχουν μη αποθηκευμένες αλλαγές στο προσωπικό ημερολόγιο. Έξοδος χωρίς αποθήκευση;","Unsaved personal calendar changes exist. Exit without saving?"),T("Χρονικολόγιο","Chronikologio"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes){e.Cancel=true;return;}if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();RefreshFilterCards();
@@ -156,6 +157,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void ReleaseDayImages(){_featureThumbnail=null;_detailThumbnail=null;FeatureMedia.Visibility=Visibility.Collapsed;DetailImage.Visibility=Visibility.Collapsed;FeatureImage.Source=null;DetailImage.Source=null;FeatureCredits.Text="";DetailCredits.Text="";FeatureCredits.ToolTip=null;DetailCredits.ToolTip=null;}
     private void ClearWorkspace()
     {
+        CloseSettingsFrames();
         bool personal=Workspace.Content is PersonalWorkspace;
         if(Workspace.Content is PersonalWorkspace editor)_personalDraft=editor.CaptureDraft();
         if(Workspace.Content is IDisposable disposable)disposable.Dispose();
@@ -298,15 +300,50 @@ public partial class PreviewWindow : Window,IDisposable
         if(Workspace.Content is GlobalSearchWorkspace page)page.Search("",0);
         HeaderSearch.Focus();
     }
+    private int _settingsCategory;
     private void SettingsSearchChanged(object sender,TextChangedEventArgs e)
     {
         SettingsSearchHint.Visibility=SettingsSearch.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
+        RefreshSettingsCards();
+    }
+    private void SettingsCategoryClicked(object sender,RoutedEventArgs e)
+    {
+        _settingsCategory=int.Parse((string)((Button)sender).Tag,System.Globalization.CultureInfo.InvariantCulture);
+        if(SettingsSearch.Text.Length>0)SettingsSearch.Text="";
+        RefreshSettingsCards();SettingsScroll.ScrollToTop();
+    }
+    // Without a search one category is shown; a search shows every card that matches, whatever the category.
+    private void RefreshSettingsCards()
+    {
         var words=TextNorm.Fold(SettingsSearch.Text).Split(' ',StringSplitOptions.RemoveEmptyEntries);
-        foreach(var card in SettingsCards.Children.OfType<Border>())
+        var cards=SettingsCards.Children.OfType<Border>().ToArray();
+        var buttons=SettingsRail.Children.OfType<Button>().ToArray();
+        for(int i=0;i<cards.Length;i++)
         {
-            var keys=TextNorm.Fold((string)card.Tag);
-            card.Visibility=words.All(w=>keys.Contains(w,StringComparison.Ordinal))?Visibility.Visible:Visibility.Collapsed;
+            var keys=TextNorm.Fold((string)cards[i].Tag);
+            bool shown=words.Length==0?i==_settingsCategory:words.All(w=>keys.Contains(w,StringComparison.Ordinal));
+            cards[i].Visibility=shown?Visibility.Visible:Visibility.Collapsed;
+            bool selected=words.Length==0&&i==_settingsCategory;
+            buttons[i].SetResourceReference(Control.BorderBrushProperty,selected?"OpsisAccentBrush":"OpsisSurfaceBrush");buttons[i].BorderThickness=new Thickness(selected?2:1);
+            AutomationProperties.SetItemStatus(buttons[i],selected?T("Ενεργή κατηγορία","Active category"):"");
         }
+    }
+    // Updates, feed and diagnostics open inside their frame; the page is created when the frame opens and released when it closes.
+    private void SettingsFrameExpanded(object sender,RoutedEventArgs e)
+    {
+        if(!ReferenceEquals(sender,e.OriginalSource)||sender is not Expander {Content:ContentControl host} frame||host.Content is not null)return;
+        host.Content=ReferenceEquals(frame,UpdatesFrame)?new UpdateWorkspace(_startupOffer,()=>_personalDraft is not null):
+            ReferenceEquals(frame,FeedFrame)?new FeedWorkspace(_store,PublishFeed):new DiagnosticsWorkspace(_store,_settings.Theme);
+    }
+    private void SettingsFrameCollapsed(object sender,RoutedEventArgs e)
+    {
+        if(!ReferenceEquals(sender,e.OriginalSource)||sender is not Expander {Content:ContentControl host})return;
+        if(host.Content is IDisposable page)page.Dispose();
+        host.Content=null;
+    }
+    private void CloseSettingsFrames()
+    {
+        foreach(var frame in new[]{UpdatesFrame,FeedFrame,DiagnosticsFrame})frame.IsExpanded=false;
     }
     private void OpenFeaturedImage(object sender,RoutedEventArgs e){OpenFeatured(sender,e);OpenImages(sender,e);}
     private void ToggleReading(object sender,RoutedEventArgs e)
@@ -439,12 +476,20 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_ready=true;}
         SaveSettings();
     }
-    private void OpenHelp(object sender,RoutedEventArgs e)=>OpenWorkspace(()=>new HelpWorkspace());
+    private void OpenHelp(object sender,RoutedEventArgs e)=>OpenWorkspace(()=>new HelpWorkspace(OpenWelcome));
+    private void OpenWelcome()=>ShowWorkspace(new WelcomeWorkspace(ThemePicker,LanguagePicker,RegionPicker,StartupUpdatePreference,ReminderPreference,ShowDay));
+    private void ShowFirstWelcome(object sender,RoutedEventArgs e)
+    {
+        Loaded-=ShowFirstWelcome;
+        // not over a record opened from a link, and never in a test run
+        if(_smokeRoot is not null||_settings.WelcomeSeen||Workspace.Visibility==Visibility.Visible)return;
+        _settings.WelcomeSeen=true;SaveSettings();OpenWelcome();
+    }
     private void OpenSettings(object sender,RoutedEventArgs e)
     {
         RefreshAstronomyPicker();
         if(SettingsView.Visibility==Visibility.Visible)return;
-        RememberPlace();ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;RefreshDailyReminderState();RefreshNavigation();AnimateOnce(SettingsView);
+        RememberPlace();ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;RefreshSettingsCards();RefreshDailyReminderState();RefreshNavigation();AnimateOnce(SettingsView);
     }
     private sealed record AstronomyChoice(string Id,string Label);
     private void RefreshAstronomyPicker()
@@ -633,14 +678,14 @@ public partial class PreviewWindow : Window,IDisposable
             var store=region==_store.Region?_store:DayStore.Load(_store.DataRoot,region);
             if(store.Errors.Count>0||store.DayCount==0)throw new IOException("Unable to load regional library.");
             bool settingsOpen=SettingsView.Visibility==Visibility.Visible;ReleaseDayImages();_store=store;Loc.Set(Countries.Resolve(lang,region));_model.ChangeStore(store);_settings.Region=region;_settings.Language=lang;
-            ApplyShellLanguage();RefreshReminder();if(!settingsOpen)ShowDay();FeedTick(null,EventArgs.Empty);SaveSettings();
+            ApplyShellLanguage();RefreshReminder();if(Workspace.Content is WelcomeWorkspace welcome)welcome.Refresh();else if(!settingsOpen)ShowDay();FeedTick(null,EventArgs.Empty);SaveSettings();
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException)
         {LanguagePicker.SelectedIndex=PreviewSettings.LanguageIndex(_settings.Language);RegionPicker.SelectedIndex=_settings.Region=="cy"?1:0;PreferenceStatus.Text=ex.Message;}
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
-        ("Όλη η ημέρα","Whole day"),("Άγιοι και εορτές","Saints and feasts"),("Εμφάνιση","Appearance"),("Υπενθυμίσεις","Reminders"),("Ενημερώσεις και ροή","Updates and feed"),("Βοήθεια και διαγνωστικά","Help and diagnostics"),
+        ("Όλη η ημέρα","Whole day"),("Άγιοι και εορτές","Saints and feasts"),("Εμφάνιση","Appearance"),("Υπενθυμίσεις","Reminders"),("Ενημερώσεις και ροή","Updates and feed"),("Γλώσσα και περιοχή","Language and region"),("Ρυθμίσεις","Settings"),("Έλεγχος ενημερώσεων","Check for updates"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Διαγνωστικά εφαρμογής","App diagnostics"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Τόπος αστρονομίας","Astronomy site"),("Βοήθεια και διαγνωστικά","Help and diagnostics"),
         ("Αναζήτηση αγίων, γεγονότων, προσώπων…","Search saints, events, people…"),("Αναζήτηση στις ρυθμίσεις…","Search the settings…"),("Αναζήτηση στις ρυθμίσεις","Search the settings"),("Προηγούμενος άγιος","Previous saint"),("Επόμενος άγιος","Next saint"),
         ("Πίσω στη γραμμή ετών","Back on the timeline"),("Εμπρός στη γραμμή ετών","Forward on the timeline"),("Κλείσιμο","Close"),("Επιλογές αναζήτησης","Search options"),("Ιστορία / πρόσωπα","History / people"),("Αργίες / μνήμες","Holidays / remembrance"),("Εορτές","Feasts"),("Ονόματα","Names"),("Εκκαθάριση","Clear"),("Όλα","All"),
         ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Σκούρο","Dark"),("Φωτεινό","Light"),("Μεσάνυχτα","Midnight"),("Δάσος","Forest"),("Αυγή","Dawn"),("Υψηλή αντίθεση","Contrast"),("Heritage σκοτεινό","Heritage Dark"),("Heritage φωτεινό","Heritage Light"),("Εικόνα τεκμηρίου","Record image"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Ημερήσια υπενθύμιση στις 09:00 (και με κλειστή εφαρμογή)","Daily reminder at 09:00 (also when closed)"),("Έλεγχος ενημερώσεων","Check for updates"),("Ανά χώρα","By country"),("Τόπος αστρονομίας","Astronomy site"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
@@ -869,10 +914,25 @@ public partial class PreviewWindow : Window,IDisposable
         if(ReadingPanel.Visibility!=Visibility.Visible)throw new Exception("Reading panel did not open.");
         ClosePanel(this,new RoutedEventArgs());
         if(ReadingPanel.Visibility!=Visibility.Collapsed)throw new Exception("Reading panel did not close.");
+        using(var intro=File.OpenRead(Path.Combine(IntroWindow.Folder,"intro.mp4")))
+            if(!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(intro)).Equals(IntroWindow.VideoSha256,StringComparison.OrdinalIgnoreCase)||!File.Exists(Path.Combine(IntroWindow.Folder,"poster-clean.png")))throw new Exception("Installer intro assets failed.");
+        OpenWelcome();
+        if(Workspace.Content is not WelcomeWorkspace guide)throw new Exception("Welcome guide did not open.");
+        for(int i=1;i<WelcomeWorkspace.Pages;i++){guide.Next();UpdateLayout();if(i==2&&Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR") is {Length:>0} shots){Directory.CreateDirectory(shots);Capture(shots,"wpf-welcome.png");}}
+        if(guide.Page!=WelcomeWorkspace.Pages-1||StartupUpdatePreference.IsChecked==true||ReminderPreference.IsChecked==true)throw new Exception("Welcome guide pages failed.");
+        guide.Next();
+        if(DayView.Visibility!=Visibility.Visible)throw new Exception("Welcome guide did not close.");
         SettingsSearch.Text="υπενθύμ";
         if(SettingsCards.Children.OfType<Border>().Count(c=>c.Visibility==Visibility.Visible)!=1)throw new Exception("Settings search failed.");
         SettingsSearch.Text="";
-        if(SettingsCards.Children.OfType<Border>().Any(c=>c.Visibility!=Visibility.Visible))throw new Exception("Settings search reset failed.");
+        if(SettingsCards.Children.OfType<Border>().Count(c=>c.Visibility==Visibility.Visible)!=1)throw new Exception("Settings search reset failed.");
+        foreach(var category in SettingsRail.Children.OfType<Button>().Reverse())SettingsCategoryClicked(category,new RoutedEventArgs());
+        if(SettingsCards.Children.OfType<Border>().First().Visibility!=Visibility.Visible)throw new Exception("Settings category failed.");
+        foreach(var frame in new[]{UpdatesFrame,FeedFrame,DiagnosticsFrame})
+        {
+            frame.IsExpanded=true;if(((ContentControl)frame.Content).Content is null)throw new Exception("Settings frame did not open.");
+            frame.IsExpanded=false;if(((ContentControl)frame.Content).Content is not null)throw new Exception("Settings frame did not release its page.");
+        }
         if(_model.EventCount!=_model.Records.Concat(_model.TimelineRecords).Count(r=>r.Kind=="event"))throw new Exception("Dashboard event count failed.");
         if(string.IsNullOrWhiteSpace(_model.FeaturedTitle))throw new Exception("Missing day feature title.");
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");

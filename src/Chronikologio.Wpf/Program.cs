@@ -87,6 +87,12 @@ internal static class Program
             return;
         }
         var app=new Application();
+        if(args.Length==2&&args[0]=="--installer-intro")
+        {
+            // Only the video window: no library, settings, scheduler or network.
+            app.Run(new IntroWindow(args[1]));
+            return;
+        }
         if(args.Length==1&&args[0]=="--remove-installation-reminder-tasks")
         {
             try{Environment.ExitCode=DailyReminder.RemoveInstallationTasks();}
