@@ -53,3 +53,22 @@ public class EnglishHolidayEvidenceTests
         Assert.Equal(HolidayScope.LocalPublicService, HolidayEvidence.For(holiday, "gr").Scope);
     }
 }
+
+public class LazyEnglishTests
+{
+    [Fact]
+    public void English_asked_after_a_Greek_load_is_read_then()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "chron-lazy-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(Path.Combine(root, "i18n"));
+        try
+        {
+            File.WriteAllText(Path.Combine(root, "i18n", "events-1.tsv"), "01-01|1900|Ελλάδα|Τίτλος|Περίληψη\n");
+            File.WriteAllText(Path.Combine(root, "i18n", "text-en.tsv"), "Τίτλος\tTitle\n");
+            var store = DayStore.Load(root);
+            Assert.Empty(store.Errors);
+            Assert.Equal("Title", Assert.Single(store.GetDayIn(1, 1, "en").Events).Title);
+        }
+        finally { Directory.Delete(root, true); }
+    }
+}

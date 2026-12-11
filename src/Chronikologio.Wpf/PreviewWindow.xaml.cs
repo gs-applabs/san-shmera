@@ -48,6 +48,8 @@ public partial class PreviewWindow : Window,IDisposable
         _model=new DayPreviewModel(store);
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
+        // the search box gives way to the brand in a narrow window
+        HeaderBar.SizeChanged+=(_,_)=>SearchDock.Width=Math.Clamp(HeaderBar.ActualWidth-HeaderBar.ColumnDefinitions[0].ActualWidth-12,240,440);
         LanguagePicker.SelectedIndex=PreviewSettings.LanguageIndex(settings.Language);RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;DailyReminderPreference.IsChecked=settings.DailyPersonalReminder;ArchiveReminderPreference.IsChecked=settings.ArchivePersonalReminder;
         if(!smoke){Width=Math.Min(settings.Width,Math.Max(MinWidth,SystemParameters.WorkArea.Width));Height=Math.Min(settings.Height,Math.Max(MinHeight,SystemParameters.WorkArea.Height));WindowStartupLocation=WindowStartupLocation.CenterScreen;if(settings.Maximized)WindowState=WindowState.Maximized;}
         FeedPreference.IsChecked=settings.AutomaticPublicFeed;StartupUpdatePreference.IsChecked=settings.StartupUpdateCheck;
@@ -701,6 +703,7 @@ public partial class PreviewWindow : Window,IDisposable
         {foreach(var pair in ShellText)if(value==pair.El||value==pair.En)return T(pair.El,pair.En);return value;}
         UiLanguage.Apply(this,Translate,Workspace);
         Month.Build();Axis.InvalidateVisual();
+        VersionLine.Text=(Loc.Language=="en"?"Version ":"Έκδοση ")+UpdateWorkspace.CurrentTag.Split('+')[0]+(Loc.Language=="en"?" · preview":" · προεπισκόπηση");
         RefreshAstronomyPicker();
         AutomationProperties.SetName(NavigationToggle,T("Πλοήγηση","Navigation"));
         AutomationProperties.SetName(HelpButton,T("Βοήθεια","Help"));

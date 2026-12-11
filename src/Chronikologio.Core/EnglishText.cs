@@ -56,9 +56,12 @@ public sealed class EnglishText
         Etymology = new Etymology(Of(n.Etymology.Origin), Of(n.Etymology.Meaning), Optional(n.Etymology.Note))
     };
 
-    // A caption is the Greek name of its subject: the English view shows the English name of the entry instead.
-    private static ImageRef[]? Captions(ImageRef[]? images, string english) =>
-        images?.Select(i => i.Caption.Any(c => c is >= '\u0370' and <= '\u03ff' or >= '\u1f00' and <= '\u1fff') ? i with { Caption = english } : i).ToArray();
+    // A caption is the Greek name of its subject: the English view shows the English name of the entry instead; a known credit is translated.
+    private ImageRef[]? Captions(ImageRef[]? images, string english) => images?.Select(i => i with
+    {
+        Caption = i.Caption.Any(c => c is >= '\u0370' and <= '\u03ff' or >= '\u1f00' and <= '\u1fff') ? english : i.Caption,
+        Creator = Of(i.Creator)
+    }).ToArray();
 
     private Person Of(Person p)
     {

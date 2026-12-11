@@ -110,8 +110,7 @@ public sealed class DayStore
                     if (name.Equals(EntryIds.RegistryFile, StringComparison.Ordinal)) continue;   // read by ApplyIds
                     // the saints of the Megas Synaxaristis of the Church of Greece belong to the Greek calendar only
                     if ((name.StartsWith("saints-syn", StringComparison.Ordinal) || name.StartsWith("saints-wp", StringComparison.Ordinal)) && region != "gr") continue;
-                    if (name.Equals("text-en.tsv", StringComparison.Ordinal)) store._english.Add(source.ReadLines(file));
-                    else if (name.StartsWith("en-", StringComparison.Ordinal)) store.AddEnglish(source, file, errors);
+                    if (name.Equals("text-en.tsv", StringComparison.Ordinal) || name.StartsWith("en-", StringComparison.Ordinal)) store._englishFiles.Add(file);
                     else if (name.StartsWith("lives", StringComparison.Ordinal)) store.AddLives(source, file, errors);
                     else if (name.StartsWith("analysis", StringComparison.Ordinal)) store.AddAnalysis(source, file, errors);
                     else if (name.StartsWith("bios", StringComparison.Ordinal)) store.AddBios(source, file, errors);
@@ -137,6 +136,8 @@ public sealed class DayStore
         store.ApplySaintImages();
         store.ApplyPersonImages();
         store.ReleaseLoadBuffers();
+        // English is read now only when the program starts in English (so that its errors are reported); otherwise on first use.
+        if (Loc.Language == "en") store.EnsureEnglish(source, errors);
         store.Errors = errors;
         return store;
     }
@@ -152,8 +153,34 @@ public sealed class DayStore
         _saintImages.Clear(); _saintImages.TrimExcess();
         _personImages.Clear(); _personImages.TrimExcess();
         _checks.Clear(); _checks.TrimExcess();
-        _englishLivesByDate = _enLives.ToLookup(l => (l.Month, l.Day));
-        _enLives.Clear(); _enLives.TrimExcess();
+    }
+
+    private readonly List<string> _englishFiles = new();
+    private readonly object _englishGate = new();
+    private bool _englishRead;
+
+    // About two thirds of the load time and 38 MB of passing memory: a Greek program does not need them.
+    private void EnsureEnglish(TextLibrary? source = null, List<string>? errors = null)
+    {
+        lock (_englishGate)
+        {
+            if (_englishRead) return;
+            using var own = source is null ? new TextLibrary(DataRoot) : null;
+            var library = source ?? own!;
+            errors ??= new List<string>();
+            foreach (var file in _englishFiles)
+            {
+                try
+                {
+                    if (Path.GetFileName(file).Equals("text-en.tsv", StringComparison.Ordinal)) _english.Add(library.ReadLines(file));
+                    else AddEnglish(library, file, errors);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException) { errors.Add($"{file}: {ex.Message}"); }
+            }
+            _englishLivesByDate = _enLives.ToLookup(l => (l.Month, l.Day));
+            _enLives.Clear(); _enLives.TrimExcess();
+            _englishRead = true;
+        }
     }
 
     private ILookup<(int Month, int Day), (int Month, int Day, string Prefix, string Life)>? _englishLivesByDate;
@@ -299,6 +326,7 @@ public sealed class DayStore
     public IReadOnlyList<Holiday> HolidaysOfYear(int year)
     {
         var holidays = Core.Holidays.ForYear(year, Region);
+        if (Loc.Language == "en") EnsureEnglish();
         return Loc.Language == "en" ? holidays.Select(_english.Holiday).ToList() : holidays;
     }
 
@@ -307,6 +335,7 @@ public sealed class DayStore
     /// <summary>The day with the English texts of its entries, where the database has them (the others stay in Greek).</summary>
     private DayView InEnglish(DayView v)
     {
+        EnsureEnglish();
         if (_en.Count == 0 && (_englishLivesByDate?.Count ?? 0) == 0 && _enAnalysis.Count == 0 && _enBios.Count == 0) return v;
         string T(string kind, int? year, string title, out string text)
         {
