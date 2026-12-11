@@ -188,4 +188,34 @@ public class FeedExchangeTests
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
+    [Fact]
+    public void CanonicalFeedMatchesEveryDayOfBothRegionalCalendarsAndBothLanguages()
+    {
+        var original=Loc.Language;
+        try
+        {
+            foreach(var region in DayStore.Regions)
+            {
+                var store=DayStore.Load(DataRoot(),region);
+                foreach(var language in new[]{"el","en"})
+                {
+                    Assert.True(Loc.Set(language));
+                    for(var date=new DateOnly(2028,1,1);date.Year==2028;date=date.AddDays(1))
+                    {
+                        var json=FeedExchange.Build(store,date,1);
+                        using var doc=JsonDocument.Parse(json);
+                        var root=doc.RootElement;
+                        Assert.Equal(region,root.GetProperty("region").GetString());
+                        Assert.Equal(language,root.GetProperty("language").GetString());
+                        var row=root.GetProperty("days")[0];
+                        Assert.Equal(date.ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture),row.GetProperty("date").GetString());
+                        var expected=SanSimeraFeed.BuildForTicker(store,date).Take(12).Where(x=>!string.IsNullOrWhiteSpace(x.Text)).Select(x=>x.Text);
+                        Assert.Equal(expected,row.GetProperty("lines").EnumerateArray().Select(x=>x.GetString()));
+                        Assert.InRange(System.Text.Encoding.UTF8.GetByteCount(json),1,FeedExchange.MaxFeedBytes);
+                    }
+                }
+            }
+        }
+        finally{Loc.Set(original);}
+    }
 }

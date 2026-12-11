@@ -7,15 +7,38 @@ namespace Chronikologio.Core;
 /// network, executable content, identity inference or public feed. Dates remain literal.</summary>
 public static partial class GedcomPreview
 {
-    public const int MaxBytes=8*1024*1024, MaxPeople=10000, MaxFamilies=10000;
+    public const int MaxBytes=8*1024*1024, MaxPeople=10000, MaxFamilies=10000, MaxRelationships=50000;
     public sealed record Person(string Id,string Name,string Birth,string Death)
     {
         // Explicit private record identifier distinguishes homonyms; no inferred identity.
         public string DisplayLabel=>string.IsNullOrWhiteSpace(Name)?Id:$"{Name} ({Id})";
     }
     public sealed record Family(string Id,IReadOnlyList<string> Parents,IReadOnlyList<string> Children);
+    public enum SearchField { NameOrId, Birth, Death, All, FamilyId }
     public sealed record Document(IReadOnlyList<Person> People,IReadOnlyList<Family> Families,int IgnoredLines)
     {
+        // Search only explicit GEDCOM text; dates are never parsed, normalized
+        // into guessed dates, or matched as inferred genealogical facts.
+        public Person[] Search(string query, SearchField field, System.Globalization.CultureInfo culture)
+        {
+            query=query.Trim();
+            if(query.Length>250)throw new ArgumentException("Search exceeds length limit.");
+            if(!Enum.IsDefined(field))throw new ArgumentOutOfRangeException(nameof(field));
+            if(query.Length==0)return People.ToArray();
+            if(field==SearchField.FamilyId)
+                return Resolve(Families.Where(f=>f.Id==query).SelectMany(f=>f.Parents.Concat(f.Children))).ToArray();
+            var compare=culture.CompareInfo;
+            const System.Globalization.CompareOptions options=System.Globalization.CompareOptions.IgnoreCase|System.Globalization.CompareOptions.IgnoreNonSpace;
+            bool Contains(string value)=>compare.IndexOf(value,query,options)>=0;
+            return People.Where(p=>field switch
+            {
+                SearchField.NameOrId=>p.Id==query||Contains(p.Name),
+                SearchField.Birth=>Contains(p.Birth),
+                SearchField.Death=>Contains(p.Death),
+                SearchField.All=>p.Id==query||Contains(p.Name)||Contains(p.Birth)||Contains(p.Death),
+                _=>false
+            }).ToArray();
+        }
         public IReadOnlyList<Person> ParentsOf(string id)=>Resolve(Families.Where(f=>f.Children.Contains(id)).SelectMany(f=>f.Parents));
         public IReadOnlyList<Person> ChildrenOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Children));
         public IReadOnlyList<Person> PartnersOf(string id)=>Resolve(Families.Where(f=>f.Parents.Contains(id)).SelectMany(f=>f.Parents).Where(p=>p!=id));
@@ -31,13 +54,13 @@ public static partial class GedcomPreview
         {
             var people=People.ToDictionary(p=>p.Id,StringComparer.Ordinal);
             if(!people.ContainsKey(id))return Array.Empty<GenerationMember>();
-            var edges=new Dictionary<string,List<string>>(StringComparer.Ordinal);
+            var edges=new Dictionary<string,HashSet<string>>(StringComparer.Ordinal);
             foreach(var family in Families)
                 foreach(var parent in family.Parents)
                     foreach(var child in family.Children)
                     {
                         var from=ancestors?child:parent;var to=ancestors?parent:child;
-                        if(!edges.TryGetValue(from,out var list))edges[from]=list=new();
+                        if(!edges.TryGetValue(from,out var list))edges[from]=list=new(StringComparer.Ordinal);
                         list.Add(to);
                     }
             var seen=new HashSet<string>(StringComparer.Ordinal){id};
@@ -79,7 +102,7 @@ public static partial class GedcomPreview
         var people=new List<Person>();var families=new List<Family>();var ids=new HashSet<string>(StringComparer.Ordinal);
         var parent=new List<string>();var child=new List<string>();
         string type="",id="",name="",birth="",death="",eventTag="",headerTag="",version="",charset="";
-        bool head=false,trailer=false,versionSeen=false,charsetSeen=false;int prior=-1,ignored=0;
+        bool head=false,trailer=false,versionSeen=false,charsetSeen=false,husbandSeen=false,wifeSeen=false;int prior=-1,ignored=0,relationships=0;
         void Flush()
         {
             if(type=="INDI")
@@ -92,9 +115,14 @@ public static partial class GedcomPreview
                 if(families.Count>=MaxFamilies)throw new InvalidDataException("Too many families.");
                 if(parent.Count>2||parent.Distinct().Count()!=parent.Count||child.Distinct().Count()!=child.Count||parent.Intersect(child).Any())
                     throw new InvalidDataException("Invalid family relationships.");
+                // Bound explicit edge expansion before constructing graph indexes.
+                // Parents without children also consume membership budget.
+                int count=parent.Count+child.Count+parent.Count*child.Count;
+                if(count>MaxRelationships-relationships)throw new InvalidDataException("Too many family relationships.");
+                relationships+=count;
                 families.Add(new(id,Array.AsReadOnly(parent.ToArray()),Array.AsReadOnly(child.ToArray())));
             }
-            name=birth=death=eventTag="";parent.Clear();child.Clear();
+            name=birth=death=eventTag="";parent.Clear();child.Clear();husbandSeen=wifeSeen=false;
         }
         using var reader=new StringReader(text);
         while(reader.ReadLine() is string line)
@@ -118,7 +146,7 @@ public static partial class GedcomPreview
                 if(tag=="HEAD")throw new InvalidDataException("Duplicate GEDCOM HEAD.");
                 if(tag=="TRLR"){if(xref!=""||value!="")throw new InvalidDataException("Invalid trailer.");trailer=true;continue;}
                 if(xref.Length>0&&!ids.Add(xref))throw new InvalidDataException("Duplicate GEDCOM ID.");
-                if(tag is "INDI" or "FAM"&&xref.Length==0)throw new InvalidDataException("Missing GEDCOM ID.");
+                if(tag is "INDI" or "FAM" && (xref.Length==0 || value.Length!=0))throw new InvalidDataException("Invalid GEDCOM record header.");
                 if(tag is not ("INDI" or "FAM"))ignored++;
                 continue;
             }
@@ -152,6 +180,10 @@ public static partial class GedcomPreview
             else if(type=="FAM"&&level==1&&tag is "HUSB" or "WIFE" or "CHIL")
             {
                 if(!PointerPattern().IsMatch(value))throw new InvalidDataException("Invalid family pointer.");
+                // The supported GEDCOM subset has one HUSB and one WIFE slot per family.
+                // Two distinct pointers in the same slot are ambiguous, not a second role.
+                if(tag=="HUSB"){if(husbandSeen)throw new InvalidDataException("Duplicate HUSB role.");husbandSeen=true;}
+                if(tag=="WIFE"){if(wifeSeen)throw new InvalidDataException("Duplicate WIFE role.");wifeSeen=true;}
                 var list=tag=="CHIL"?child:parent;
                 if(list.Count>=MaxPeople)throw new InvalidDataException("Too many family members.");
                 list.Add(value);

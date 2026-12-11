@@ -54,7 +54,11 @@ public static class SanSimeraFeed
     private static string Cut(string text, int max)
     {
         if (text.Length <= max) return text;
+        if (max <= 0) return "";
         var at = text.LastIndexOf(" ", max - 1, StringComparison.Ordinal);
-        return text[..(at > max / 2 ? at : max - 1)].TrimEnd(',', ';', ' ', '.') + "…";
+        var end = at > max / 2 ? at : max - 1;
+        // Never split a UTF-16 surrogate pair when truncating ticker content.
+        if (end > 0 && char.IsHighSurrogate(text[end-1])) end--;
+        return text[..end].TrimEnd(',', ';', ' ', '.') + "…";
     }
 }

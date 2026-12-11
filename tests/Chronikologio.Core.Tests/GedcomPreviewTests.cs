@@ -8,6 +8,30 @@ public sealed class GedcomPreviewTests
     private const string Header="0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n";
     private const string Data="0 @I1@ INDI\n1 NAME Αλέξανδρος /Δοκιμή/\n1 BIRT\n2 DATE ABT 1900\n1 OBJE\n2 FILE https://example.invalid/private\n0 @I2@ INDI\n1 NAME Β /Δοκιμή/\n0 @I3@ INDI\n1 NAME Γ /Δοκιμή/\n0 @F1@ FAM\n1 HUSB @I1@\n1 WIFE @I2@\n1 CHIL @I3@\n0 TRLR\n";
     [Fact]
+    public void SearchUsesOnlySelectedLiteralFieldsAndPreservesIds()
+    {
+        var doc=GedcomPreview.Parse(Header+Data);
+        var culture=System.Globalization.CultureInfo.GetCultureInfo("el-GR");
+        Assert.Equal("@I1@",Assert.Single(doc.Search("αλεξανδρος",GedcomPreview.SearchField.NameOrId,culture)).Id);
+        Assert.Equal("@I1@",Assert.Single(doc.Search("ABT 1900",GedcomPreview.SearchField.Birth,culture)).Id);
+        Assert.Empty(doc.Search("1900",GedcomPreview.SearchField.Death,culture));
+        Assert.Equal("@I1@",Assert.Single(doc.Search("1900",GedcomPreview.SearchField.All,culture)).Id);
+        Assert.Equal("@I2@",Assert.Single(doc.Search("@I2@",GedcomPreview.SearchField.NameOrId,culture)).Id);
+    }
+
+    [Fact]
+    public void FamilySearchReturnsOnlyExplicitMembersOfExactId()
+    {
+        var fixture=Data.Replace("0 @F1@ FAM","0 @I4@ INDI\n0 @F1@ FAM");
+        var doc=GedcomPreview.Parse(Header+fixture);
+        var culture=System.Globalization.CultureInfo.GetCultureInfo("el-GR");
+        Assert.Equal(new[]{"@I1@","@I2@","@I3@"},doc.Search("@F1@",GedcomPreview.SearchField.FamilyId,culture).Select(p=>p.Id).ToArray());
+        Assert.Empty(doc.Search("@f1@",GedcomPreview.SearchField.FamilyId,culture));
+        Assert.Empty(doc.Search("F1",GedcomPreview.SearchField.FamilyId,culture));
+        Assert.Equal(4,doc.Search("",GedcomPreview.SearchField.FamilyId,culture).Length);
+    }
+
+    [Fact]
     public void ReadsLiteralDatesAndExplicitFamilyRelationshipsOnly()
     {
         var doc=GedcomPreview.Parse(Header+Data);
@@ -74,6 +98,14 @@ public sealed class GedcomPreviewTests
         var empty=GenealogyGraph.Build(doc,"@I3@",false);
         Assert.Single(empty.Nodes);Assert.Empty(empty.Edges);
     }
+    [Theory]
+    [InlineData("0 @I1@ INDI","0 @I1@ INDI unexpected")]
+    [InlineData("0 @F1@ FAM","0 @F1@ FAM unexpected")]
+    public void RejectsUnexpectedRecordHeaderValues(string original,string replacement)
+    {
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace(original,replacement)));
+    }
+
     [Fact]
     public void RejectsCyclesAcrossFamilies()
     {
@@ -96,5 +128,28 @@ public sealed class GedcomPreviewTests
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header.Replace("UTF-8","ANSEL")+Data));
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("0 TRLR","")));
         Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+Data.Replace("1 CHIL @I3@","1 CHIL @I1@")));
+    }
+    [Theory]
+    [InlineData("HUSB")]
+    [InlineData("WIFE")]
+    public void RejectsDuplicateFamilyRoleEvenForDistinctPeople(string role)
+    {
+        var fixture=Data.Replace("1 HUSB @I1@\n1 WIFE @I2@", "1 "+role+" @I1@\n1 "+role+" @I2@");
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(Header+fixture));
+    }
+
+    [Fact]
+    public void RepeatedFamilyMembershipCannotExpandUnboundedGraph()
+    {
+        var fixture=new System.Text.StringBuilder(Header);
+        fixture.Append("0 @P@ INDI\n");
+        for(int i=0;i<100;i++)fixture.Append($"0 @C{i}@ INDI\n");
+        for(int f=0;f<300;f++)
+        {
+            fixture.Append($"0 @F{f}@ FAM\n1 HUSB @P@\n");
+            for(int i=0;i<100;i++)fixture.Append($"1 CHIL @C{i}@\n");
+        }
+        fixture.Append("0 TRLR\n");
+        Assert.Throws<InvalidDataException>(()=>GedcomPreview.Parse(fixture.ToString()));
     }
 }
