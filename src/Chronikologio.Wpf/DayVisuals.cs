@@ -67,7 +67,7 @@ public sealed class YearAxis : FrameworkElement
         {
             var x=left+span*at;
             dc.DrawLine(new Pen(muted,1),new Point(x,line-3),new Point(x,line+3));
-            var label=new FormattedText(year<0?$"{-year} π.Χ.":Math.Min(year,2000).ToString(CultureInfo.InvariantCulture),CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),10,muted,dpi);
+            var label=new FormattedText(year<0?$"{-year} "+(Loc.Language=="en"?"BC":"π.Χ."):Math.Min(year,2000).ToString(CultureInfo.InvariantCulture),CultureInfo.CurrentUICulture,FlowDirection.LeftToRight,new Typeface("Segoe UI"),10,muted,dpi);
             dc.DrawText(label,new Point(Math.Max(0,Math.Min(width-label.Width,(year==2030?left+span*Position(2000):x)-label.Width/2)),line+5));
         }
         foreach(var record in Records??[])
@@ -92,7 +92,8 @@ public sealed class MiniMonth : StackPanel
 {
     public static readonly DependencyProperty SelectedDateProperty=DependencyProperty.Register(nameof(SelectedDate),typeof(DateTime?),typeof(MiniMonth),new FrameworkPropertyMetadata(null,FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,(d,_)=>((MiniMonth)d).Build()));
     public DateTime? SelectedDate{get=>(DateTime?)GetValue(SelectedDateProperty);set=>SetValue(SelectedDateProperty,value);}
-    private void Build()
+    // Also called after a change of language: the month and day names are written here.
+    internal void Build()
     {
         Children.Clear();
         if(SelectedDate is not DateTime day)return;

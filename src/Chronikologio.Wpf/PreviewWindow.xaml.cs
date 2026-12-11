@@ -700,6 +700,7 @@ public partial class PreviewWindow : Window,IDisposable
         string Translate(string value)
         {foreach(var pair in ShellText)if(value==pair.El||value==pair.En)return T(pair.El,pair.En);return value;}
         UiLanguage.Apply(this,Translate,Workspace);
+        Month.Build();Axis.InvalidateVisual();
         RefreshAstronomyPicker();
         AutomationProperties.SetName(NavigationToggle,T("Πλοήγηση","Navigation"));
         AutomationProperties.SetName(HelpButton,T("Βοήθεια","Help"));
@@ -994,6 +995,7 @@ public partial class PreviewWindow : Window,IDisposable
         if(Loc.Language!=Countries.Resolve("auto","gr")||PreviewSettings.Load(_settingsPath).Language!="auto")throw new Exception("Country language persistence failed.");
         LanguagePicker.SelectedIndex=1;
         if(Loc.Language!="en"||PreviewSettings.Load(_settingsPath).Language!="en")throw new Exception("Explicit language override failed.");
+        if(Month.Children.OfType<DockPanel>().First().Children.OfType<TextBlock>().Single().Text!=DateOnly.FromDateTime(Month.SelectedDate!.Value).ToString("MMMM yyyy",Loc.Culture))throw new Exception("Mini month kept the previous language.");
         LanguagePicker.SelectedIndex=0;
         var dir=Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR");
         ShowDay();ToggleReading(this,new RoutedEventArgs());UpdateLayout();

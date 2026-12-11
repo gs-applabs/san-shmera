@@ -29,7 +29,7 @@ internal sealed class IntroWindow:Window
 
     internal IntroWindow(string? language)
     {
-        Title="Χρονικολόγιο · GS App Labs";
+        Title=(language=="greek"?"Χρονικολόγιο":"Chronikologio")+" · GS App Labs";
         WindowStartupLocation=WindowStartupLocation.CenterScreen;Topmost=true;ResizeMode=ResizeMode.NoResize;
         SizeToContent=SizeToContent.WidthAndHeight;Background=new SolidColorBrush(Color.FromRgb(5,8,19));
         var area=SystemParameters.WorkArea;
