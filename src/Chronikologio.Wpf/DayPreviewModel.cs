@@ -75,9 +75,12 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     {
         if(_featured.Length<2)return;
         _featuredIndex=(_featuredIndex+step+_featured.Length)%_featured.Length;
-        Notify(nameof(FeaturedRecord));Notify(nameof(FeaturedTitle));Notify(nameof(FeaturedPosition));
+        Notify(nameof(FeaturedRecord));Notify(nameof(FeaturedTitle));Notify(nameof(FeaturedPosition));Notify(nameof(FeaturedLabel));Notify(nameof(FeaturedText));
     }
     public string FeaturedTitle=>FeaturedRecord?.Title ?? (Loc.Language=="en"?"No entries for this date":"Δεν υπάρχουν καταχωρίσεις για την ημέρα");
+    public string FeaturedLabel=>FeaturedRecord?.Kind=="feast"?(Loc.Language=="en"?"Saint of the day":"Άγιος της ημέρας"):(Loc.Language=="en"?"On this day":"Σαν σήμερα");
+    public string FeaturedText=>(FeaturedRecord?.Detail??"").Trim();
+    public string FeaturedMore=>Loc.Language=="en"?"Read the full text →":"Διαβάστε όλο το κείμενο →";
     public string CountLabel=>Loc.Language=="en"?$"{Records.Count} records":$"{Records.Count} καταχωρίσεις";
     public string Filter{get=>_filter;set{if(_filter==value)return;_filter=value??"";Notify();RefreshFilter();}}
     public bool HasSelectedRecord=>Selected is not null;
@@ -111,10 +114,11 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         _all=list.ToArray();Fasting=day.Fasting??"";
         NamesSummary=string.Join(" · ",day.Names.GroupBy(n=>n.Name).Select(g=>{var variants=g.SelectMany(n=>n.Variants).Where(v=>!string.IsNullOrWhiteSpace(v)).Distinct().ToArray();return variants.Length==0?g.Key:g.Key+" ("+string.Join(", ",variants)+")";}));
         Notify(nameof(NamesSummary));Notify(nameof(HasNames));Notify(nameof(DomesticCaption));Notify(nameof(WorldCaption));Notify(nameof(DomesticCount));Notify(nameof(WorldCount));
-        _featured=_all.Where(r=>r.Kind=="event").OrderByDescending(r=>r.Images is {Count:>0}).ToArray();
+        var saint=_all.Where(r=>r.Kind=="feast").OrderByDescending(r=>r.Images is {Count:>0}).Take(1);
+        _featured=saint.Concat(_all.Where(r=>r.Kind=="event").OrderByDescending(r=>r.Images is {Count:>0})).ToArray();
         if(_featured.Length==0)_featured=_all.Take(1).ToArray();
         _featuredIndex=0;Notify(nameof(FeaturedPosition));Notify(nameof(HasMultipleFeatured));_featuredPrevious.Refresh();_featuredNext.Refresh();
-        Notify(nameof(EventCount));Notify(nameof(FeastCount));Notify(nameof(PeopleCount));Notify(nameof(FeaturedRecord));Notify(nameof(FeaturedTitle));Notify(nameof(Fasting));Notify(nameof(DateTitle));Notify(nameof(SelectedDate));RefreshFilter();
+        Notify(nameof(EventCount));Notify(nameof(FeastCount));Notify(nameof(PeopleCount));Notify(nameof(FeaturedRecord));Notify(nameof(FeaturedTitle));Notify(nameof(FeaturedLabel));Notify(nameof(FeaturedText));Notify(nameof(FeaturedMore));Notify(nameof(Fasting));Notify(nameof(DateTitle));Notify(nameof(SelectedDate));RefreshFilter();
     }
     private void RefreshFilter()
     {

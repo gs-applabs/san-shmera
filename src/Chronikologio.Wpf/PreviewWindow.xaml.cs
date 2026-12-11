@@ -41,7 +41,7 @@ public partial class PreviewWindow : Window,IDisposable
         _smokeRoot=smoke?Path.Combine(Path.GetTempPath(),"chron-wpf-smoke-"+Guid.NewGuid().ToString("N")):null;
         _privatePath=Path.Combine(_smokeRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview"),"personal-calendar.json");
         _settingsPath=_smokeRoot is null?PreviewSettings.DefaultPath:Path.Combine(_smokeRoot,"settings.json");
-        InitializeComponent();
+        InitializeComponent();Axis.Picked+=record=>{if(_model.SelectTimelineRecord(record)){DailyTimeline.SelectedItem=record;DailyTimeline.ScrollIntoView(record);}};
         _appliedPalette=SystemAppearance.Resolve(settings.Theme);_appliedHighContrast=SystemParameters.HighContrast;
         _theme=new ThemeScope(this,_appliedPalette);
         Activated+=RefreshWindowsAppearance;
@@ -128,18 +128,27 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private void RefreshDayImages()
     {
-        if(DayView.Visibility!=Visibility.Visible||!_settings.ShowImages){ReleaseDayImages();return;}
+        if(DayView.Visibility!=Visibility.Visible||!_settings.ShowImages){ReleaseDayImages();ApplyThumbnails(_settings.ShowImages);return;}
+        ApplyThumbnails(true);
         SetThumbnail(FeatureImage,FeatureCredits,_reading?null:_model.FeaturedRecord?.Images?.FirstOrDefault(),ref _featureThumbnail);
         FeatureMedia.Visibility=FeatureImage.Source is null?Visibility.Collapsed:Visibility.Visible;
         SetThumbnail(DetailImage,DetailCredits,_model.Selected?.Images?.FirstOrDefault(),ref _detailThumbnail);
         DetailImage.Visibility=DetailImage.Source is null?Visibility.Collapsed:Visibility.Visible;
+    }
+    private bool? _thumbnails;
+    private void ApplyThumbnails(bool enabled)
+    {
+        if(_thumbnails==enabled)return;
+        _thumbnails=enabled;DayThumb.Clear();
+        DayThumb.Loader=enabled?item=>SelectedImageWindow.Decode(_store.ReadImageBytes(item),420):null;
+        DailyRecords.Items.Refresh();DailyTimeline.Items.Refresh();
     }
     private void SetThumbnail(Image target,TextBlock credits,ImageRef? item,ref ImageRef? loaded)
     {
         if(item is not null&&Equals(loaded,item)&&target.Source is not null)return;
         loaded=null;target.Source=null;credits.Text="";credits.ToolTip=null;
         if(item is null)return;
-        try{target.Source=ReferenceEquals(target,DetailImage)&&Equals(_featureThumbnail,item)&&FeatureImage.Source is not null?FeatureImage.Source:SelectedImageWindow.Decode(_store.ReadImageBytes(item),480);loaded=item;credits.Text=item.Creator+" · "+item.License;credits.ToolTip=item.Caption+"\n"+item.SourceUrl+"\n"+T("Εκκρεμεί έλεγχος δικαιωμάτων","Rights review pending");}
+        try{target.Source=ReferenceEquals(target,DetailImage)&&Equals(_featureThumbnail,item)&&FeatureImage.Source is not null?FeatureImage.Source:SelectedImageWindow.Decode(_store.ReadImageBytes(item),900);loaded=item;credits.Text=item.Creator+" · "+item.License;credits.ToolTip=item.Caption+"\n"+item.SourceUrl+"\n"+T("Εκκρεμεί έλεγχος δικαιωμάτων","Rights review pending");}
         catch(Exception ex) when(ex is IOException or ArgumentException or InvalidOperationException or UnauthorizedAccessException or NotSupportedException){credits.Text=T("Η εικόνα δεν είναι διαθέσιμη","Image unavailable");credits.ToolTip=null;}
     }
     private void ReleaseDayImages(){_featureThumbnail=null;_detailThumbnail=null;FeatureMedia.Visibility=Visibility.Collapsed;DetailImage.Visibility=Visibility.Collapsed;FeatureImage.Source=null;DetailImage.Source=null;FeatureCredits.Text="";DetailCredits.Text="";FeatureCredits.ToolTip=null;DetailCredits.ToolTip=null;}
@@ -170,10 +179,20 @@ public partial class PreviewWindow : Window,IDisposable
         NavigationPanel.Visibility=open?Visibility.Visible:Visibility.Collapsed;
         NavigationColumn.Width=new GridLength(open?238:0);NavigationGap.Width=new GridLength(open?16:0);
     }
-    private void ShortcutsResized(object sender,SizeChangedEventArgs e)
+    private void DayViewResized(object sender,SizeChangedEventArgs e)
     {
-        if(sender is System.Windows.Controls.Primitives.UniformGrid grid)grid.Columns=e.NewSize.Width<620?2:4;
+        MonthCard.Visibility=e.NewSize.Width<900?Visibility.Collapsed:Visibility.Visible;
+        FeatureMedia.Width=e.NewSize.Width<760?170:e.NewSize.Width<1100?260:360;
+        FitReadingRow();
     }
+    // the list and the reading pane take the whole window in reading mode, and a comfortable part of the page otherwise
+    private void FitReadingRow(){if(DayView.ActualHeight>0)ReadingRow.Height=_reading?Math.Max(300,DayView.ActualHeight-150):Math.Max(420,DayView.ActualHeight-40);}
+    private void TimelineWheel(object sender,System.Windows.Input.MouseWheelEventArgs e)
+    {
+        e.Handled=true;
+        DayView.ScrollToVerticalOffset(DayView.VerticalOffset-e.Delta);
+    }
+    private void OpenFeaturedImage(object sender,RoutedEventArgs e){OpenFeatured(sender,e);OpenImages(sender,e);}
     private void ToggleReading(object sender,RoutedEventArgs e)
     {
         _reading=!_reading;_settings.ReadingMode=_reading;ApplyReadingMode();RefreshDayImages();SaveSettings();
@@ -181,7 +200,7 @@ public partial class PreviewWindow : Window,IDisposable
     private void ApplyReadingMode()
     {
         var visibility=_reading?Visibility.Collapsed:Visibility.Visible;
-        FeaturedPanel.Visibility=FastingSummary.Visibility=CounterGrid.Visibility=ShortcutGrid.Visibility=visibility;RefreshNamesPanel();RefreshTimelinePanel();
+        FeaturedPanel.Visibility=FastingSummary.Visibility=CounterGrid.Visibility=visibility;RefreshNamesPanel();RefreshTimelinePanel();FitReadingRow();
         ReadingToggle.Content=_reading?T("Πλήρης επισκόπηση","Full overview"):T("Λειτουργία ανάγνωσης","Reading mode");
         System.Windows.Automation.AutomationProperties.SetItemStatus(ReadingToggle,_reading?T("Ενεργή","Active"):T("Ανενεργή","Inactive"));
     }
@@ -458,8 +477,10 @@ public partial class PreviewWindow : Window,IDisposable
     private void ThemeChanged(object sender,SelectionChangedEventArgs e)
     {
         if(_theme is not null&&ThemePicker.SelectedItem is ComboBoxItem {Tag:string name})
-        {ApplyAppearance(name);if(_ready){_settings.Theme=name;SaveSettings();}}
+        {ApplyAppearance(name);RefreshThemeIcon(name);if(_ready){_settings.Theme=name;SaveSettings();}}
     }
+    // the sun offers the light appearance, the moon the dark one
+    private void RefreshThemeIcon(string theme)=>QuickThemeButton.Content=SystemAppearance.Resolve(theme) is "light" or "heritage-light" or "dawn"?"\uE708":"\uE706";
     private void SaveSettings()
     {
         try{_settings.Save(_settingsPath);PreferenceStatus.Text="";}
@@ -525,6 +546,7 @@ public partial class PreviewWindow : Window,IDisposable
         NavDomestic.GetBindingExpression(ContentControl.ContentProperty)?.UpdateTarget();NavWorld.GetBindingExpression(ContentControl.ContentProperty)?.UpdateTarget();
         System.Windows.Automation.AutomationProperties.SetName(QuickThemeButton,T("Φωτεινό / Σκοτεινό","Light / Dark"));
         System.Windows.Automation.AutomationProperties.SetHelpText(QuickThemeButton,T("Εναλλαγή φωτεινής και σκοτεινής εμφάνισης. Ctrl+T: επόμενο θέμα.","Toggle light and dark appearance. Ctrl+T: next theme."));
+        SettingsButton.ToolTip=T("Ρυθμίσεις","Settings");QuickThemeButton.ToolTip=T("Φωτεινό / Σκοτεινό","Light / Dark");RefreshThemeIcon(_settings.Theme);
         System.Windows.Automation.AutomationProperties.SetName(DetailImage,T("Εικόνα τεκμηρίου","Record image"));
         System.Windows.Automation.AutomationProperties.SetName(Search,T("Αναζήτηση τίτλου ημέρας","Search selected day titles"));RefreshFilterCards();ApplyReadingMode();RefreshUpdateBanner();
     }
@@ -824,7 +846,7 @@ public partial class PreviewWindow : Window,IDisposable
         }
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         if(!string.IsNullOrEmpty(dir)){DailyRecords.ScrollIntoView(DailyRecords.SelectedItem);UpdateLayout();Capture(dir,"wpf-list-selection.png");}
-        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(ShortcutGrid.Columns!=2)throw new Exception("Compact shortcut layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);}
+        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(MonthCard.Visibility!=Visibility.Collapsed)throw new Exception("Compact month layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);}
         AssertHeaderLayout();
     }
     private void AssertComboAppearance()
