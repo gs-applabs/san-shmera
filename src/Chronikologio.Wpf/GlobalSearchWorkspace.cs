@@ -80,7 +80,8 @@ internal sealed class GlobalSearchWorkspace : UserControl
         }
         if(kind is 0 or 4)
         {
-            foreach(var h in Holidays.ForYear(_year,_store.Region).Where(h=>Match(h.Name)||Match(h.Place)||Match(h.Note)))
+            // found by what is shown and, in English, by the Greek text too
+            foreach(var h in _store.HolidaysOfYear(_year).Zip(Holidays.ForYear(_year,_store.Region)).Where(p=>Match(p.First.Name)||Match(p.First.Place)||Match(p.First.Note)||Match(p.Second.Name)||Match(p.Second.Place)||Match(p.Second.Note)).Select(p=>p.First))
                 Add(()=>new($"{h.Date:dd/MM} · {h.Name}",h.Date.Month,h.Date.Day,Holidays.Line(h)+"\n"+h.Note+"\n"+T("Εκκρεμεί πλήρης επίσημη διασταύρωση.","Full official cross-check pending.")));
         }
         _list.ItemsSource=hits;_list.SelectedIndex=hits.Count==0?-1:0;_open.IsEnabled=hits.Count>0;

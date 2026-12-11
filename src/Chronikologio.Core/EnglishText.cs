@@ -34,6 +34,7 @@ public sealed class EnglishText
 
     public string Of(string text)
     {
+        if (string.IsNullOrEmpty(text)) return text;
         if (_map.TryGetValue(text.Trim(), out var english)) return english;
         if (text == FeastCheck) return "Date cross-checked against the open Orthocal calendar (based on the calendar of the OCA): the feast is listed on the same day. The names were checked by the editor; no text was copied.";
         var check = NameCheck.Match(text);
@@ -65,10 +66,12 @@ public sealed class EnglishText
         return p with { Name = name, Description = Of(p.Description), Region = Of(p.Region), Images = Captions(p.Images, name) };
     }
 
+    public Holiday Holiday(Holiday h) => h with { Name = Of(h.Name), Place = Optional(h.Place), Note = Optional(h.Note) };
+
     public DayView Apply(DayView v) => v with
     {
         Fasting = Optional(v.Fasting),
-        Holidays = v.HolidayList.Select(h => h with { Name = Of(h.Name), Place = Optional(h.Place), Note = Optional(h.Note) }).ToList(),
+        Holidays = v.HolidayList.Select(Holiday).ToList(),
         Commemorations = v.Commemorations.Select(c => c with
         {
             Title = Of(c.Title),

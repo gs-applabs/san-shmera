@@ -41,3 +41,15 @@ public class EnglishTextTests
         Assert.Equal(new[] { "Βασίλειος", "Βασιλική" }, name.Originals);
     }
 }
+
+public class EnglishHolidayEvidenceTests
+{
+    [Theory]
+    [InlineData("Ρέθυμνο")]
+    [InlineData("Rethymno")]
+    public void A_local_holiday_keeps_its_scope_in_both_languages(string place)
+    {
+        var holiday = new Holiday(new DateOnly(2026, 11, 8), HolidayKind.Local, "x", place);
+        Assert.Equal(HolidayScope.LocalPublicService, HolidayEvidence.For(holiday, "gr").Scope);
+    }
+}

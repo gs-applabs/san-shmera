@@ -36,7 +36,7 @@ public static class HolidayEvidence
         if(h.Kind==HolidayKind.Remembrance)return Result(HolidayScope.Remembrance,"",null,false);
         if(h.Kind==HolidayKind.Local)
         {
-            if(region=="gr"&&((h.Place=="Ρέθυμνο"&&Fixed(d,(11,8)))||(h.Place=="Ηράκλειο"&&Fixed(d,(11,11)))||(h.Place=="Χανιά"&&Fixed(d,(11,21)))||(h.Place=="Άγιος Νικόλαος"&&Fixed(d,(12,6)))))
+            if(region=="gr"&&((h.Place is "Ρέθυμνο" or "Rethymno"&&Fixed(d,(11,8)))||(h.Place is "Ηράκλειο" or "Heraklion"&&Fixed(d,(11,11)))||(h.Place is "Χανιά" or "Chania"&&Fixed(d,(11,21)))||(h.Place is "Άγιος Νικόλαος" or "Agios Nikolaos"&&Fixed(d,(12,6)))))
                 return Result(HolidayScope.LocalPublicService,"Αποκεντρωμένη Διοίκηση Κρήτης",GrPublic);
             return Result(HolidayScope.Unverified,"",null,false);
         }

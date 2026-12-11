@@ -51,7 +51,7 @@ internal sealed class CalendarBrowser : UserControl
     {
         if(_holidayYear.SelectedIndex<0)return;
         int year=1900+_holidayYear.SelectedIndex;
-        _holidays.ItemsSource=Holidays.ForYear(year,_store.Region).Select(h=>new HolidayRow(h,_store.Region)).ToArray();
+        _holidays.ItemsSource=_store.HolidaysOfYear(year).Select(h=>new HolidayRow(h,_store.Region)).ToArray();
         _holidays.SelectedIndex=_holidays.Items.Count>0?0:-1;
     }
     private void Select(DateOnly d)

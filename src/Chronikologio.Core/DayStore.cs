@@ -295,6 +295,13 @@ public sealed class DayStore
 
     private readonly EnglishText _english = new();
 
+    /// <summary>The holidays of a year for this calendar, in the language of the program.</summary>
+    public IReadOnlyList<Holiday> HolidaysOfYear(int year)
+    {
+        var holidays = Core.Holidays.ForYear(year, Region);
+        return Loc.Language == "en" ? holidays.Select(_english.Holiday).ToList() : holidays;
+    }
+
     private static bool ContainsGreek(string s) => s.Any(ch => ch is >= (char)0x370 and <= (char)0x3FF or >= (char)0x1F00 and <= (char)0x1FFF);
 
     /// <summary>The day with the English texts of its entries, where the database has them (the others stay in Greek).</summary>

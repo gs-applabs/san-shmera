@@ -13,7 +13,7 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         public string YearLabel=>Year is int y?y.ToString(CultureInfo.InvariantCulture):"—";
         public string CardLabel=>Year is int y&&y!=0?YearLabel:Kind switch{"holiday"=>Loc.Language=="en"?"Holiday":"Αργία","name"=>Loc.Language=="en"?"Name day":"Ονομαστική εορτή","feast"=>Loc.Language=="en"?"Commemoration":"Μνήμη",_=>""};
         // the calendar lists open with the same note about their source: the card shows what follows it
-        public string Snippet{get{var text=Detail.Trim();if(!text.StartsWith("Η μνήμη αναφέρεται",StringComparison.Ordinal))return text;var next=text.IndexOf('\n');var rest=next<0?"":text[next..].Trim();return rest.Length>0?rest:Loc.Language=="en"?"No life has been written for this commemoration yet.":"Δεν έχει γραφτεί ακόμη βίος για αυτή τη μνήμη.";}}
+        public string Snippet{get{var text=Detail.Trim();if(!text.StartsWith("Η μνήμη αναφέρεται",StringComparison.Ordinal)&&!text.StartsWith("The commemoration is ",StringComparison.Ordinal))return text;var next=text.IndexOf('\n');var rest=next<0?"":text[next..].Trim();return rest.Length>0?rest:Loc.Language=="en"?"No life has been written for this commemoration yet.":"Δεν έχει γραφτεί ακόμη βίος για αυτή τη μνήμη.";}}
     }
     private DayStore _store;
     private DateOnly _date;
