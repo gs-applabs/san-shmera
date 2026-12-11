@@ -41,7 +41,7 @@ public partial class PreviewWindow : Window,IDisposable
         _smokeRoot=smoke?Path.Combine(Path.GetTempPath(),"chron-wpf-smoke-"+Guid.NewGuid().ToString("N")):null;
         _privatePath=Path.Combine(_smokeRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview"),"personal-calendar.json");
         _settingsPath=_smokeRoot is null?PreviewSettings.DefaultPath:Path.Combine(_smokeRoot,"settings.json");
-        InitializeComponent();Axis.Picked+=record=>{if(_model.SelectTimelineRecord(record)){DailyTimeline.SelectedItem=record;DailyTimeline.ScrollIntoView(record);}};
+        InitializeComponent();Axis.Picked+=record=>{if(_model.SelectTimelineRecord(record)){DailyTimeline.SelectedItem=record;DailyTimeline.ScrollIntoView(record);OpenPanel();}};
         _appliedPalette=SystemAppearance.Resolve(settings.Theme);_appliedHighContrast=SystemParameters.HighContrast;
         _theme=new ThemeScope(this,_appliedPalette);
         Activated+=RefreshWindowsAppearance;
@@ -66,6 +66,7 @@ public partial class PreviewWindow : Window,IDisposable
         if(e.PropertyName is nameof(DayPreviewModel.ActiveSection) or nameof(DayPreviewModel.EventCount) or nameof(DayPreviewModel.FeastCount) or nameof(DayPreviewModel.PeopleCount))RefreshFilterCards();
         if(e.PropertyName==nameof(DayPreviewModel.HasNames))RefreshNamesPanel();
         if(e.PropertyName==nameof(DayPreviewModel.HasTimeline))RefreshTimelinePanel();
+        if(e.PropertyName==nameof(DayPreviewModel.DateTitle)&&_panelOpen){_panelOpen=false;ApplyPanel();}
         if(e.PropertyName is nameof(DayPreviewModel.FeaturedRecord) or nameof(DayPreviewModel.Selected)){DayStatus.Text="";RefreshDayImages();}
     }
     // One dispatch path for actual key events and the installed WPF smoke gate.
@@ -75,7 +76,7 @@ public partial class PreviewWindow : Window,IDisposable
         {
             switch(key)
             {
-                case Key.K: ShowGlobal().FocusQuery();return true;
+                case Key.K: ShowGlobal();HeaderSearch.Focus();return true;
                 case Key.F: ShowDay();Search.Focus();Search.SelectAll();return true;
                 case Key.R: ShowDay();ToggleReading(this,new RoutedEventArgs());return true;
                 case Key.T: CycleTheme();return true;
@@ -124,7 +125,7 @@ public partial class PreviewWindow : Window,IDisposable
         }
         Update(EventCard,"event",_model.EventCount,T("Γεγονότα","Events"));
         Update(CelebrationCard,"celebrations",_model.FeastCount,T("Εορτές / Αργίες","Feasts / Holidays"));
-        Update(PeopleCard,"people",_model.PeopleCount,T("Πρόσωπα","People"));RefreshNavigation();
+        Update(PeopleCard,"people",_model.PeopleCount,T("Πρόσωπα","People"));Update(TodayTab,"all",_model.AllRecords.Count,T("Όλη η ημέρα","Whole day"));RefreshFeaturedPanel();RefreshTimelinePanel();RefreshNavigation();
     }
     private void RefreshDayImages()
     {
@@ -179,18 +180,84 @@ public partial class PreviewWindow : Window,IDisposable
         NavigationPanel.Visibility=open?Visibility.Visible:Visibility.Collapsed;
         NavigationColumn.Width=new GridLength(open?238:0);NavigationGap.Width=new GridLength(open?16:0);
     }
+    private bool _panelOpen;
     private void DayViewResized(object sender,SizeChangedEventArgs e)
     {
-        MonthCard.Visibility=e.NewSize.Width<900?Visibility.Collapsed:Visibility.Visible;
-        FeatureMedia.Width=e.NewSize.Width<760?170:e.NewSize.Width<1100?260:360;
-        FitReadingRow();
+        var narrow=e.NewSize.Width<900;
+        MonthCard.Visibility=narrow?Visibility.Collapsed:Visibility.Visible;
+        DailyDatePicker.Visibility=narrow?Visibility.Visible:Visibility.Collapsed;
+        FeatureMedia.Width=e.NewSize.Width<760?170:e.NewSize.Width<1100?250:340;
+        ApplyPanel();
     }
-    // the list and the reading pane take the whole window in reading mode, and a comfortable part of the page otherwise
-    private void FitReadingRow(){if(DayView.ActualHeight>0)ReadingRow.Height=_reading?Math.Max(300,DayView.ActualHeight-150):Math.Max(420,DayView.ActualHeight-40);}
+    // the reading panel is a column beside the page; in reading mode it takes most of the window
+    private void ApplyPanel()
+    {
+        var open=_panelOpen||_reading;
+        ReadingPanel.Visibility=PanelSplitter.Visibility=open?Visibility.Visible:Visibility.Collapsed;
+        var width=DayView.ActualWidth;
+        PanelColumn.Width=new GridLength(open&&width>0?Math.Max(170,_reading?width*0.56:Math.Min(700,width*0.46)):0);
+        MonthCard.Visibility=width>=900&&(!open||width>=1700)?Visibility.Visible:Visibility.Collapsed;
+        PanelClose.Visibility=_reading?Visibility.Collapsed:Visibility.Visible;
+    }
+    private void OpenPanel(){_panelOpen=true;ApplyPanel();}
+    private void ClosePanel(object sender,RoutedEventArgs e){_panelOpen=false;ApplyPanel();}
+    private void PanelKey(object sender,System.Windows.Input.KeyEventArgs e){if(e.Key==Key.Escape&&!_reading){e.Handled=true;ClosePanel(sender,e);}}
+    private void RecordClicked(object sender,System.Windows.Input.MouseButtonEventArgs e){if(e.OriginalSource is DependencyObject source&&ItemsControl.ContainerFromElement(DailyRecords,source) is ListBoxItem)OpenPanel();}
+    private void RecordKey(object sender,System.Windows.Input.KeyEventArgs e){if(e.Key==Key.Enter&&DailyRecords.SelectedItem is not null){e.Handled=true;OpenPanel();}}
+    private void StripBack(object sender,RoutedEventArgs e)=>ScrollStrip(-3);
+    private void StripForward(object sender,RoutedEventArgs e)=>ScrollStrip(3);
+    private void ScrollStrip(int items)
+    {
+        if(FindChild<ScrollViewer>(DailyTimeline) is { } strip)strip.ScrollToHorizontalOffset(strip.HorizontalOffset+items);
+    }
+    private static TChild? FindChild<TChild>(DependencyObject root) where TChild:DependencyObject
+    {
+        for(var i=0;i<System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);i++)
+        {
+            var child=System.Windows.Media.VisualTreeHelper.GetChild(root,i);
+            if(child is TChild found)return found;
+            if(FindChild<TChild>(child) is { } deeper)return deeper;
+        }
+        return null;
+    }
     private void TimelineWheel(object sender,System.Windows.Input.MouseWheelEventArgs e)
     {
         e.Handled=true;
-        DayView.ScrollToVerticalOffset(DayView.VerticalOffset-e.Delta);
+        DayScroll.ScrollToVerticalOffset(DayScroll.VerticalOffset-e.Delta);
+    }
+    private void HeaderSearchChanged(object sender,TextChangedEventArgs e)=>HeaderSearchHint.Visibility=HeaderSearch.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
+    private void HeaderSearchKey(object sender,System.Windows.Input.KeyEventArgs e)
+    {
+        if(e.Key!=Key.Enter||HeaderSearch.Text.Trim().Length==0)return;
+        e.Handled=true;SearchFromHeader();
+    }
+    private int _searchKind;
+    private void SearchFromHeader()=>ShowGlobal().Search(HeaderSearch.Text.Trim(),_searchKind);
+    private void OpenSearchOptions(object sender,RoutedEventArgs e)=>SearchOptionsPopup.IsOpen=true;
+    private void SearchKindClicked(object sender,RoutedEventArgs e)
+    {
+        var choice=(RadioButton)sender;_searchKind=int.Parse((string)choice.Tag,System.Globalization.CultureInfo.InvariantCulture);
+        // the arrow names the category while the search is narrowed
+        SearchOptions.Content=_searchKind==0?"▾":$"{choice.Content} ▾";
+        SearchOptionsPopup.IsOpen=false;
+        if(HeaderSearch.Text.Trim().Length>0)SearchFromHeader();
+    }
+    private void ClearSearch(object sender,RoutedEventArgs e)
+    {
+        HeaderSearch.Text="";_searchKind=0;SearchOptions.Content="▾";SearchOptionsPopup.IsOpen=false;
+        SearchKinds.Children.OfType<RadioButton>().First().IsChecked=true;
+        if(Workspace.Content is GlobalSearchWorkspace page)page.Search("",0);
+        HeaderSearch.Focus();
+    }
+    private void SettingsSearchChanged(object sender,TextChangedEventArgs e)
+    {
+        SettingsSearchHint.Visibility=SettingsSearch.Text.Length==0?Visibility.Visible:Visibility.Collapsed;
+        var words=TextNorm.Fold(SettingsSearch.Text).Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        foreach(var card in SettingsCards.Children.OfType<Border>())
+        {
+            var keys=TextNorm.Fold((string)card.Tag);
+            card.Visibility=words.All(w=>keys.Contains(w,StringComparison.Ordinal))?Visibility.Visible:Visibility.Collapsed;
+        }
     }
     private void OpenFeaturedImage(object sender,RoutedEventArgs e){OpenFeatured(sender,e);OpenImages(sender,e);}
     private void ToggleReading(object sender,RoutedEventArgs e)
@@ -200,16 +267,18 @@ public partial class PreviewWindow : Window,IDisposable
     private void ApplyReadingMode()
     {
         var visibility=_reading?Visibility.Collapsed:Visibility.Visible;
-        FeaturedPanel.Visibility=FastingSummary.Visibility=CounterGrid.Visibility=visibility;RefreshNamesPanel();RefreshTimelinePanel();FitReadingRow();
+        FastingSummary.Visibility=CounterGrid.Visibility=FilterChips.Visibility=visibility;RefreshFeaturedPanel();RefreshNamesPanel();RefreshTimelinePanel();ApplyPanel();
         ReadingToggle.Content=_reading?T("Πλήρης επισκόπηση","Full overview"):T("Λειτουργία ανάγνωσης","Reading mode");
         System.Windows.Automation.AutomationProperties.SetItemStatus(ReadingToggle,_reading?T("Ενεργή","Active"):T("Ανενεργή","Inactive"));
     }
     private void RefreshNamesPanel(){DailyNamesPanel.Visibility=!_reading&&_model.HasNames?Visibility.Visible:Visibility.Collapsed;}
-    private void RefreshTimelinePanel(){DailyTimelinePanel.Visibility=!_reading&&_model.HasTimeline?Visibility.Visible:Visibility.Collapsed;}
+    private void RefreshTimelinePanel(){DailyTimelinePanel.Visibility=!_reading&&_model.HasTimeline?Visibility.Visible:Visibility.Collapsed;StripRow.Visibility=_model.ActiveSection=="all"?Visibility.Visible:Visibility.Collapsed;}
+    // every tab shows one thing: the saint belongs to the whole day and to the feasts
+    private void RefreshFeaturedPanel(){FeaturedPanel.Visibility=!_reading&&_model.ActiveSection is "all" or "celebrations"?Visibility.Visible:Visibility.Collapsed;}
     private void TimelineSelectionChanged(object sender,SelectionChangedEventArgs e)
     {
         if(!_ready||DailyTimeline.SelectedItem is not DayPreviewModel.Record record)return;
-        if(_model.SelectTimelineRecord(record))DailyRecords.ScrollIntoView(record);
+        if(_model.SelectTimelineRecord(record))OpenPanel();
     }
     private string? FeedFolder=>_smokeRoot is null?null:Path.Combine(_smokeRoot,"automatic-feed");
     private void ConfigureFeed()
@@ -266,7 +335,7 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private void OpenFeatured(object sender,RoutedEventArgs e)
     {
-        OpenHome(sender,e);if(_model.FeaturedRecord is { } record)_model.Selected=record;
+        OpenHome(sender,e);if(_model.FeaturedRecord is { } record){_model.Selected=record;OpenPanel();}
     }
     private void OpenUpdates(object sender,RoutedEventArgs e)=>ShowWorkspace(new UpdateWorkspace(_startupOffer));
     private void StartupUpdateChanged(object sender,RoutedEventArgs e)
@@ -435,7 +504,7 @@ public partial class PreviewWindow : Window,IDisposable
     private AtlasWorkspace ShowAtlas()=>OpenWorkspace(()=>new AtlasWorkspace(CulturalRoot,term=>ShowHistory().SearchForTerm(term)));
     private void OpenAtlas(object sender,RoutedEventArgs e)=>ShowAtlas();
     private GenealogyWorkspace ShowGenealogy()=>OpenWorkspace(()=>new GenealogyWorkspace());
-    private void OpenGlobal(object sender,RoutedEventArgs e)=>ShowGlobal().FocusQuery();
+    private void OpenGlobal(object sender,RoutedEventArgs e){SearchFromHeader();HeaderSearch.Focus();}
     private void OpenGenealogy(object sender,RoutedEventArgs e)=>ShowGenealogy();
     private void OpenNames(object sender,RoutedEventArgs e)=>ShowNames();
     private void OpenCalendarBrowser(object sender,RoutedEventArgs e)=>ShowCalendarBrowser();
@@ -513,6 +582,9 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
+        ("Όλη η ημέρα","Whole day"),("Άγιοι και εορτές","Saints and feasts"),("Εμφάνιση","Appearance"),("Υπενθυμίσεις","Reminders"),("Ενημερώσεις και ροή","Updates and feed"),("Βοήθεια και διαγνωστικά","Help and diagnostics"),
+        ("Αναζήτηση αγίων, γεγονότων, προσώπων…","Search saints, events, people…"),("Αναζήτηση στις ρυθμίσεις…","Search the settings…"),("Αναζήτηση στις ρυθμίσεις","Search the settings"),("Προηγούμενος άγιος","Previous saint"),("Επόμενος άγιος","Next saint"),
+        ("Πίσω στη γραμμή ετών","Back on the timeline"),("Εμπρός στη γραμμή ετών","Forward on the timeline"),("Κλείσιμο","Close"),("Επιλογές αναζήτησης","Search options"),("Ιστορία / πρόσωπα","History / people"),("Αργίες / μνήμες","Holidays / remembrance"),("Εορτές","Feasts"),("Ονόματα","Names"),("Εκκαθάριση","Clear"),("Όλα","All"),
         ("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO"),("Αρχική","Home"),("Όλες","All"),("Σκούρο","Dark"),("Φωτεινό","Light"),("Μεσάνυχτα","Midnight"),("Δάσος","Forest"),("Αυγή","Dawn"),("Υψηλή αντίθεση","Contrast"),("Heritage σκοτεινό","Heritage Dark"),("Heritage φωτεινό","Heritage Light"),("Εικόνα τεκμηρίου","Record image"),("Όπως τα Windows","Follow Windows"),("Γραμμή ιστορικών ετών","Historical year timeline"),("Ονόματα που εορτάζουν","Names celebrated today"),("Επαναφορά εμφάνισης","Reset appearance"),("Έλεγχος ενημερώσεων κατά την εκκίνηση","Check for updates at startup"),("Αυτόματη δημόσια ροή OPSIS","Automatic public OPSIS feed"),("Αντιγραφή τεκμηρίου","Copy record"),("Πηγές τεκμηρίου","Record sources"),("Πλήρες κείμενο ημέρας","Full day text"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Προηγούμενο γεγονός","Previous event"),("Επόμενο γεγονός","Next event"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Κανονικό (14)","Normal (14)"),("Μεγάλο (17)","Large (17)"),("Πολύ μεγάλο (20)","Extra large (20)"),("Πλοήγηση","Navigation"),("Βοήθεια","Help"),("Ιστορική εικόνα","Historical image"),("Γλώσσα","Language"),("Χώρα","Country"),("Λειτουργία ανάγνωσης","Reading mode"),("Πλήρης επισκόπηση","Full overview"),("Αλλαγή πλάτους ανάγνωσης","Resize reading panels"),("Διαγνωστικά εφαρμογής","Application diagnostics"),("Καταχωρίσεις ημέρας","Daily records"),("Προηγούμενη ημέρα","Previous day"),("Επόμενη ημέρα","Next day"),("Ημερομηνία","Date"),("Αναζήτηση τίτλου στην επιλεγμένη ημέρα","Search titles on the selected day"),("Ρυθμίσεις","Settings"),("Προσωπικές υπενθυμίσεις κατά την εκκίνηση","Personal reminders at startup"),("Ημερήσια υπενθύμιση στις 09:00 (και με κλειστή εφαρμογή)","Daily reminder at 09:00 (also when closed)"),("Έλεγχος ενημερώσεων","Check for updates"),("Ανά χώρα","By country"),("Τόπος αστρονομίας","Astronomy site"),("Γλώσσα και περιοχή","Language and region"),("Προεπισκοπήσεις εικόνων","Image previews"),("Επιστροφή στην αρχική","Back to home"),("Σαν σήμερα","On this day"),("Εορτές / Αργίες","Feasts / Holidays"),("Πρόσωπα","People"),("Ημερολόγιο","Calendar"),("Ιστορία","History"),("Φωτεινό / Σκοτεινό","Light / Dark"),("2.0 · ΠΡΟΕΠΙΣΚΟΠΗΣΗ","2.0 · PREVIEW"),("ΗΜΕΡΟΛΟΓΙΟ","CALENDAR"),("ΙΣΤΟΡΙΑ","HISTORY"),
         ("Σήμερα / Όλα","Today / All"),("Εορτές","Feasts"),("Ονομαστικές εορτές","Name days"),("Αργίες","Holidays"),("Μήνας / Έτος","Month / Year"),
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
@@ -736,7 +808,14 @@ public partial class PreviewWindow : Window,IDisposable
         if(_model.HasMultipleFeatured){_model.FeaturedNext.Execute(null);if(ReferenceEquals(featuredBefore,_model.FeaturedRecord))throw new Exception("Featured carousel next failed.");_model.FeaturedPrevious.Execute(null);if(!ReferenceEquals(featuredBefore,_model.FeaturedRecord))throw new Exception("Featured carousel previous failed.");}
         OpenFeatured(this,new RoutedEventArgs());
         if(_model.FeaturedRecord is not null && !ReferenceEquals(_model.Selected,_model.FeaturedRecord))throw new Exception("Featured navigation failed.");
-        if(_model.EventCount!=_model.Records.Count(r=>r.Kind=="event"))throw new Exception("Dashboard event count failed.");
+        if(ReadingPanel.Visibility!=Visibility.Visible)throw new Exception("Reading panel did not open.");
+        ClosePanel(this,new RoutedEventArgs());
+        if(ReadingPanel.Visibility!=Visibility.Collapsed)throw new Exception("Reading panel did not close.");
+        SettingsSearch.Text="υπενθύμ";
+        if(SettingsCards.Children.OfType<Border>().Count(c=>c.Visibility==Visibility.Visible)!=1)throw new Exception("Settings search failed.");
+        SettingsSearch.Text="";
+        if(SettingsCards.Children.OfType<Border>().Any(c=>c.Visibility!=Visibility.Visible))throw new Exception("Settings search reset failed.");
+        if(_model.EventCount!=_model.Records.Concat(_model.TimelineRecords).Count(r=>r.Kind=="event"))throw new Exception("Dashboard event count failed.");
         if(string.IsNullOrWhiteSpace(_model.FeaturedTitle))throw new Exception("Missing day feature title.");
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         QuickThemeClicked(this,new RoutedEventArgs());
@@ -870,6 +949,13 @@ public partial class PreviewWindow : Window,IDisposable
         }
         finally{ThemePicker.SetCurrentValue(ComboBox.IsDropDownOpenProperty,false);Drain();}
         if(popup.IsOpen||toggle.IsChecked!=false||ThemePicker.SelectedIndex!=original)throw new Exception("Combo close or selection retention failed.");
+        HeaderSearch.Text="Νικόλαος";SearchFromHeader();
+        if(Workspace.Visibility!=Visibility.Visible)throw new Exception("Header search failed.");
+        SearchKindClicked(SearchKinds.Children.OfType<RadioButton>().ElementAt(3),new RoutedEventArgs());
+        if(_searchKind!=3)throw new Exception("Search category failed.");
+        ClearSearch(this,new RoutedEventArgs());
+        if(_searchKind!=0||HeaderSearch.Text.Length!=0)throw new Exception("Search clear failed.");
+        OpenHome(this,new RoutedEventArgs());
     }
     private void AssertListSelection()
     {
@@ -890,8 +976,8 @@ public partial class PreviewWindow : Window,IDisposable
     private void AssertHeaderLayout(bool update=true)
     {
         if(update)UpdateLayout();
-        var children=HeaderActions.Children.OfType<Button>().ToArray();
-        if(children.Length!=4)throw new Exception("Missing header actions.");
+        var children=HeaderActions.Children.OfType<Button>().Concat(new[]{SearchOptions,GlobalSearchButton}).ToArray();
+        if(children.Length!=5)throw new Exception("Missing header actions.");
         var boxes=children.Select(b=>new Rect(b.TranslatePoint(new Point(0,0),HeaderBar),b.RenderSize)).ToArray();
         foreach(var bounds in boxes)
             if(bounds.Width<20||bounds.Height<30||bounds.Left< -1||bounds.Top< -1||bounds.Right>HeaderBar.ActualWidth+1||bounds.Bottom>HeaderBar.ActualHeight+1)

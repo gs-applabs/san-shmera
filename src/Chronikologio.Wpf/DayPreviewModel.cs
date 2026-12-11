@@ -11,6 +11,9 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public sealed record Record(string Kind,string Title,string Detail,string Evidence,IReadOnlyList<ImageRef>? Images=null,IReadOnlyList<SourceRef>? Sources=null,bool? Domestic=null,int? Year=null)
     {
         public string YearLabel=>Year is int y?y.ToString(CultureInfo.InvariantCulture):"—";
+        public string CardLabel=>Year is int y&&y!=0?YearLabel:Kind switch{"holiday"=>Loc.Language=="en"?"Holiday":"Αργία","name"=>Loc.Language=="en"?"Name day":"Ονομαστική εορτή","feast"=>Loc.Language=="en"?"Commemoration":"Μνήμη",_=>""};
+        // the calendar lists open with the same note about their source: the card shows what follows it
+        public string Snippet{get{var text=Detail.Trim();if(!text.StartsWith("Η μνήμη αναφέρεται",StringComparison.Ordinal))return text;var next=text.IndexOf('\n');var rest=next<0?"":text[next..].Trim();return rest.Length>0?rest:Loc.Language=="en"?"No life has been written for this commemoration yet.":"Δεν έχει γραφτεί ακόμη βίος για αυτή τη μνήμη.";}}
     }
     private DayStore _store;
     private DateOnly _date;
@@ -61,6 +64,8 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
     public int WorldCount=>_all.Count(r=>r.Kind=="event"&&r.Domestic==false);
     public string DomesticCaption=>$"{DomesticLabel} · {DomesticCount}";
     public string WorldCaption=>$"{WorldLabel} · {WorldCount}";
+    public string BirthCaption=>$"{(Loc.Language=="en"?"Births":"Γεννήσεις")} · {_all.Count(r=>r.Kind=="birth")}";
+    public string DeathCaption=>$"{(Loc.Language=="en"?"Deaths":"Θάνατοι")} · {_all.Count(r=>r.Kind=="death")}";
     public string NamesSummary{get;private set;}="";
     public bool HasNames=>NamesSummary.Length>0;
     public int EventCount=>_all.Count(r=>r.Kind=="event");
@@ -113,9 +118,8 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         foreach(var p in day.DeathList)list.Add(new("death",p.YearText+" · "+p.Name,p.Description+"\n\n"+p.Details,Loc.Language=="en"?"Death · no separate verification flag":"Θάνατος · χωρίς ανεξάρτητη ένδειξη επαλήθευσης",p.Images,Year:p.Year));
         _all=list.ToArray();Fasting=day.Fasting??"";
         NamesSummary=string.Join(" · ",day.Names.GroupBy(n=>n.Name).Select(g=>{var variants=g.SelectMany(n=>n.Variants).Where(v=>!string.IsNullOrWhiteSpace(v)).Distinct().ToArray();return variants.Length==0?g.Key:g.Key+" ("+string.Join(", ",variants)+")";}));
-        Notify(nameof(NamesSummary));Notify(nameof(HasNames));Notify(nameof(DomesticCaption));Notify(nameof(WorldCaption));Notify(nameof(DomesticCount));Notify(nameof(WorldCount));
-        var saint=_all.Where(r=>r.Kind=="feast").OrderByDescending(r=>r.Images is {Count:>0}).Take(1);
-        _featured=saint.Concat(_all.Where(r=>r.Kind=="event").OrderByDescending(r=>r.Images is {Count:>0})).ToArray();
+        Notify(nameof(NamesSummary));Notify(nameof(HasNames));Notify(nameof(DomesticCaption));Notify(nameof(WorldCaption));Notify(nameof(BirthCaption));Notify(nameof(DeathCaption));Notify(nameof(DomesticCount));Notify(nameof(WorldCount));
+        _featured=_all.Where(r=>r.Kind=="feast").OrderByDescending(r=>r.Images is {Count:>0}).ToArray();
         if(_featured.Length==0)_featured=_all.Take(1).ToArray();
         _featuredIndex=0;Notify(nameof(FeaturedPosition));Notify(nameof(HasMultipleFeatured));_featuredPrevious.Refresh();_featuredNext.Refresh();
         Notify(nameof(EventCount));Notify(nameof(FeastCount));Notify(nameof(PeopleCount));Notify(nameof(FeaturedRecord));Notify(nameof(FeaturedTitle));Notify(nameof(FeaturedLabel));Notify(nameof(FeaturedText));Notify(nameof(FeaturedMore));Notify(nameof(Fasting));Notify(nameof(DateTitle));Notify(nameof(SelectedDate));RefreshFilter();
@@ -127,6 +131,8 @@ public sealed class DayPreviewModel : INotifyPropertyChanged
         Notify(nameof(ActiveSection));Notify(nameof(SectionTitle));
         Records=_all.Where(r=>(_section=="all"||r.Kind==_section||(_section=="celebrations"&&r.Kind is "feast" or "holiday")||(_section=="people"&&r.Kind is "birth" or "death")||(_section=="domestic"&&r.Kind=="event"&&r.Domestic==true)||(_section=="world"&&r.Kind=="event"&&r.Domestic==false))&&(_filter.Length==0||compare.IndexOf(r.Title,_filter,CompareOptions.IgnoreCase|CompareOptions.IgnoreNonSpace)>=0)).ToArray();
         TimelineRecords=Records.Where(r=>r.Year.HasValue&&r.Year.Value!=0).OrderBy(r=>r.Year).ToArray();
+        if(_section=="all"&&_filter.Trim().Length==0)Records=Records.Where(r=>r.Kind!="name"&&!(r.Year.HasValue&&r.Year.Value!=0)).ToArray();
+        else if(_section=="celebrations")Records=Records.Where(r=>r.Kind!="name").ToArray();
         Notify(nameof(TimelineRecords));Notify(nameof(HasTimeline));
         Notify(nameof(Records));Selected=previous is not null&&Records.Any(r=>ReferenceEquals(r,previous))?previous:Records.FirstOrDefault();Notify(nameof(CountLabel));Notify(nameof(EmptyMessage));
     }

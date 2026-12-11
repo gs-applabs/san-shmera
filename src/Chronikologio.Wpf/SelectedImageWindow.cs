@@ -14,7 +14,7 @@ internal sealed class SelectedImageWindow : Window
 {
     private readonly DayStore _store;
     private readonly IReadOnlyList<ImageRef> _images;
-    private readonly Image _image=new(){Stretch=Stretch.Uniform,MaxHeight=520};
+    private readonly Image _image=new(){Stretch=Stretch.Uniform};
     private readonly TextBlock _credits=Text(),_status=Text();
     private readonly Button _previous,_next,_copy;
     private readonly ScaleTransform _scale=new(1,1);
@@ -33,7 +33,11 @@ internal sealed class SelectedImageWindow : Window
         _image.LayoutTransform=_scale;_image.HorizontalAlignment=HorizontalAlignment.Center;_image.VerticalAlignment=VerticalAlignment.Center;
         System.Windows.Automation.AutomationProperties.SetName(_image,T("Εικόνα τεκμηρίου","Record image"));
         PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Left){ShowAt(_index-1);e.Handled=true;}else if(e.Key==System.Windows.Input.Key.Right){ShowAt(_index+1);e.Handled=true;}};
-        DockPanel.SetDock(info,Dock.Bottom);dock.Children.Add(info);dock.Children.Add(new ScrollViewer{Content=_image,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto});Content=dock;
+        DockPanel.SetDock(info,Dock.Bottom);dock.Children.Add(info);var viewer=new ScrollViewer{Content=_image,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};dock.Children.Add(viewer);Content=dock;
+        // the picture fills the window; the wheel zooms
+        viewer.SizeChanged+=(_,_)=>{_image.MaxWidth=Math.Max(100,viewer.ActualWidth-8);_image.MaxHeight=Math.Max(100,viewer.ActualHeight-8);};
+        viewer.PreviewMouseWheel+=(_,e)=>{e.Handled=true;Zoom(e.Delta>0?_scale.ScaleX*1.25:_scale.ScaleX/1.25);};
+        Loaded+=(_,_)=>WindowState=WindowState.Maximized;
         Closed+=(_,_)=>_image.Source=null;
         ShowAt(0);
     }

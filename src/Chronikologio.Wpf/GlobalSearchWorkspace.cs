@@ -31,13 +31,13 @@ internal sealed class GlobalSearchWorkspace : UserControl
         _open=Button(T("Άνοιγμα","Open"),Open);_open.IsEnabled=false;
         _list.DisplayMemberPath="Label";_list.SelectionChanged+=(_,_)=>{_detail.Text=(_list.SelectedItem as Hit)?.Detail??"";_open.IsEnabled=_list.SelectedItem is Hit;};
         var page=Page(T("Καθολική αναζήτηση","Global search"),T("Δημόσια βιβλιοθήκη μόνο. Εορτές, ονόματα και αργίες για το επιλεγμένο έτος. Όλα τα αποτελέσματα σε σελίδες των 100.","Public library only. Feasts, names and holidays for the selected year. All results in pages of 100."),
-            Row(Text(T("Έτος: ","Year: ")+_year),_query,_kind,Button(T("Αναζήτηση","Search"),Search,true),_open,Button(T("Εκκαθάριση","Clear"),()=>{_query.Text="";Search();FocusQuery();})),_pager.View,_status);
+            Row(Text(T("Έτος: ","Year: ")+_year),_open),_pager.View,_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
-        _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Search();};
         _list.MouseDoubleClick+=(_,_)=>Open();
         _list.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter){Open();e.Handled=true;}};
     }
-    internal void FocusQuery()=>_query.Focus();
+    // the query and the category come from the search bar of the window; these two controls only hold them
+    internal void Search(string query,int kind){_kind.SelectedIndex=kind;_query.Text=query;Search();}
     private void Search()
     {
         _activeQuery=_query.Text.Trim();_activeKind=_kind.SelectedIndex;
