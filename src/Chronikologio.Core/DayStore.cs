@@ -309,7 +309,7 @@ public sealed class DayStore
         {
             var title = T("saint", null, c.Title, out var text);
             var life = _englishLivesByDate?[(v.Month, v.Day)].FirstOrDefault(l => TextNorm.StartsWithWord(c.Title, l.Prefix)).Life;
-            var summary = text.Length > 0 ? text : c.Summary.StartsWith("Η μνήμη αναφέρεται στον Μέγα Συναξαριστή", StringComparison.Ordinal) ? "The commemoration is mentioned in the Megas Synaxaristis for this day. Its life has not been written yet." : c.Summary;
+            var summary = text.Length > 0 ? text : EnglishListNote(c.Summary, (life ?? c.Details) is not null) ?? c.Summary;
             return c with { Title = title, Summary = summary, Details = life ?? (c.Details is not null && ContainsGreek(c.Details) ? null : c.Details) };
         }).ToList();
         var events = v.Events.Select(e =>
@@ -425,8 +425,19 @@ public sealed class DayStore
         {
             if (!_days.TryGetValue((month, day), out var slot)) continue;
             for (var i = 0; i < slot.C.Count; i++)
-                if (TextNorm.StartsWithWord(slot.C[i].Title, title)) slot.C[i] = slot.C[i] with { Details = life };
+                if (TextNorm.StartsWithWord(slot.C[i].Title, title)) slot.C[i] = slot.C[i] with { Details = life, Summary = slot.C[i].Summary.Replace(UnwrittenLife, "").TrimEnd() };
         }
+    }
+
+    // the calendar lists end their note with this sentence; it is dropped as soon as the entry has a life
+    private const string UnwrittenLife = "Ο βίος δεν έχει ακόμη γραφτεί στη βάση.";
+
+    private static string? EnglishListNote(string summary, bool hasLife)
+    {
+        var source = summary.StartsWith("Η μνήμη αναφέρεται στον Μέγα Συναξαριστή", StringComparison.Ordinal) ? "The commemoration is mentioned in the Megas Synaxaristis for this day."
+            : summary.StartsWith("Η μνήμη αναφέρεται στο Εορτολόγιο της Ορθόδοξης Εκκλησίας (Βικιπαίδεια", StringComparison.Ordinal) ? "The commemoration is listed for this day in the Orthodox calendar of the Greek Wikipedia."
+            : null;
+        return source is null || hasLife ? source : source + " Its life has not been written yet.";
     }
 
     private readonly List<(int Month, int Day, int? Year, string Title, ImageRef Image)> _eventImages = new();
