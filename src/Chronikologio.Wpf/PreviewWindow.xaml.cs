@@ -101,6 +101,7 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private void RefreshNavigation()
     {
+        RefreshBack();
         Button? active=SettingsView.Visibility==Visibility.Visible?null:Workspace.Visibility==Visibility.Visible?Workspace.Content switch
         {
             CalendarBrowser=>NavCalendar,CalendarWorkspace=>NavTools,NameSearchWorkspace=>NavNames,AtlasWorkspace=>NavAtlas,MuseumWorkspace=>NavMuseum,AstronomyWorkspace=>NavAstronomy,GenealogyWorkspace=>NavGenealogy,HistoryWorkspace=>NavHistory,PersonalWorkspace=>NavPersonal,_=>null
@@ -163,7 +164,55 @@ public partial class PreviewWindow : Window,IDisposable
         Workspace.Opacity=1;
         if(personal&&_settings.PersonalStartupReminder)RefreshReminder();
     }
-    private void ShowDay(){bool changed=DayView.Visibility!=Visibility.Visible;SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshNavigation();RefreshDayImages();if(changed)AnimateOnce(DayView);}
+    // Every page opened from another one offers the way back to it. Pages are not kept alive, so each step
+    // remembers how to open the page again; the day page is the root.
+    private readonly List<(string Label,Action Open)> _back=new();
+    private bool _goingBack;
+    private (string Label,Action Open) CurrentPlace()
+    {
+        if(SettingsView.Visibility==Visibility.Visible)return (T("← Πίσω στις ρυθμίσεις","← Back to settings"),()=>OpenSettings(this,new RoutedEventArgs()));
+        var back=T("← Πίσω","← Back");
+        Action? page=Workspace.Visibility!=Visibility.Visible?null:Workspace.Content switch
+        {
+            GlobalSearchWorkspace=>SearchFromHeader,
+            CalendarWorkspace=>()=>ShowCalendar(),
+            CalendarBrowser=>()=>ShowCalendarBrowser(),
+            AstronomyWorkspace=>()=>ShowAstronomy(),
+            HistoryWorkspace=>()=>ShowHistory(),
+            MuseumWorkspace=>()=>ShowMuseum(),
+            AtlasWorkspace=>()=>ShowAtlas(),
+            GenealogyWorkspace=>()=>ShowGenealogy(),
+            NameSearchWorkspace=>()=>ShowNames(),
+            PersonalWorkspace=>()=>ShowPersonal(),
+            UpdateWorkspace=>()=>OpenUpdates(this,new RoutedEventArgs()),
+            HelpWorkspace=>()=>OpenHelp(this,new RoutedEventArgs()),
+            FeedWorkspace=>()=>OpenFeed(this,new RoutedEventArgs()),
+            DiagnosticsWorkspace=>()=>OpenDiagnostics(this,new RoutedEventArgs()),
+            _=>null
+        };
+        return page is null?(T("← Πίσω στην αρχική","← Back to home"),ShowDay):(back,page);
+    }
+    private void RememberPlace()
+    {
+        if(_goingBack)return;
+        _back.Add(CurrentPlace());
+        if(_back.Count>12)_back.RemoveAt(0);
+    }
+    private void RefreshBack()
+    {
+        var away=Workspace.Visibility==Visibility.Visible||SettingsView.Visibility==Visibility.Visible;
+        BackButton.Visibility=away?Visibility.Visible:Visibility.Collapsed;
+        if(away)BackButton.Content=_back.Count>0?_back[^1].Label:T("← Πίσω στην αρχική","← Back to home");
+    }
+    private void GoBack(object sender,RoutedEventArgs e)
+    {
+        if(_back.Count==0){ShowDay();return;}
+        var step=_back[^1];_back.RemoveAt(_back.Count-1);
+        _goingBack=true;
+        try{step.Open();}finally{_goingBack=false;}
+        RefreshBack();
+    }
+    private void ShowDay(){_back.Clear();bool changed=DayView.Visibility!=Visibility.Visible;SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();Workspace.Visibility=Visibility.Collapsed;DayView.Visibility=Visibility.Visible;RefreshNavigation();RefreshDayImages();if(changed)AnimateOnce(DayView);}
     private void AnimateOnce(UIElement element)
     {
         element.BeginAnimation(OpacityProperty,null);element.Opacity=1;
@@ -395,7 +444,7 @@ public partial class PreviewWindow : Window,IDisposable
     {
         RefreshAstronomyPicker();
         if(SettingsView.Visibility==Visibility.Visible)return;
-        ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;RefreshDailyReminderState();RefreshNavigation();AnimateOnce(SettingsView);
+        RememberPlace();ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Visibility=Visibility.Collapsed;SettingsView.Visibility=Visibility.Visible;RefreshDailyReminderState();RefreshNavigation();AnimateOnce(SettingsView);
     }
     private sealed record AstronomyChoice(string Id,string Label);
     private void RefreshAstronomyPicker()
@@ -487,6 +536,7 @@ public partial class PreviewWindow : Window,IDisposable
     private DateOnly CurrentDate=>DateOnly.FromDateTime(_model.SelectedDate??DateTime.Today);
     private T ShowWorkspace<T>(T page) where T:UserControl
     {
+        if(Workspace.Visibility!=Visibility.Visible||Workspace.Content?.GetType()!=page.GetType())RememberPlace();
         SettingsView.Visibility=Visibility.Collapsed;ClearWorkspace();ReleaseDayImages();DayView.Visibility=Visibility.Collapsed;Workspace.Content=page;Workspace.Visibility=Visibility.Visible;
         RefreshNavigation();AnimateOnce(Workspace);
         return page;
@@ -959,6 +1009,13 @@ public partial class PreviewWindow : Window,IDisposable
         if(popup.IsOpen||toggle.IsChecked!=false||ThemePicker.SelectedIndex!=original)throw new Exception("Combo close or selection retention failed.");
         HeaderSearch.Text="Νικόλαος";SearchFromHeader();
         if(Workspace.Visibility!=Visibility.Visible)throw new Exception("Header search failed.");
+        ShowDay();OpenSettings(this,new RoutedEventArgs());OpenUpdates(this,new RoutedEventArgs());
+        if(BackButton.Visibility!=Visibility.Visible)throw new Exception("Back button missing.");
+        GoBack(this,new RoutedEventArgs());
+        if(SettingsView.Visibility!=Visibility.Visible)throw new Exception("Back to settings failed.");
+        GoBack(this,new RoutedEventArgs());
+        if(DayView.Visibility!=Visibility.Visible||BackButton.Visibility!=Visibility.Collapsed)throw new Exception("Back to home failed.");
+        SearchFromHeader();
         SearchKindClicked(SearchKinds.Children.OfType<RadioButton>().ElementAt(3),new RoutedEventArgs());
         if(_searchKind!=3)throw new Exception("Search category failed.");
         ClearSearch(this,new RoutedEventArgs());

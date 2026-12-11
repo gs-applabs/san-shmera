@@ -38,6 +38,7 @@ internal sealed class SelectedImageWindow : Window
         viewer.SizeChanged+=(_,_)=>{_image.MaxWidth=Math.Max(100,viewer.ActualWidth-8);_image.MaxHeight=Math.Max(100,viewer.ActualHeight-8);};
         viewer.PreviewMouseWheel+=(_,e)=>{e.Handled=true;Zoom(e.Delta>0?_scale.ScaleX*1.25:_scale.ScaleX/1.25);};
         Loaded+=(_,_)=>WindowState=WindowState.Maximized;
+        PreviewKeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Escape){e.Handled=true;Close();}};
         Closed+=(_,_)=>_image.Source=null;
         ShowAt(0);
     }
