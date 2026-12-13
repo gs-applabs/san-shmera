@@ -43,7 +43,8 @@ try {
     if ((Get-FileHash $oldSetup -Algorithm SHA256).Hash -ne $oldHash) { throw 'Previous installer SHA256 mismatch' }
     Invoke-Setup 'previous-install' $oldSetup $previousVersion
     $exe = Join-Path $dir 'Chronikologio.exe'
-    $oldDllHash=(Get-FileHash (Join-Path $dir 'Chronikologio.dll')).Hash
+    $oldDll=Join-Path $dir 'Chronikologio.UI.dll'; if (!(Test-Path $oldDll)) { $oldDll=Join-Path $dir 'Chronikologio.dll' }
+    $oldDllHash=(Get-FileHash $oldDll).Hash
     $marker=Join-Path $dir 'user-retention-fixture.txt'
     'unmanaged test file' | Set-Content -LiteralPath $marker
     $markerHash=(Get-FileHash $marker).Hash
