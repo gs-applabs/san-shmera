@@ -7,6 +7,11 @@ if (!$InstallerOnly) {
     if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
     dotnet publish src/Chronikologio.Wpf -c Release -r win-x64 --self-contained false -o $dest
     if ($LASTEXITCODE -ne 0) { throw 'WPF publish failed' }
+    # Atlas and museum: the validated snapshots (hashes and attribution in their manifests), beside the data folder.
+    Copy-Item cultural-data (Join-Path $dest 'cultural-data') -Recurse
+    $evidence = Join-Path $dest 'source-evidence/giga2-46571820545'
+    New-Item -ItemType Directory -Force $evidence | Out-Null
+    Copy-Item source-evidence/giga2-46571820545/met.json, source-evidence/giga2-46571820545/manifest.json $evidence
     Copy-Item data (Join-Path $dest 'data') -Recurse
     python tools/pack_media.py (Join-Path $dest 'data') --remove-loose
     if ($LASTEXITCODE -ne 0) { throw 'Data packing failed' }
