@@ -5,7 +5,7 @@ param(
 $ErrorActionPreference = 'Stop'
 # Explicitly selected executable, read-only. No installation, launch, network, registry or task changes.
 $exe = Get-Item -LiteralPath $PreviewExe
-if ($exe.PSIsContainer -or $exe.Name -ne 'Chronikologio.Wpf.Preview.exe' -or ($exe.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+if ($exe.PSIsContainer -or $exe.Name -ne 'Chronikologio.exe' -or ($exe.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
     throw 'Select the actual preview executable, not a link.'
 }
 $manifestFile = Get-Item -LiteralPath $IdentityManifest
@@ -13,7 +13,7 @@ if ($manifestFile.PSIsContainer -or $manifestFile.Length -gt 16384 -or ($manifes
 $manifestHash = (Get-FileHash -LiteralPath $manifestFile.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
 $identity = Get-Content -LiteralPath $manifestFile.FullName -Raw | ConvertFrom-Json
 if ($identity.schemaVersion -ne 1 -or $identity.purpose -ne 'manual-runtime-identity-only' -or $identity.sourceCommit -notmatch '^[0-9a-f]{40}$' -or $identity.auditArtifactSha256 -notmatch '^[0-9a-f]{64}$' -or $identity.publicReleaseApproved -isnot [bool] -or $identity.publicReleaseApproved) { throw 'Invalid identity manifest' }
-$required = @('Chronikologio.Wpf.Preview.exe','Chronikologio.Wpf.Preview.dll','Chronikologio.Core.dll','Chronikologio.Ics.dll','Opsis.UI.Wpf.dll')
+$required = @('Chronikologio.exe','Chronikologio.dll','Chronikologio.Core.dll','Chronikologio.Ics.dll','Opsis.UI.Wpf.dll')
 if (@($identity.files.PSObject.Properties).Count -ne $required.Count) { throw 'Incomplete runtime identity' }
 function Read-RuntimeIdentity {
     $observed = [ordered]@{}

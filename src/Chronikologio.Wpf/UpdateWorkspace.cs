@@ -21,6 +21,7 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private static string Folder=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview","update");
     internal static string CurrentTag=>System.Reflection.CustomAttributeExtensions.GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>(typeof(UpdateWorkspace).Assembly)?.InformationalVersion??"";
+    internal static Version CurrentVersion=>Version.TryParse(CurrentTag.Split('+','-')[0],out var v)?v:new Version(0,0,0);
     public UpdateWorkspace(UpdateInfo? initialOffer=null,Func<bool>? unsaved=null)
     {
         _unsaved=unsaved??(()=>false);
@@ -64,7 +65,7 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
     private void Skip(object sender,RoutedEventArgs e)
     {
         if(_work is not null||_offer is not { } info)return;
-        new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).Skip(info.Tag);
+        new UpdateChecker().Skip(info.Tag);
         _offer=null;_notes.Text="";Enable();_status.Text=T("Η έκδοση δεν θα προταθεί ξανά αυτόματα: ","This release will not be offered automatically again: ")+info.Tag;
     }
     internal bool InitialActionsSafe=>!_update.IsEnabled&&!_page.IsEnabled&&!_skip.IsEnabled&&_check.IsEnabled;
@@ -75,15 +76,15 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
         var cts=Begin();_status.Text=T("Έλεγχος…","Checking…");
         try
         {
-            var result=await new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).CheckHeritageAsync(CurrentTag,manual:true,ct:cts.Token);
+            var result=await new UpdateChecker().CheckAsync(CurrentVersion,manual:true,ct:cts.Token);
             if(_disposed)return;
             cts.Token.ThrowIfCancellationRequested();
             _offer=result.Outcome==UpdateOutcome.Available?result.Update:null;
             _status.Text=result.Outcome switch
             {
                 UpdateOutcome.Available=>Offered(result.Update!),
-                UpdateOutcome.UpToDate=>T("Δεν βρέθηκε νεότερη έκδοση Heritage στις πρόσφατες δημοσιεύσεις.","No newer Heritage release found among recent releases."),
-                UpdateOutcome.NoInstaller=>T("Δεν βρέθηκε αξιόπιστο πακέτο Heritage.","No trusted Heritage package found."),
+                UpdateOutcome.UpToDate=>T("Έχετε την πιο πρόσφατη έκδοση.","You have the latest version."),
+                UpdateOutcome.NoInstaller=>T("Δεν βρέθηκε αξιόπιστο πακέτο εγκατάστασης.","No trusted installer package found."),
                 _=>T("Δεν ολοκληρώθηκε ο έλεγχος.","Check could not complete.")
             };
             if(_offer is { } info)_notes.Text=info.Notes.Length>12000?info.Notes[..12000]:info.Notes;
@@ -104,13 +105,13 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
         try
         {
             var progress=new Progress<int>(value=>{if(!_disposed&&ReferenceEquals(_work,cts)){_progress.Value=value;if(value<100)_status.Text=T("Λήψη… ","Downloading… ")+value+"%";}});
-            var download=await new UpdateInstaller(installerName:UpdateChecker.HeritageInstallerName).DownloadVerifiedAsync(info,Folder,progress,cts.Token);
+            var download=await new UpdateInstaller().DownloadVerifiedAsync(info,Folder,progress,cts.Token);
             if(_disposed)return;
             cts.Token.ThrowIfCancellationRequested();
             if(_unsaved()){_status.Text=T("Αποθηκεύστε πρώτα τις αλλαγές στο προσωπικό ημερολόγιο.","Save the personal calendar changes first.");return;}
             _cancel.IsEnabled=false;_status.Text=T("Εκκίνηση της εγκατάστασης…","Starting the setup…");
             var log=Path.Combine(Folder,"last-install.log");
-            var launched=await Task.Run(()=>UpdateInstaller.LaunchVerified(download,expectedInstallerName:UpdateChecker.HeritageInstallerName,logPath:Path.Combine(Folder,"last-update.log"),arguments:UpdateInstaller.UnattendedArguments(log)));
+            var launched=await Task.Run(()=>UpdateInstaller.LaunchVerified(download,expectedInstallerName:UpdateChecker.InstallerName,logPath:Path.Combine(Folder,"last-update.log"),arguments:UpdateInstaller.UnattendedArguments(log)));
             if(_disposed)return;
             _status.Text=launched?T("Η εγκατάσταση ξεκίνησε. Το πρόγραμμα θα κλείσει και θα ανοίξει ξανά.","The setup has started. The program will close and open again."):T("Ο εγκαταστάτης απορρίφθηκε. Δοκιμάστε ξανά.","The installer was rejected. Try again.");
         }

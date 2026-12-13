@@ -59,7 +59,7 @@ jobs:
           ./tools/build-wpf-preview.ps1 -SkipInstaller
           if ($LASTEXITCODE -ne 0) { throw 'Preview publish failed' }
           Remove-Item Env:CHRON_WPF_RENDER_DIR -ErrorAction SilentlyContinue
-          dotnet dist-wpf/app/Chronikologio.Wpf.Preview.dll --smoke (Resolve-Path dist-wpf/app/data).Path
+          dotnet dist-wpf/app/Chronikologio.dll --smoke (Resolve-Path dist-wpf/app/data).Path
           if ($LASTEXITCODE -ne 0) { throw 'Packed preview smoke failed' }
       - name: Audit exact published media and text payload
         shell: pwsh
@@ -69,7 +69,7 @@ jobs:
       - name: Validate isolated Windows reminder task registration
         shell: pwsh
         run: |
-          $exe = (Resolve-Path dist-wpf/app/Chronikologio.Wpf.Preview.exe).Path
+          $exe = (Resolve-Path dist-wpf/app/Chronikologio.exe).Path
           $process = Start-Process -FilePath $exe -ArgumentList '--smoke-reminder-task' -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Reminder task validation failed: $($process.ExitCode)" }
       - name: Compile isolated Inno preview installer
@@ -169,7 +169,7 @@ jobs:
       - name: Collect exact published NuGet licence evidence
         shell: pwsh
         run: |
-          python tools/nuget_rights_evidence.py --deps dist-wpf/app/Chronikologio.Wpf.Preview.deps.json --assets src/Chronikologio.Wpf/obj/project.assets.json --publish dist-wpf/app --out wpf-resource-audit/nuget-rights.json
+          python tools/nuget_rights_evidence.py --deps dist-wpf/app/Chronikologio.deps.json --assets src/Chronikologio.Wpf/obj/project.assets.json --publish dist-wpf/app --out wpf-resource-audit/nuget-rights.json
           if ($LASTEXITCODE -ne 0) { throw 'NuGet rights evidence failed' }
       - name: Generate third-party notice review copy from actual evidence
         shell: pwsh

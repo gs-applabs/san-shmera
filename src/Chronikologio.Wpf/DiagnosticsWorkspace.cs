@@ -18,7 +18,7 @@ internal sealed class DiagnosticsWorkspace : UserControl
         var packed=File.Exists(Path.Combine(store.DataRoot,"media.pack"));
         var version=typeof(DiagnosticsWorkspace).Assembly.GetName().Version;
         var report=string.Join("\n",new[]{
-            "Chronikologio Heritage · "+version,
+            "Χρονικολόγιο · "+version,
             RuntimeInformation.FrameworkDescription+" · "+RuntimeInformation.ProcessArchitecture,
             T("Περιοχή","Region")+": "+store.Region,
             T("Γλώσσα","Language")+": "+Loc.Language,

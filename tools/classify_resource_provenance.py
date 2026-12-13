@@ -35,7 +35,7 @@ def main():
             row["evidence"]=list(packages[path])
         elif r["kind"]=="managed-resource-entry" and name.endswith(".baml"):
             suffix=name.split("/")[-1][:-5]+".xaml"
-            if path=="Chronikologio.Wpf.Preview.dll":
+            if path=="Chronikologio.dll":
                 choices=list(Path("src/Chronikologio.Wpf").glob("*.xaml"))
             elif path=="Opsis.UI.Wpf.dll":
                 choices=list(Path("vendor/Opsis.UI").rglob("*.xaml"))
@@ -46,7 +46,7 @@ def main():
                 row["evidence"]=matches
         elif path.startswith("data/"):
             row["classification"]="packed-corpus-separate-rights-review"
-        elif path in ("Chronikologio.Core.dll","Chronikologio.Ics.dll","Chronikologio.Wpf.Preview.dll","Chronikologio.Wpf.Preview.exe","Chronikologio.Wpf.Preview.deps.json","Chronikologio.Wpf.Preview.runtimeconfig.json","Opsis.UI.Wpf.dll"):
+        elif path in ("Chronikologio.Core.dll","Chronikologio.Ics.dll","Chronikologio.dll","Chronikologio.exe","Chronikologio.deps.json","Chronikologio.runtimeconfig.json","Opsis.UI.Wpf.dll"):
             row["classification"]="build-output-source-review-required"
             if r["kind"]=="native-resource" and name.startswith(("/id:3/","/id:14/")):
                 row["classification"]="application-icon-source-candidate"

@@ -30,8 +30,8 @@ internal static class DailyReminder
     internal static void Configure(bool enabled)
     {
         var exe=Environment.ProcessPath??"";
-        if(!string.Equals(Path.GetFileName(exe),"Chronikologio.Wpf.Preview.exe",StringComparison.OrdinalIgnoreCase)||!File.Exists(exe))
-            throw new InvalidOperationException("Use the installed Heritage executable to configure daily reminders.");
+        if(!string.Equals(Path.GetFileName(exe),"Chronikologio.exe",StringComparison.OrdinalIgnoreCase)||!File.Exists(exe))
+            throw new InvalidOperationException("Use the installed Chronikologio executable to configure daily reminders.");
         dynamic service=Connect();dynamic folder=service.GetFolder(@"\");
         try
         {
@@ -47,7 +47,7 @@ internal static class DailyReminder
         dynamic service=Connect();dynamic folder=service.GetFolder(@"\");
         dynamic task=service.NewTask(0);
         string sid=CurrentSid();
-        task.RegistrationInfo.Description="Chronikologio Heritage private daily reminder (count only)";
+        task.RegistrationInfo.Description="Chronikologio private daily reminder (count only)";
         task.Principal.UserId=sid;task.Principal.LogonType=3;task.Principal.RunLevel=0;
         task.Settings.Enabled=true;task.Settings.StartWhenAvailable=true;
         task.Settings.DisallowStartIfOnBatteries=false;task.Settings.StopIfGoingOnBatteries=false;
@@ -70,7 +70,7 @@ internal static class DailyReminder
     internal static int RemoveInstallationTasks()
     {
         var exe=Environment.ProcessPath??"";
-        if(!string.Equals(Path.GetFileName(exe),"Chronikologio.Wpf.Preview.exe",StringComparison.OrdinalIgnoreCase)||!File.Exists(exe))
+        if(!string.Equals(Path.GetFileName(exe),"Chronikologio.exe",StringComparison.OrdinalIgnoreCase)||!File.Exists(exe))
             return 2;
         dynamic service=Connect();dynamic folder=service.GetFolder(@"\");
         dynamic tasks=folder.GetTasks(1);
@@ -153,7 +153,7 @@ internal static class DailyReminder
     internal static void RunTaskSmoke()
     {
         var name="GSAppLabs-Chronikologio-Heritage-Test-"+Guid.NewGuid().ToString("N");
-        var exe=Path.Combine(AppContext.BaseDirectory,"Chronikologio.Wpf.Preview.exe");
+        var exe=Path.Combine(AppContext.BaseDirectory,"Chronikologio.exe");
         if(!File.Exists(exe))throw new InvalidOperationException("Reminder task smoke requires apphost.");
         try
         {

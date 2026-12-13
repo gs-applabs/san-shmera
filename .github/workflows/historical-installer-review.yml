@@ -35,7 +35,7 @@ jobs:
         run: |
           ./tools/build-wpf-preview.ps1 -SkipInstaller
           if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
-          python tools/nuget_rights_evidence.py --deps dist-wpf/app/Chronikologio.Wpf.Preview.deps.json --assets src/Chronikologio.Wpf/obj/project.assets.json --publish dist-wpf/app --out wpf-resource-audit/nuget-rights.json
+          python tools/nuget_rights_evidence.py --deps dist-wpf/app/Chronikologio.deps.json --assets src/Chronikologio.Wpf/obj/project.assets.json --publish dist-wpf/app --out wpf-resource-audit/nuget-rights.json
           if ($LASTEXITCODE -ne 0) { throw 'NuGet audit failed' }
           python tools/build_review_notices.py --nuget wpf-resource-audit/nuget-rights.json --out wpf-resource-audit/notices
           if ($LASTEXITCODE -ne 0) { throw 'Notice audit failed' }

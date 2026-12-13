@@ -1,7 +1,7 @@
 @echo off
 setlocal
 set "EXE=%~1"
-if not defined EXE set "EXE=%ProgramFiles%\Chronikologio Heritage Preview\Chronikologio.Wpf.Preview.exe"
+if not defined EXE set "EXE=%ProgramFiles%\Chronikologio Heritage Preview\Chronikologio.exe"
 if not exist "%EXE%" (
   echo Preview executable not found. Drag the installed preview EXE onto this BAT.
   exit /b 2

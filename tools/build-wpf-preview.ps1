@@ -18,7 +18,7 @@ if (!$InstallerOnly) {
     Get-ChildItem $dest -Filter '*.pdb' -Recurse | Remove-Item
 }
 if ($SkipInstaller) { return }
-if (!(Test-Path (Join-Path $dest 'Chronikologio.Wpf.Preview.exe'))) { throw 'Published WPF app missing' }
+if (!(Test-Path (Join-Path $dest 'Chronikologio.exe'))) { throw 'Published WPF app missing' }
 $iscc = @("$env:LOCALAPPDATA\Programs", $env:ProgramFiles, ${env:ProgramFiles(x86)}) | Where-Object { $_ -and (Test-Path $_) } |
     ForEach-Object { Get-ChildItem $_ -Directory -Filter 'Inno Setup*' -ErrorAction SilentlyContinue } | Sort-Object Name -Descending |
     ForEach-Object { Join-Path $_.FullName 'ISCC.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
@@ -30,7 +30,7 @@ if ($versionNodes.Count -ne 1 -or $fileVersionNodes.Count -ne 1) { throw 'Expect
 $version = $versionNodes[0].InnerText
 $fileVersion = $fileVersionNodes[0].InnerText
 if ($version -notmatch '^\d+\.\d+\.\d+(-(alpha|beta|rc)\.[1-9]\d*)?$' -or $fileVersion -notmatch '^\d+\.\d+\.\d+\.\d+$') { throw 'Invalid Heritage version properties' }
-$publishedVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $dest 'Chronikologio.Wpf.Preview.dll'))
+$publishedVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $dest 'Chronikologio.dll'))
 if ($publishedVersion.FileVersion -ne $fileVersion -or (($publishedVersion.ProductVersion -split '\+')[0] -ne $version)) { throw 'Published assembly does not match project version' }
 $exe = 'Output/ChronikologioHeritagePreviewSetup.exe'
 if (Test-Path $exe) { Remove-Item -LiteralPath $exe -Force }

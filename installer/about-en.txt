@@ -6,7 +6,7 @@ WHAT IT DOES
 • For every day of the year it shows which saints are honoured, which names celebrate and what they mean, with the lives of the saints and name etymologies.
 • On this day: events of Greek, Cypriot and world history with photographs, and births and deaths of well-known people.
 • Fasts, holidays, the old and the new calendar, Easter and the movable feasts.
-• Search for a name, a saint or an event, three more layouts, dark and light theme, Greek and English interface.
+• Search for a name, a saint or an event, ancient atlas, museum collection, genealogy and personal calendar, dark and light theme, Greek and English interface.
 
 WHAT IS INSTALLED
 • The Chronikologio app (Start menu, optionally the desktop).

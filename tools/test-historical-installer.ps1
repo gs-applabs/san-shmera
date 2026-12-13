@@ -23,7 +23,7 @@ try {
     $audit=Get-Content "$logs/historical-installed.json" -Raw | ConvertFrom-Json
     $extra=@($audit.extraFiles | Where-Object { $_.path -notmatch '^unins[0-9]+\.(exe|dat)$' })
     if($extra.Count -ne 0){throw 'Unexpected installed file'}
-    $exe=Join-Path $dir 'Chronikologio.Wpf.Preview.exe'
+    $exe=Join-Path $dir 'Chronikologio.exe'
     $denied=Start-Process $exe -PassThru
     try {if(!$denied.WaitForExit(10000)){throw 'Normal launch was not blocked'};if($denied.ExitCode -ne 2){throw 'Normal launch must return 2'}}finally{if(!$denied.HasExited){$denied.Kill()};$denied.Dispose()}
     $p=Start-Process $exe -ArgumentList '--smoke-limited-data' -PassThru

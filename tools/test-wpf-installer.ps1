@@ -42,17 +42,17 @@ try {
     $oldHash=((Get-Content "$oldSetup.sha256" -Raw).Trim() -split '[\s*]+')[0]
     if ((Get-FileHash $oldSetup -Algorithm SHA256).Hash -ne $oldHash) { throw 'Previous installer SHA256 mismatch' }
     Invoke-Setup 'previous-install' $oldSetup $previousVersion
-    $exe = Join-Path $dir 'Chronikologio.Wpf.Preview.exe'
-    $oldDllHash=(Get-FileHash (Join-Path $dir 'Chronikologio.Wpf.Preview.dll')).Hash
+    $exe = Join-Path $dir 'Chronikologio.exe'
+    $oldDllHash=(Get-FileHash (Join-Path $dir 'Chronikologio.dll')).Hash
     $marker=Join-Path $dir 'user-retention-fixture.txt'
     'unmanaged test file' | Set-Content -LiteralPath $marker
     $markerHash=(Get-FileHash $marker).Hash
     Invoke-Setup 'upgrade'
     python tools/compare_installed_payload.py --publish dist-wpf/app --installed "$dir" --out "$logs/installed-payload.json"
     if ($LASTEXITCODE -ne 0) { throw 'Installed exact payload integrity failed' }
-    $installedVersion=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $dir 'Chronikologio.Wpf.Preview.dll'))
+    $installedVersion=[Diagnostics.FileVersionInfo]::GetVersionInfo((Join-Path $dir 'Chronikologio.dll'))
     if ($installedVersion.FileVersion -ne $fileVersion -or (($installedVersion.ProductVersion -split '\+')[0] -ne $version)) { throw 'Installed assembly version mismatch' }
-    if ((Get-FileHash (Join-Path $dir 'Chronikologio.Wpf.Preview.dll')).Hash -eq $oldDllHash) { throw 'Upgrade did not replace app assembly' }
+    if ((Get-FileHash (Join-Path $dir 'Chronikologio.dll')).Hash -eq $oldDllHash) { throw 'Upgrade did not replace app assembly' }
     if ((Get-FileHash $marker).Hash -ne $markerHash) { throw 'Upgrade changed unmanaged file' }
     if (!(Test-Path $exe) -or !(Test-Path (Join-Path $dir 'data/media.pack'))) { throw 'Installed app or packed media missing' }
     $p = Start-Process $exe -ArgumentList '--smoke-installed' -PassThru
@@ -126,12 +126,12 @@ public static class ChronDpiAudit {
         $today=(Get-Date).ToString('yyyy-MM-dd',[Globalization.CultureInfo]::InvariantCulture)
         $fixture=@{Version=1;Revision='synthetic-reminder-e2e';Events=@(@{Id='39dced17-9d79-4455-ad43-b1210e3c9f84';Date=$today;Title='Synthetic reminder';Kind=4;Yearly=$false;Notes='synthetic not displayed'})}
         [IO.File]::WriteAllText($privateFixture,($fixture | ConvertTo-Json -Depth 10))
-        $existingIds=@(Get-Process -Name 'Chronikologio.Wpf.Preview' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
+        $existingIds=@(Get-Process -Name 'Chronikologio' -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Id)
         Start-ScheduledTask -TaskName $taskName
         $watch=[Diagnostics.Stopwatch]::StartNew()
         do {
             Start-Sleep -Milliseconds 500
-            $reminderProcess=Get-Process -Name 'Chronikologio.Wpf.Preview' -ErrorAction SilentlyContinue | Where-Object {
+            $reminderProcess=Get-Process -Name 'Chronikologio' -ErrorAction SilentlyContinue | Where-Object {
                 $_.Id -notin $existingIds -and $_.Path -eq $exe -and $_.MainWindowTitle -eq 'Personal reminders'
             } | Select-Object -First 1
         } until ($reminderProcess -or $watch.Elapsed.TotalSeconds -ge 30)

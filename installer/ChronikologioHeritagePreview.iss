@@ -1,5 +1,5 @@
 ; Isolated preview: no replacement of the production app, protocol or plugin.
-#define MyAppExe "Chronikologio.Wpf.Preview.exe"
+#define MyAppExe "Chronikologio.exe"
 #ifndef HeritageVersion
   #error HeritageVersion must be supplied by tools/build-wpf-preview.ps1
 #endif

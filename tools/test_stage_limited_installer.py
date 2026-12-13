@@ -13,7 +13,7 @@ def report(root):
 class Tests(unittest.TestCase):
     def test_exact_license_and_legacy_exclusion(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d);pub=root/"pub";pub.mkdir();(pub/"Chronikologio.Wpf.Preview.exe").write_bytes(b"fixture")
+            root=Path(d);pub=root/"pub";pub.mkdir();(pub/"Chronikologio.exe").write_bytes(b"fixture")
             (pub/"data").mkdir();(pub/"data"/"secret.tsv").write_bytes(b"not included")
             lic=root/"src/Chronikologio.Core/AstronomyEngine-LICENSE.txt";lic.parent.mkdir(parents=True);lic.write_bytes(b"license")
             (pub/lic.name).write_bytes(b"license")

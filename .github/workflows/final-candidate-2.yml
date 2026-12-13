@@ -96,13 +96,13 @@ jobs:
           $env:CHRON_HYBRID_ROOT=(Resolve-Path dist-wpf/app/data).Path
           $env:CHRON_HYBRID_ARCHIVE=(Resolve-Path source-staging/hybrid-31.zip).Path
           $env:CHRON_HYBRID_BASELINE=(Resolve-Path data).Path
-          dotnet dist-wpf/app/Chronikologio.Wpf.Preview.dll --smoke $env:CHRON_HYBRID_ROOT
+          dotnet dist-wpf/app/Chronikologio.dll --smoke $env:CHRON_HYBRID_ROOT
           if ($LASTEXITCODE -ne 0) { throw 'Loose WPF failed' }
           dotnet test tests/Chronikologio.Core.Tests -c Release --filter FullyQualifiedName~HybridPriorityRuntimeTests --logger 'console;verbosity=detailed'
           if ($LASTEXITCODE -ne 0) { throw 'Loose Core media failed' }
           python tools/pack_media.py $env:CHRON_HYBRID_ROOT --remove-loose
           if ($LASTEXITCODE -ne 0) { throw 'Packing failed' }
-          dotnet dist-wpf/app/Chronikologio.Wpf.Preview.dll --smoke $env:CHRON_HYBRID_ROOT
+          dotnet dist-wpf/app/Chronikologio.dll --smoke $env:CHRON_HYBRID_ROOT
           if ($LASTEXITCODE -ne 0) { throw 'Packed WPF failed' }
           dotnet test tests/Chronikologio.Core.Tests -c Release --filter FullyQualifiedName~HybridPriorityRuntimeTests --logger 'console;verbosity=detailed'
           if ($LASTEXITCODE -ne 0) { throw 'Packed Core media failed' }

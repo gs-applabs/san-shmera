@@ -448,7 +448,7 @@ public partial class PreviewWindow : Window,IDisposable
         var cts=new CancellationTokenSource();_startupUpdate=cts;
         try
         {
-            var result=await new UpdateChecker(installerName:UpdateChecker.HeritageInstallerName).CheckHeritageAsync(UpdateWorkspace.CurrentTag,ct:cts.Token);
+            var result=await new UpdateChecker().CheckAsync(UpdateWorkspace.CurrentVersion,ct:cts.Token);
             if(!_disposed&&!cts.IsCancellationRequested&&_settings.StartupUpdateCheck&&result.Outcome==UpdateOutcome.Available)
             {_startupOffer=result.Update;RefreshUpdateBanner();}
         }
@@ -695,7 +695,7 @@ public partial class PreviewWindow : Window,IDisposable
         ("Εργαλεία ημερολογίου","Calendar tools"),("Αστρονομία","Astronomy"),("Προσωπικό ημερολόγιο","Personal calendar"),
         ("Γεγονότα","Events"),("Γεννήσεις","Births"),("Θάνατοι","Deaths"),("Ιστορική βιβλιοθήκη / Κουίζ","History library / Quiz"),
         ("Θέμα εμφάνισης","Theme"),("Ήπιες μεταβάσεις","Subtle transitions"),("Σήμερα","Today"),("ΤΕΚΜΗΡΙΩΣΗ","EVIDENCE"),
-        ("Εικόνες και δικαιώματα","Images and rights"),("Δημόσια βιβλιοθήκη μόνο ανάγνωσης · ιδιωτικός φάκελος preview","Public library read-only · separate private preview folder"),
+        ("Εικόνες και δικαιώματα","Images and rights"),("Δημόσια βιβλιοθήκη μόνο ανάγνωσης · ιδιωτικός φάκελος χρήστη","Public library read-only · separate private user folder"),
         ("Ελλάδα","Greece"),("Κύπρος","Cyprus"),("Αναζήτηση ονομάτων","Name search"),("Καθολική αναζήτηση","Global search"),("Ιδιωτική γενεαλογία","Private genealogy"),("Αρχαίος άτλας","Ancient atlas"),("Μουσειακή συλλογή","Museum collection")];
     private void ApplyShellLanguage()
     {
@@ -703,7 +703,7 @@ public partial class PreviewWindow : Window,IDisposable
         {foreach(var pair in ShellText)if(value==pair.El||value==pair.En)return T(pair.El,pair.En);return value;}
         UiLanguage.Apply(this,Translate,Workspace);
         Month.Build();Axis.InvalidateVisual();
-        VersionLine.Text=(Loc.Language=="en"?"Version ":"Έκδοση ")+UpdateWorkspace.CurrentTag.Split('+')[0]+(Loc.Language=="en"?" · preview":" · προεπισκόπηση");
+        VersionLine.Text=(Loc.Language=="en"?"Version ":"Έκδοση ")+UpdateWorkspace.CurrentTag.Split('+')[0];
         RefreshAstronomyPicker();
         AutomationProperties.SetName(NavigationToggle,T("Πλοήγηση","Navigation"));
         AutomationProperties.SetName(HelpButton,T("Βοήθεια","Help"));
@@ -718,7 +718,7 @@ public partial class PreviewWindow : Window,IDisposable
         AutomationProperties.SetName(ReadingSizePicker,T("Μέγεθος κειμένου ανάγνωσης","Reading text size"));
         AutomationProperties.SetName(AstronomySitePicker,T("Τόπος αστρονομίας","Astronomy site"));
         AutomationProperties.SetName(DailyTimeline,T("Γραμμή ιστορικών ετών","Historical year timeline"));
-        Title=T("Χρονικολόγιο 2.0 — WPF Preview","Chronikologio 2.0 — WPF Preview");
+        Title=T("Χρονικολόγιο 2.0","Chronikologio 2.0");
         DailyDatePicker.Language=UiLanguage.Current;DailyDatePicker.FirstDayOfWeek=DayOfWeek.Monday;
         DailyTimelinePanel.Header=T("Γραμμή ιστορικών ετών","Historical year timeline");DailyNamesPanel.Header=T("Ονόματα που εορτάζουν","Names celebrated today");
         // Refresh existing bindings without replacing them when culture and region change.

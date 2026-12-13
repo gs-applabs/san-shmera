@@ -115,6 +115,7 @@ internal static class Program
         }
         try
         {
+            if(!smoke&&!review)PersonalMigration.Run(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
             var settings=smoke||review?new PreviewSettings():PreviewSettings.LoadOrMigrate(PreviewSettings.DefaultPath,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),"Chronikologio","settings.json"));
             Loc.Set(Countries.Resolve(settings.Language,settings.Region));
             var store=DayStore.Load(Path.GetFullPath(root),settings.Region);
@@ -127,13 +128,13 @@ internal static class Program
                 if(!TryResolveLaunch(["--entry","birth:01-01:1484:8a13fb59"],AppContext.BaseDirectory,out _,out _,out var id)||id is null||TryResolveLaunch(["--entry","file:///C:/Windows"],AppContext.BaseDirectory,out _,out _,out _))throw new Exception("Entry launch validation failed.");
                 window.RunSmoke();window.Close();app.Shutdown();return;
             }
-            if(entry is not null&&!window.OpenHistoryEntry(entry))AppMessage.Show("Δεν βρέθηκε το τεκμήριο.","Chronikologio preview");
+            if(entry is not null&&!window.OpenHistoryEntry(entry))AppMessage.Show("Δεν βρέθηκε το τεκμήριο.","Χρονικολόγιο");
             app.Run(window);
         }
         catch(Exception ex)
         {
             if(smoke||review)throw;
-            AppMessage.Show(ex.Message,"Chronikologio preview");
+            AppMessage.Show(ex.Message,"Χρονικολόγιο");
         }
     }
 }

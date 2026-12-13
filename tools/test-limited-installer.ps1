@@ -22,7 +22,7 @@ try {
     $audit=Get-Content "$logs/limited-installed.json" -Raw | ConvertFrom-Json
     $extra=@($audit.extraFiles | Where-Object { $_.path -notmatch '^unins[0-9]+\.(exe|dat)$' })
     if($extra.Count -ne 0){throw 'Unexpected installed file'}
-    $exe=Join-Path $dir 'Chronikologio.Wpf.Preview.exe'
+    $exe=Join-Path $dir 'Chronikologio.exe'
     $p=Start-Process $exe -ArgumentList '--smoke-limited-data' -PassThru
     try {if(!$p.WaitForExit(60000)){throw 'Limited data smoke timeout'};if($p.ExitCode -ne 0){throw "Limited data smoke failed: $($p.ExitCode)"}}finally{if(!$p.HasExited){$p.Kill()};$p.Dispose()}
     $uninstaller=Get-ChildItem -LiteralPath $dir -Filter 'unins*.exe' | Select-Object -First 1

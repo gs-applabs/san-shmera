@@ -9,7 +9,7 @@
 ;           the setup says so. The uninstaller removes only the plugin files and its approval entry, never Opsis. install-plugin.bat is for developers.
 ; Silent install:  ChronikologioSetup.exe /VERYSILENT /COMPONENTS="app,plugin"
 #define MyAppName "Χρονικολόγιο"
-#define MyAppVersion "1.2.1"
+#define MyAppVersion "2.0.0"
 #define MyAppExe "Chronikologio.exe"
 #ifndef DistDir
   #define DistDir "..\dist"
@@ -19,6 +19,7 @@
 AppId={{B7C4E2A1-5D3F-4E8A-9C61-2F0A8D7E4B93}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion=2.0.0.5
 AppPublisher=Chronikologio
 DefaultDirName={autopf64}\Chronikologio
 DefaultGroupName={#MyAppName}
@@ -62,6 +63,10 @@ Name: "plugin"; Description: "Plugin για το Opsis (ημερολόγιο wid
 Name: "desktopicon"; Description: "Δημιουργία συντόμευσης στην επιφάνεια εργασίας"; Components: app; Flags: unchecked
 Name: "historylinks"; Description: "chronikologio:// — ιστορικοί σύνδεσμοι / historical links"; Components: app; Flags: unchecked
 
+[InstallDelete]
+; files of the 1.x window that the 2.0 program does not use
+Type: files; Name: "{app}\Chronikologio.UI.dll"
+
 [Files]
 Source: "{#DistDir}\legacy-cleanup.txt"; Flags: dontcopy
 Source: "{#DistDir}\app\*"; DestDir: "{app}"; Components: app; Flags: recursesubdirs ignoreversion
@@ -78,8 +83,14 @@ Name: "{group}\Απεγκατάσταση"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: desktopicon; Components: app
 
 [Run]
-Filename: "{app}\{#MyAppExe}"; Description: "Εκκίνηση του Χρονικολόγιου"; Flags: nowait postinstall skipifsilent; Components: app
+Filename: "{app}\{#MyAppExe}"; Parameters: "--installer-intro {language}"; Description: "Προβολή της εισαγωγής OPSIS (15 δευτ.) / Watch the OPSIS introduction (15 s)"; Flags: waituntilterminated postinstall skipifsilent runasoriginaluser; Components: app
+Filename: "{app}\{#MyAppExe}"; Description: "Εκκίνηση του Χρονικολόγιου"; Flags: nowait postinstall skipifsilent runasoriginaluser; Components: app
+; One-click update from the program (/RELAUNCH=1): it opens again when the setup ends, without the rights of the setup.
+Filename: "{app}\{#MyAppExe}"; Check: WantsRelaunch; Flags: nowait runasoriginaluser; Components: app
 Filename: "{code:OpsisPath}"; Description: "Επανεκκίνηση του Opsis"; Flags: nowait runasoriginaluser; Check: OpsisWasClosed
+
+[UninstallRun]
+Filename: "{app}\{#MyAppExe}"; Parameters: "--remove-installation-reminder-tasks"; Flags: runhidden waituntilterminated; RunOnceId: "ReminderCleanup"
 
 [Code]
 const
@@ -185,6 +196,11 @@ begin
     Result := True;
     FindClose(FindRec);
   end;
+end;
+
+function WantsRelaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
 end;
 
 function InitializeSetup: Boolean;

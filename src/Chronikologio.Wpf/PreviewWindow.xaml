@@ -2,7 +2,7 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:Chronikologio.Wpf"
- Title="Χρονικολόγιο 2.0 — WPF Preview" Width="1280" Height="820" MinWidth="850" MinHeight="620"
+ Title="Χρονικολόγιο 2.0" Width="1280" Height="820" MinWidth="850" MinHeight="620"
  FontFamily="Segoe UI" FontSize="14" Background="{DynamicResource OpsisBackgroundBrush}" Foreground="{DynamicResource OpsisTextBrush}">
  <Window.Resources>
   <Geometry x:Key="NavGeometry0">M2,8 L8,2 14,8 M4,7 L4,14 12,14 12,7</Geometry>

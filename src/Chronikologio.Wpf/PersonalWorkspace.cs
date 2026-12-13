@@ -71,7 +71,7 @@ internal sealed class PersonalWorkspace : UserControl
         _upcoming.IsChecked=true;
         _upcoming.Checked+=(_,_)=>{_week.IsEnabled=true;Refresh();};
         _upcoming.Unchecked+=(_,_)=>{_week.IsChecked=false;_week.IsEnabled=false;Refresh();};
-        var page=Page(T("Προσωπικό ημερολόγιο","Personal calendar"),T("Δοκιμαστικός τοπικός φάκελος WPF, χωριστός από το παραγωγικό ημερολόγιο. Χωρίς cloud, κρυπτογράφηση ή δημόσια ροή.","Separate local WPF preview folder. No cloud, encryption or public feed."),
+        var page=Page(T("Προσωπικό ημερολόγιο","Personal calendar"),T("Οι εγγραφές μένουν σε φάκελο του υπολογιστή σας. Χωρίς cloud, κρυπτογράφηση ή δημόσια ροή.","Records stay in a folder on your computer. No cloud, encryption or public feed."),
             Row(Button(T("Επαναφόρτωση","Reload"),Reload),_upcoming,_week),_due,_status);
         var editor=new StackPanel();
         foreach(var e in new UIElement[]{Text(T("Τίτλος","Title")),_title,Text(T("Ημερομηνία","Date")),_date,Text(T("Προαιρετική λήξη (συμπεριλαμβάνεται για ολοήμερα)","Optional end (inclusive for all-day)")),_endDate,
@@ -214,7 +214,7 @@ internal sealed class PersonalWorkspace : UserControl
     });
     private void ImportLegacy()=>Guard(()=>{
         if(_snapshot is null||_legacyPath is null||!File.Exists(_legacyPath)||!ConfirmDiscard())return;
-        if(AppMessage.Show(Window.GetWindow(this),T("Αντιγραφή προσωπικών εγγραφών από την προηγούμενη εφαρμογή; Οι υπάρχουσες εγγραφές WPF και το αρχικό αρχείο διατηρούνται.","Copy private records from the previous application? Existing WPF records and the original file are preserved."),T("Μεταφορά ημερολογίου","Calendar migration"),MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(Window.GetWindow(this),T("Αντιγραφή προσωπικών εγγραφών από την προηγούμενη εφαρμογή; Οι υπάρχουσες εγγραφές και το αρχικό αρχείο διατηρούνται.","Copy private records from the previous application? Existing records and the original file are preserved."),T("Μεταφορά ημερολογίου","Calendar migration"),MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
         Apply(_store.MergeBackup(_legacyPath,_snapshot.Revision));
     });
     internal bool IsEnglishUi=>_kind.Items[0]?.ToString()=="Birthday" && _due.Text.StartsWith("Today:");
