@@ -1,6 +1,6 @@
 ﻿<#
   Makes the pictures of the installer from the icon of the app: installer\assets\wizard-large.bmp (164 x 314, the left side of the first and last pages)
-  and installer\assets\wizard-small.bmp (55 x 55, the corner of the other pages). The Inno Setup script uses them.
+  and installer\assets\wizard-small.png (55 x 55, the corner of the other pages). The Inno Setup script uses them.
   Usage: powershell -File Make-WizardImages.ps1
 #>
 Add-Type -AssemblyName System.Drawing
@@ -32,9 +32,11 @@ $g.DrawString("Timeline Calendar", $sub, (New-Object System.Drawing.SolidBrush (
 $g.DrawString("Εορτολόγιο · Σαν σήμερα", $sub, (New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(154, 154, 168))), (New-Object System.Drawing.RectangleF 6, 280, 158, 20), $center)
 $g.Dispose(); $bmp.Save((Join-Path $out 'wizard-large.bmp'), [System.Drawing.Imaging.ImageFormat]::Bmp); $bmp.Dispose()
 
-# small: the icon on white
-$bmp, $g = New-Canvas 55 55 ([System.Drawing.Color]::White)
+# Small: the app icon with transparency, composited by Inno Setup.
+$bmp = New-Object System.Drawing.Bitmap 55, 55, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$g = [System.Drawing.Graphics]::FromImage($bmp)
+$g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
 $g.DrawImage($icon, 3, 3, 49, 49)
-$g.Dispose(); $bmp.Save((Join-Path $out 'wizard-small.bmp'), [System.Drawing.Imaging.ImageFormat]::Bmp); $bmp.Dispose()
+$g.Dispose(); $bmp.Save((Join-Path $out 'wizard-small.png'), [System.Drawing.Imaging.ImageFormat]::Png); $bmp.Dispose()
 $icon.Dispose()
-Write-Host 'wizard-large.bmp and wizard-small.bmp written'
+Write-Host 'wizard-large.bmp and wizard-small.png written'
