@@ -110,7 +110,7 @@ internal static class Program
         if(review)args=[];
         if(!TryResolveLaunch(args,AppContext.BaseDirectory,out var root,out var smoke,out var entry))
         {
-            MessageBox.Show("Chronikologio: [--data <directory>] [--entry <id>]","Chronikologio 2.0");
+            AppMessage.Show("Chronikologio: [--data <directory>] [--entry <id>]","Chronikologio 2.0");
             return;
         }
         try
@@ -127,13 +127,13 @@ internal static class Program
                 if(!TryResolveLaunch(["--entry","birth:01-01:1484:8a13fb59"],AppContext.BaseDirectory,out _,out _,out var id)||id is null||TryResolveLaunch(["--entry","file:///C:/Windows"],AppContext.BaseDirectory,out _,out _,out _))throw new Exception("Entry launch validation failed.");
                 window.RunSmoke();window.Close();app.Shutdown();return;
             }
-            if(entry is not null&&!window.OpenHistoryEntry(entry))MessageBox.Show("Δεν βρέθηκε το τεκμήριο.","Chronikologio preview");
+            if(entry is not null&&!window.OpenHistoryEntry(entry))AppMessage.Show("Δεν βρέθηκε το τεκμήριο.","Chronikologio preview");
             app.Run(window);
         }
         catch(Exception ex)
         {
             if(smoke||review)throw;
-            MessageBox.Show(ex.Message,"Chronikologio preview");
+            AppMessage.Show(ex.Message,"Chronikologio preview");
         }
     }
 }

@@ -81,7 +81,7 @@ internal sealed class AtlasWorkspace:UserControl
     {
         var picker=new OpenFileDialog{Filter="WGS84 PolyLine (*.shp)|*.shp",CheckFileExists=true};
         if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
-        if(MessageBox.Show(T("Επιβεβαιώνετε ότι το αρχείο είναι ακτογραμμή WGS84 σε μοίρες;","Confirm this is a WGS84 coastline in degrees?"),"Atlas",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(T("Επιβεβαιώνετε ότι το αρχείο είναι ακτογραμμή WGS84 σε μοίρες;","Confirm this is a WGS84 coastline in degrees?"),"Atlas",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
         try{var lines=Coastline.Read(picker.FileName);_map.SetCoast(lines);_mapStatus.Text=T("Τοπική σύγχρονη ακτογραμμή — όχι αρχαία σύνορα.","Local modern coastline — not ancient borders.");}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException){_status.Text=ex.Message;}
     }

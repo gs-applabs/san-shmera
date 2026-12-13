@@ -98,7 +98,7 @@ internal sealed class UpdateWorkspace : UserControl,IDisposable
         if(_disposed||_work is not null||_offer is not { } info)return;
         if(_unsaved()){_status.Text=T("Αποθηκεύστε πρώτα τις αλλαγές στο προσωπικό ημερολόγιο.","Save the personal calendar changes first.");return;}
         var confirm=T("Λήψη και εγκατάσταση της έκδοσης ","Download and install release ")+info.Tag+";\n"+T("Το Χρονικολόγιο θα κλείσει και θα ανοίξει ξανά. Θα ζητηθούν δικαιώματα διαχειριστή. Το πακέτο μπορεί να μην έχει ψηφιακή υπογραφή· ελέγχεται το SHA-256.","Chronikologio will close and open again. Administrator rights will be requested. The package may be unsigned; its SHA-256 is checked.");
-        if(MessageBox.Show(Window.GetWindow(this),confirm,T("Ενημέρωση","Update"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(Window.GetWindow(this),confirm,T("Ενημέρωση","Update"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         var cts=Begin();_progress.Value=0;_progress.Visibility=Visibility.Visible;
         _status.Text=T("Λήψη και επαλήθευση…","Downloading and verifying…");
         try

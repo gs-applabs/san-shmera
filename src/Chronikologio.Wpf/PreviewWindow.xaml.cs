@@ -58,7 +58,7 @@ public partial class PreviewWindow : Window,IDisposable
         if(settings.DailyPersonalReminder)RefreshDailyReminderState();
         Loaded+=StartStartupCheck;
         Loaded+=ShowFirstWelcome;
-        Closing+=(_,e)=>{if(_smokeRoot is null&&(Workspace.Content is PersonalWorkspace personal?personal.IsDirty:_personalDraft is not null)&&MessageBox.Show(this,T("Υπάρχουν μη αποθηκευμένες αλλαγές στο προσωπικό ημερολόγιο. Έξοδος χωρίς αποθήκευση;","Unsaved personal calendar changes exist. Exit without saving?"),T("Χρονικολόγιο","Chronikologio"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes){e.Cancel=true;return;}if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
+        Closing+=(_,e)=>{if(_smokeRoot is null&&(Workspace.Content is PersonalWorkspace personal?personal.IsDirty:_personalDraft is not null)&&AppMessage.Show(this,T("Υπάρχουν μη αποθηκευμένες αλλαγές στο προσωπικό ημερολόγιο. Έξοδος χωρίς αποθήκευση;","Unsaved personal calendar changes exist. Exit without saving?"),T("Χρονικολόγιο","Chronikologio"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes){e.Cancel=true;return;}if(_smokeRoot is null){var oldWidth=_settings.Width;var oldHeight=_settings.Height;var oldMax=_settings.Maximized;var bounds=RestoreBounds;_settings.Width=Math.Clamp(bounds.Width>0?bounds.Width:Width,850,4000);_settings.Height=Math.Clamp(bounds.Height>0?bounds.Height:Height,620,3000);if(WindowState!=WindowState.Minimized)_settings.Maximized=WindowState==WindowState.Maximized;if(Math.Abs(oldWidth-_settings.Width)>1||Math.Abs(oldHeight-_settings.Height)>1||oldMax!=_settings.Maximized)SaveSettings();}};
         _model.PropertyChanged+=ModelChanged;
         RefreshDayImages();RefreshFilterCards();
 
@@ -462,7 +462,7 @@ public partial class PreviewWindow : Window,IDisposable
     }
     private void ResetAppearanceClicked(object sender,RoutedEventArgs e)
     {
-        if(MessageBox.Show(this,T("Επαναφορά μόνο των ρυθμίσεων εμφάνισης; Τα προσωπικά δεδομένα και οι επιλογές δημοσίευσης διατηρούνται.","Reset appearance only? Private data and publication preferences are retained."),T("Επαναφορά εμφάνισης","Reset appearance"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)ResetAppearance();
+        if(AppMessage.Show(this,T("Επαναφορά μόνο των ρυθμίσεων εμφάνισης; Τα προσωπικά δεδομένα και οι επιλογές δημοσίευσης διατηρούνται.","Reset appearance only? Private data and publication preferences are retained."),T("Επαναφορά εμφάνισης","Reset appearance"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes)ResetAppearance();
     }
     private void ResetAppearance()
     {
@@ -922,6 +922,20 @@ public partial class PreviewWindow : Window,IDisposable
             if(!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(intro)).Equals(IntroWindow.VideoSha256,StringComparison.OrdinalIgnoreCase)||!File.Exists(Path.Combine(IntroWindow.Folder,"poster-clean.png")))throw new Exception("Installer intro assets failed.");
         OpenWelcome();
         if(Workspace.Content is not WelcomeWorkspace guide)throw new Exception("Welcome guide did not open.");
+        {
+            // the program's own message window: themed, both answers, No on closing
+            var (box,answer)=AppMessage.Create(this,"SYNTHETIC QUESTION; Δεύτερη γραμμή με αρκετό κείμενο για αναδίπλωση.","Δοκιμή",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No);
+            box.Show();box.UpdateLayout();
+            if(box.Background is null||box.WindowStyle!=WindowStyle.None||box.ActualWidth<360||answer()!=MessageBoxResult.No)throw new Exception("Themed message window failed.");
+            if(Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR") is {Length:>0} messageShots)
+            {
+                Directory.CreateDirectory(messageShots);var content=(FrameworkElement)box.Content;
+                var picture=new System.Windows.Media.Imaging.RenderTargetBitmap((int)content.ActualWidth,(int)content.ActualHeight,96,96,System.Windows.Media.PixelFormats.Pbgra32);picture.Render(content);
+                var png=new System.Windows.Media.Imaging.PngBitmapEncoder();png.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(picture));
+                using var file=File.Create(Path.Combine(messageShots,"wpf-message.png"));png.Save(file);
+            }
+            box.Close();
+        }
         for(int i=1;i<WelcomeWorkspace.Pages;i++){guide.Next();UpdateLayout();if(i==2&&Environment.GetEnvironmentVariable("CHRON_WPF_RENDER_DIR") is {Length:>0} shots){Directory.CreateDirectory(shots);Capture(shots,"wpf-welcome.png");}}
         if(guide.Page!=WelcomeWorkspace.Pages-1||StartupUpdatePreference.IsChecked==true||ReminderPreference.IsChecked==true)throw new Exception("Welcome guide pages failed.");
         guide.Next();

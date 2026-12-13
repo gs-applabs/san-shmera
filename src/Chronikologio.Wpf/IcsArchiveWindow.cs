@@ -67,7 +67,7 @@ internal sealed class IcsArchiveWindow : Window
     }
     private void Add()=>Guard(()=>{
         var (a,b)=Range();
-        if(MessageBox.Show(this,T("Θα αποθηκευτεί ολόκληρο το αρχικό ICS, μαζί με σημειώσεις και άλλα ιδιωτικά μεταδεδομένα, χωρίς κρυπτογράφηση. Συνέχεια;","The entire original ICS, including notes and other private metadata, will be stored unencrypted. Continue?"),Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(this,T("Θα αποθηκευτεί ολόκληρο το αρχικό ICS, μαζί με σημειώσεις και άλλα ιδιωτικά μεταδεδομένα, χωρίς κρυπτογράφηση. Συνέχεια;","The entire original ICS, including notes and other private metadata, will be stored unencrypted. Continue?"),Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         var picker=new OpenFileDialog{Filter="ICS (*.ics)|*.ics",CheckFileExists=true};
         if(picker.ShowDialog(this)!=true)return;
         var entry=_archive.Import(picker.FileName,a,b);Reload(entry.Id);
@@ -91,7 +91,7 @@ internal sealed class IcsArchiveWindow : Window
         var status=Text();string? validated=null;
         var save=Button(T("Αποθήκευση αλλαγών","Save changes"),()=>{
             if(validated!=editor.Text)return;
-            if(MessageBox.Show(window,T("Αντικατάσταση του επιλεγμένου πρωτοτύπου; Οι ήδη εισαχθείσες εμφανίσεις δεν ενημερώνονται. Εξαγάγετε προηγουμένως το πρωτότυπο εάν χρειάζεται.","Replace the selected original? Already imported occurrences are not updated. Export the original first if needed."),window.Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+            if(AppMessage.Show(window,T("Αντικατάσταση του επιλεγμένου πρωτοτύπου; Οι ήδη εισαχθείσες εμφανίσεις δεν ενημερώνονται. Εξαγάγετε προηγουμένως το πρωτότυπο εάν χρειάζεται.","Replace the selected original? Already imported occurrences are not updated. Export the original first if needed."),window.Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
             try{var updated=_archive.Replace(entry.Id,editor.Text,a,b);Reload(updated.Id);window.DialogResult=true;}
             catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or InvalidDataException or InvalidOperationException or ArgumentException){status.Text=ex.Message;}
         },true);save.IsEnabled=false;
@@ -132,14 +132,14 @@ internal sealed class IcsArchiveWindow : Window
     });
     private void Export()=>Guard(()=>{
         if(Selected is not { } entry)return;
-        if(MessageBox.Show(this,T("Το πρωτότυπο περιέχει όλα τα ιδιωτικά μεταδεδομένα και δεν κρυπτογραφείται. Συνέχεια;","The original contains all private metadata and is unencrypted. Continue?"),Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(this,T("Το πρωτότυπο περιέχει όλα τα ιδιωτικά μεταδεδομένα και δεν κρυπτογραφείται. Συνέχεια;","The original contains all private metadata and is unencrypted. Continue?"),Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         var picker=new SaveFileDialog{Filter="ICS (*.ics)|*.ics",AddExtension=true,OverwritePrompt=false,FileName="calendar-"+entry.Id[..12]+".ics"};
         if(picker.ShowDialog(this)!=true)return;
         _archive.ExportOriginal(entry.Id,picker.FileName);_status.Text=T("Εξήχθη το ακριβές πρωτότυπο.","Exact original exported.");
     });
     private void Remove()=>Guard(()=>{
         if(Selected is not { } entry)return;
-        if(MessageBox.Show(this,T("Αφαίρεση τοπικού πρωτοτύπου; Οι ήδη εισαχθείσες εμφανίσεις δεν διαγράφονται.","Remove local original? Already imported occurrences are not deleted."),Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(this,T("Αφαίρεση τοπικού πρωτοτύπου; Οι ήδη εισαχθείσες εμφανίσεις δεν διαγράφονται.","Remove local original? Already imported occurrences are not deleted."),Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         _archive.Remove(entry.Id);Reload();
     });
     internal void RunSmoke(string source,DateOnly date)

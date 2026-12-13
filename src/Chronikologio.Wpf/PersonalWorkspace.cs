@@ -45,7 +45,7 @@ internal sealed class PersonalWorkspace : UserControl
         SetEditor(draft.Current);_baseline=draft.Baseline;_draftRevision=draft.Revision;SyncSelection();
         _status.Text=T("Το μη αποθηκευμένο προσχέδιο επανήλθε.","Unsaved draft restored.");
     }
-    private bool ConfirmDiscard()=>!IsDirty||(_confirmDiscard?.Invoke()??(MessageBox.Show(Window.GetWindow(this),T("Απόρριψη μη αποθηκευμένων αλλαγών;","Discard unsaved changes?"),T("Προσωπικό ημερολόγιο","Personal calendar"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes));
+    private bool ConfirmDiscard()=>!IsDirty||(_confirmDiscard?.Invoke()??(AppMessage.Show(Window.GetWindow(this),T("Απόρριψη μη αποθηκευμένων αλλαγών;","Discard unsaved changes?"),T("Προσωπικό ημερολόγιο","Personal calendar"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes));
     private void SyncSelection()
     {
         _changingSelection=true;
@@ -141,7 +141,7 @@ internal sealed class PersonalWorkspace : UserControl
     });
     private void Delete()=>Guard(()=>{
         if(_snapshot is null||_editing is not Guid id||!ConfirmDiscard())return;
-        if(MessageBox.Show(T("Διαγραφή επιλεγμένης εγγραφής;","Delete selected entry?"),T("Χρονικολόγιο","Chronikologio"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(T("Διαγραφή επιλεγμένης εγγραφής;","Delete selected entry?"),T("Χρονικολόγιο","Chronikologio"),MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         _snapshot=_store.Save(ExpectedRevision(),_snapshot.Events.Where(x=>x.Id!=id));Clear();Refresh();_status.Text=T("Διαγράφηκε.","Deleted.");
     });
     private string? Pick(bool save,string filter)
@@ -149,12 +149,12 @@ internal sealed class PersonalWorkspace : UserControl
         FileDialog d=save?new SaveFileDialog{OverwritePrompt=false,AddExtension=true}:new OpenFileDialog{CheckFileExists=true};
         d.Filter=filter;return d.ShowDialog(Window.GetWindow(this))==true?d.FileName:null;
     }
-    private void Backup()=>Guard(()=>{if(_snapshot is null)return;if(MessageBox.Show(T("Το backup περιέχει σημειώσεις χωρίς κρυπτογράφηση. Συνέχεια;","The backup includes unencrypted notes. Continue?"),"Backup",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;if(Pick(true,"JSON (*.json)|*.json") is string p){_store.WriteBackup(p);_status.Text=T("Backup αποθηκεύτηκε.","Backup saved."); }});
+    private void Backup()=>Guard(()=>{if(_snapshot is null)return;if(AppMessage.Show(T("Το backup περιέχει σημειώσεις χωρίς κρυπτογράφηση. Συνέχεια;","The backup includes unencrypted notes. Continue?"),"Backup",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;if(Pick(true,"JSON (*.json)|*.json") is string p){_store.WriteBackup(p);_status.Text=T("Backup αποθηκεύτηκε.","Backup saved."); }});
     private void Export()=>Guard(()=>{if(_snapshot is null)return;if(Pick(true,"ICS (*.ics)|*.ics") is string p){_store.WriteUpcomingIcs(p,DateOnly.FromDateTime(DateTime.Today),DateTime.UtcNow);_status.Text=T("ICS χωρίς σημειώσεις αποθηκεύτηκε.","ICS saved without notes."); }});
     private void ExportFull()=>Guard(()=>{
         if(_snapshot is null)return;
         var notes=_icsNotes.IsChecked==true;
-        if(notes&&MessageBox.Show(Window.GetWindow(this),T("Το ICS θα περιέχει ιδιωτικές σημειώσεις χωρίς κρυπτογράφηση. Συνέχεια;","The ICS will contain unencrypted private notes. Continue?"),"ICS",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(notes&&AppMessage.Show(Window.GetWindow(this),T("Το ICS θα περιέχει ιδιωτικές σημειώσεις χωρίς κρυπτογράφηση. Συνέχεια;","The ICS will contain unencrypted private notes. Continue?"),"ICS",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         if(Pick(true,"ICS (*.ics)|*.ics") is string p)
         {
             _store.WriteFullIcs(p,DateTime.UtcNow,notes);
@@ -162,11 +162,11 @@ internal sealed class PersonalWorkspace : UserControl
         }
     });
     private void Apply(PersonalCalendar.ImportResult r){_snapshot=r.Snapshot;Clear();Refresh();_status.Text=$"{T("Προστέθηκαν","Added")} {r.Added} · {T("ίδια","Identical")} {r.Identical} · {T("συγκρούσεις","Conflicts")} {r.Conflicts}";}
-    private void Merge()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"JSON (*.json)|*.json") is string p&&MessageBox.Show(T("Συγχώνευση χωρίς αντικατάσταση;","Merge without overwriting?"),"JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
+    private void Merge()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"JSON (*.json)|*.json") is string p&&AppMessage.Show(T("Συγχώνευση χωρίς αντικατάσταση;","Merge without overwriting?"),"JSON",MessageBoxButton.YesNo)==MessageBoxResult.Yes)Apply(_store.MergeBackup(p,_snapshot.Revision));});
     private void Import()=>Guard(()=>{if(_snapshot is null||!ConfirmDiscard())return;if(Pick(false,"ICS (*.ics)|*.ics") is not string p)return;var preview=PersonalIcsImport.Read(p,_simpleYearly.IsChecked==true,_icsNotes.IsChecked==true,true,_knownZones.IsChecked==true);var dialog=new IcsPreviewWindow(Window.GetWindow(this),preview,_snapshot);if(dialog.ShowDialog()==true)Apply(_store.MergeIcs(preview,_snapshot.Revision,dialog.SelectedIds));});
     private void BackupCombined()=>Guard(()=>{
         if(_snapshot is null)return;
-        if(MessageBox.Show(Window.GetWindow(this),T("Το πλήρες backup περιέχει σημειώσεις και όλα τα ιδιωτικά μεταδεδομένα των πρωτοτύπων ICS χωρίς κρυπτογράφηση. Συνέχεια;","Full backup contains notes and all private original ICS metadata without encryption. Continue?"),"Backup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(Window.GetWindow(this),T("Το πλήρες backup περιέχει σημειώσεις και όλα τα ιδιωτικά μεταδεδομένα των πρωτοτύπων ICS χωρίς κρυπτογράφηση. Συνέχεια;","Full backup contains notes and all private original ICS metadata without encryption. Continue?"),"Backup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         if(Pick(true,"Chronikologio backup (*.json)|*.json") is string path)
         {_archive.WriteCombinedBackup(_store,path);_status.Text=T("Πλήρες backup αποθηκεύτηκε.","Full backup saved.");}
     });
@@ -177,7 +177,7 @@ internal sealed class PersonalWorkspace : UserControl
         if(!pending&&path is null)return;
         var message=pending?T("Βρέθηκε ημιτελής εισαγωγή πλήρους backup. Συνέχιση χωρίς αντικατάσταση τρεχουσών εγγραφών;","An interrupted full backup import was found. Resume without overwriting current entries?"):
             T("Συγχώνευση τοπικών εγγραφών και πρωτοτύπων χωρίς αντικατάσταση;","Merge local entries and original ICS without overwriting?");
-        if(MessageBox.Show(Window.GetWindow(this),message,"Backup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(Window.GetWindow(this),message,"Backup",MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         var result=pending?_archive.ResumeCombinedBackup(_store,_snapshot.Revision):_archive.MergeCombinedBackup(_store,path!,_snapshot.Revision);
         Apply(result.Calendar);_status.Text+=" · "+T("Νέα πρωτότυπα: ","New originals: ")+result.OriginalsAdded+" · "+T("Ίδια πρωτότυπα: ","Identical originals: ")+result.OriginalsIdentical;
     });
@@ -214,7 +214,7 @@ internal sealed class PersonalWorkspace : UserControl
     });
     private void ImportLegacy()=>Guard(()=>{
         if(_snapshot is null||_legacyPath is null||!File.Exists(_legacyPath)||!ConfirmDiscard())return;
-        if(MessageBox.Show(Window.GetWindow(this),T("Αντιγραφή προσωπικών εγγραφών από την προηγούμενη εφαρμογή; Οι υπάρχουσες εγγραφές WPF και το αρχικό αρχείο διατηρούνται.","Copy private records from the previous application? Existing WPF records and the original file are preserved."),T("Μεταφορά ημερολογίου","Calendar migration"),MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(Window.GetWindow(this),T("Αντιγραφή προσωπικών εγγραφών από την προηγούμενη εφαρμογή; Οι υπάρχουσες εγγραφές WPF και το αρχικό αρχείο διατηρούνται.","Copy private records from the previous application? Existing WPF records and the original file are preserved."),T("Μεταφορά ημερολογίου","Calendar migration"),MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
         Apply(_store.MergeBackup(_legacyPath,_snapshot.Revision));
     });
     internal bool IsEnglishUi=>_kind.Items[0]?.ToString()=="Birthday" && _due.Text.StartsWith("Today:");

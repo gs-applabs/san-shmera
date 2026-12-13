@@ -35,7 +35,7 @@ internal sealed class FeedWorkspace : UserControl
     }
     private void Publish()
     {
-        if(MessageBox.Show(Window.GetWindow(this),T("Ενημέρωση της κοινόχρηστης ροής OPSIS; Οι παλαιότερες εκδόσεις WinForms δεν αναγνωρίζουν την αποκλειστική κατοχή.","Update the shared OPSIS feed? Older WinForms versions do not recognize exclusive ownership."),T("Δημοσίευση","Publish"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        if(AppMessage.Show(Window.GetWindow(this),T("Ενημέρωση της κοινόχρηστης ροής OPSIS; Οι παλαιότερες εκδόσεις WinForms δεν αναγνωρίζουν την αποκλειστική κατοχή.","Update the shared OPSIS feed? Older WinForms versions do not recognize exclusive ownership."),T("Δημοσίευση","Publish"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         _status.Text=ResultText(_publish());
     }
     internal static string ResultText(FeedWriteResult result)=>result switch
