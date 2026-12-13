@@ -25,7 +25,7 @@ def stage(publish, report, facts, notices, out, repo=Path(".")):
     if len(files)!=report["fileCount"]:raise ValueError("Inventory collision")
     actual={p.relative_to(publish).as_posix() for p in inventory(publish)[0]}
     if actual!=set(files):raise ValueError("Published membership mismatch")
-    selected={n:r for n,r in files.items() if not n.startswith(("data/","Assets/intro/"))}
+    selected={n:r for n,r in files.items() if not n.startswith(("data/","Assets/intro/","cultural-data/","source-evidence/"))}
     if not selected or "Chronikologio.exe" not in selected:raise ValueError("Missing executable")
     for n,r in selected.items():
         p=publish/n
