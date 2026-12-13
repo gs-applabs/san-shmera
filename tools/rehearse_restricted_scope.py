@@ -17,7 +17,8 @@ from pack_media import check_unlinked
 def exclusion_ledger(raw, inv):
     excluded=[r for r in inv["files"] if r["reviewClass"]=="synaxarion-permission-not-established"]
     expected={f"data/saints/saints-syn-{m:02}.tsv" for m in range(1,13)}
-    if {r["path"] for r in excluded}!=expected or len(excluded)!=12 or inv["synaxarionRows"]<=0:
+    removed=not excluded and inv["synaxarionRows"]==0
+    if not removed and ({r["path"] for r in excluded}!=expected or len(excluded)!=12 or inv["synaxarionRows"]<=0):
         raise ValueError("Unexpected restricted dataset scope")
     ledger={"schemaVersion":1,"inventorySha256":hashlib.sha256(raw).hexdigest(),
       "publicReleaseApproved":False,"decisions":[{"path":r["path"],"sha256":r["sha256"],

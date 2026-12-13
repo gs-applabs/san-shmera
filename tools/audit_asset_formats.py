@@ -22,8 +22,10 @@ def exception(name):
         return "technical-icon/cursor/vector"
     if name=="src/Chronikologio.Windows/chronikologio-256.png":
         return "technical-installer-icon-generator-input"
-    if p.parts[0]=="installer" and p.suffix.lower()==".bmp":
+    if p.parts[0]=="installer" and p.suffix.lower() in (".bmp",".png"):
         return "Inno-Setup-bitmap"
+    if name in ("src/Chronikologio.Wpf/Assets/intro/intro.mp4","src/Chronikologio.Wpf/Assets/intro/poster-clean.png"):
+        return "WPF-introduction-native-codec"
     return None
 
 def vint(data,offset,identifier=False):

@@ -114,11 +114,11 @@ internal sealed class MuseumWorkspace:UserControl
             var index=new FileInfo(Path.Combine(folder,"index.tsv"));
             if(!index.Exists||index.Length>262144)return;
             foreach(var f in File.ReadLines(index.FullName).Select(l=>l.Split('\t')))
-                if(f.Length==3&&int.TryParse(f[0],out var id)&&id>0&&f[1].Length==64)_pictures[id]=(Path.Combine(folder,id+".jpg"),f[1]);
+                if(f.Length==3&&int.TryParse(f[0],out var id)&&id>0&&f[1].Length==64)_pictures[id]=(Path.Combine(folder,id+".webp"),f[1]);
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){_pictures.Clear();}
     }
-    private static System.Windows.Media.Imaging.BitmapImage? Picture(string path,string sha256)
+    private static System.Windows.Media.Imaging.BitmapSource? Picture(string path,string sha256)
     {
         try
         {
@@ -126,11 +126,9 @@ internal sealed class MuseumWorkspace:UserControl
             if(!file.Exists||file.Length is 0 or >4_000_000)return null;
             var bytes=File.ReadAllBytes(path);
             if(!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).Equals(sha256,StringComparison.OrdinalIgnoreCase))return null;
-            var image=new System.Windows.Media.Imaging.BitmapImage();
-            image.BeginInit();image.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;image.DecodePixelHeight=720;image.StreamSource=new MemoryStream(bytes);image.EndInit();image.Freeze();
-            return image;
+            return SelectedImageWindow.Decode(bytes,900);
         }
-        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Runtime.InteropServices.COMException){return null;}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or NotSupportedException or InvalidDataException or System.Runtime.InteropServices.COMException){return null;}
     }
     private void Copy()
     {

@@ -34,7 +34,7 @@ def inspect(root):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--root",type=Path,default=Path("data/saints"));p.add_argument("--out",type=Path,required=True);a=p.parse_args()
     report=inspect(a.root)
-    if not report["rows"]:raise ValueError("Missing corpus")
+    if not report["rows"] and report["files"]:raise ValueError("Empty corpus files")
     a.out.parent.mkdir(parents=True,exist_ok=True)
     with a.out.open("x",encoding="utf-8") as f:json.dump(report,f,ensure_ascii=False,indent=2)
     print(json.dumps({k:v for k,v in report.items() if k!="files"},ensure_ascii=True,indent=2))
