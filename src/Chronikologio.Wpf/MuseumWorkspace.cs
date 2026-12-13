@@ -22,6 +22,9 @@ internal sealed class MuseumWorkspace:UserControl
     private readonly ComboBox _department=Combo(T("Συλλογή","Department"),new[]{T("Όλες","All")},190);
     private readonly ComboBox _culture=Combo(T("Πολιτισμός","Culture"),new[]{T("Όλοι","All")},160),
         _medium=Combo(T("Υλικό","Medium"),new[]{T("Όλα","All")},160);
+    // Pictures of the pack (CC0, one per object): images/index.tsv holds "object id <tab> SHA-256 <tab> source address".
+    private readonly Image _picture=new(){MaxHeight=360,Margin=new Thickness(0,0,0,12),HorizontalAlignment=HorizontalAlignment.Left,Visibility=Visibility.Collapsed};
+    private readonly Dictionary<int,(string Path,string Sha256)> _pictures=new();
     private readonly ListBox _list=List(T("Αντικείμενα","Objects"));
     private readonly TextBlock _detail=Text(),_status=Text(),_source=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
@@ -31,11 +34,12 @@ internal sealed class MuseumWorkspace:UserControl
         _pager=new CataloguePager(RenderPage);_evidence=Button(T("Πηγή αντικειμένου","Object source"),OpenEvidence);_evidence.IsEnabled=false;
         _copy.Content=T("Αντιγραφή πηγής","Copy source");_copy.IsEnabled=false;_copy.SetResourceReference(StyleProperty,"OpsisWpfButton");_copy.Click+=(_,_)=>Copy();
         var page=Page(T("Μουσειακή συλλογή","Museum collection"),
-            T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Δεν γίνεται αυτόματη λήψη εικόνων· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. No automatic image download; local JSON provenance requires review."),
+            T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Οι εικόνες (CC0) περιλαμβάνονται στο πρόγραμμα· δεν γίνεται λήψη από το δίκτυο· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. The CC0 pictures come with the program; nothing is downloaded; local JSON provenance requires review."),
             Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_culture,_medium),_pager.View,_source,_status);
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
-        page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
+        var shown=new StackPanel();shown.Children.Add(_picture);shown.Children.Add(_detail);
+        page.Children.Add(Split(_list,Card(Scroll(shown))));Content=page;
         _department.SelectionChanged+=(_,_)=>{if(!_changing)Refresh();};
         _culture.SelectionChanged+=(_,_)=>{if(!_changing)Refresh();};
         _medium.SelectionChanged+=(_,_)=>{if(!_changing)Refresh();};
@@ -45,6 +49,7 @@ internal sealed class MuseumWorkspace:UserControl
     }
     internal void LoadPack(string root)
     {
+        LoadPictures(Path.Combine(root,"images"));
         try
         {
             var entry=CulturalPack.Find(root,"met.json",MuseumCatalog.MaxBytes);
@@ -96,7 +101,36 @@ internal sealed class MuseumWorkspace:UserControl
     private void Detail()
     {
         _evidence.IsEnabled=_copy.IsEnabled=_list.SelectedItem is MuseumCatalog.Item item&&HistoryLink.SourceUri(item.ObjectUrl) is not null;
+        var shot=_list.SelectedItem is MuseumCatalog.Item chosen&&_pictures.TryGetValue(chosen.Id,out var entry)?Picture(entry.Path,entry.Sha256):null;
+        _picture.Source=shot;_picture.Visibility=shot is null?Visibility.Collapsed:Visibility.Visible;
+        System.Windows.Automation.AutomationProperties.SetName(_picture,(_list.SelectedItem as MuseumCatalog.Item)?.Title??"");
         _detail.Text=_list.SelectedItem is MuseumCatalog.Item p?$"{p.Title}\n{p.Department} · {p.Culture}\n{p.Date}\n{p.Medium}\n\n{p.Credit}\n{p.ObjectUrl}\n\nMet ID: {p.Id}\n{_attribution}\n{(_combinedReview?T("Δύο ακριβή στιγμιότυπα Met · όχι έγκριση διανομής.","Two pinned Met snapshots · not distribution approval."):_verifiedPack?T("Δηλωμένο public domain · SHA-256 συμφωνεί με το manifest, όχι ανεξάρτητη πιστοποίηση δικαιωμάτων.","Declared public domain · SHA-256 matches manifest, not independent rights certification."):T("Δηλωμένο public domain · η προέλευση του τοπικού αρχείου δεν έχει επαληθευτεί.","Declared public domain · local file provenance not verified."))}":"";
+    }
+    private void LoadPictures(string folder)
+    {
+        _pictures.Clear();
+        try
+        {
+            var index=new FileInfo(Path.Combine(folder,"index.tsv"));
+            if(!index.Exists||index.Length>262144)return;
+            foreach(var f in File.ReadLines(index.FullName).Select(l=>l.Split('\t')))
+                if(f.Length==3&&int.TryParse(f[0],out var id)&&id>0&&f[1].Length==64)_pictures[id]=(Path.Combine(folder,id+".jpg"),f[1]);
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){_pictures.Clear();}
+    }
+    private static System.Windows.Media.Imaging.BitmapImage? Picture(string path,string sha256)
+    {
+        try
+        {
+            var file=new FileInfo(path);
+            if(!file.Exists||file.Length is 0 or >4_000_000)return null;
+            var bytes=File.ReadAllBytes(path);
+            if(!Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).Equals(sha256,StringComparison.OrdinalIgnoreCase))return null;
+            var image=new System.Windows.Media.Imaging.BitmapImage();
+            image.BeginInit();image.CacheOption=System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;image.DecodePixelHeight=720;image.StreamSource=new MemoryStream(bytes);image.EndInit();image.Freeze();
+            return image;
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or NotSupportedException or System.Runtime.InteropServices.COMException){return null;}
     }
     private void Copy()
     {
@@ -109,6 +143,7 @@ internal sealed class MuseumWorkspace:UserControl
         if(CulturalPack.Find(root,"met.json",MuseumCatalog.MaxBytes) is not null &&
             (_catalog is null||_catalog.Items.Count==0||_list.Items.Count==0))
             throw new Exception("Pack museum did not load into the actual WPF view.");
+        if(_pictures.Count>0&&_picture.Source is null)throw new Exception("Pack museum picture did not load.");
     }
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_query)=="Search"&&System.Windows.Automation.AutomationProperties.GetName(_department)=="Department";
     internal void RunSmoke()

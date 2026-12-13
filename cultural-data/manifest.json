@@ -38,7 +38,7 @@
       "label": "Met Open Access API sample",
       "license": "CC0 (eligible metadata only)",
       "termsUrl": "https://www.metmuseum.org/policies/image-resources",
-      "attribution": "The Metropolitan Museum of Art. Object IDs and credit lines preserved. No image bytes included.",
+      "attribution": "The Metropolitan Museum of Art. Object IDs and credit lines preserved. CC0 pictures of these objects are in images/.",
       "archiveSha256": null,
       "checkedAt": "2026-11-30T08:35:07.123502+00:00"
     }

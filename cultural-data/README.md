@@ -11,3 +11,5 @@ See manifest.json for source URLs, byte lengths, SHA-256, terms and attribution.
 Git checkout policy: the three snapshot files use `-text` in the root `.gitattributes` to preserve exact source bytes on Windows and Unix. Do not normalize these files; the manifest hashes and lengths refer to the original bytes.
 
 Fresh external review uses `source-staging/cultural-data`, never this retained snapshot. Only the smoke test can select the isolated review root. Wikidata and Commons review artifacts are separate evidence-only datasets and are not installed or automatically merged.
+
+`images/` holds the 39 CC0 pictures of those objects (The Met, primaryImageSmall, retrieved 2026-12-13); `images/index.tsv` records each SHA-256 and source address.
