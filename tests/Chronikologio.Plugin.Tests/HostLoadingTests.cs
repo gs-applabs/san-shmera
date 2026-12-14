@@ -42,7 +42,16 @@ public class HostLoadingTests
             Assert.True(typeof(IPluginWidgetProvider).IsAssignableFrom(type));
             var plugin = Assert.IsAssignableFrom<IOpsisNewsCrawlerPlugin>(Activator.CreateInstance(type));
             Assert.Equal("chronikologio", plugin.Id);
-            Assert.True(Version.TryParse(plugin.Version, out _), plugin.Version);   // Opsis compares versions to keep the newer copy
+            Assert.True(Version.TryParse(plugin.Version, out var hostVersion), plugin.Version);
+            var product = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()!.InformationalVersion.Split('+')[0];
+            var stable = Version.Parse(product.Split('-')[0]);
+            Assert.Equal(new Version(1,0,0,0), assembly.GetName().Version);
+            if (product.Contains('-'))
+            {
+                Assert.True(hostVersion! < stable, "Prerelease must not outrank the final release.");
+                Assert.True(hostVersion! > new Version(1,2,1), "Prerelease must outrank the previous host version.");
+            }
+            else Assert.Equal(stable, hostVersion);
         }
         finally { context.Unload(); }
     }
@@ -60,6 +69,62 @@ public class HostLoadingTests
             Assert.True(image.Width > 10 && image.Height > 10);
         }
         finally { context.Unload(); }
+    }
+
+    [Fact]
+    public void InsideThePluginContextPackedImagesCanBeRead()
+    {
+        var packed = Environment.GetEnvironmentVariable("CHRON_PACKED_DATA");
+        var source = Environment.GetEnvironmentVariable("CHRON_SOURCE_DATA");
+        if (string.IsNullOrEmpty(packed) || string.IsNullOrEmpty(source)) return;
+        var context = new PluginContext(PluginDll());
+        try
+        {
+            var ui = context.LoadFromAssemblyName(new AssemblyName("Chronikologio.UI"));
+            var core = context.LoadFromAssemblyName(new AssemblyName("Chronikologio.Core"));
+            var storeType = core.GetType("Chronikologio.Core.DayStore")!;
+            var imageType = core.GetType("Chronikologio.Core.ImageRef")!;
+            var store = storeType.GetMethod("Load", new[] { typeof(string), typeof(string) })!
+                .Invoke(null, new object[] { packed, "gr" });
+            var original = Directory.EnumerateFiles(Path.Combine(source, "images"), "*.webp", SearchOption.AllDirectories).First();
+            var relative = Path.GetRelativePath(Path.Combine(source, "images"), original);
+            var imageRef = Activator.CreateInstance(imageType, new object?[] { relative, "caption", "creator", "Public Domain", "https://example.com", null });
+            var loader = ui.GetType("Chronikologio.UI.ImageLoader")!;
+            using var loose = (System.Drawing.Image)loader.GetMethod("Load")!.Invoke(null, new object[] { original })!;
+            using var image = (System.Drawing.Image)loader.GetMethod("LoadFromStore")!.Invoke(null, new[] { store, imageRef })!;
+            Assert.Equal(loose.Size, image.Size);
+        }
+        finally { context.Unload(); }
+    }
+
+    [Fact]
+    public void SharedLibraryKeepsCompatibleAppOnlyUpgradesAndIndependentPluginData()
+    {
+        var root = Path.Combine(Path.GetTempPath(), "chron-resolver-" + Guid.NewGuid().ToString("N"));
+        var app = Path.Combine(root, "app");
+        var shared = Path.Combine(app, "data");
+        var local = Path.Combine(root, "plugin", "data");
+        Directory.CreateDirectory(shared);
+        Directory.CreateDirectory(local);
+        var context = new PluginContext(PluginDll());
+        try
+        {
+            var assembly = context.LoadFromAssemblyPath(PluginDll());
+            var select = assembly.GetType("Chronikologio.OpsisPlugin.PluginDataRoot")!
+                .GetMethod("Select", BindingFlags.Static | BindingFlags.NonPublic)!;
+            string Choose(string appVersion, string pluginVersion) => (string)select.Invoke(null, new object[] { local, app, appVersion, pluginVersion })!;
+            foreach (var name in new[] { "texts.pack", "media.pack", "media.index" })
+                File.WriteAllText(Path.Combine(shared, name), "");
+            File.WriteAllText(Path.Combine(app, "library-format.txt"), "chronikologio-pack-v1");
+            Assert.Equal(shared, Choose("1.2.1", "1.2.1"));
+            Assert.Equal(shared, Choose("1.2.2", "1.2.1"));
+            foreach (var name in new[] { "texts.pack", "media.pack", "media.index" })
+                File.WriteAllText(Path.Combine(local, name), "");
+            Assert.Equal(local, Choose("1.2.1", "1.2.2"));
+            File.WriteAllText(Path.Combine(app, "library-format.txt"), "incompatible");
+            Assert.Equal(local, Choose("1.2.1", "1.2.1"));
+        }
+        finally { context.Unload(); Directory.Delete(root, true); }
     }
 
     [Fact]
@@ -96,6 +161,26 @@ public class HostLoadingTests
 
             plugin.Stop();
             Assert.Null(PluginFeeds.Find("san-simera"));
+            Assert.Empty(feed.GetItems());
+            plugin.Stop(); // idempotent retirement
+            Assert.Null(PluginFeeds.Find("san-simera"));
+
+            try
+            {
+                plugin.Start();
+                plugin.Start(); // a repeated host notification must not create another service
+                var restarted = PluginFeeds.Find("san-simera");
+                Assert.NotNull(restarted);
+                var restartedItems = restarted!.GetItems();
+                for (var waited=0; restartedItems.Count==0 && waited<400; waited++)
+                { Thread.Sleep(50); restartedItems=restarted.GetItems(); }
+                Assert.NotEmpty(restartedItems);
+                Assert.All(restartedItems, i=>Assert.False(string.IsNullOrWhiteSpace(i.Text)));
+                plugin.Refresh();
+            }
+            finally { plugin.Stop(); }
+            Assert.Null(PluginFeeds.Find("san-simera"));
+            Assert.Empty(feed.GetItems());
         }
         finally { context.Unload(); }
     }

@@ -9,7 +9,7 @@
   </PropertyGroup>
   <ItemGroup><ProjectReference Include="../Chronikologio.Core/Chronikologio.Core.csproj" /></ItemGroup>
   <!-- The official flags (Wikimedia Commons, public domain; see Flags/CREDITS.md), embedded so every host can draw them without files next to it. -->
-  <ItemGroup><EmbeddedResource Include="Flags\*.png" LogicalName="Flags.%(Filename)%(Extension)" /></ItemGroup>
+  <ItemGroup><EmbeddedResource Include="Flags\*.webp" LogicalName="Flags.%(Filename)%(Extension)" /></ItemGroup>
   <!-- The shared flat controls and theme tokens of the Opsis family (see libs/Opsis.UI.version.txt). Private: it is copied next to every program that uses this project. -->
   <ItemGroup>
     <Reference Include="Opsis.UI">

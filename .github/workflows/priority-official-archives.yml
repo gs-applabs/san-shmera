@@ -1,0 +1,41 @@
+name: Independent official archive priority replacements
+on:
+  pull_request:
+    paths: ['tools/acquire_priority_official_archives.py','tools/test_acquire_priority_official_archives.py','.github/workflows/priority-official-archives.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  archives:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.2.0
+      - run: python tools/test_acquire_priority_official_archives.py
+      - name: Acquire exact official archival alternatives and validate full review copy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source-staging
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15834960247/zip" > source-staging/priority-22.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15840681394/zip" > source-staging/priority-nara.zip
+          python tools/acquire_priority_official_archives.py --prior source-staging/priority-22.zip --nara source-staging/priority-nara.zip --out source-staging/official-archives
+      - name: Preserve original data
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: official-archive-review
+          path: |
+            source-staging/official-archives/*.html
+            source-staging/official-archives/*.jpg
+            source-staging/official-archives/*.webp
+            source-staging/official-archives/*.zip
+            source-staging/official-archives/*.json
+          if-no-files-found: warn

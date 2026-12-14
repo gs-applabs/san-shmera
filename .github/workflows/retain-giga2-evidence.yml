@@ -1,0 +1,29 @@
+name: Retain GIGA 2 pinned source evidence
+on:
+  pull_request:
+    paths: ['.github/workflows/retain-giga2-evidence.yml', 'tools/retain_giga2_evidence.py', 'tools/test_retain_giga2_evidence.py']
+permissions:
+  contents: read
+jobs:
+  retain:
+    if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test evidence retention safeguards
+        run: python -m unittest discover -s tools -p test_retain_giga2_evidence.py
+      - name: Verify permanent retained evidence, no remote mutation
+        run: |
+          python tools/retain_giga2_evidence.py --verify-only --out source-evidence/giga2-46505903627
+          test -z "$(git status --porcelain -- cultural-data source-evidence)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: giga2-retained-evidence
+          path: source-evidence/giga2-46505903627/
+          if-no-files-found: error

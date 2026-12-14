@@ -1,0 +1,33 @@
+name: Real News Crawler feed contract
+on:
+  pull_request:
+    paths:
+      - 'src/Chronikologio.Core/**'
+      - 'src/Chronikologio.Wpf/**'
+      - 'tools/FeedContractSmoke/**'
+      - '.github/workflows/feed-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: windows-2025
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gs-applabs/OpsisNewsCrawler
+          ref: f35d5c02ff66e625a9071830b960f24f0384ea89
+          path: crawler-contract
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Produce and consume actual public calendar feed
+        shell: pwsh
+        run: |
+          dotnet run --project tools/FeedContractSmoke -c Release -- (Resolve-Path data).Path
+          if ($LASTEXITCODE -ne 0) { throw 'Real producer/consumer contract failed' }

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Version>0.6.1</Version>
+    <Description>Shared WPF design resources for the Opsis family.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <Page Include="../../design/wpf/opsis-ui6-*.xaml" Link="Themes/%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

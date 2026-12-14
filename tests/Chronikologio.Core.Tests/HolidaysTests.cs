@@ -38,6 +38,23 @@ public class HolidaysTests
     }
 
     [Fact]
+    public void ReviewedHolidayScopeDistinguishesCountriesAndSectors()
+    {
+        Holiday At(int m,int d,string region)=>Holidays.On(new DateOnly(2026,m,d),region).First(h=>h.Kind is HolidayKind.Public or HolidayKind.National);
+        var gr=Holidays.ForYear(2026,"gr").Where(h=>HolidayEvidence.For(h,"gr").Scope==HolidayScope.GreekStatutory).Select(h=>h.Date).Order().ToArray();
+        Assert.Equal(new[]{new DateOnly(2026,1,1),new DateOnly(2026,1,6),new DateOnly(2026,3,25),new DateOnly(2026,4,13),new DateOnly(2026,5,1),new DateOnly(2026,8,15),new DateOnly(2026,10,28),new DateOnly(2026,12,25),new DateOnly(2026,12,26)},gr);
+        Assert.Equal(HolidayScope.GreekPublicService,HolidayEvidence.For(At(6,1,"gr"),"gr").Scope);
+        Assert.Equal(HolidayScope.GreekPublicService,HolidayEvidence.For(At(4,11,"gr"),"gr").Scope);
+        Assert.Equal(HolidayScope.CyPublic,HolidayEvidence.For(At(12,24,"cy"),"cy").Scope);
+        Assert.Equal(HolidayScope.CyBank,HolidayEvidence.For(At(4,14,"cy"),"cy").Scope);
+        Assert.Equal(HolidayScope.Observance,HolidayEvidence.For(At(4,11,"cy"),"cy").Scope);
+        Assert.Equal(15,Holidays.ForYear(2026,"cy").Count(h=>HolidayEvidence.For(h,"cy").Scope==HolidayScope.CyPublic));
+        Assert.False(HolidayEvidence.For(At(12,24,"cy") with {Date=new DateOnly(2027,12,24)},"cy").ReferenceYear);
+        Assert.DoesNotContain(Holidays.On(new DateOnly(2026,12,24),"gr"),h=>h.Kind==HolidayKind.Public);
+        Assert.Contains(Holidays.On(new DateOnly(2026,11,8),"gr"),h=>h.Place=="Ρέθυμνο"&&HolidayEvidence.For(h,"gr").Scope==HolidayScope.LocalPublicService);
+    }
+
+    [Fact]
     public void LocalHolidaysOfThePatronSaintsCarryTheirCity()
     {
         var local = Holidays.On(new DateOnly(2026, 10, 26), "gr").Single(h => h.Kind == HolidayKind.Local);

@@ -1,0 +1,32 @@
+name: Verify fourth rights checkpoint
+on:
+  pull_request:
+    paths: ['tools/retain_fourth_rights.py','.github/workflows/retain-fourth-rights.yml']
+permissions:
+  contents: read
+concurrency:
+  group: chronikologio-fourth-rights-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+jobs:
+  retain:
+    if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify permanent fourth checkpoint offline
+        run: python tools/retain_fourth_rights.py --verify-only
+      - name: Verify originals unchanged
+        run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: giga2-final-rights-review
+          path: |
+            source-evidence/giga2-46578493114/
+          if-no-files-found: warn

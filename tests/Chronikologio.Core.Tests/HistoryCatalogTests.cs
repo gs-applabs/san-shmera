@@ -1,0 +1,175 @@
+using Chronikologio.Core;
+using Xunit;
+
+namespace Chronikologio.Core.Tests;
+
+public sealed class HistoryCatalogTests
+{
+    private static string FindData()
+    {
+        var dir = AppContext.BaseDirectory;
+        while (dir is not null && !Directory.Exists(Path.Combine(dir,"data"))) dir = Path.GetDirectoryName(dir);
+        return Path.Combine(dir ?? throw new DirectoryNotFoundException("data folder not found"),"data");
+    }
+
+    [Fact]
+    public void ExistingLibraryIsProjectedWithoutInventingDatesOrDuplicates()
+    {
+        var store=DayStore.Load(FindData());
+        Assert.Empty(store.Errors);
+        var catalog=new HistoryCatalog(store,"el");
+        var first=catalog.Search("","all",null,null,false);
+        Assert.True(first.Total>100);
+        Assert.Equal(100,first.Entries.Count);
+        var second=catalog.Search("","all",null,null,false,100);
+        Assert.Equal(first.Total,second.Total);
+        Assert.Empty(first.Entries.Select(x=>x.Key).Intersect(second.Entries.Select(x=>x.Key)));
+        var region=catalog.Regions.First();
+        var regional=catalog.Search("","all",null,null,false,0,100,region);
+        Assert.True(regional.Total>0);
+        Assert.All(regional.Entries,x=>Assert.Equal(region,x.Region));
+        Assert.Equal(first.Entries[0],catalog.FindById(first.Entries[0].Key));
+        foreach(var entry in first.Entries.Concat(second.Entries))
+        {
+            Assert.True(HistoryLink.TryParse(HistoryLink.Create(entry.Key),out var id));
+            Assert.Equal(entry,catalog.FindById(id));
+        }
+        Assert.Null(catalog.FindById("absent"));
+        var births=catalog.Search("","birth",null,null,false,0,500);
+        Assert.True(births.Total>0);
+        Assert.All(births.Entries,x=>{Assert.Equal("birth",x.Kind);Assert.Null(x.Status);});
+        var verified=catalog.Search("","all",null,null,true,0,500);
+        Assert.All(verified.Entries,x=>Assert.Equal(Verification.Verified,x.Status));
+        var dated=catalog.Search("","event",1900,1999,false,0,500);
+        Assert.All(dated.Entries,x=>Assert.InRange(x.Year!.Value,1900,1999));
+        Assert.Throws<ArgumentException>(()=>catalog.Search("","all",2000,1900,false));
+    }
+    [Fact]
+    public void ThemeLensesUseOnlyRecordedTextAndCombineWithExistingFilters()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"chron-theme-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            HistoricalEvent Event(int year,string title,string summary,Verification status=Verification.Verified)
+                =>new(year,title,summary,null,"Fixture",status,Array.Empty<SourceRef>());
+            var events=new[]{Event(1901,"Synthetic Alpha","Astronomy"),Event(1902,"Synthetic Beta","Μουσική"),
+                Event(1903,"Synthetic Gamma","Επιστημονικό τεκμήριο",Verification.Unverified),Event(1904,"Synthetic Delta","No lens")};
+            File.WriteAllText(Path.Combine(root,"01.json"),System.Text.Json.JsonSerializer.Serialize(new MonthFile("history","gregorian",1,new[]{new DayRecord(1,Events:events)}),DayStore.Json));
+            var store=DayStore.Load(root);Assert.Empty(store.Errors);
+            var catalog=new HistoryCatalog(store,"el");
+            var first=catalog.Search("","event",1900,1999,false,0,1,"Fixture","science");
+            Assert.Equal(2,first.Total);
+            Assert.Equal(1901,Assert.Single(first.Entries).Year);
+            Assert.Contains("astronomy",HistoryCatalog.ThemeMatches(first.Entries[0],"science"));
+            var second=catalog.Search("","event",1900,1999,false,1,1,"Fixture","science");
+            Assert.Equal(1903,Assert.Single(second.Entries).Year);
+            Assert.Single(catalog.Search("","event",null,null,true,themeId:"science").Entries);
+            Assert.Empty(catalog.Search("Beta","event",null,null,false,themeId:"science").Entries);
+            Assert.Single(catalog.Search("","event",null,null,false,themeId:"arts").Entries);
+            Assert.Throws<ArgumentException>(()=>catalog.Search("","all",null,null,false,themeId:"invalid"));
+            Assert.Throws<ArgumentException>(()=>HistoryCatalog.ThemeMatches(first.Entries[0],"invalid"));
+        }
+        finally{Directory.Delete(root,true);}
+    }
+    [Fact]
+    public void SharedSourcesAreExactSafeUrisAndExcludeSelectedRecord()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"chron-source-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            HistoricalEvent Event(int year,string title,params string[] urls)=>new(year,title,"Synthetic",null,"Fixture",Verification.Reviewed,urls.Select(url=>new SourceRef("test","Synthetic",url)).ToArray());
+            const string shared="https://example.invalid/archive/1";
+            var events=new[]{Event(1901,"Synthetic Alpha",shared),Event(1902,"Synthetic Beta",shared,shared),
+                Event(1903,"Synthetic Gamma",shared+"/other"),Event(1904,"Synthetic Delta","http://example.invalid/archive/1"),
+                Event(1905,"Synthetic Epsilon",shared)};
+            File.WriteAllText(Path.Combine(root,"01.json"),System.Text.Json.JsonSerializer.Serialize(new MonthFile("history","gregorian",1,new[]{new DayRecord(1,Events:events)}),DayStore.Json));
+            var store=DayStore.Load(root);Assert.Empty(store.Errors);
+            var catalog=new HistoryCatalog(store,"el");
+            var selected=Assert.Single(catalog.Search("Alpha","event",null,null,false).Entries);
+            var first=catalog.SameSource(selected.Key,0,1);
+            Assert.Equal(2,first.Total);
+            Assert.Equal(1902,Assert.Single(first.Entries).Year);
+            Assert.Equal(shared,Assert.Single(HistoryCatalog.SharedSourceUrls(selected,first.Entries[0])));
+            Assert.Equal(1905,Assert.Single(catalog.SameSource(selected.Key,1,1).Entries).Year);
+            Assert.Empty(catalog.SameSource(selected.Key,2,1).Entries);
+            Assert.Empty(catalog.SameSource("missing").Entries);
+            var unsafeEntry=Assert.Single(catalog.Search("Delta","event",null,null,false).Entries);
+            Assert.Empty(catalog.SameSource(unsafeEntry.Key).Entries);
+        }
+        finally{Directory.Delete(root,true);}
+    }
+    [Fact]
+    public void NameReferencesAreCandidatesOnlyAndExcludeEventsAndSelectedRecord()
+    {
+        var catalog=new HistoryCatalog(DayStore.Load(FindData()),"el");
+        var person=catalog.Search("","birth",null,null,false).Entries.First();
+        var name=TextNorm.Fold(person.Title);
+        var expected=new List<HistoryCatalog.Entry>();
+        for(int offset=0;;offset+=500)
+        {
+            var page=catalog.Search("","all",null,null,false,offset,500);
+            expected.AddRange(page.Entries.Where(e=>e.Key!=person.Key&&(e.Kind is "birth" or "death")&&TextNorm.Fold(e.Title)==name));
+            if(offset+500>=page.Total)break;
+        }
+        var actual=catalog.SameRecordedName(person.Key,0,1);
+        Assert.Equal(expected.Count,actual.Total);
+        Assert.Equal(expected.Take(1),actual.Entries);
+        Assert.Equal(expected.Skip(1).Take(1),catalog.SameRecordedName(person.Key,1,1).Entries);
+        Assert.Empty(catalog.SameRecordedName("missing").Entries);
+        var evt=catalog.Search("","event",null,null,false).Entries.First();
+        Assert.Empty(catalog.SameRecordedName(evt.Key).Entries);
+    }
+    [Fact]
+    public void QuizUsesOnlyVerifiedDatedEventsAndDistinctAnswerYears()
+    {
+        var store=DayStore.Load(FindData());
+        Assert.Empty(store.Errors);
+        var catalog=new HistoryCatalog(store,"el");
+        var questions=catalog.CreateYearQuiz(10,new Random(42));
+        // The real library must never fabricate questions when fewer than four distinct verified years exist.
+        Assert.InRange(questions.Count,0,10);
+        Assert.Equal(questions.Count,questions.Select(x=>x.Evidence.Key).Distinct().Count());
+        foreach(var q in questions)
+        {
+            Assert.Equal(Verification.Verified,q.Evidence.Status);
+            Assert.Equal("event",q.Evidence.Kind);
+            Assert.Equal(q.Evidence.Year,q.AnswerYear);
+            Assert.Equal(4,q.Choices.Distinct().Count());
+            Assert.Contains(q.AnswerYear,q.Choices);
+            Assert.Contains(q.Evidence.Sources,x=>Uri.TryCreate(x.Url,UriKind.Absolute,out var uri)&&uri.Scheme=="https");
+            Assert.Equal(q.Evidence,catalog.FindById(q.Evidence.Key));
+        }
+        Assert.Empty(catalog.CreateYearQuiz(10,new Random(42),"nonexistent-region"));
+        Assert.Throws<ArgumentOutOfRangeException>(()=>catalog.CreateYearQuiz(21,new Random(42)));
+    }
+
+    [Fact]
+    public void SyntheticVerifiedFixtureGeneratesQuestionsAndExcludesAmbiguousTitles()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"chron-quiz-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            // Deliberately fictional test fixture; never shipped in the historical library.
+            HistoricalEvent Event(int year,string title,Verification status=Verification.Verified,string? url="https://example.invalid/test")
+                => new(year,title,"Synthetic test",null,"Fixture",status,new[]{new SourceRef("test","Synthetic",url)});
+            var events=new[]{Event(1901,"Alpha"),Event(1902,"Beta"),Event(1903,"Gamma"),Event(1904,"Delta"),
+                Event(1905,"Ambiguous"),Event(1906,"Ambiguous",Verification.Unverified),
+                Event(1907,"No source",url:null),Event(1908,"Unverified",Verification.Unverified)};
+            var data=new MonthFile("history","gregorian",1,new[]{new DayRecord(1,Events:events)});
+            File.WriteAllText(Path.Combine(root,"01.json"),System.Text.Json.JsonSerializer.Serialize(data,DayStore.Json));
+            var store=DayStore.Load(root);
+            Assert.Empty(store.Errors);
+            var catalog=new HistoryCatalog(store,"el");
+            var questions=catalog.CreateYearQuiz(10,new Random(42),"Fixture");
+            Assert.Equal(4,questions.Count);
+            Assert.Equal(new[]{1901,1902,1903,1904},questions.Select(x=>x.AnswerYear).Order().ToArray());
+            Assert.All(questions,q=>Assert.Equal(4,q.Choices.Distinct().Count()));
+            Assert.Empty(catalog.CreateYearQuiz(10,new Random(42),fromYear:2000));
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+}

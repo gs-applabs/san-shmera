@@ -1,0 +1,346 @@
+{
+  "schemaVersion": 1,
+  "purpose": "final-rights-scope-proposals-only",
+  "publicReleaseApproved": false,
+  "evidenceReviewedOn": "2026-12-04",
+  "imageProposals": [
+    {
+      "taskId": "118539852:53aab38d27b4afc1c1f6f8d32030da504a5cf0b4003b909bbb257ac15cf2a4f3",
+      "sourcePageId": 118539852,
+      "sha256": "53aab38d27b4afc1c1f6f8d32030da504a5cf0b4003b909bbb257ac15cf2a4f3",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Deng_Xiaoping_at_the_arrival_ceremony_for_the_Vice_Premier_of_China_(cropped).jpg",
+      "files": [
+        "photos/people/02-19-d-1997-2cd3a8.webp",
+        "photos/people/08-22-b-1904-f90bc1.webp"
+      ],
+      "reasons": [
+        "declared-source-restrictions"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "120197392:1157e95e99ee7fdadc4c22a1ee2bf868f8fe36ee406e04b5ab7a0e5125d90a3e",
+      "sourcePageId": 120197392,
+      "sha256": "1157e95e99ee7fdadc4c22a1ee2bf868f8fe36ee406e04b5ab7a0e5125d90a3e",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:George_I_of_Greece,_c.1912.jpg",
+      "files": [
+        "photos/events/03-18-george-i-of-greece.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "120197392:e13baeac328e0418433e395422c7e5507e944281666daa3771498276564a70e6",
+      "sourcePageId": 120197392,
+      "sha256": "e13baeac328e0418433e395422c7e5507e944281666daa3771498276564a70e6",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:George_I_of_Greece,_c.1912.jpg",
+      "files": [
+        "photos/events/w-03-25-1881-42147.webp",
+        "photos/events/w-11-15-1867-5f113.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "1283649:2a8b6c85ecb478f7f1454731791364b16f3f0cf77b5f88380ed245875cde5a5a",
+      "sourcePageId": 1283649,
+      "sha256": "2a8b6c85ecb478f7f1454731791364b16f3f0cf77b5f88380ed245875cde5a5a",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Anne_boleyn.jpg",
+      "files": [
+        "photos/people/05-19-d-1536-fa20d7.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "182278:8d0659b3becc18e09dc69c9bf44800b7cc5f071779efad72e12612479d971571",
+      "sourcePageId": 182278,
+      "sha256": "8d0659b3becc18e09dc69c9bf44800b7cc5f071779efad72e12612479d971571",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Karl_D%C3%B6nitz.jpg",
+      "files": [
+        "photos/people/09-16-b-1891-57b5e8.webp"
+      ],
+      "reasons": [
+        "declared-source-restrictions"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "2456271:3a12733b7adadd4afac086a2fb33afa66b1a642e9d7840a11b587ebfdff3b0e4",
+      "sourcePageId": 2456271,
+      "sha256": "3a12733b7adadd4afac086a2fb33afa66b1a642e9d7840a11b587ebfdff3b0e4",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hiroo_Onoda_young.jpg",
+      "files": [
+        "photos/people/01-16-d-2014-e4955e.webp"
+      ],
+      "reasons": [
+        "declared-source-restrictions"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "25126454:31fae8ca7ca0d21efb7923efec45cfa116a85f29361dac922d60afea7a08d0ca",
+      "sourcePageId": 25126454,
+      "sha256": "31fae8ca7ca0d21efb7923efec45cfa116a85f29361dac922d60afea7a08d0ca",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_1946.jpg",
+      "files": [
+        "photos/people/05-19-b-1890-980326.webp"
+      ],
+      "reasons": [
+        "declared-source-restrictions"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "28363974:5d967f5c69089e6c21b7c4e12bacb82037bce3db896f50de81a3dffc396bdd26",
+      "sourcePageId": 28363974,
+      "sha256": "5d967f5c69089e6c21b7c4e12bacb82037bce3db896f50de81a3dffc396bdd26",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Josip_Broz_Tito_uniform_portrait.jpg",
+      "files": [
+        "photos/people/05-04-d-1980-5b76f4.webp",
+        "photos/people/05-07-b-1892-86c024.webp"
+      ],
+      "reasons": [
+        "declared-source-restrictions"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "36729583:51823e86ebcdea515c202a375c6bd3cea3b539aacb9769c5ab333f598eea7c42",
+      "sourcePageId": 36729583,
+      "sha256": "51823e86ebcdea515c202a375c6bd3cea3b539aacb9769c5ab333f598eea7c42",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Keynes_1933.jpg",
+      "files": [
+        "photos/people/04-21-d-1946-d474ec.webp",
+        "photos/people/06-05-b-1883-6ce3f5.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "4599421:63309257910820dc0e6dff9e6e2936fbe6e2d036e7cf107d4c3669da64ee59c9",
+      "sourcePageId": 4599421,
+      "sha256": "63309257910820dc0e6dff9e6e2936fbe6e2d036e7cf107d4c3669da64ee59c9",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Henry_II_of_England.png",
+      "files": [
+        "photos/people/03-05-b-1133-7c87f8.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "48259183:1ebeb6f42171d0556b0ede8f3288f2ba3793422c3bce5ab06513ac24ff08a4dc",
+      "sourcePageId": 48259183,
+      "sha256": "1ebeb6f42171d0556b0ede8f3288f2ba3793422c3bce5ab06513ac24ff08a4dc",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Paul_Newman_-_1958.jpg",
+      "files": [
+        "photos/people/01-26-b-1925-981236.webp",
+        "photos/people/09-26-d-2008-99d370.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "5363616:31d6370bf59ee85e4c6e9d6da2c9faffc0d861d0819f427f20110c8b2a71d27d",
+      "sourcePageId": 5363616,
+      "sha256": "31d6370bf59ee85e4c6e9d6da2c9faffc0d861d0819f427f20110c8b2a71d27d",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-H04810,_Joachim_von_Ribbentrop.jpg",
+      "files": [
+        "photos/people/10-16-d-1946-a21988.webp"
+      ],
+      "reasons": [
+        "declared-source-restrictions"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "5405032:0875bd42fed8578759a974cf9591d3d5163982e78594cc08e431a31f68f021cf",
+      "sourcePageId": 5405032,
+      "sha256": "0875bd42fed8578759a974cf9591d3d5163982e78594cc08e431a31f68f021cf",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:John-milton.jpg",
+      "files": [
+        "photos/people/11-08-d-1674-0bcc05.webp",
+        "photos/people/12-09-b-1608-fcf6df.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "6363301:66ab31476934150eb2052cc23d5daba5715d04f2ed1bb1e647db28c1af86c758",
+      "sourcePageId": 6363301,
+      "sha256": "66ab31476934150eb2052cc23d5daba5715d04f2ed1bb1e647db28c1af86c758",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:King_John_from_NPG.jpg",
+      "files": [
+        "photos/people/10-19-d-1216-f78489.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "6365246:f12a1f1bf8d1c5af11add7d051ead1585798ae7cd25fd3e981f6ff236d5ce57c",
+      "sourcePageId": 6365246,
+      "sha256": "f12a1f1bf8d1c5af11add7d051ead1585798ae7cd25fd3e981f6ff236d5ce57c",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Henry_Purcell_by_John_Closterman.jpg",
+      "files": [
+        "photos/people/11-21-d-1695-2f77a1.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "6365246:fe389f28cb7339ff7dabc9001dbed44db58c1810b2a808ec556412bfb62499aa",
+      "sourcePageId": 6365246,
+      "sha256": "fe389f28cb7339ff7dabc9001dbed44db58c1810b2a808ec556412bfb62499aa",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Henry_Purcell_by_John_Closterman.jpg",
+      "files": [
+        "photos/people/09-10-b-1659-16a30f.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "6369962:1637a1851df2d7d5e9f94dd2b853238ea73dede4a642b638999606c54f47cb5d",
+      "sourcePageId": 6369962,
+      "sha256": "1637a1851df2d7d5e9f94dd2b853238ea73dede4a642b638999606c54f47cb5d",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Sir_Walter_Ralegh_by_%27H%27_monogrammist.jpg",
+      "files": [
+        "photos/people/10-29-d-1618-c26fc1.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "6388786:5cff83d6c5164517048b1d8ba1db797fae4a315e0d86a32721cdd4922570d451",
+      "sourcePageId": 6388786,
+      "sha256": "5cff83d6c5164517048b1d8ba1db797fae4a315e0d86a32721cdd4922570d451",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:King_Henry_IV_from_NPG_(2).jpg",
+      "files": [
+        "photos/people/03-20-d-1413-5769bf.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "6388793:980ff1e67261c9d0915370643f9b8939b41612a4bb728ed44843487223e6d7a1",
+      "sourcePageId": 6388793,
+      "sha256": "980ff1e67261c9d0915370643f9b8939b41612a4bb728ed44843487223e6d7a1",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:King_Henry_V_from_NPG.jpg",
+      "files": [
+        "photos/events/w-10-25-1415-1fbef.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "6388797:e9cb7a9feec189410cd4feadc60c9bac6ffb07bb015b96e21d845d8524f28d50",
+      "sourcePageId": 6388797,
+      "sha256": "e9cb7a9feec189410cd4feadc60c9bac6ffb07bb015b96e21d845d8524f28d50",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:King_Henry_VI_from_NPG_(2).jpg",
+      "files": [
+        "photos/people/12-06-b-1421-e3382f.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "81334223:f2613efa510c23ee120ecba14c05527c3b303e5463a15f70ec0b9d0042f1ea7a",
+      "sourcePageId": 81334223,
+      "sha256": "f2613efa510c23ee120ecba14c05527c3b303e5463a15f70ec0b9d0042f1ea7a",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Harold_Macmillan.jpg",
+      "files": [
+        "photos/people/02-10-b-1894-bfd5f1.webp"
+      ],
+      "reasons": [
+        "third-party-claim-warning-in-credit"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "94847984:b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "sourcePageId": 94847984,
+      "sha256": "b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Duce_Benito_Mussolini.jpg",
+      "files": [
+        "photos/events/w-03-23-1919-26cb3.webp",
+        "photos/people/04-28-d-1945-b00e9b.webp",
+        "photos/people/07-29-b-1883-e954cd.webp"
+      ],
+      "reasons": [
+        "declared-source-restrictions"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    },
+    {
+      "taskId": "9867352:fbb0052d00bd455d95bac65cfad24a62139443b759aabdc0bc6208cecb5f4b59",
+      "sourcePageId": 9867352,
+      "sha256": "fbb0052d00bd455d95bac65cfad24a62139443b759aabdc0bc6208cecb5f4b59",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Theodore_Stratelates_(XVI_century_icon).jpg",
+      "files": [
+        "icons/02-08-u27.webp"
+      ],
+      "reasons": [
+        "declared-source-restrictions"
+      ],
+      "disposition": "replace-or-exclude-proposed"
+    }
+  ],
+  "culturalProposals": [
+    {
+      "path": "cultural-data/coastline.shp",
+      "sha256": "797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26",
+      "disposition": "retain-proposed",
+      "evidenceUrls": [
+        "https://www.naturalearthdata.com/about/terms-of-use/"
+      ],
+      "reason": "Retained exact Natural Earth coastline; official vector/raster public-domain declaration. Modern coastline, not ancient boundaries."
+    },
+    {
+      "path": "cultural-data/met.json",
+      "sha256": "e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e",
+      "disposition": "retain-proposed",
+      "evidenceUrls": [
+        "https://www.metmuseum.org/hubs/open-access"
+      ],
+      "reason": "Eight pinned public-domain object records; eligible basic metadata under CC0, no image bytes. Preserve credit lines and object links."
+    },
+    {
+      "path": "cultural-data/places.csv",
+      "sha256": "6fff6c7643fa3e0fd5ec24ae6d9755150f154bea9610d343a04ad21bdf7e5474",
+      "disposition": "defer",
+      "evidenceUrls": [
+        "https://pleiades.stoa.org/downloads",
+        "https://pleiades.stoa.org/docs/policies/citation-policy"
+      ],
+      "reason": "CC BY 3.0 source; complete attribution and field-level provenance review before inclusion."
+    }
+  ],
+  "note": "Conservative proposals only. No rights or scope approval, no blanket clearance of remaining images or texts."
+}

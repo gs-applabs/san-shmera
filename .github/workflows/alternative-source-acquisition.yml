@@ -1,0 +1,31 @@
+name: Alternative source acquisition GIGA 2
+on:
+  pull_request:
+    paths: ['tools/acquire_alternative_sources.py','tools/test_source_register.py','.github/workflows/alternative-source-acquisition.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  acquisition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate expanded register
+        run: |
+          python tools/test_source_register.py
+          python tools/check_source_register.py
+      - name: Acquire bounded public samples using documented routes
+        run: python tools/acquire_alternative_sources.py --out source-staging/alternative-giga-02
+      - name: Verify source corpus unchanged
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alternative-source-acquisition-review
+          path: source-staging/alternative-giga-02/
+          if-no-files-found: warn

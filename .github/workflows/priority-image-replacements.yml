@@ -1,0 +1,35 @@
+name: Priority historical image replacements
+on:
+  pull_request:
+    paths: ['tools/replace_priority_images_review.py','source-evidence/priority-image-replacement/**','.github/workflows/priority-image-replacements.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  replacement:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.2.0
+      - name: Acquire and stage actual replacements for exact priority image paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source-staging
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15829914198/zip" > source-staging/priority-loc.zip
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15825126396/zip" > source-staging/priority-deng.zip
+          python tools/replace_priority_images_review.py --prior-loc source-staging/priority-loc.zip --prior-deng source-staging/priority-deng.zip --out source-staging/priority-image-review
+      - name: Preserve source corpus
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: priority-image-replacements-review
+          path: source-staging/priority-image-review/
+          if-no-files-found: error

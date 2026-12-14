@@ -15,4 +15,5 @@
     </PackageReference>
   </ItemGroup>
   <ItemGroup><ProjectReference Include="../../src/Chronikologio.Core/Chronikologio.Core.csproj" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="../../src/Chronikologio.Ics/Chronikologio.Ics.csproj" /></ItemGroup>
 </Project>

@@ -1,0 +1,111 @@
+{
+  "schemaVersion": 1,
+  "purpose": "alternative-source-factual-metadata-review-only",
+  "publicReleaseApproved": false,
+  "upstreamRepository": "art-institute-of-chicago/api-data",
+  "upstreamCommit": "8c7e65089ac8145a241f237e065c81861a35f359",
+  "checkedOn": "2026-12-04",
+  "licenseDocumentation": "https://api.artic.edu/docs/",
+  "records": [
+    {
+      "sourcePath": "json/artworks/9.json",
+      "sourceGitBlob": "0d6fe5d57e6b48063020c55308e0153f1e1b3357",
+      "record": {
+        "id": 9,
+        "title": "Interior of St. Mark's, Venice",
+        "artist_title": "David Dalhoff Neal",
+        "date_display": "1869",
+        "place_of_origin": "Venice",
+        "medium_display": "Oil on canvas",
+        "credit_line": "Nickerson Collection",
+        "main_reference_number": "1887.232",
+        "department_title": "Arts of the Americas",
+        "is_public_domain": true,
+        "image_id": "b55d836c-ee20-59f8-1f0c-a95e09905361"
+      },
+      "recordUrl": "https://www.artic.edu/artworks/9",
+      "sourceUrl": "https://github.com/art-institute-of-chicago/api-data/blob/8c7e65089ac8145a241f237e065c81861a35f359/json/artworks/9.json",
+      "imageStatus": "candidate-not-downloaded"
+    },
+    {
+      "sourcePath": "json/artworks/16.json",
+      "sourceGitBlob": "e65cfcce5e08eb5f61119469ec1d9e7735d9cc5c",
+      "record": {
+        "id": 16,
+        "title": "The Fall of the Giants",
+        "artist_title": "Salvator Rosa",
+        "date_display": "1663",
+        "place_of_origin": "Italy",
+        "medium_display": "Etching with drypoint in black on ivory laid paper",
+        "credit_line": "Elizabeth Hammond Stickney Collection",
+        "main_reference_number": "1887.249",
+        "department_title": "Prints and Drawings",
+        "is_public_domain": true,
+        "image_id": "e82b61d4-1d5b-a15d-4d2e-ff9caca3fb51"
+      },
+      "recordUrl": "https://www.artic.edu/artworks/16",
+      "sourceUrl": "https://github.com/art-institute-of-chicago/api-data/blob/8c7e65089ac8145a241f237e065c81861a35f359/json/artworks/16.json",
+      "imageStatus": "candidate-not-downloaded"
+    },
+    {
+      "sourcePath": "json/artworks/19.json",
+      "sourceGitBlob": "65728a5fd8042293dbd08104b5b76762e7772c16",
+      "record": {
+        "id": 19,
+        "title": "View of Ponte Lugano on the Anio, from Views of Rome",
+        "artist_title": "Giovanni Battista Piranesi",
+        "date_display": "1763, published 1800–07",
+        "place_of_origin": "Italy",
+        "medium_display": "Etching on heavy ivory laid paper",
+        "credit_line": "Elizabeth Hammond Stickney Collection",
+        "main_reference_number": "1887.252",
+        "department_title": "Prints and Drawings",
+        "is_public_domain": true,
+        "image_id": "7f5429b5-a966-ccbe-1ce3-7f131e96bf87"
+      },
+      "recordUrl": "https://www.artic.edu/artworks/19",
+      "sourceUrl": "https://github.com/art-institute-of-chicago/api-data/blob/8c7e65089ac8145a241f237e065c81861a35f359/json/artworks/19.json",
+      "imageStatus": "candidate-not-downloaded"
+    },
+    {
+      "sourcePath": "json/artworks/22.json",
+      "sourceGitBlob": "6d0ea6b619a2b5d772b5cb49f6c156a037b3a6b0",
+      "record": {
+        "id": 22,
+        "title": "Villa Pamphili outside Porta S. Pancrazio, from Views of Rome",
+        "artist_title": "Giovanni Battista Piranesi",
+        "date_display": "1776, published 1800–07",
+        "place_of_origin": "Italy",
+        "medium_display": "Etching on heavy ivory laid paper",
+        "credit_line": "Elizabeth Hammond Stickney Collection",
+        "main_reference_number": "1887.255",
+        "department_title": "Prints and Drawings",
+        "is_public_domain": true,
+        "image_id": "a76844cc-cec8-6026-5609-50d3961aed4c"
+      },
+      "recordUrl": "https://www.artic.edu/artworks/22",
+      "sourceUrl": "https://github.com/art-institute-of-chicago/api-data/blob/8c7e65089ac8145a241f237e065c81861a35f359/json/artworks/22.json",
+      "imageStatus": "candidate-not-downloaded"
+    },
+    {
+      "sourcePath": "json/artworks/23.json",
+      "sourceGitBlob": "8eacd3e3bb67976f983fb5dc6850620fbf7bf7bc",
+      "record": {
+        "id": 23,
+        "title": "The Arch of Septimus Severus",
+        "artist_title": "Luigi Rossini",
+        "date_display": "1820",
+        "place_of_origin": "Italy",
+        "medium_display": "Etching on off-white wove paper",
+        "credit_line": "Elizabeth Hammond Stickney Collection",
+        "main_reference_number": "1887.256",
+        "department_title": "Prints and Drawings",
+        "is_public_domain": true,
+        "image_id": "33115537-53c1-840b-5e74-07cb07c7b05d"
+      },
+      "recordUrl": "https://www.artic.edu/artworks/23",
+      "sourceUrl": "https://github.com/art-institute-of-chicago/api-data/blob/8c7e65089ac8145a241f237e065c81861a35f359/json/artworks/23.json",
+      "imageStatus": "candidate-not-downloaded"
+    }
+  ]
+}

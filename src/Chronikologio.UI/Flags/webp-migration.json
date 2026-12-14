@@ -1,0 +1,58 @@
+{
+  "originalCommit": "847813399c1880abd833afa799e715215af87c79",
+  "originalsPreservedInGitHistory": true,
+  "publicReleaseApproved": false,
+  "colorPolicy": "Original declares sRGB primaries without a transfer curve. Preserve exact RGBA; compare actual legacy GDI rendering against existing WebP decoder before promotion.",
+  "flags": [
+    {
+      "region": "gr",
+      "originalSha256": "f30f072806796aabb7e3ca1dd061355c6c000bc883b02e507226f31baaca6a42",
+      "originalBytes": 3438,
+      "webpSha256": "4c61a41eea140cfc07cdbb232ffc274835f72b43488f0422c4b6721f84755928",
+      "webpBytes": 614,
+      "width": 1280,
+      "height": 854,
+      "originalMetadata": {
+        "chromaticity": [
+          0.3127,
+          0.329,
+          0.64,
+          0.33,
+          0.3,
+          0.6,
+          0.15,
+          0.06
+        ],
+        "date:create": "2026-08-28T13:49:44+00:00",
+        "date:modify": "2026-08-28T13:49:44+00:00",
+        "date:timestamp": "2026-08-28T13:49:44+00:00"
+      },
+      "decodedRgbaEqual": true
+    },
+    {
+      "region": "cy",
+      "originalSha256": "7bfb314310ee57c538b5e93d45fe3b1eadce0d2dac1311c5bf25a2b222917747",
+      "originalBytes": 50732,
+      "webpSha256": "0a6375ec2f302c4350716d4203cf3c8a8d94d07466331d4527e8c04fb25c4636",
+      "webpBytes": 17508,
+      "width": 1280,
+      "height": 854,
+      "originalMetadata": {
+        "chromaticity": [
+          0.3127,
+          0.329,
+          0.64,
+          0.33,
+          0.3,
+          0.6,
+          0.15,
+          0.06
+        ],
+        "date:create": "2026-09-19T01:11:20+00:00",
+        "date:modify": "2026-09-19T01:11:20+00:00",
+        "date:timestamp": "2026-09-19T01:11:20+00:00"
+      },
+      "decodedRgbaEqual": true
+    }
+  ]
+}

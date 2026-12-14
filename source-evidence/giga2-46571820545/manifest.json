@@ -1,0 +1,31 @@
+{
+  "artifactId": 15450298648,
+  "artifactSha256": "a83b656dac8423ead53a065f181da3c418a5e138428732d4e6540fcb9f33966d",
+  "files": [
+    {
+      "bytes": 2478985,
+      "file": "authority-candidates.json",
+      "sha256": "1dcbfb105a33035060d5d03f3978772aa631a248082da7a029fdba827d1eb80a"
+    },
+    {
+      "bytes": 137917,
+      "file": "commons-rights-index.json",
+      "sha256": "db999f960aa87aba89398bd934d9a996111ff28e1bf1c26daa2a2cf3b4bc5db9"
+    },
+    {
+      "bytes": 15325,
+      "file": "met.json",
+      "sha256": "c7eed19b40bd946d1abef96c3942e750535ad0cc13949947b610158d47943392"
+    },
+    {
+      "bytes": 15180,
+      "file": "pleiades-field-delta.json",
+      "sha256": "9482f603e3e25528fce06e043bde1628d822538c9ca2322e70ff6b8b0f576dd8"
+    }
+  ],
+  "identityAssignmentApproved": false,
+  "publicReleaseApproved": false,
+  "purpose": "review-only",
+  "runId": 46571820545,
+  "schemaVersion": 1
+}

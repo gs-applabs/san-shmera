@@ -17,8 +17,14 @@ public static class Flags
         {
             if (Originals.TryGetValue(region, out var cached)) return cached;
             Bitmap? bmp = null;
-            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"Flags.{region}.png");
-            if (stream is not null) bmp = new Bitmap(stream);
+            using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream($"Flags.{region}.webp");
+            if (stream is not null)
+            {
+                if (stream.Length is <= 0 or > 1024*1024) throw new ArgumentException("Invalid flag resource length.");
+                var bytes = new byte[(int)stream.Length];
+                stream.ReadExactly(bytes);
+                bmp = (Bitmap)ImageLoader.DecodeWebp(bytes); // independent GDI bitmap, existing Skia decoder
+            }
             return Originals[region] = bmp;
         }
     }

@@ -1,0 +1,32 @@
+name: Rights evidence closure GIGA 8
+on:
+  pull_request:
+    paths: ['tools/classify_resource_provenance.py','tools/build_review_notices.py','source-evidence/alternatives-giga-08/**','.github/workflows/rights-evidence-closure.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  rights-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Replay pinned installed evidence and exact upstream notices
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source-staging/giga08
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15827075569/zip" > source-staging/audit.zip
+          python tools/classify_resource_provenance.py --prior source-staging/audit.zip --out source-staging/giga08/resource-provenance.json
+          python -c "import zipfile,pathlib; pathlib.Path('source-staging/nuget-rights.json').write_bytes(zipfile.ZipFile('source-staging/audit.zip').read('nuget-rights.json'))"
+          python tools/build_review_notices.py --nuget source-staging/nuget-rights.json --out source-staging/giga08/notices
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rights-evidence-closure-review
+          path: source-staging/giga08/
+          if-no-files-found: error

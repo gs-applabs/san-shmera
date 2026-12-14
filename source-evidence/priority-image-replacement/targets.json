@@ -1,0 +1,615 @@
+{
+  "schemaVersion": 1,
+  "purpose": "priority-image-replacement-review-only",
+  "publicReleaseApproved": false,
+  "baselineCommit": "38ff337f76a99bf519c9f1aa8196ca607c1130bb",
+  "targets": [
+    {
+      "path": "data/images/photos/people/02-19-d-1997-2cd3a8.webp",
+      "oldSha256": "53aab38d27b4afc1c1f6f8d32030da504a5cf0b4003b909bbb257ac15cf2a4f3",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Deng_Xiaoping_at_the_arrival_ceremony_for_the_Vice_Premier_of_China_(cropped).jpg",
+      "taskId": "118539852:53aab38d27b4afc1c1f6f8d32030da504a5cf0b4003b909bbb257ac15cf2a4f3",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "02-19|d|1997|Τενγκ Σιαοπίνγκ|photos/people/02-19-d-1997-2cd3a8.webp|Τενγκ Σιαοπίνγκ|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Deng_Xiaoping_at_the_arrival_ceremony_for_the_Vice_Premier_of_China_(cropped).jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/08-22-b-1904-f90bc1.webp",
+      "oldSha256": "53aab38d27b4afc1c1f6f8d32030da504a5cf0b4003b909bbb257ac15cf2a4f3",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Deng_Xiaoping_at_the_arrival_ceremony_for_the_Vice_Premier_of_China_(cropped).jpg",
+      "taskId": "118539852:53aab38d27b4afc1c1f6f8d32030da504a5cf0b4003b909bbb257ac15cf2a4f3",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "08-22|b|1904|Τενγκ Σιαοπίνγκ|photos/people/08-22-b-1904-f90bc1.webp|Τενγκ Σιαοπίνγκ|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Deng_Xiaoping_at_the_arrival_ceremony_for_the_Vice_Premier_of_China_(cropped).jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/events/03-18-george-i-of-greece.webp",
+      "oldSha256": "1157e95e99ee7fdadc4c22a1ee2bf868f8fe36ee406e04b5ab7a0e5125d90a3e",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:George_I_of_Greece,_c.1912.jpg",
+      "taskId": "120197392:1157e95e99ee7fdadc4c22a1ee2bf868f8fe36ee406e04b5ab7a0e5125d90a3e",
+      "tsv": "data/images/eventimages.tsv",
+      "oldRow": "03-18|1913|Δολοφονείται ο βασιλιάς Γεώργιος Α΄|photos/events/03-18-george-i-of-greece.webp|Photograph of George I of Greece|Unknown photographer|Public Domain|https://commons.wikimedia.org/wiki/File:George_I_of_Greece,_c.1912.jpg",
+      "pathIndex": 3
+    },
+    {
+      "path": "data/images/photos/events/w-03-25-1881-42147.webp",
+      "oldSha256": "e13baeac328e0418433e395422c7e5507e944281666daa3771498276564a70e6",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:George_I_of_Greece,_c.1912.jpg",
+      "taskId": "120197392:e13baeac328e0418433e395422c7e5507e944281666daa3771498276564a70e6",
+      "tsv": "data/images/eventimages-wiki.tsv",
+      "oldRow": "03-25|1881|Θεμέλιος λίθος του νοσοκομείου «Ευαγγελισμός»|photos/events/w-03-25-1881-42147.webp|Photograph of George I of Greece|Unknown photographer|Public Domain|https://commons.wikimedia.org/wiki/File:George_I_of_Greece,_c.1912.jpg",
+      "pathIndex": 3
+    },
+    {
+      "path": "data/images/photos/events/w-11-15-1867-5f113.webp",
+      "oldSha256": "e13baeac328e0418433e395422c7e5507e944281666daa3771498276564a70e6",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:George_I_of_Greece,_c.1912.jpg",
+      "taskId": "120197392:e13baeac328e0418433e395422c7e5507e944281666daa3771498276564a70e6",
+      "tsv": "data/images/eventimages-wiki.tsv",
+      "oldRow": "11-15|1867|Ο Γεώργιος Α΄ παντρεύεται την Όλγα|photos/events/w-11-15-1867-5f113.webp|Photograph of George I of Greece|Unknown photographer|Public Domain|https://commons.wikimedia.org/wiki/File:George_I_of_Greece,_c.1912.jpg",
+      "pathIndex": 3
+    },
+    {
+      "path": "data/images/photos/people/05-19-d-1536-fa20d7.webp",
+      "oldSha256": "2a8b6c85ecb478f7f1454731791364b16f3f0cf77b5f88380ed245875cde5a5a",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Anne_boleyn.jpg",
+      "taskId": "1283649:2a8b6c85ecb478f7f1454731791364b16f3f0cf77b5f88380ed245875cde5a5a",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "05-19|d|1536|Άννα Μπολέυν|photos/people/05-19-d-1536-fa20d7.webp|Άννα Μπολέυν|UnknownUnknown , English|Public Domain|https://commons.wikimedia.org/wiki/File:Anne_boleyn.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/09-16-b-1891-57b5e8.webp",
+      "oldSha256": "8d0659b3becc18e09dc69c9bf44800b7cc5f071779efad72e12612479d971571",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Karl_D%C3%B6nitz.jpg",
+      "taskId": "182278:8d0659b3becc18e09dc69c9bf44800b7cc5f071779efad72e12612479d971571",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "09-16|b|1891|Καρλ Νταίνιτς|photos/people/09-16-b-1891-57b5e8.webp|Καρλ Νταίνιτς|Unknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Karl_D%C3%B6nitz.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/01-16-d-2014-e4955e.webp",
+      "oldSha256": "3a12733b7adadd4afac086a2fb33afa66b1a642e9d7840a11b587ebfdff3b0e4",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Hiroo_Onoda_young.jpg",
+      "taskId": "2456271:3a12733b7adadd4afac086a2fb33afa66b1a642e9d7840a11b587ebfdff3b0e4",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "01-16|d|2014|Χίρου Ονόντα|photos/people/01-16-d-2014-e4955e.webp|Χίρου Ονόντα|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Hiroo_Onoda_young.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/05-19-b-1890-980326.webp",
+      "oldSha256": "31fae8ca7ca0d21efb7923efec45cfa116a85f29361dac922d60afea7a08d0ca",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_1946.jpg",
+      "taskId": "25126454:31fae8ca7ca0d21efb7923efec45cfa116a85f29361dac922d60afea7a08d0ca",
+      "tsv": "data/images/personimages-wd.tsv",
+      "oldRow": "05-19|b|1890|Χο Τσι Μιν|photos/people/05-19-b-1890-980326.webp|Χο Τσι Μιν|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Ho_Chi_Minh_1946.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/05-04-d-1980-5b76f4.webp",
+      "oldSha256": "5d967f5c69089e6c21b7c4e12bacb82037bce3db896f50de81a3dffc396bdd26",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Josip_Broz_Tito_uniform_portrait.jpg",
+      "taskId": "28363974:5d967f5c69089e6c21b7c4e12bacb82037bce3db896f50de81a3dffc396bdd26",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "05-04|d|1980|Γιόσιπ Μπροζ Τίτο|photos/people/05-04-d-1980-5b76f4.webp|Γιόσιπ Μπροζ Τίτο|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Josip_Broz_Tito_uniform_portrait.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/05-07-b-1892-86c024.webp",
+      "oldSha256": "5d967f5c69089e6c21b7c4e12bacb82037bce3db896f50de81a3dffc396bdd26",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Josip_Broz_Tito_uniform_portrait.jpg",
+      "taskId": "28363974:5d967f5c69089e6c21b7c4e12bacb82037bce3db896f50de81a3dffc396bdd26",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "05-07|b|1892|Γιόσιπ Μπροζ Τίτο|photos/people/05-07-b-1892-86c024.webp|Γιόσιπ Μπροζ Τίτο|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Josip_Broz_Tito_uniform_portrait.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/04-21-d-1946-d474ec.webp",
+      "oldSha256": "51823e86ebcdea515c202a375c6bd3cea3b539aacb9769c5ab333f598eea7c42",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Keynes_1933.jpg",
+      "taskId": "36729583:51823e86ebcdea515c202a375c6bd3cea3b539aacb9769c5ab333f598eea7c42",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "04-21|d|1946|Τζων Μέυναρντ Κέυνς|photos/people/04-21-d-1946-d474ec.webp|Τζων Μέυναρντ Κέυνς|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Keynes_1933.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/06-05-b-1883-6ce3f5.webp",
+      "oldSha256": "51823e86ebcdea515c202a375c6bd3cea3b539aacb9769c5ab333f598eea7c42",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Keynes_1933.jpg",
+      "taskId": "36729583:51823e86ebcdea515c202a375c6bd3cea3b539aacb9769c5ab333f598eea7c42",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "06-05|b|1883|Τζων Μέυναρντ Κέυνς|photos/people/06-05-b-1883-6ce3f5.webp|Τζων Μέυναρντ Κέυνς|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Keynes_1933.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/03-05-b-1133-7c87f8.webp",
+      "oldSha256": "63309257910820dc0e6dff9e6e2936fbe6e2d036e7cf107d4c3669da64ee59c9",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Henry_II_of_England.png",
+      "taskId": "4599421:63309257910820dc0e6dff9e6e2936fbe6e2d036e7cf107d4c3669da64ee59c9",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "03-05|b|1133|Ερρίκος Β΄|photos/people/03-05-b-1133-7c87f8.webp|Ερρίκος Β΄|Unknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Henry_II_of_England.png",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/01-26-b-1925-981236.webp",
+      "oldSha256": "1ebeb6f42171d0556b0ede8f3288f2ba3793422c3bce5ab06513ac24ff08a4dc",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Paul_Newman_-_1958.jpg",
+      "taskId": "48259183:1ebeb6f42171d0556b0ede8f3288f2ba3793422c3bce5ab06513ac24ff08a4dc",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "01-26|b|1925|Πωλ Νιούμαν|photos/people/01-26-b-1925-981236.webp|Πωλ Νιούμαν|Unknown authorUnknown author, dedicated to Bettmann Archive|Public Domain|https://commons.wikimedia.org/wiki/File:Paul_Newman_-_1958.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/09-26-d-2008-99d370.webp",
+      "oldSha256": "1ebeb6f42171d0556b0ede8f3288f2ba3793422c3bce5ab06513ac24ff08a4dc",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Paul_Newman_-_1958.jpg",
+      "taskId": "48259183:1ebeb6f42171d0556b0ede8f3288f2ba3793422c3bce5ab06513ac24ff08a4dc",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "09-26|d|2008|Πωλ Νιούμαν|photos/people/09-26-d-2008-99d370.webp|Πωλ Νιούμαν|Unknown authorUnknown author, dedicated to Bettmann Archive|Public Domain|https://commons.wikimedia.org/wiki/File:Paul_Newman_-_1958.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/10-16-d-1946-a21988.webp",
+      "oldSha256": "31d6370bf59ee85e4c6e9d6da2c9faffc0d861d0819f427f20110c8b2a71d27d",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-H04810,_Joachim_von_Ribbentrop.jpg",
+      "taskId": "5363616:31d6370bf59ee85e4c6e9d6da2c9faffc0d861d0819f427f20110c8b2a71d27d",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "10-16|d|1946|Γιοάχιμ φον Ρίμπεντροπ|photos/people/10-16-d-1946-a21988.webp|Γιοάχιμ φον Ρίμπεντροπ|UnknownUnknown|Public Domain|https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_183-H04810,_Joachim_von_Ribbentrop.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/11-08-d-1674-0bcc05.webp",
+      "oldSha256": "0875bd42fed8578759a974cf9591d3d5163982e78594cc08e431a31f68f021cf",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:John-milton.jpg",
+      "taskId": "5405032:0875bd42fed8578759a974cf9591d3d5163982e78594cc08e431a31f68f021cf",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "11-08|d|1674|Τζον Μίλτον|photos/people/11-08-d-1674-0bcc05.webp|Τζον Μίλτον|anonymous|Public Domain|https://commons.wikimedia.org/wiki/File:John-milton.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/12-09-b-1608-fcf6df.webp",
+      "oldSha256": "0875bd42fed8578759a974cf9591d3d5163982e78594cc08e431a31f68f021cf",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:John-milton.jpg",
+      "taskId": "5405032:0875bd42fed8578759a974cf9591d3d5163982e78594cc08e431a31f68f021cf",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "12-09|b|1608|Τζον Μίλτον|photos/people/12-09-b-1608-fcf6df.webp|Τζον Μίλτον|anonymous|Public Domain|https://commons.wikimedia.org/wiki/File:John-milton.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/10-19-d-1216-f78489.webp",
+      "oldSha256": "66ab31476934150eb2052cc23d5daba5715d04f2ed1bb1e647db28c1af86c758",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:King_John_from_NPG.jpg",
+      "taskId": "6363301:66ab31476934150eb2052cc23d5daba5715d04f2ed1bb1e647db28c1af86c758",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "10-19|d|1216|Ιωάννης|photos/people/10-19-d-1216-f78489.webp|Ιωάννης|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:King_John_from_NPG.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/11-21-d-1695-2f77a1.webp",
+      "oldSha256": "f12a1f1bf8d1c5af11add7d051ead1585798ae7cd25fd3e981f6ff236d5ce57c",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Henry_Purcell_by_John_Closterman.jpg",
+      "taskId": "6365246:f12a1f1bf8d1c5af11add7d051ead1585798ae7cd25fd3e981f6ff236d5ce57c",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "11-21|d|1695|Χένρι Πέρσελ|photos/people/11-21-d-1695-2f77a1.webp|Χένρι Πέρσελ|anonymous|Public Domain|https://commons.wikimedia.org/wiki/File:Henry_Purcell_by_John_Closterman.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/09-10-b-1659-16a30f.webp",
+      "oldSha256": "fe389f28cb7339ff7dabc9001dbed44db58c1810b2a808ec556412bfb62499aa",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Henry_Purcell_by_John_Closterman.jpg",
+      "taskId": "6365246:fe389f28cb7339ff7dabc9001dbed44db58c1810b2a808ec556412bfb62499aa",
+      "tsv": "data/images/personimages-wd.tsv",
+      "oldRow": "09-10|b|1659|Χένρι Πέρσελ|photos/people/09-10-b-1659-16a30f.webp|Χένρι Πέρσελ|anonymous|Public Domain|https://commons.wikimedia.org/wiki/File:Henry_Purcell_by_John_Closterman.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/10-29-d-1618-c26fc1.webp",
+      "oldSha256": "1637a1851df2d7d5e9f94dd2b853238ea73dede4a642b638999606c54f47cb5d",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Sir_Walter_Ralegh_by_%27H%27_monogrammist.jpg",
+      "taskId": "6369962:1637a1851df2d7d5e9f94dd2b853238ea73dede4a642b638999606c54f47cb5d",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "10-29|d|1618|Ουόλτερ Ράλεϊ|photos/people/10-29-d-1618-c26fc1.webp|Ουόλτερ Ράλεϊ|anonymous|Public Domain|https://commons.wikimedia.org/wiki/File:Sir_Walter_Ralegh_by_%27H%27_monogrammist.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/03-20-d-1413-5769bf.webp",
+      "oldSha256": "5cff83d6c5164517048b1d8ba1db797fae4a315e0d86a32721cdd4922570d451",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:King_Henry_IV_from_NPG_(2).jpg",
+      "taskId": "6388786:5cff83d6c5164517048b1d8ba1db797fae4a315e0d86a32721cdd4922570d451",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "03-20|d|1413|Ερρίκος Δ΄|photos/people/03-20-d-1413-5769bf.webp|Ερρίκος Δ΄|anonymous|Public Domain|https://commons.wikimedia.org/wiki/File:King_Henry_IV_from_NPG_(2).jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/events/w-10-25-1415-1fbef.webp",
+      "oldSha256": "980ff1e67261c9d0915370643f9b8939b41612a4bb728ed44843487223e6d7a1",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:King_Henry_V_from_NPG.jpg",
+      "taskId": "6388793:980ff1e67261c9d0915370643f9b8939b41612a4bb728ed44843487223e6d7a1",
+      "tsv": "data/images/eventimages-wiki.tsv",
+      "oldRow": "10-25|1415|Η μάχη του Αζινκούρ|photos/events/w-10-25-1415-1fbef.webp|Ερρίκος Ε΄ της Αγγλίας|anonymous|Public Domain|https://commons.wikimedia.org/wiki/File:King_Henry_V_from_NPG.jpg",
+      "pathIndex": 3
+    },
+    {
+      "path": "data/images/photos/people/12-06-b-1421-e3382f.webp",
+      "oldSha256": "e9cb7a9feec189410cd4feadc60c9bac6ffb07bb015b96e21d845d8524f28d50",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:King_Henry_VI_from_NPG_(2).jpg",
+      "taskId": "6388797:e9cb7a9feec189410cd4feadc60c9bac6ffb07bb015b96e21d845d8524f28d50",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "12-06|b|1421|Ερρίκος ΣΤ΄|photos/people/12-06-b-1421-e3382f.webp|Ερρίκος ΣΤ΄|anonymous|Public Domain|https://commons.wikimedia.org/wiki/File:King_Henry_VI_from_NPG_(2).jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/02-10-b-1894-bfd5f1.webp",
+      "oldSha256": "f2613efa510c23ee120ecba14c05527c3b303e5463a15f70ec0b9d0042f1ea7a",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Harold_Macmillan.jpg",
+      "taskId": "81334223:f2613efa510c23ee120ecba14c05527c3b303e5463a15f70ec0b9d0042f1ea7a",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "02-10|b|1894|Χάρολντ Μακμίλαν|photos/people/02-10-b-1894-bfd5f1.webp|Χάρολντ Μακμίλαν|Unknown photographer|Public Domain|https://commons.wikimedia.org/wiki/File:Harold_Macmillan.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/events/w-03-23-1919-26cb3.webp",
+      "oldSha256": "b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Duce_Benito_Mussolini.jpg",
+      "taskId": "94847984:b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "tsv": "data/images/eventimages-wiki.tsv",
+      "oldRow": "03-23|1919|Ο Μουσολίνι ιδρύει το φασιστικό κίνημα|photos/events/w-03-23-1919-26cb3.webp|Портрет итальянского политического и государственного деятеля Бенито Муссолини, 1937-1940 года.|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Duce_Benito_Mussolini.jpg",
+      "pathIndex": 3
+    },
+    {
+      "path": "data/images/photos/people/04-28-d-1945-b00e9b.webp",
+      "oldSha256": "b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Duce_Benito_Mussolini.jpg",
+      "taskId": "94847984:b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "04-28|d|1945|Μπενίτο Μουσολίνι|photos/people/04-28-d-1945-b00e9b.webp|Μπενίτο Μουσολίνι|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Duce_Benito_Mussolini.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/photos/people/07-29-b-1883-e954cd.webp",
+      "oldSha256": "b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Duce_Benito_Mussolini.jpg",
+      "taskId": "94847984:b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "tsv": "data/images/personimages-wiki.tsv",
+      "oldRow": "07-29|b|1883|Μπενίτο Μουσολίνι|photos/people/07-29-b-1883-e954cd.webp|Μπενίτο Μουσολίνι|Unknown authorUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Duce_Benito_Mussolini.jpg",
+      "pathIndex": 4
+    },
+    {
+      "path": "data/images/icons/02-08-u27.webp",
+      "oldSha256": "fbb0052d00bd455d95bac65cfad24a62139443b759aabdc0bc6208cecb5f4b59",
+      "oldSource": "https://commons.wikimedia.org/wiki/File:Theodore_Stratelates_(XVI_century_icon).jpg",
+      "taskId": "9867352:fbb0052d00bd455d95bac65cfad24a62139443b759aabdc0bc6208cecb5f4b59",
+      "tsv": "data/images/saintimages-q2.tsv",
+      "oldRow": "02-08|Άγιος Θεόδωρος ο Στρατηλάτης|icons/02-08-u27.webp|Феодор Стратилат в житии. Икона из Федоровского собора Федоровского монастыря в Переславле-Залесском|AnonymousUnknown author|Public Domain|https://commons.wikimedia.org/wiki/File:Theodore_Stratelates_(XVI_century_icon).jpg",
+      "pathIndex": 2
+    }
+  ],
+  "sources": [
+    {
+      "provider": "loc",
+      "id": "2014715268",
+      "subject": "Benito Mussolini",
+      "artifact": 15829914198,
+      "media": "https://tile.loc.gov/storage-services/service/pnp/ggbain/35100/35116v.jpg",
+      "caption": "Μπενίτο Μουσολίνι, φωτογραφία περίπου 1920–1925. Δεν απεικονίζει το γεγονός του 1919.",
+      "credit": "Bain News Service collection; Library of Congress",
+      "paths": [
+        "data/images/photos/people/04-28-d-1945-b00e9b.webp",
+        "data/images/photos/people/07-29-b-1883-e954cd.webp"
+      ],
+      "rights": "No known restrictions on publication; jurisdiction review pending",
+      "classification": "rights-advisory-review-only"
+    },
+    {
+      "provider": "met",
+      "id": 826755,
+      "subject": "John Milton",
+      "expected": "John Milton",
+      "caption": "Τζον Μίλτον, χαρακτικό του William Faithorne, 1670.",
+      "credit": "William Faithorne the Elder; The Metropolitan Museum of Art",
+      "paths": [
+        "data/images/photos/people/11-08-d-1674-0bcc05.webp",
+        "data/images/photos/people/12-09-b-1608-fcf6df.webp"
+      ],
+      "rights": "CC0 1.0",
+      "classification": "museum-open-access-review-only"
+    },
+    {
+      "provider": "met",
+      "id": 827530,
+      "subject": "Walter Raleigh",
+      "expected": "Sir Walter Raleigh",
+      "caption": "Ουόλτερ Ράλεϊ, χαρακτικό του James Posselwhite, 1813–1826.",
+      "credit": "James Posselwhite; The Metropolitan Museum of Art",
+      "paths": [
+        "data/images/photos/people/10-29-d-1618-c26fc1.webp"
+      ],
+      "rights": "CC0 1.0",
+      "classification": "museum-open-access-review-only"
+    },
+    {
+      "provider": "met",
+      "id": 32960,
+      "subject": "Henry VI",
+      "expected": "Coin (Noble) Showing Henry VI",
+      "caption": "Χρυσό νόμισμα της βασιλείας του Ερρίκου ΣΤ΄, 1422–1461· νομισματική απεικόνιση.",
+      "credit": "Unknown maker; The Metropolitan Museum of Art",
+      "paths": [
+        "data/images/photos/people/12-06-b-1421-e3382f.webp"
+      ],
+      "rights": "CC0 1.0",
+      "classification": "museum-open-access-review-only"
+    },
+    {
+      "provider": "met",
+      "id": 419536,
+      "subject": "Theodore Stratelates",
+      "expected": "St. Theodore Stratelates",
+      "caption": "Χαρακτικό του Αγίου Θεοδώρου του Στρατηλάτη, Jacques Callot, 1636. Η δυτική σειρά έχει διαφορετική ημερομηνία εορτής.",
+      "credit": "Jacques Callot; The Metropolitan Museum of Art",
+      "paths": [
+        "data/images/icons/02-08-u27.webp"
+      ],
+      "rights": "CC0 1.0",
+      "classification": "museum-open-access-review-only"
+    },
+    {
+      "provider": "rijks",
+      "id": "200651102",
+      "subject": "George I of Greece",
+      "expected": "RP-F-2001-7-232D-22",
+      "caption": "Γεώργιος Α΄ της Ελλάδας, φωτομηχανική εκτύπωση από τους W. & D. Downey, περ. 1883–1893· βιογραφικό τεκμήριο, όχι φωτογραφία του συγκεκριμένου γεγονότος.",
+      "credit": "William & Daniel Downey; Rijksmuseum",
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only",
+      "paths": [
+        "data/images/photos/events/03-18-george-i-of-greece.webp",
+        "data/images/photos/events/w-03-25-1881-42147.webp",
+        "data/images/photos/events/w-11-15-1867-5f113.webp"
+      ]
+    },
+    {
+      "provider": "rijks",
+      "id": "200827041",
+      "subject": "Henry Purcell",
+      "expected": "RP-P-2022-1768",
+      "caption": "Χένρι Πέρσελ, ανώνυμο χαρακτικό, 1777.",
+      "credit": "Anonymous printmaker; Rijksmuseum",
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only",
+      "paths": [
+        "data/images/photos/people/11-21-d-1695-2f77a1.webp",
+        "data/images/photos/people/09-10-b-1659-16a30f.webp"
+      ]
+    },
+    {
+      "provider": "met",
+      "id": 190632,
+      "subject": "George I of Greece",
+      "expected": "Visit to the City by George I, King of Greece",
+      "caption": "Μετάλλιο του Γεωργίου Α΄, 1880· σχετικό βιογραφικό τεκμήριο, όχι απεικόνιση του συγκεκριμένου γεγονότος.",
+      "credit": "George Gammon Adams; The Metropolitan Museum of Art",
+      "paths": [
+        "data/images/photos/events/03-18-george-i-of-greece.webp",
+        "data/images/photos/events/w-03-25-1881-42147.webp",
+        "data/images/photos/events/w-11-15-1867-5f113.webp"
+      ],
+      "rights": "CC0 1.0",
+      "classification": "museum-open-access-review-only"
+    },
+    {
+      "provider": "loc",
+      "id": "2012650100",
+      "subject": "Anne Boleyn",
+      "artifact": 15829914198,
+      "media": "https://tile.loc.gov/storage-services/service/pnp/pga/10700/10799v.jpg",
+      "caption": "Η Άννα Μπολέυν και ο Ερρίκος Η΄ στην οικία του καρδινάλιου Γούλσεϊ, μεταγενέστερη χαρακτική απεικόνιση (1880–1900).",
+      "credit": "C.T. von Piloty, Goupil & Co.; Library of Congress",
+      "paths": [
+        "data/images/photos/people/05-19-d-1536-fa20d7.webp"
+      ],
+      "rights": "No known restrictions on publication; jurisdiction review pending",
+      "classification": "rights-advisory-review-only"
+    },
+    {
+      "provider": "loc",
+      "id": "2020732498",
+      "subject": "Paul Newman",
+      "artifact": 15829914198,
+      "media": "https://tile.loc.gov/storage-services/service/pnp/gtfy/02900/02957v.jpg",
+      "caption": "Πωλ Νιούμαν, Westport, Connecticut, Αύγουστος 1984.",
+      "credit": "Bernard Gotfryd; Library of Congress",
+      "paths": [
+        "data/images/photos/people/01-26-b-1925-981236.webp",
+        "data/images/photos/people/09-26-d-2008-99d370.webp"
+      ],
+      "rights": "No known restrictions on publication; jurisdiction review pending",
+      "classification": "rights-advisory-review-only"
+    },
+    {
+      "provider": "loc",
+      "id": "2021640261",
+      "subject": "Harold Macmillan",
+      "artifact": 15829914198,
+      "media": "https://tile.loc.gov/storage-services/service/pnp/ppmsca/71100/71139v.jpg",
+      "caption": "Ο Χάρολντ Μακμίλαν με τον Ρίτσαρντ Νίξον, 19 Μαρτίου 1959· ομαδική φωτογραφία.",
+      "credit": "U.S. News & World Report Magazine Collection; Library of Congress",
+      "paths": [
+        "data/images/photos/people/02-10-b-1894-bfd5f1.webp"
+      ],
+      "rights": "No known restrictions on publication; jurisdiction review pending",
+      "classification": "rights-advisory-review-only"
+    },
+    {
+      "provider": "loc",
+      "id": "2005696435",
+      "subject": "Deng Xiaoping",
+      "artifact": 15825126396,
+      "media": "https://tile.loc.gov/storage-services/service/pnp/ppmsca/09700/09797v.jpg",
+      "caption": "Ο Τενγκ Σιαοπίνγκ με τον Τζίμι Κάρτερ στον Λευκό Οίκο, 29 Ιανουαρίου 1979· ομαδική φωτογραφία.",
+      "credit": "Library of Congress, Prints and Photographs Division",
+      "paths": [
+        "data/images/photos/people/02-19-d-1997-2cd3a8.webp",
+        "data/images/photos/people/08-22-b-1904-f90bc1.webp"
+      ],
+      "rights": "No known restrictions on publication; jurisdiction review pending",
+      "classification": "rights-advisory-review-only"
+    },
+    {
+      "provider": "rijks",
+      "id": "200798559",
+      "subject": "Henry II",
+      "expected": "RP-P-2021-2825",
+      "caption": "Ερρίκος Β΄ της Αγγλίας, μεταγενέστερο χαρακτικό, 1750–1762.",
+      "credit": "Anonymous; Rijksmuseum",
+      "paths": [
+        "data/images/photos/people/03-05-b-1133-7c87f8.webp"
+      ],
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only"
+    },
+    {
+      "provider": "rijks",
+      "id": "200201612",
+      "subject": "Henry IV",
+      "expected": "RP-P-1937-1079",
+      "caption": "Ερρίκος Δ΄ της Αγγλίας, χαρακτικό του James Heath, 1791.",
+      "credit": "James Heath; Rijksmuseum",
+      "paths": [
+        "data/images/photos/people/03-20-d-1413-5769bf.webp"
+      ],
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only"
+    },
+    {
+      "provider": "rijks",
+      "id": "200795799",
+      "subject": "John of England",
+      "expected": "RP-P-2021-1447",
+      "caption": "Ιωάννης της Αγγλίας, μεταγενέστερο χαρακτικό, 1649.",
+      "credit": "Anonymous; Rijksmuseum",
+      "paths": [
+        "data/images/photos/people/10-19-d-1216-f78489.webp"
+      ],
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only"
+    },
+    {
+      "provider": "rijks",
+      "id": "200400602",
+      "subject": "Battle of Agincourt",
+      "expected": "RP-P-1950-707N-1",
+      "caption": "Μεταγενέστερο χαρακτικό της μάχης του Αζενκούρ, 1772, με τον τραυματισμένο Ιωάννη Α΄ των Βουρβόνων.",
+      "credit": "Benoît Louis Prévost after Jean-Michel Moreau; Rijksmuseum",
+      "paths": [
+        "data/images/photos/events/w-10-25-1415-1fbef.webp"
+      ],
+      "rights": "Public Domain Mark 1.0",
+      "classification": "museum-public-domain-review-only"
+    },
+    {
+      "provider": "truman",
+      "id": "72-923",
+      "subject": "Karl Dönitz",
+      "expected": "Raeder",
+      "objectUrl": "https://www.trumanlibrary.gov/photograph-records/72-923",
+      "media": "https://catalog.archives.gov/medialz/presidential-libraries/truman/photographs/72/72-923.jpg",
+      "caption": "Ο Καρλ Ντένιτς μαζί με τους Ρέντερ και φον Σίραχ στη Νυρεμβέργη, περ. 1946.",
+      "credit": "Charles Alexander; Harry S. Truman Library & Museum",
+      "paths": [
+        "data/images/photos/people/09-16-b-1891-57b5e8.webp"
+      ],
+      "rights": "Public Domain (institutional designation)",
+      "classification": "government-public-domain-review-only"
+    },
+    {
+      "provider": "truman",
+      "id": "72-924",
+      "subject": "Joachim von Ribbentrop",
+      "expected": "Ribbentrop",
+      "objectUrl": "https://www.trumanlibrary.gov/photograph-records/72-924",
+      "media": "https://catalog.archives.gov/medialz/presidential-libraries/truman/photographs/72/72-924.jpg",
+      "caption": "Ο Γιοάχιμ φον Ρίμπεντροπ στη δίκη της Νυρεμβέργης, περ. 1946.",
+      "credit": "Charles Alexander; Harry S. Truman Library & Museum",
+      "paths": [
+        "data/images/photos/people/10-16-d-1946-a21988.webp"
+      ],
+      "rights": "Public Domain (institutional designation)",
+      "classification": "government-public-domain-review-only"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 15829914198,
+      "sha256": "44e41cad80ebd1f406a36013a570225fc869f1946f3fd9077acdb1d96d220433",
+      "bytes": 1018982
+    },
+    {
+      "id": 15825126396,
+      "sha256": "d402e9f1a4e8a0806170cd61a7db67284f56df49eee5d1934d48b5736daa1d2d",
+      "bytes": 29055
+    }
+  ],
+  "notes": "Known explicit museum PD/CC0 candidates and separately marked LOC advisory-only candidates. No normal/public release. Unmatched and blocked targets remain on hold. Historical contextual depictions are labeled, not represented as photographs of events.",
+  "sourceLeads": [
+    {
+      "path": "data/images/photos/people/01-16-d-2014-e4955e.webp",
+      "urls": [
+        "https://digital.library.ucla.edu/catalog/ark:/21198/zz0002pwnh"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/05-19-b-1890-980326.webp",
+      "urls": [
+        "https://www.loc.gov/pictures/item/2005684873/",
+        "https://www.loc.gov/item/98501143/"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/05-04-d-1980-5b76f4.webp",
+      "urls": [
+        "https://catalog.archives.gov/id/194386",
+        "https://catalog.archives.gov/id/178240"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/05-07-b-1892-86c024.webp",
+      "urls": [
+        "https://catalog.archives.gov/id/194386",
+        "https://catalog.archives.gov/id/178240"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/04-21-d-1946-d474ec.webp",
+      "urls": [
+        "https://www.loc.gov/pictures/item/2001696209/"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/people/06-05-b-1883-6ce3f5.webp",
+      "urls": [
+        "https://www.loc.gov/pictures/item/2001696209/"
+      ],
+      "note": "Item-level rights and exact bytes not verified",
+      "status": "hold"
+    },
+    {
+      "path": "data/images/photos/events/w-03-23-1919-26cb3.webp",
+      "urls": [
+        "https://commons.wikimedia.org/wiki/File:Sala_dell%27adunata_del_23_marzo.jpg"
+      ],
+      "note": "Exact event source and jurisdiction rights require verification",
+      "status": "hold"
+    }
+  ]
+}

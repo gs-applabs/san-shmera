@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "purpose": "priority-image-followup-review-only",
+  "publicReleaseApproved": false,
+  "priorArtifact": {
+    "id": 15834960247,
+    "runId": 47320938492,
+    "sha256": "1d4c980200d6a3c84873c5dfe5eca3e77f4248de548a808a1263fbcc62572199",
+    "bytes": 16869710,
+    "actualReviewReplacements": 22
+  },
+  "sources": [
+    {
+      "id": "doenitz",
+      "title": "File:Defendants Göring, Dönitz, and Hess conferring Nuremberg Trials.jpeg",
+      "credit": "United States Army Signal Corps photographer; Harvard Law School Library",
+      "caption": "Ο Καρλ Ντένιτς μαζί με άλλους κατηγορούμενους στη Νυρεμβέργη, 26 Νοεμβρίου 1945· ομαδική φωτογραφία.",
+      "rights": "Public domain in USA (US federal government); territorial review pending",
+      "paths": [
+        "data/images/photos/people/09-16-b-1891-57b5e8.webp"
+      ],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Defendants_G%C3%B6ring%2C_D%C3%B6nitz%2C_and_Hess_conferring_Nuremberg_Trials.jpeg",
+      "classification": "commons-specific-rights-review-only"
+    },
+    {
+      "id": "ribbentrop",
+      "title": "File:Joachim von Ribbentrop in his cell Nuremberg Trials 1945.jpeg",
+      "credit": "United States Army Signal Corps photographer; Harvard Law School Library",
+      "caption": "Ο Γιοάχιμ φον Ρίμπεντροπ κατά τη διάρκεια της δίκης της Νυρεμβέργης, 26 Νοεμβρίου 1945.",
+      "rights": "Public domain in USA (US federal government); territorial review pending",
+      "paths": [
+        "data/images/photos/people/10-16-d-1946-a21988.webp"
+      ],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Joachim_von_Ribbentrop_in_his_cell_Nuremberg_Trials_1945.jpeg",
+      "classification": "commons-specific-rights-review-only"
+    },
+    {
+      "id": "onoda",
+      "title": "File:Hirō Onoda surrender 1974.jpg",
+      "credit": "Malacañang Palace; cropped source via Wikimedia Commons",
+      "caption": "Ο Χίρου Ονόντα με τον πρόεδρο των Φιλιππίνων κατά την παράδοσή του, 11 Μαρτίου 1974.",
+      "rights": "Public domain in Philippines; territorial and statutory review pending",
+      "paths": [
+        "data/images/photos/people/01-16-d-2014-e4955e.webp"
+      ],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Hir%C5%8D_Onoda_surrender_1974.jpg",
+      "classification": "commons-specific-rights-review-only"
+    },
+    {
+      "id": "ho",
+      "title": "File:Bibliothèque nationale de France. Département Estampes et photographie. EI-13 (2702). Meurisse 94447..jpg",
+      "credit": "Agence Meurisse; Bibliothèque nationale de France, EI-13 (2702), 94447",
+      "caption": "Ο Χο Τσι Μιν στο συνέδριο της Μασσαλίας, 26 Δεκεμβρίου 1921.",
+      "rights": "Public Domain Mark 1.0; source and digitization review pending",
+      "paths": [
+        "data/images/photos/people/05-19-b-1890-980326.webp"
+      ],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Biblioth%C3%A8que_nationale_de_France._D%C3%A9partement_Estampes_et_photographie._EI-13_(2702)._Meurisse_94447..jpg",
+      "classification": "commons-specific-rights-review-only"
+    },
+    {
+      "id": "tito",
+      "title": "File:Josip Broz Tito 1971 cropped.png",
+      "credit": "Byron E. Schumaker; White House Photo Office; cropped source via Wikimedia Commons",
+      "caption": "Ο Γιόσιπ Μπροζ Τίτο κατά την επίσκεψή του στον Λευκό Οίκο, 1971.",
+      "rights": "Public domain in USA (US federal government); territorial review pending",
+      "paths": [
+        "data/images/photos/people/05-04-d-1980-5b76f4.webp",
+        "data/images/photos/people/05-07-b-1892-86c024.webp"
+      ],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Josip_Broz_Tito_1971_cropped.png",
+      "classification": "commons-specific-rights-review-only"
+    },
+    {
+      "id": "keynes",
+      "title": "File:John Maynard Keynes.jpg",
+      "credit": "IMF; Wikimedia Commons VRT ticket 2007052110013541; cropped and adjusted source",
+      "caption": "Ο Τζων Μέυναρντ Κέυνς, 8 Μαρτίου 1946· φωτογραφία από το ΔΝΤ.",
+      "rights": "Public domain as stated by IMF; VRT permission recorded; review only",
+      "paths": [
+        "data/images/photos/people/04-21-d-1946-d474ec.webp",
+        "data/images/photos/people/06-05-b-1883-6ce3f5.webp"
+      ],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:John_Maynard_Keynes.jpg",
+      "classification": "commons-specific-rights-review-only"
+    },
+    {
+      "id": "milan1919",
+      "title": "File:Sala dell'adunata del 23 marzo.jpg",
+      "credit": "Unknown photographer; published by Mario Giampaoli, 1919",
+      "caption": "Η αίθουσα της συγκέντρωσης της 23ης Μαρτίου 1919 στο Μιλάνο, κατά την ιστορική τεκμηρίωση της πηγής.",
+      "rights": "Public domain in Italy and USA as declared; territorial review pending",
+      "paths": [
+        "data/images/photos/events/w-03-23-1919-26cb3.webp"
+      ],
+      "pageUrl": "https://commons.wikimedia.org/wiki/File:Sala_dell'adunata_del_23_marzo.jpg",
+      "classification": "commons-specific-rights-review-only"
+    }
+  ]
+}

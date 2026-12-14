@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src file:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Χρονικολόγιο — Επισκόπηση εικόνων</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui}body{max-width:1100px;margin:24px auto;padding:0 16px}h1{font-size:1.55rem}h2{font-size:1.2rem;overflow-wrap:anywhere}label{display:block;margin:10px 0}input,select,textarea,button{font:inherit;padding:8px;max-width:100%;box-sizing:border-box}input:not([type=date]),textarea{width:100%}textarea{min-height:80px}button{cursor:pointer}a{overflow-wrap:anywhere}.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}.panel{border:1px solid #8887;border-radius:10px;padding:16px;margin:16px 0}.image{max-width:100%;max-height:360px;object-fit:contain;display:block;margin:auto}small,#message{overflow-wrap:anywhere}#task{width:min(100%,800px)}#message{min-height:1.4em}progress{width:100%}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #5286c9;outline-offset:3px}
+</style>
+<h1>Χρονικολόγιο — Επισκόπηση τοπικών εικόνων</h1>
+<p>Ιδιωτική αξιολόγηση ταυτότητας και τεκμηρίων. Καμία επιλογή δεν εγκρίνει δημόσια διανομή. Οι εικόνες διαβάζονται μόνο από τον τοπικό φάκελο του αποθετηρίου. Η πηγή ανοίγει μόνο με δικό σας κλικ. Αποθηκεύστε το JSON πριν κλείσετε τη σελίδα.</p>
+<progress id="progress"></progress><p id="count" aria-live="polite"></p>
+<div class="row"><label>Προτεραιότητα <select id="priority"><option value="">Όλες</option><option>0</option><option>1</option><option>2</option><option>3</option></select></label><label>Κατάσταση <select id="filter"><option value="pending">Χωρίς απόφαση</option><option value="all">Όλες</option><option value="recorded">Καταγεγραμμένες</option></select></label><label>Αναζήτηση <input id="query" type="search" placeholder="Τίτλος, πηγή ή αρχείο"></label></div>
+<div class="row"><button id="prev" type="button">Προηγούμενη</button><select id="task" aria-label="Εργασία"></select><button id="next" type="button">Επόμενη</button></div>
+<section class="panel" id="detail"><h2 id="title"></h2><p id="meta"></p><p><a id="source" target="_blank" rel="noopener noreferrer">Άνοιγμα αρχικής πηγής (διαδίκτυο)</a></p><label>Τοπικό αρχείο <select id="file"></select></label><img id="image" class="image" alt="Τοπική εικόνα προς αξιολόγηση"><small id="imageMessage" aria-live="polite"></small><p><small id="hash"></small></p>
+<label>Απόφαση <select id="status"></select></label>
+<label>Αναγνωριστικό αξιολογητή <input id="reviewer" maxlength="120" autocomplete="off"></label>
+<label>Ημερομηνία <input id="date" type="date"></label>
+<label>Τεκμήρια HTTPS (ένα ανά γραμμή) <textarea id="urls" spellcheck="false"></textarea></label>
+<label>Σημειώσεις (μία γραμμή, έως 4.000 χαρακτήρες) <input id="notes" maxlength="4000"></label>
+<div class="row"><button type="button" id="save">Καταγραφή απόφασης</button><button type="button" id="remove">Αφαίρεση απόφασης</button></div></section>
+<p id="message" role="status"></p><button id="download" type="button">Εξαγωγή αποφάσεων JSON</button>
+<script type="application/json" id="review-data">__REVIEW_DATA__</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const model=JSON.parse($("review-data").textContent), ledger=model.ledger;
+const decisions=new Map(ledger.decisions.map(d=>[d.taskId,d]));
+const tasks=new Map(model.tasks.map(t=>[t.id,t]));
+let visible=[], dirty=false;
+function option(value,label){const o=document.createElement("option");o.value=value;o.textContent=label;return o;}
+for(const status of model.statuses)$("status").append(option(status,status));
+function updateCount(){$("progress").max=model.tasks.length;$("progress").value=decisions.size;$("count").textContent=decisions.size+" / "+model.tasks.length+" καταγεγραμμένες αποφάσεις · "+(model.tasks.length-decisions.size)+" χωρίς απόφαση · δεν αποτελεί άδεια διανομής";}
+function rebuild(preferred){const q=$("query").value.trim().toLowerCase(), p=$("priority").value, f=$("filter").value;
+visible=model.tasks.filter(t=>(!p||String(t.priority)===p)&&(f==="all"||(f==="recorded")===decisions.has(t.id))&&(!q||[t.title,t.id,t.source,...t.files.map(x=>x.name)].join(" ").toLowerCase().includes(q)));
+$("task").replaceChildren(...visible.map(t=>option(t.id,"P"+t.priority+" · "+t.title+" · "+t.id.split(":")[0])));
+if(visible.some(t=>t.id===preferred))$("task").value=preferred;show();updateCount();}
+function showImage(){const t=tasks.get($("task").value);const file=t?.files[Number($("file").value)];$("image").removeAttribute("src");$("imageMessage").textContent="";
+if(file){$("image").src=file.preview;$("imageMessage").textContent=file.name;}}
+$("image").addEventListener("error",()=>{$("imageMessage").textContent="Η τοπική προεπισκόπηση δεν είναι διαθέσιμη. Ανοίξτε το HTML μέσα στον φάκελο του αποθετηρίου."});
+function show(){const t=tasks.get($("task").value);$("detail").hidden=!t;$("prev").disabled=!t||$("task").selectedIndex<=0;$("next").disabled=!t||$("task").selectedIndex>=visible.length-1;
+if(!t){$("image").removeAttribute("src");return;}
+$("title").textContent=t.title;$("meta").textContent="P"+t.priority+" · "+t.license+" · "+t.reasons.join(", ");$("source").href=t.source;$("hash").textContent=t.id;
+$("file").replaceChildren(...t.files.map((file,i)=>option(String(i),file.name)));showImage();
+const d=decisions.get(t.id);$("status").value=d?.status||"defer";$("reviewer").value=d?.reviewer||"";$("date").value=d?.reviewedOn||"";$("urls").value=d?.evidenceUrls.join("\n")||"";$("notes").value=d?.notes||"";}
+function step(delta){$("task").selectedIndex+=delta;show();}
+$("prev").onclick=()=>step(-1);$("next").onclick=()=>step(1);$("task").onchange=show;$("file").onchange=showImage;
+for(const id of ["query","priority","filter"])$(id).addEventListener(id==="query"?"input":"change",()=>rebuild($("task").value));
+function validText(s,max){return s.trim().length>0&&s.length<=max&&!/[\x00-\x1f\x7f]/.test(s);}
+function validUrl(s){try{const u=new URL(s);return s.startsWith("https://")&&validText(s,2048)&&!/\s/.test(s)&&!!u.hostname&&!u.username&&!u.password;}catch{return false;}}
+$("save").onclick=()=>{const id=$("task").value;if(!tasks.has(id))return;const status=$("status").value, reviewer=$("reviewer").value, reviewedOn=$("date").value, notes=$("notes").value,evidenceUrls=$("urls").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+const day=new Date(reviewedOn+"T00:00:00Z");
+if(!model.statuses.includes(status)||!validText(reviewer,120)||!validText(notes,4000)||!/^\d{4}-\d{2}-\d{2}$/.test(reviewedOn)||reviewedOn.startsWith("0000")||!Number.isFinite(day.getTime())||day.toISOString().slice(0,10)!==reviewedOn||evidenceUrls.length>20||new Set(evidenceUrls).size!==evidenceUrls.length||!evidenceUrls.every(validUrl)||(status!=="defer"&&!evidenceUrls.length)){$("message").textContent="Συμπληρώστε έγκυρο αξιολογητή, ημερομηνία, σημειώσεις και απαιτούμενα τεκμήρια HTTPS.";return;}
+decisions.set(id,{taskId:id,status,reviewer,reviewedOn,evidenceUrls,notes});dirty=true;rebuild(id);$("message").textContent="Η απόφαση καταγράφηκε στη μνήμη. Εξαγάγετε JSON για να τη διατηρήσετε."};
+$("remove").onclick=()=>{if(decisions.has($("task").value)&&confirm("Αφαίρεση της καταγεγραμμένης απόφασης;")){const id=$("task").value;decisions.delete(id);dirty=true;rebuild(id);}};
+$("download").onclick=()=>{const output={...ledger,decisions:model.tasks.filter(t=>decisions.has(t.id)).map(t=>decisions.get(t.id))};const url=URL.createObjectURL(new Blob([JSON.stringify(output,null,2)+"\n"],{type:"application/json"}));const a=document.createElement("a");a.href=url;a.download="decisions-review.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);$("message").textContent="Ελέγξτε ότι το JSON αποθηκεύτηκε και επικυρώστε το με το εργαλείο ledger.";};
+window.addEventListener("beforeunload",e=>{if(dirty){e.preventDefault();e.returnValue="";}});
+rebuild();
+</script></html>

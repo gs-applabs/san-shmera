@@ -11,8 +11,8 @@ public sealed record FastPeriod(DateOnly Start, DateOnly End, string Name, strin
 
 /// <summary>
 /// The national feast days, public holidays, days of memory and local holidays of the patron saints of the calendar of Greece and of Cyprus,
-/// with the movable ones counted from the Orthodox Easter. Written from public knowledge and not yet checked against the official lists
-/// (the Greek and Cypriot governments publish the public holidays; the local holidays are decided by each municipality).
+/// with the movable ones counted from Orthodox Easter. HolidayEvidence distinguishes 2026 source-reviewed scope from recurring calendar projections.
+/// Local and historical dates are not universally verified; this calendar is not a payroll/legal determination.
 /// </summary>
 public static class Holidays
 {
@@ -47,8 +47,10 @@ public static class Holidays
         Fixed(12, 26, HolidayKind.Public, "Σύναξη της Θεοτόκου (δεύτερη ημέρα των Χριστουγέννων)"),
 
         // Cyprus only
-        Movable(-1, HolidayKind.Public, "Μεγάλο Σάββατο", Cy),
-        Movable(2, HolidayKind.Public, "Τρίτη του Πάσχα", Cy),
+        Movable(-1, HolidayKind.Public, "Μεγάλο Σάββατο", Gr, note: "Αργία δημοσίων υπηρεσιών σύμφωνα με Ν. 1157/1981."),
+        Movable(-1, HolidayKind.Public, "Μεγάλο Σάββατο", Cy, note: "Εορτολογική ένδειξη· όχι τεκμηριωμένη γενική δημόσια αργία."),
+        Fixed(12, 24, HolidayKind.Public, "Παραμονή Χριστουγέννων", Cy, note: "Δημόσια αργία· η εφαρμογή στον ιδιωτικό τομέα εξαρτάται από τους όρους εργασίας."),
+        Movable(2, HolidayKind.Public, "Τρίτη του Πάσχα", Cy, note: "Τραπεζική αργία· δεν τεκμηριώνεται ως γενική δημόσια αργία."),
         Fixed(4, 1, HolidayKind.National, "Εθνική επέτειος της 1ης Απριλίου 1955 (έναρξη του αγώνα της ΕΟΚΑ)", Cy, note: "Είναι και αργία."),
         Fixed(10, 1, HolidayKind.National, "Ημέρα Ανεξαρτησίας της Κύπρου", Cy, note: "Είναι και αργία."),
         Fixed(7, 15, HolidayKind.Remembrance, "Ημέρα μνήμης: το πραξικόπημα του 1974", Cy),
@@ -74,6 +76,8 @@ public static class Holidays
         Fixed(8, 24, HolidayKind.Local, "Άγιος Διονύσιος", Gr, "Ζάκυνθος", "πολιούχος ο Άγιος Διονύσιος"),
         Fixed(10, 3, HolidayKind.Local, "Άγιος Διονύσιος ο Αρεοπαγίτης", Gr, "Αθήνα", "πολιούχος ο Άγιος Διονύσιος ο Αρεοπαγίτης"),
         Fixed(10, 26, HolidayKind.Local, "Άγιος Δημήτριος", Gr, "Θεσσαλονίκη", "πολιούχος ο Άγιος Δημήτριος· η ημέρα θυμίζει και την απελευθέρωση της πόλης το 1912"),
+        Fixed(11, 8, HolidayKind.Local, "Ταξιάρχες και επέτειος Αρκαδίου", Gr, "Ρέθυμνο", "Τοπική αργία δημοσίων υπηρεσιών."),
+        Fixed(12, 6, HolidayKind.Local, "Άγιος Νικόλαος", Gr, "Άγιος Νικόλαος", "Τοπική αργία δημοσίων υπηρεσιών."),
         Fixed(11, 11, HolidayKind.Local, "Άγιος Μηνάς", Gr, "Ηράκλειο", "πολιούχος ο Άγιος Μηνάς"),
         Fixed(11, 21, HolidayKind.Local, "Εισόδια της Θεοτόκου", Gr, "Χανιά", "πολιούχος η Θεοτόκος των Εισοδίων"),
         Fixed(11, 30, HolidayKind.Local, "Άγιος Ανδρέας", Gr, "Πάτρα", "πολιούχος ο Άγιος Ανδρέας"),
@@ -103,7 +107,7 @@ public static class Holidays
 
     public static IReadOnlyList<Holiday> On(DateOnly date, string region) => ForYear(date.Year, region).Where(h => h.Date == date).ToList();
 
-    /// <summary>True for a public holiday or a national feast day (a day off), not for a day of memory or a local holiday.</summary>
+    /// <summary>Legacy calendar highlight, not a guarantee of paid leave or closure for every employment sector. Use HolidayEvidence for scope.</summary>
     public static bool IsDayOff(DateOnly date, string region) => On(date, region).Any(h => h.Kind is HolidayKind.Public or HolidayKind.National);
 
     /// <summary>A short line for the text of a day: "Αργία: ...", "Εθνική εορτή: ...", "Τοπική αργία (Θεσσαλονίκη): ...".</summary>

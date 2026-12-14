@@ -1,0 +1,62 @@
+name: Retain exact Heritage Pleiades development snapshot
+on:
+  push:
+    branches: ['feat/wpf-heritage-shell']
+    paths: ['.github/workflows/retain-heritage-validated-pleiades.yml']
+permissions:
+  contents: read
+jobs:
+  retain:
+    if: github.repository == 'gs-applabs/san-shmera' && github.ref == 'refs/heads/feat/wpf-heritage-shell'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: cultural-development-pack
+          run-id: 46382904567
+          github-token: ${{ github.token }}
+          path: validated-import
+      - name: Verify exact validated snapshot and retain only known files
+        shell: bash
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, shutil
+          src=pathlib.Path('validated-import/cultural-data')
+          dst=pathlib.Path('cultural-data')
+          expected={
+              'places.csv':(16658231,'6fff6c7643fa3e0fd5ec24ae6d9755150f154bea9610d343a04ad21bdf7e5474'),
+              'coastline.shp':(1046728,'797d675af9613f80b51ab6049fa32e589974d7a97c6497ca56772965f179ed26'),
+              'met.json':(3960,'e799bb34b4511678d90580c07a2ac5086dedded6bdd1c5b1ca47b1ebeef5433e'),
+          }
+          manifest_path=src/'manifest.json'
+          assert manifest_path.stat().st_size<=65536
+          manifest=json.loads(manifest_path.read_text(encoding='utf-8-sig'))
+          assert manifest['schemaVersion']==1 and manifest['purpose']=='development-preview'
+          assert manifest['publicReleaseApproved'] is False
+          assert len(manifest['files'])==len(expected)
+          assert {e['file']:(e['bytes'],e['sha256']) for e in manifest['files']}==expected
+          assert not dst.is_symlink() and dst.is_dir()
+          for name,(length,digest) in expected.items():
+              p=src/name
+              assert not p.is_symlink() and p.stat().st_size==length
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==digest
+              assert not (dst/name).is_symlink()
+          assert not (dst/'manifest.json').is_symlink()
+          for name in expected:
+              shutil.copyfile(src/name,dst/name)
+          shutil.copyfile(manifest_path,dst/'manifest.json')
+          print('Retained exact Pleiades, Natural Earth and Met bytes from run 46382904567; no release approval.')
+          PY
+          git add -- cultural-data/places.csv cultural-data/coastline.shp cultural-data/met.json cultural-data/manifest.json
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Retain exact validated 42439-place Pleiades development snapshot"
+          git push origin HEAD:refs/heads/feat/wpf-heritage-shell

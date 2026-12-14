@@ -1,0 +1,138 @@
+name: Verify complete Commons evidence and derivative queue
+on:
+  pull_request:
+    paths: ['tools/rehearse_final_content.py','docs/independent-fixed-feasts.json','tools/project_final_rights_proposals.py','docs/rights-closure-proposals.json','tools/rehearse_restricted_scope.py','tools/release_payload.py','tools/test_release_payload.py','tools/release_content_scope.py','tools/test_release_content_scope.py','tools/commons_cycle.py','tools/test_commons_cycle.py','tools/commons-cycle-registry.json','source-evidence/commons-pilot-46951945079/**','tools/extend_commons_pilots.py','tools/test_extend_commons_pilots.py','source-evidence/commons-pilot-46947241337/**','tools/multi_commons_pilot.py','tools/test_multi_commons_pilot.py','source-evidence/commons-pilot-46942091594/**','tools/cumulative_commons_pilots.py','tools/test_cumulative_commons_pilots.py','source-evidence/commons-pilot-46912819783/**','tools/combine_commons_pilots.py','tools/test_combine_commons_pilots.py','source-evidence/commons-pilot-46910414107/**','tools/retain_final_rights.py','tools/build_derivative_review_queue.py','tools/test_build_derivative_review_queue.py','tools/derivative_review_ledger.py','tools/derivative_review_workbench.py','tools/compare_derivative_originals.py','tools/test_compare_derivative_originals.py','tools/derivative_review_workbench.html','tools/test_derivative_review_workbench.py','tools/test_derivative_review_ledger.py','source-evidence/giga2-46579465038/**','.github/workflows/retain-final-rights.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify permanent final evidence offline
+        run: python tools/retain_final_rights.py --verify-only
+      - name: Test source-specific hash grouping and mutation detection
+        run: python -m unittest discover -s tools -p test_build_derivative_review_queue.py
+      - name: Build exact local derivative review queue
+        run: python tools/build_derivative_review_queue.py --out source-staging/derivative-review/queue.json
+      - name: Test offline review ledger and export real pending tasks
+        run: |
+          python -m unittest discover -s tools -p test_derivative_review_ledger.py
+          python tools/derivative_review_ledger.py source-staging/derivative-review/queue.json export --out source-staging/derivative-review
+          python tools/derivative_review_ledger.py source-staging/derivative-review/queue.json validate source-staging/derivative-review/decisions.json --out source-staging/derivative-review/progress.json
+      - name: Test and generate offline workbench for exact queue
+        run: |
+          python -m unittest discover -s tools -p test_derivative_review_workbench.py
+          python tools/derivative_review_workbench.py source-staging/derivative-review/queue.json --out source-staging/derivative-review/workbench.html
+      - name: Verify offline source-pinned comparison and empty-original coverage
+        run: |
+          python -m pip install Pillow==12.2.0
+          python -m unittest discover -s tools -p test_compare_derivative_originals.py
+          mkdir source-staging/derivative-review/originals
+          python tools/compare_derivative_originals.py source-staging/derivative-review/queue.json --originals source-staging/derivative-review/originals --out source-staging/derivative-review/comparison.json
+      - name: Verify all pinned comparison cycles offline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tools -p 'test_*commons_pilot*.py'
+          python -m unittest discover -s tools -p test_commons_cycle.py
+          read -r run artifact < <(python -c 'import json; e=json.load(open("tools/commons-cycle-registry.json"))[-1]; print(e["runId"],e["artifactId"])')
+          archive="source-evidence/commons-pilot-$run/pilot-reports.zip"
+          if [ ! -f "$archive" ]; then
+            archive=source-staging/derivative-review/latest-cycle.zip
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$artifact/zip" > "$archive"
+          fi
+          python tools/commons_cycle.py source-staging/derivative-review/queue.json --last-archive "$archive" --out source-staging/derivative-review/cycles
+      - name: Inventory full release content scope without modifying source
+        run: |
+          python -m unittest discover -s tools -p test_release_content_scope.py
+          python -m unittest discover -s tools -p test_release_payload.py
+          python tools/release_content_scope.py --out source-staging/derivative-review/release-scope
+      - name: Validate concrete rights proposals against exact queues
+        run: |
+          python tools/project_final_rights_proposals.py --queue source-staging/derivative-review/queue.json --inventory source-staging/derivative-review/release-scope/inventory.json --proposal docs/rights-closure-proposals.json --out source-staging/derivative-review/final-proposals
+      - name: Rehearse exact risk exclusions and independent feast alternative
+        run: |
+          python tools/rehearse_final_content.py --inventory source-staging/derivative-review/release-scope/inventory.json --decisions source-staging/derivative-review/final-proposals/content-decisions.json --facts docs/independent-fixed-feasts.json --out source-staging/final-content-rehearsal
+          cp source-staging/final-content-rehearsal/rehearsal.json source-staging/derivative-review/final-proposals/
+          cp -r source-staging/final-content-rehearsal/independent-feasts source-staging/derivative-review/final-proposals/
+      - name: Verify original corpus unchanged
+        run: test -z "$(git status --porcelain -- cultural-data data source-evidence)"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: commons-derivative-review-queue
+          path: source-staging/derivative-review/
+          if-no-files-found: warn
+
+  retain-pinned-pilot:
+    needs: verify
+    if: github.event.pull_request.number == 32 && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'feat/wpf-heritage-shell'
+    permissions:
+      contents: write
+      actions: read
+    concurrency:
+      group: chronikologio-retain-pinned-pilot
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PINNED_HEAD: ${{ github.event.pull_request.head.sha }}
+      TARGET_REF: refs/heads/feat/wpf-heritage-shell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check immutable retention state and exact branch head
+        id: state
+        shell: bash
+        run: |
+          set -euo pipefail
+          run="$(python3 -c 'import json; print(json.load(open("tools/commons-cycle-registry.json"))[-1]["runId"])')"
+          ARCHIVE_PATH="source-evidence/commons-pilot-$run/pilot-reports.zip"
+          echo "ARCHIVE_PATH=$ARCHIVE_PATH" >> "$GITHUB_ENV"
+          if [ -f "$ARCHIVE_PATH" ]; then
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          remote="$(git ls-remote origin "$TARGET_REF" | cut -f1)"
+          if [ "$remote" != "$PINNED_HEAD" ]; then
+            echo "Branch advanced; no write performed"
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "needed=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@v5
+        if: steps.state.outputs.needed == 'true'
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        if: steps.state.outputs.needed == 'true'
+        with:
+          name: commons-derivative-review-queue
+          path: source-staging/pinned-pilot-retention
+      - name: Validate exact report archive and commit only report evidence
+        if: steps.state.outputs.needed == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          stage=source-staging/pinned-pilot-retention
+          python -m pip install Pillow==12.2.0
+          python tools/commons_cycle.py "$stage/queue.json" --last-archive "$stage/latest-cycle.zip" --out "$stage/rechecked-cycles"
+          test "$(git rev-parse HEAD)" = "$PINNED_HEAD"
+          test -z "$(git status --porcelain -- cultural-data data source-evidence)"
+          test ! -e "$ARCHIVE_PATH"
+          mkdir -p "$(dirname "$ARCHIVE_PATH")"
+          cp "$stage/latest-cycle.zip" "$ARCHIVE_PATH"
+          git add -- "$ARCHIVE_PATH"
+          test "$(git diff --cached --name-only)" = "$ARCHIVE_PATH"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Retain exact validated Commons comparison cycle'
+          test "$(git ls-remote origin "$TARGET_REF" | cut -f1)" = "$PINNED_HEAD"
+          git push origin "HEAD:$TARGET_REF"

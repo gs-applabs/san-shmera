@@ -1,0 +1,155 @@
+{
+  "schemaVersion": 1,
+  "purpose": "atlas-evidence-assessment-only",
+  "recordsSha256": "8b34707fcfafa9dd94888cb9cb73491c8f9ba9c7450d5a3db8f76a3fbd02ecb2",
+  "reviewedOn": "2026-12-02",
+  "reviewer": "AI-assisted source assessment; owner approval not given",
+  "replacementApproved": false,
+  "publicReleaseApproved": false,
+  "decisions": [
+    {
+      "id": "20635",
+      "status": "coordinate-deferred",
+      "notes": "Pleiades documentation explicitly distinguishes representative points from exact sites; Venedi is broad territory, so retain baseline and defer exact new geometry.",
+      "evidenceUrls": [
+        "https://pleiades.stoa.org/help/representative-points",
+        "https://pleiades.stoa.org/help/uncertainty"
+      ],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "226564",
+      "status": "retain-negligible",
+      "notes": "2 m representative displacement; no meaningful improvement established for current map resolution. Baseline retained.",
+      "evidenceUrls": [],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "226603",
+      "status": "retain-negligible",
+      "notes": "14 m representative displacement of river; no meaningful improvement established for current map resolution. Baseline retained.",
+      "evidenceUrls": [],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "300822382",
+      "status": "retain-editorial",
+      "notes": "Description rephrased; no new identifiable historical assertion or runtime projection change.",
+      "evidenceUrls": [],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "30223",
+      "status": "coordinate-deferred",
+      "notes": "Pleiades itself describes Charadrai as an unlocated ancient people. New representative point must not be interpreted as a known position; retain unlocated baseline.",
+      "evidenceUrls": [
+        "https://pleiades.stoa.org/news/blog/last-week-in-pleiades-23-30-november-2026",
+        "https://pleiades.stoa.org/help/representative-points"
+      ],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "491677",
+      "status": "fact-supported",
+      "notes": "UNESCO decision and property entry confirm 2026 inscription of wider area of Mount Olympus. The text is not part of current runtime projection.",
+      "evidenceUrls": [
+        "https://whc.unesco.org/en/decisions/9165/",
+        "https://whc.unesco.org/en/list/1719/"
+      ],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "540703",
+      "status": "title-supported",
+      "notes": "Oxford Classical Dictionary identifies Chalcis as chief city of Euboea; title qualifier is supported. Description punctuation only.",
+      "evidenceUrls": [
+        "https://academic.oup.com/edited-volume/61673/chapter-abstract/548724862"
+      ],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "540709",
+      "status": "title-supported",
+      "notes": "Pausanias 10.33 locates Charadra in Phocis; university edition and archaeological publication support regional qualifier, not precise coordinates.",
+      "evidenceUrls": [
+        "https://periegesis.abm.uu.se/en/reports.php?reportid=352",
+        "https://www.cambridge.org/core/journals/annual-of-the-british-school-at-athens/article/abs/fortifications-of-phokis/20C3BB00F2A3B08E1D0536701EE4D592"
+      ],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "570736",
+      "status": "coordinate-deferred",
+      "notes": "Oxford Classical Dictionary locates Thyreatis region around modern Astros but describes Thyrea's site as disputed. Regional identity supported; exact narrower geometry not established. Retain baseline.",
+      "evidenceUrls": [
+        "https://academic.oup.com/edited-volume/61673/chapter-abstract/548725415",
+        "https://pleiades.stoa.org/help/representative-points"
+      ],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "573160",
+      "status": "coordinate-deferred",
+      "notes": "Barrington Atlas directory and Strabo identify a town near Epitalion in Elis; no precise point established. Retain unlocated baseline.",
+      "evidenceUrls": [
+        "https://assets.press.princeton.edu/B_ATLAS/BATL058_.pdf",
+        "https://www.gtp.gr/destinations/chalkisilia"
+      ],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "573162",
+      "status": "title-source-supported",
+      "notes": "Barrington Atlas directory identifies Charadra as Messenian with uncertain site; source-level qualifier supported, no independent location claim.",
+      "evidenceUrls": [
+        "https://assets.press.princeton.edu/B_ATLAS/BATL058_.pdf"
+      ],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "604307494",
+      "status": "retain-editorial",
+      "notes": "Description and detailed account contain grammatical edits and correction of Ukrainian-American spelling; no new claim identified; current runtime unaffected.",
+      "evidenceUrls": [],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "648597",
+      "status": "title-supported",
+      "notes": "Strabo Geography 14.5 describes Charadrus on Cilician coast; regional qualifier supported, no new coordinate claim.",
+      "evidenceUrls": [
+        "https://beta.perseus.tufts.edu/urn%3Acts%3AGreekLit%3Atlg0099.tlg001.perseus-eng4%3A14.5/"
+      ],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "825357",
+      "status": "retain-negligible",
+      "notes": "13 m representative displacement of river; no meaningful improvement established for current map resolution. Baseline retained.",
+      "evidenceUrls": [],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    },
+    {
+      "id": "894019",
+      "status": "retain-editorial",
+      "notes": "Description rephrased; detail fixes 'near' to 'city' in citadel location sentence. No new runtime field changed.",
+      "evidenceUrls": [],
+      "baselineAction": "retain",
+      "replacementApproved": false
+    }
+  ]
+}

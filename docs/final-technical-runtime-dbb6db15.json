@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "purpose": "manual-runtime-identity-only",
+  "sourceCommit": "dbb6db1568bd8fa311a52ef7d3f6a4d20daf2728",
+  "auditArtifactId": 15822237362,
+  "auditArtifactSha256": "c2dec6b70ab8737dcf2109fe211383bd06424fc0028f2f31a246e91d2769ed55",
+  "files": {
+    "Chronikologio.Wpf.Preview.exe": "9974de0ec1fde3762bf26933a28e0ae9c422e6cd684ba5869f19a4321679099e",
+    "Chronikologio.Wpf.Preview.dll": "25097c90cf62a1136e03eb6e155ede058ccd22272b2efd9d5d0e4e79e4ec9130",
+    "Chronikologio.Core.dll": "111673ddcebcae3416f415ccc91d69fcfbdb708b0f7901b7a4f7bd2cc5db28d8",
+    "Chronikologio.Ics.dll": "43e2e2ef1fd39ac2a96f5743c48754919047ef32f0e9c3069e945e098e08d17f",
+    "Opsis.UI.Wpf.dll": "86e71cd75bd2b8cb2a77322828f38657e9f27f61944a6ec7cb69e53acef861c2"
+  },
+  "publicReleaseApproved": false
+}

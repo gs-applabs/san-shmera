@@ -1,0 +1,144 @@
+{
+  "schemaVersion": 1,
+  "purpose": "alternative-source-discovery-review-only",
+  "publicReleaseApproved": false,
+  "checkedOn": "2026-12-04",
+  "imageCandidates": [
+    {
+      "subject": "Deng Xiaoping",
+      "existingTaskId": "118539852:53aab38d27b4afc1c1f6f8d32030da504a5cf0b4003b909bbb257ac15cf2a4f3",
+      "existingSha256": "53aab38d27b4afc1c1f6f8d32030da504a5cf0b4003b909bbb257ac15cf2a4f3",
+      "existingPaths": [
+        "photos/people/02-19-d-1997-2cd3a8.webp",
+        "photos/people/08-22-b-1904-f90bc1.webp"
+      ],
+      "sourceId": "EXT-15",
+      "catalogueUrl": "https://www.loc.gov/pictures/item/2005696435/",
+      "itemId": "2005696435",
+      "rightsAdvisory": "No known restrictions on publication.",
+      "note": "Deng with Jimmy Carter; not a solo portrait.",
+      "action": "verify-item-and-image-before-replacement",
+      "publicReleaseApproved": false
+    },
+    {
+      "subject": "Anne Boleyn",
+      "existingTaskId": "1283649:2a8b6c85ecb478f7f1454731791364b16f3f0cf77b5f88380ed245875cde5a5a",
+      "existingSha256": "2a8b6c85ecb478f7f1454731791364b16f3f0cf77b5f88380ed245875cde5a5a",
+      "existingPaths": [
+        "photos/people/05-19-d-1536-fa20d7.webp"
+      ],
+      "sourceId": "EXT-15",
+      "catalogueUrl": "https://www.loc.gov/pictures/item/2012650100/",
+      "itemId": "2012650100",
+      "rightsAdvisory": "No known restrictions on publication.",
+      "note": "Historical scene with Henry VIII and Anne Boleyn; not a solo portrait.",
+      "action": "verify-item-and-image-before-replacement",
+      "publicReleaseApproved": false
+    },
+    {
+      "subject": "Walter Raleigh",
+      "existingTaskId": "6369962:1637a1851df2d7d5e9f94dd2b853238ea73dede4a642b638999606c54f47cb5d",
+      "existingSha256": "1637a1851df2d7d5e9f94dd2b853238ea73dede4a642b638999606c54f47cb5d",
+      "existingPaths": [
+        "photos/people/10-29-d-1618-c26fc1.webp"
+      ],
+      "sourceId": "EXT-15",
+      "catalogueUrl": "https://www.loc.gov/pictures/item/2004672792/",
+      "itemId": "2004672792",
+      "rightsAdvisory": "No known restrictions on publication in the U.S.",
+      "note": "Portrait print; advisory limited to US; jurisdiction review required.",
+      "action": "verify-item-and-image-before-replacement",
+      "publicReleaseApproved": false
+    },
+    {
+      "subject": "Paul Newman",
+      "existingTaskId": "48259183:1ebeb6f42171d0556b0ede8f3288f2ba3793422c3bce5ab06513ac24ff08a4dc",
+      "existingSha256": "1ebeb6f42171d0556b0ede8f3288f2ba3793422c3bce5ab06513ac24ff08a4dc",
+      "existingPaths": [
+        "photos/people/01-26-b-1925-981236.webp",
+        "photos/people/09-26-d-2008-99d370.webp"
+      ],
+      "sourceId": "EXT-15",
+      "catalogueUrl": "https://www.loc.gov/pictures/item/2020732498/",
+      "itemId": "2020732498",
+      "rightsAdvisory": "No known restrictions on publication.",
+      "note": "Portrait/photo candidate; inspect actual depiction and rights.",
+      "action": "verify-item-and-image-before-replacement",
+      "publicReleaseApproved": false
+    },
+    {
+      "subject": "Harold Macmillan",
+      "existingTaskId": "81334223:f2613efa510c23ee120ecba14c05527c3b303e5463a15f70ec0b9d0042f1ea7a",
+      "existingSha256": "f2613efa510c23ee120ecba14c05527c3b303e5463a15f70ec0b9d0042f1ea7a",
+      "existingPaths": [
+        "photos/people/02-10-b-1894-bfd5f1.webp"
+      ],
+      "sourceId": "EXT-15",
+      "catalogueUrl": "https://www.loc.gov/pictures/item/2021640261/",
+      "itemId": "2021640261",
+      "rightsAdvisory": "No known restrictions on publication.",
+      "note": "Macmillan with Richard Nixon; not a solo portrait.",
+      "action": "verify-item-and-image-before-replacement",
+      "publicReleaseApproved": false
+    },
+    {
+      "subject": "Benito Mussolini",
+      "existingTaskId": "94847984:b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "existingSha256": "b4ae698194798a994ede9aa591c9bd32da0e450c860e8f3a9186595a45ddf349",
+      "existingPaths": [
+        "photos/events/w-03-23-1919-26cb3.webp",
+        "photos/people/04-28-d-1945-b00e9b.webp",
+        "photos/people/07-29-b-1883-e954cd.webp"
+      ],
+      "sourceId": "EXT-15",
+      "catalogueUrl": "https://www.loc.gov/pictures/item/2014715268/",
+      "itemId": "2014715268",
+      "rightsAdvisory": "No known restrictions on publication.",
+      "note": "Bain photograph; historical documentary use only; inspect event fit.",
+      "action": "verify-item-and-image-before-replacement",
+      "publicReleaseApproved": false
+    }
+  ],
+  "bookCandidates": [
+    {
+      "sourceId": "EXT-16",
+      "edition": 1819,
+      "catalogue": "https://anemi.lib.uoc.gr/metadata/6/b/f/metadata-39-0000368.tkl",
+      "volumes": [
+        [
+          "September",
+          "October",
+          "November",
+          "December"
+        ],
+        [
+          "January",
+          "February",
+          "March",
+          "April"
+        ],
+        [
+          "May",
+          "June",
+          "July",
+          "August"
+        ]
+      ],
+      "scanRights": "unverified",
+      "status": "catalogue-found-direct-fetch-blocked"
+    },
+    {
+      "sourceId": "EXT-17",
+      "edition": 1902,
+      "catalogue": "https://commons.wikimedia.org/wiki/File:Synaxarium_Ecclesiae_Constantinopolitanae.pdf",
+      "alternateCatalogue": "https://archive.org/details/DelehayeSynaxariumConstantinopolitanum",
+      "originalInstitution": "Universitätsbibliothek Mainz",
+      "pages": 649,
+      "declaredBytes": 134945409,
+      "declaredSha1": "673bfd86d13542ea59b6fb620917eaa4e8ec0d94",
+      "declaredRights": "Public Domain Mark 1.0",
+      "status": "catalogue-and-source-pin-only"
+    }
+  ],
+  "notes": "Actual image bytes and scans have not been obtained. Source-specific rights and identity checks remain required. Do not treat no-known-restrictions as CC0 or automatic legal clearance."
+}

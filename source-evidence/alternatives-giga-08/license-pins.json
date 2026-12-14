@@ -1,0 +1,52 @@
+{
+  "schemaVersion": 1,
+  "purpose": "exact-upstream-license-candidates",
+  "publicReleaseApproved": false,
+  "packages": [
+    {
+      "id": "CosineKitty.AstronomyEngine",
+      "version": "2.1.19",
+      "repository": "cosinekitty/astronomy",
+      "commit": "61dc07020aaa6885d2c7f688a4d82beaf6edb9ef",
+      "upstreamPath": "LICENSE",
+      "gitBlobSha1": "9dd5faf8b0dad1d25ce768b8c0792c8185b0e7ae",
+      "expression": "MIT",
+      "bytes": 1095,
+      "path": "source-evidence/alternatives-giga-08/licenses/CosineKitty.AstronomyEngine/LICENSE"
+    },
+    {
+      "id": "Ical.Net",
+      "version": "5.2.4",
+      "repository": "ical-org/ical.net",
+      "commit": "9efe46c5183a1a81b6630168564a03b3d2da8a3b",
+      "upstreamPath": "license.md",
+      "gitBlobSha1": "c0eb585d55d2ad1db3058cf42690abb1101b2e11",
+      "expression": "MIT",
+      "bytes": 1442,
+      "path": "source-evidence/alternatives-giga-08/licenses/Ical.Net/license.md"
+    },
+    {
+      "id": "NodaTime",
+      "version": "3.2.2",
+      "repository": "nodatime/nodatime",
+      "commit": "e56daa2599a4d1917065c015bda923e7a352a236",
+      "upstreamPath": "LICENSE.txt",
+      "gitBlobSha1": "d645695673349e3947e8e5ae42332d0ac3164cd7",
+      "expression": "Apache-2.0",
+      "bytes": 11358,
+      "path": "source-evidence/alternatives-giga-08/licenses/NodaTime/LICENSE.txt"
+    },
+    {
+      "id": "NodaTime",
+      "version": "3.2.2",
+      "repository": "nodatime/nodatime",
+      "commit": "e56daa2599a4d1917065c015bda923e7a352a236",
+      "upstreamPath": "NOTICE.txt",
+      "gitBlobSha1": "81ef2010ac99630b6312584992de9fe08a1e6666",
+      "expression": "Apache-2.0",
+      "bytes": 439,
+      "path": "source-evidence/alternatives-giga-08/licenses/NodaTime/NOTICE.txt"
+    }
+  ],
+  "limitations": "Exact tagged source licenses, not proof of every transitive bundled asset; package archive notice gaps remain separately reported. NodaTime TZDB and third-party data obligations remain reviewable."
+}

@@ -1,0 +1,32 @@
+name: Synaxarion editorial evidence GIGA 6
+on:
+  pull_request:
+    paths: ['tools/verify_delehaye_editorial.py','source-evidence/alternatives-giga-06/**','.github/workflows/synaxarion-editorial-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  editorial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate exact OCR excerpts and build bilingual review files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source-staging
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15825482136/zip" > source-staging/alternative-giga-03.zip
+          python tools/verify_delehaye_editorial.py --prior source-staging/alternative-giga-03.zip --out source-staging/alternative-giga-06
+      - name: Preserve original corpus
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synaxarion-editorial-review
+          path: source-staging/alternative-giga-06/
+          if-no-files-found: error

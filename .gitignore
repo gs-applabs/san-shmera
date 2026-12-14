@@ -8,3 +8,4 @@ Output/
 scratch-*.log
 *.pdb
 release/
+source-staging/

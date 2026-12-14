@@ -9,7 +9,7 @@
 ;           the setup says so. The uninstaller removes only the plugin files and its approval entry, never Opsis. install-plugin.bat is for developers.
 ; Silent install:  ChronikologioSetup.exe /VERYSILENT /COMPONENTS="app,plugin"
 #define MyAppName "Χρονικολόγιο"
-#define MyAppVersion "1.2.1"
+#define MyAppVersion "2.0.0"
 #define MyAppExe "Chronikologio.exe"
 #ifndef DistDir
   #define DistDir "..\dist"
@@ -19,6 +19,7 @@
 AppId={{B7C4E2A1-5D3F-4E8A-9C61-2F0A8D7E4B93}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
+VersionInfoVersion=2.0.0.5
 AppPublisher=Chronikologio
 DefaultDirName={autopf64}\Chronikologio
 DefaultGroupName={#MyAppName}
@@ -62,13 +63,21 @@ Name: "plugin"; Description: "Plugin για το Opsis (ημερολόγιο wid
 
 [Tasks]
 Name: "desktopicon"; Description: "Δημιουργία συντόμευσης στην επιφάνεια εργασίας"; Components: app; Flags: unchecked
+Name: "historylinks"; Description: "chronikologio:// — ιστορικοί σύνδεσμοι / historical links"; Components: app; Flags: unchecked
+
+[InstallDelete]
+; files of the 1.x window that the 2.0 program does not use
+Type: files; Name: "{app}\Chronikologio.UI.dll"
 
 [Files]
+Source: "{#DistDir}\legacy-cleanup.txt"; Flags: dontcopy
 Source: "{#DistDir}\app\*"; DestDir: "{app}"; Components: app; Flags: recursesubdirs ignoreversion
 Source: "license-el.txt"; DestDir: "{app}"; DestName: "LICENSE-el.txt"; Components: app; Flags: ignoreversion
 Source: "license-en.txt"; DestDir: "{app}"; DestName: "LICENSE-en.txt"; Components: app; Flags: ignoreversion
 ; The plugin goes into the plugins folder of the Opsis that was found (see [Code]).
-Source: "{#DistDir}\plugin\*"; DestDir: "{code:PluginDir}"; Components: plugin; Flags: recursesubdirs ignoreversion; Check: PluginWillInstall
+Source: "{#DistDir}\plugin\*"; Excludes: "\data\*"; DestDir: "{code:PluginDir}"; Components: plugin; Flags: recursesubdirs ignoreversion; Check: PluginWillInstall
+Source: "shared-library.txt"; DestDir: "{app}"; DestName: "library-format.txt"; Components: app; Flags: ignoreversion
+Source: "shared-library.txt"; DestDir: "{code:PluginDir}"; Components: plugin; Flags: ignoreversion; Check: PluginWillInstall
 
 [Icons]
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Components: app
@@ -76,11 +85,19 @@ Name: "{group}\Απεγκατάσταση"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: desktopicon; Components: app
 
 [Run]
-Filename: "{app}\{#MyAppExe}"; Description: "Εκκίνηση του Χρονικολόγιου"; Flags: nowait postinstall skipifsilent; Components: app
+Filename: "{app}\{#MyAppExe}"; Parameters: "--installer-intro {language}"; Description: "Προβολή της εισαγωγής OPSIS (15 δευτ.) / Watch the OPSIS introduction (15 s)"; Flags: waituntilterminated postinstall skipifsilent runasoriginaluser; Components: app
+Filename: "{app}\{#MyAppExe}"; Description: "Εκκίνηση του Χρονικολόγιου"; Flags: nowait postinstall skipifsilent runasoriginaluser; Components: app
+; One-click update from the program (/RELAUNCH=1): it opens again when the setup ends, without the rights of the setup.
+Filename: "{app}\{#MyAppExe}"; Check: WantsRelaunch; Flags: nowait runasoriginaluser; Components: app
 Filename: "{code:OpsisPath}"; Description: "Επανεκκίνηση του Opsis"; Flags: nowait runasoriginaluser; Check: OpsisWasClosed
+
+[UninstallRun]
+Filename: "{app}\{#MyAppExe}"; Parameters: "--remove-installation-reminder-tasks"; Flags: runhidden waituntilterminated; RunOnceId: "ReminderCleanup"
 
 [Code]
 const
+  HistoryProtocolKey = 'SOFTWARE\Classes\chronikologio';
+  HistoryProtocolOwner = 'GS App Labs / Chronikologio';
   OpsisKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A9E8F765-1234-4567-89AB-CDEF01234567}_is1';
 
 var
@@ -183,6 +200,11 @@ begin
   end;
 end;
 
+function WantsRelaunch: Boolean;
+begin
+  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+end;
+
 function InitializeSetup: Boolean;
 var
   Code: Integer;
@@ -231,13 +253,152 @@ begin
   end;
 end;
 
+{ Only exact vendor copies in protected folders may be removed. Never follow
+  reparse points, delete unknown files or recursively delete a data directory. }
+function ChronFileAttributes(Name: String): LongWord;
+  external 'GetFileAttributesW@kernel32.dll stdcall';
+
+function NoReparseAncestors(const FileName: String): Boolean;
+var
+  Current, Parent: String;
+  Attr: LongWord;
+begin
+  Result := False;
+  Current := FileName;
+  while Current <> '' do
+  begin
+    Attr := ChronFileAttributes(Current);
+    if (Attr = $FFFFFFFF) or ((Attr and $400) <> 0) then Exit;
+    Parent := ExtractFileDir(Current);
+    if Parent = Current then Break;
+    Current := Parent;
+  end;
+  Result := True;
+end;
+
+procedure CleanMatchingLegacyData(const Root: String);
+var
+  Lines: TArrayOfString;
+  I, SplitAt, Removed: Integer;
+  Rel, Hash, Target: String;
+begin
+  if not (IsUnder(Root, ExpandConstant('{commonpf64}')) or IsUnder(Root, ExpandConstant('{commonpf32}'))) then
+  begin
+    Log('Legacy cleanup skipped outside protected program directories.');
+    Exit;
+  end;
+  if not DirExists(Root) then Exit;
+  if not LoadStringsFromFile(ExpandConstant('{tmp}\legacy-cleanup.txt'), Lines) then Exit;
+  Removed := 0;
+  for I := 0 to GetArrayLength(Lines) - 1 do
+  begin
+    SplitAt := Pos('|', Lines[I]);
+    if SplitAt <= 1 then Continue;
+    Rel := Copy(Lines[I], 1, SplitAt - 1);
+    Hash := Copy(Lines[I], SplitAt + 1, Length(Lines[I]));
+    StringChangeEx(Rel, '/', '\', True);
+    if (Length(Hash) <> 64) or (Pos('..', Rel) > 0) or (Pos(':', Rel) > 0) or
+       (Copy(Rel, 1, 1) = '\') then Continue;
+    Target := AddBackslash(Root) + Rel;
+    if not FileExists(Target) then Continue;
+    if not NoReparseAncestors(Target) then Continue;
+    try
+      if CompareText(GetSHA256OfFile(Target), Hash) = 0 then
+        if DeleteFile(Target) then Removed := Removed + 1;
+    except
+      Log('Legacy file retained: ' + Target);
+    end;
+  end;
+  Log('Exact legacy files removed: ' + IntToStr(Removed));
+end;
+
+{ Optional machine-wide URI association. Never replace a foreign association;
+  remove only the values still owned by this exact installation. }
+function HistoryProtocolCommand: String;
+begin
+  Result := '"' + ExpandConstant('{app}\{#MyAppExe}') + '" --entry "%1"';
+end;
+
+function OwnHistoryProtocol: Boolean;
+var
+  Owner, Command: String;
+begin
+  Result := RegQueryStringValue(HKLM64, HistoryProtocolKey, 'ChronikologioOwner', Owner) and
+    (Owner = HistoryProtocolOwner) and
+    RegQueryStringValue(HKLM64, HistoryProtocolKey + '\shell\open\command', '', Command) and
+    (Command = HistoryProtocolCommand);
+end;
+
+procedure RemoveHistoryProtocol;
+var
+  Value: String;
+begin
+  if not OwnHistoryProtocol then Exit;
+  RegDeleteValue(HKLM64, HistoryProtocolKey + '\shell\open\command', '');
+  RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell\open\command');
+  RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell\open');
+  RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell');
+  if RegQueryStringValue(HKLM64, HistoryProtocolKey, '', Value) and
+     (Value = 'URL:Chronikologio historical entry') then
+    RegDeleteValue(HKLM64, HistoryProtocolKey, '');
+  if RegQueryStringValue(HKLM64, HistoryProtocolKey, 'URL Protocol', Value) and (Value = '') then
+    RegDeleteValue(HKLM64, HistoryProtocolKey, 'URL Protocol');
+  RegDeleteValue(HKLM64, HistoryProtocolKey, 'ChronikologioOwner');
+  RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey);
+end;
+
+procedure InstallHistoryProtocol;
+begin
+  if not WizardIsTaskSelected('historylinks') then
+  begin
+    RemoveHistoryProtocol;
+    Exit;
+  end;
+  if OwnHistoryProtocol then Exit;
+  if RegKeyExists(HKLM64, HistoryProtocolKey) or RegKeyExists(HKCU64, HistoryProtocolKey) then
+  begin
+    Log('Existing chronikologio protocol association retained.');
+    Exit;
+  end;
+  if not FileExists(ExpandConstant('{app}\{#MyAppExe}')) then Exit;
+  if not RegWriteStringValue(HKLM64, HistoryProtocolKey + '\shell\open\command', '', HistoryProtocolCommand) then
+  begin
+    Log('Unable to register historical link command.');
+    Exit;
+  end;
+  if not RegWriteStringValue(HKLM64, HistoryProtocolKey, 'ChronikologioOwner', HistoryProtocolOwner) then
+  begin
+    RegDeleteValue(HKLM64, HistoryProtocolKey + '\shell\open\command', '');
+    RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell\open\command');
+    RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell\open');
+    RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey + '\shell');
+    RegDeleteKeyIfEmpty(HKLM64, HistoryProtocolKey);
+    Exit;
+  end;
+  if not RegWriteStringValue(HKLM64, HistoryProtocolKey, '', 'URL:Chronikologio historical entry') or
+     not RegWriteStringValue(HKLM64, HistoryProtocolKey, 'URL Protocol', '') then
+    RemoveHistoryProtocol
+  else Log('Registered optional historical entry protocol.');
+end;
+
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
+  if (CurStep = ssPostInstall) and WizardIsComponentSelected('app') then InstallHistoryProtocol;
   if (CurStep = ssInstall) and WizardIsComponentSelected('plugin') and PluginWillInstall then
   begin
     ForgetApproval;
     { the user-level folder of the same plugin would load it twice }
     if OpsisProtected then DelTree(ExpandConstant('{userappdata}\Opsis\plugins\Chronikologio'), True, True, True);
+  end;
+  if (CurStep = ssPostInstall) and
+     FileExists(ExpandConstant('{app}\data\texts.pack')) and
+     FileExists(ExpandConstant('{app}\data\media.pack')) and
+     FileExists(ExpandConstant('{app}\data\media.index')) then
+  begin
+    ExtractTemporaryFile('legacy-cleanup.txt');
+    CleanMatchingLegacyData(ExpandConstant('{app}\data'));
+    if WizardIsComponentSelected('plugin') and PluginWillInstall and OpsisProtected then
+      CleanMatchingLegacyData(PluginDir('') + '\data');
   end;
 end;
 
@@ -254,6 +415,7 @@ var
 begin
   if CurUninstallStep = usUninstall then
   begin
+    RemoveHistoryProtocol;
     OpsisClosed := IsRunning('Opsis.exe');
     if OpsisClosed then CloseProgram('Opsis.exe');
   end

@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "purpose": "bulk-source-evidence-review-only",
+  "publicReleaseApproved": false,
+  "runId": 47303716812,
+  "jobId": 144941337975,
+  "artifactId": 15825482136,
+  "sha256": "a982c148d381265b736fdbc96cdc1f6ea2c0a25193951ad72710f859179b4eb4",
+  "bytes": 6339045,
+  "verifiedMemberCount": 16,
+  "verifiedPixelRoundtrips": 5,
+  "metadataRecords": 36,
+  "ocr": {
+    "file": "delehaye-1902-ocr.txt",
+    "bytes": 5639177,
+    "sha256": "df11361ff4d76de50776e24d4ca50e3cd3dc2f54ce16c193ff3decd9c297f62f",
+    "sha1": "95e997a7a9195485afabe13fed9c3abb05ff1195",
+    "lines": 97867,
+    "greekCodepoints": 1921883,
+    "edition": 1902,
+    "scanNote": "OCR title pages include REPRODUCTION ANASTATIQUE 1954; scan-specific and editorial rights review pending; raw OCR is not a verified text or modern calendar."
+  }
+}

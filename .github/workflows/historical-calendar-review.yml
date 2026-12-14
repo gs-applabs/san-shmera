@@ -1,0 +1,41 @@
+name: Historical calendar integration GIGA 7
+on:
+  pull_request:
+    paths: ['tools/build_historical_review_calendar.py','source-evidence/alternatives-giga-07/**','tests/Chronikologio.Core.Tests/HistoricalCalendarReviewTests.cs','.github/workflows/historical-calendar-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  integration:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Verify and build isolated bilingual calendar
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          New-Item -ItemType Directory -Force source-staging | Out-Null
+          cmd /c "gh api repos/$env:GITHUB_REPOSITORY/actions/artifacts/15825482136/zip > source-staging/alternative-giga-03.zip"
+          if ($LASTEXITCODE -ne 0) { throw 'Evidence download failed' }
+          python tools/build_historical_review_calendar.py --prior source-staging/alternative-giga-03.zip --out source-staging/historical-calendar-review
+          if ($LASTEXITCODE -ne 0) { throw 'Historical review build failed' }
+          $env:CHRON_HISTORICAL_REVIEW_ROOT=(Resolve-Path source-staging/historical-calendar-review).Path
+          dotnet test tests/Chronikologio.Core.Tests -c Release --filter "FullyQualifiedName~HistoricalCalendarReviewTests" --logger "console;verbosity=detailed"
+          if ($LASTEXITCODE -ne 0) { throw 'Historical calendar load failed' }
+      - name: Preserve original corpus
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        with:
+          name: historical-calendar-integration-review
+          path: source-staging/historical-calendar-review/
+          if-no-files-found: error

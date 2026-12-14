@@ -149,7 +149,7 @@ internal static class LocalizationEn
             "• The Synaxarion of saint.gr (https://www.saint.gr), for the list of the saints of each day and the links to their lives. The texts of the app are written in our own words.\n" +
             "• The open calendar Orthocal (https://orthocal.info), to cross-check dates.\n" +
             "• The “On this day” columns of news sites, to cross-check the dates of events. Their texts are not copied.\n" +
-            "• The Megas Synaxaristis (https://www.synaxarion.gr), for the memories of the saints of each day and their dates; the lives are written in our own words.\n" +
+            "• The Greek Wikipedia, Orthodoxy Portal — Calendar of feasts (https://el.wikipedia.org, licence CC BY-SA 4.0), for the list of the commemorations of each day; the names of the feasts are taken from there, the lives and the etymologies are written in our own words (some lives, mostly of recent saints, with facts from its articles).\n" +
             "• The Greek Wikipedia (https://el.wikipedia.org) and Wikidata, for events, births and deaths; the photographs of people and events come from Wikimedia Commons with a free licence, and each shows its author, licence and link.\n" +
             "• The Historical Calendar of greekrewind.gr (https://www.greekrewind.gr), as an aid to find missing Greek events; its texts are not copied, ours are written in our own words.\n" +
             "• The Synaxaristes of the twelve months by Nikodemos the Hagiorite (19th-century edition, public domain, from the Internet Archive), from which the lives of saints are written in our own words.\n" +
@@ -159,7 +159,7 @@ internal static class LocalizationEn
             "As a plugin of Opsis, the calendar replaces the built-in one and the “On this day” feed can appear in the bars of the News Crawler.\n" +
             "Without Opsis: when Chronikologio and the News Crawler (0.30.0 or newer) run as separate programs, the feed still appears in the bars. Open Chronikologio at least once a week.",
         ["about.format"] = "Chronikologio — version {0}",
-        ["help.text"] = "Ctrl+T: change theme\nCtrl+,: settings\nCtrl+K or Ctrl+F: search\nCtrl+Home: today\nCtrl+F: search\nF1: user guide\n\n" +
+        ["help.text"] = "Ctrl+T: change theme\nCtrl+,: settings\nCtrl+K or Ctrl+F: search\nCtrl+Home: today\nCtrl+1: calendar tools\nCtrl+2: astronomy\nCtrl+3: personal calendar\nF1: user guide\n\n" +
                         "The flag at the top left changes the country, that is the calendar and, unless you chose a language, the language of the app.\n" +
                         "A double click on the short text, or the button under it, opens the full text with the sources.",
         ["short.noentries"] = "There are no entries for this day yet.",

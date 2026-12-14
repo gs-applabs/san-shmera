@@ -1,0 +1,34 @@
+name: Alternative image replacement GIGA 4
+on:
+  pull_request:
+    paths: ['tools/stage_alternative_image_review.py','source-evidence/alternatives-giga-03/**','.github/workflows/alternative-image-replacement.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==12.2.0
+      - name: Replay verified bulk evidence and stage exact replacement
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p source-staging
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/15825482136/zip" > source-staging/alternative-giga-03.zip
+          python tools/stage_alternative_image_review.py --prior source-staging/alternative-giga-03.zip --out source-staging/alternative-giga-04
+      - name: Preserve original data and code
+        if: always()
+        run: git diff --exit-code -- data cultural-data source-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: alternative-image-replacement-review
+          path: source-staging/alternative-giga-04/
+          if-no-files-found: warn
