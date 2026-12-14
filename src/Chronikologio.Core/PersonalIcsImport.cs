@@ -265,9 +265,7 @@ public static class PersonalIcsImport
             if(p.TryGetValue("DURATION",out var duration))
             {
                 if(p.ContainsKey("DTEND")||!duration.Header.Equals("DURATION",StringComparison.OrdinalIgnoreCase))return false;
-                var value=duration.Value.ToUpperInvariant();
-                if(value.Length<3||value[0]!='P'||value[^1]!='D'||
-                    !int.TryParse(value.AsSpan(1,value.Length-2),NumberStyles.None,CultureInfo.InvariantCulture,out var days)||days<1||
+                if(!TryAllDayDuration(duration.Value,out var days)||
                     (long)date.DayNumber+days>DateOnly.MaxValue.DayNumber)return false;
                 if(days!=1){if(!allowExtended)return false;span=new(date.AddDays(days-1));}
             }
@@ -279,11 +277,15 @@ public static class PersonalIcsImport
             if(p.TryGetValue("DTEND",out var end)&&(!Stamp(end,"DTEND",allowKnownZones,fixedZones,out last,out finish,out var endUtc,out var endZone)||endUtc!=utc||endZone!=zone))return false;
             if(p.TryGetValue("DURATION",out var duration))
             {
-                // UTC and floating timestamps have an unambiguous wall-clock duration.
-                // Do not infer DST transition semantics for named-zone recurrence.
-                if(p.ContainsKey("DTEND")||zone is not null||
+                // Time-only durations are elapsed time after the normalized UTC start.
+                // For IANA zones, nominal days/weeks may cross DST; reject these rather
+                // than pretending that a local calendar day always lasts 24 hours.
+                if(p.ContainsKey("DTEND")||
                    !duration.Header.Equals("DURATION",StringComparison.OrdinalIgnoreCase)||
                    !TryTimedDuration(duration.Value,out var length))return false;
+                if(zone is not null&&!fixedZones.ContainsKey(zone)&&
+                   (duration.Value.Contains("D",StringComparison.OrdinalIgnoreCase)||
+                    duration.Value.Contains("W",StringComparison.OrdinalIgnoreCase)))return false;
                 try
                 {
                     var ending=date.ToDateTime(begin).Add(length);
@@ -339,10 +341,26 @@ public static class PersonalIcsImport
 
     // RFC 5545 positive day/time durations; no months, years, fractions or signs
     // other than the optional positive marker. Keep bounds before numeric arithmetic.
+    private static bool TryAllDayDuration(string value,out int days)
+    {
+        days=0;
+        if(value.Length is <3 or >12)return false;
+        var match=System.Text.RegularExpressions.Regex.Match(value,@"\A\+?P(?<n>[0-9]{1,6})(?<unit>[DW])\z",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant|System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if(!match.Success||!int.TryParse(match.Groups["n"].Value,NumberStyles.None,CultureInfo.InvariantCulture,out var count)||count<1)return false;
+        days=count*(match.Groups["unit"].Value.Equals("W",StringComparison.OrdinalIgnoreCase)?7:1);
+        return true;
+    }
+
     private static bool TryTimedDuration(string value,out TimeSpan duration)
     {
         duration=default;
         if(value.Length is <3 or >48)return false;
+        if(value.EndsWith("W",StringComparison.OrdinalIgnoreCase))
+        {
+            if(!TryAllDayDuration(value,out var days)||days>366)return false;
+            duration=TimeSpan.FromDays(days);return true;
+        }
         var match=System.Text.RegularExpressions.Regex.Match(value,
             @"\A\+?P(?:(?<d>[0-9]{1,6})D)?(?:T(?:(?<h>[0-9]{1,6})H)?(?:(?<m>[0-9]{1,6})M)?(?:(?<s>[0-9]{1,6})S)?)?\z",
             System.Text.RegularExpressions.RegexOptions.CultureInvariant|System.Text.RegularExpressions.RegexOptions.IgnoreCase);
