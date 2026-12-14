@@ -166,8 +166,7 @@ public sealed class DailySnapshotService : IDisposable
         lock (_workGate)
         {
             if (_disposed) return;
-            var now = DateTime.Now;
-            var due = now.Date.AddDays(1).AddSeconds(5) - now;
+            var due = UntilNextMidnight(DateTimeOffset.UtcNow, TimeZoneInfo.Local);
             _midnight?.Dispose();
             _midnight = new System.Threading.Timer(_ =>
             {
@@ -175,6 +174,16 @@ public sealed class DailySnapshotService : IDisposable
                 ScheduleMidnight();
             }, null, due, Timeout.InfiniteTimeSpan);
         }
+    }
+
+    /// <summary>Real time from <paramref name="now"/> to just after the next local midnight: a day with a clock change lasts 23 or 25 hours, not 24.</summary>
+    internal static TimeSpan UntilNextMidnight(DateTimeOffset now, TimeZoneInfo zone)
+    {
+        var midnight = DateTime.SpecifyKind(TimeZoneInfo.ConvertTime(now, zone).Date.AddDays(1), DateTimeKind.Unspecified);
+        // Some zones skip midnight itself; the new day then starts an hour later.
+        if (zone.IsInvalidTime(midnight)) midnight = midnight.AddHours(1);
+        var due = new DateTimeOffset(midnight, zone.GetUtcOffset(midnight)).AddSeconds(5) - now;
+        return due > TimeSpan.Zero ? due : TimeSpan.FromSeconds(5);
     }
 
     public void Dispose()

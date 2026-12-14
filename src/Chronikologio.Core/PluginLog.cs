@@ -8,7 +8,12 @@ public static class PluginLog
 {
     private static readonly object Gate = new();
 
-    public static string Path => System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Chronikologio", "plugin.log");
+    /// <summary>In <c>%AppData%\Chronikologio</c>, or in the folder named by CHRONIKOLOGIO_LOG_DIR (tests, special installs).</summary>
+    public static string Path => System.IO.Path.Combine(
+        Environment.GetEnvironmentVariable("CHRONIKOLOGIO_LOG_DIR") is { Length: > 0 } dir
+            ? dir
+            : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Chronikologio"),
+        "plugin.log");
 
     public static void Write(string message)
     {
