@@ -40,7 +40,18 @@ internal static class WorkspaceUi
         var panel=new DockPanel();var head=new StackPanel();
         var heading=Text(title,26);heading.FontWeight=FontWeights.SemiBold;heading.SetResourceReference(TextBlock.ForegroundProperty,"OpsisAccentBrush");
         var description=Text(subtitle);description.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
-        head.Children.Add(heading);head.Children.Add(description);
+        var calendar = new System.Windows.Shapes.Path
+        {
+            Data = Geometry.Parse("M2,6 H26 V26 H2 Z M2,12 H26 M8,2 V9 M20,2 V9 M7,17 H11 M16,17 H20 M7,21 H11"),
+            StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round,
+            Margin = new Thickness(0,0,14,8), VerticalAlignment = VerticalAlignment.Center
+        };
+        calendar.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,"OpsisAccentBrush");
+        var titleRow = new DockPanel();
+        titleRow.Children.Add(calendar);
+        titleRow.Children.Add(heading);
+        head.Children.Add(titleRow);
+        head.Children.Add(description);
         foreach(var e in top)head.Children.Add(e);
         DockPanel.SetDock(head,Dock.Top);panel.Children.Add(head);return panel;
     }
