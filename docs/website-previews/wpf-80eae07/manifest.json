@@ -1,0 +1,66 @@
+{
+  "source_commit": "80eae07d94f4f33f2089eaf0b5e56397c547439d",
+  "source_run": 49366888946,
+  "source_artifact": 16798942161,
+  "scope": "Development WPF CI renderings; no live recording or stable release parity; astronomy empty state, personal calendar empty fixture; history/feed controls only",
+  "captures": [
+    {
+      "input": "wpf-calendar-0.png",
+      "input_sha256": "cfa22ffa9bf2ab93c50158e12d93e14560324b40dc527533d04f5954001c9f64",
+      "output": "calendar-dark.webp",
+      "crop": null,
+      "output_sha256": "3c2f02be25fe5363782210d2000b1e7d735fbb2db4bad7c7c7ce7e33a3cf341d",
+      "size": 23920
+    },
+    {
+      "input": "wpf-calendar-1.png",
+      "input_sha256": "b71b062a463649660672543c4cb47331840105978d5fc0c7731de3ac940f5742",
+      "output": "calendar-light.webp",
+      "crop": null,
+      "output_sha256": "6ad0fccec99f46e9a249c0bb763a9c079e221e3ef29a586ef6a4f002dd3160b8",
+      "size": 23496
+    },
+    {
+      "input": "wpf-astronomy.png",
+      "input_sha256": "f5b6ad756c238de145d91c71d407c6694e89d36a79d43c21bcca4a1f3eda329d",
+      "output": "astronomy.webp",
+      "crop": null,
+      "output_sha256": "fb6179e77f04ad642c0e563c808c7eed3045e2440b24117d92181baa2399193d",
+      "size": 15644
+    },
+    {
+      "input": "wpf-personal.png",
+      "input_sha256": "4b690aab771d1081d6cb80ca92e6c7c4a086e49f7fd1d835554f706b82a523de",
+      "output": "personal.webp",
+      "crop": null,
+      "output_sha256": "37baafccd33140a733c048116e6e5b906c7e8129ce882bbc1e55b55cfe58dece",
+      "size": 22312
+    },
+    {
+      "input": "wpf-history.png",
+      "input_sha256": "c9f2f8c1c10d3c2397b2c0e8542733fc07216a544d92153fa005fe70de791fdd",
+      "output": "history-controls.webp",
+      "crop": [
+        0,
+        0,
+        988,
+        495
+      ],
+      "output_sha256": "2fbe445184495b47c14a647277b980d91b30976c584e876315d5915b4ae6aded",
+      "size": 19512
+    },
+    {
+      "input": "wpf-feed.png",
+      "input_sha256": "be69a2eb6b93d1f0eae86fbfcb0ca4a0638032c4cb53d2831882ba20b8ef07b6",
+      "output": "feed-controls.webp",
+      "crop": [
+        0,
+        0,
+        988,
+        285
+      ],
+      "output_sha256": "f4a4ed95a8273139e9f9be985a4cc320797dd5c4c9b9e49d20b5b17d1548d78b",
+      "size": 14104
+    }
+  ]
+}
