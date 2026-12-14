@@ -274,9 +274,23 @@ public static class PersonalIcsImport
         }
         else
         {
-            if(!allowExtended||p.ContainsKey("DURATION")||!Stamp(start,"DTSTART",allowKnownZones,fixedZones,out date,out var begin,out var utc,out var zone))return false;
+            if(!allowExtended||!Stamp(start,"DTSTART",allowKnownZones,fixedZones,out date,out var begin,out var utc,out var zone))return false;
             var last=date;var finish=begin;
             if(p.TryGetValue("DTEND",out var end)&&(!Stamp(end,"DTEND",allowKnownZones,fixedZones,out last,out finish,out var endUtc,out var endZone)||endUtc!=utc||endZone!=zone))return false;
+            if(p.TryGetValue("DURATION",out var duration))
+            {
+                // UTC and floating timestamps have an unambiguous wall-clock duration.
+                // Do not infer DST transition semantics for named-zone recurrence.
+                if(p.ContainsKey("DTEND")||zone is not null||
+                   !duration.Header.Equals("DURATION",StringComparison.OrdinalIgnoreCase)||
+                   !TryTimedDuration(duration.Value,out var length))return false;
+                try
+                {
+                    var ending=date.ToDateTime(begin).Add(length);
+                    last=DateOnly.FromDateTime(ending);finish=TimeOnly.FromDateTime(ending);
+                }
+                catch(ArgumentOutOfRangeException){return false;}
+            }
             if(last<date||last==date&&finish<begin)return false;
             span=new(last,begin,finish,utc);sourceZone=zone;
         }
@@ -321,6 +335,24 @@ public static class PersonalIcsImport
             guid=new Guid(SHA256.HashData(Encoding.UTF8.GetBytes("Chronikologio/ICS/"+uid)).AsSpan(0,16));
         entry=new PersonalEvent(guid,date,title.Trim(),kind,yearly,notes){Span=span,Recurrence=recurrence};
         return true;
+    }
+
+    // RFC 5545 positive day/time durations; no months, years, fractions or signs
+    // other than the optional positive marker. Keep bounds before numeric arithmetic.
+    private static bool TryTimedDuration(string value,out TimeSpan duration)
+    {
+        duration=default;
+        if(value.Length is <3 or >48)return false;
+        var match=System.Text.RegularExpressions.Regex.Match(value,
+            @"\A\+?P(?:(?<d>[0-9]{1,6})D)?(?:T(?:(?<h>[0-9]{1,6})H)?(?:(?<m>[0-9]{1,6})M)?(?:(?<s>[0-9]{1,6})S)?)?\z",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant|System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if(!match.Success)return false;
+        int Read(string name)=>match.Groups[name].Success?int.Parse(match.Groups[name].Value,CultureInfo.InvariantCulture):0;
+        if(value.Contains("T",StringComparison.OrdinalIgnoreCase)&&
+           !match.Groups["h"].Success&&!match.Groups["m"].Success&&!match.Groups["s"].Success)return false;
+        long seconds=(long)Read("d")*86400+(long)Read("h")*3600+(long)Read("m")*60+Read("s");
+        if(seconds<=0||seconds>TimeSpan.FromDays(366).TotalSeconds)return false;
+        duration=TimeSpan.FromSeconds(seconds);return true;
     }
 
     private static bool TrySeriesDates(Dictionary<string,(string Header,string Value)> properties,string key,PersonalEventSpan? span,out string canonical)
