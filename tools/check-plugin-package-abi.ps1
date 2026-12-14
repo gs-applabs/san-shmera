@@ -22,7 +22,7 @@ try {
     $uiFile = [Diagnostics.FileVersionInfo]::GetVersionInfo($uiPath).FileVersion
     $uiSha = (Get-FileHash -LiteralPath $uiPath -Algorithm SHA256).Hash
     if ($uiAssembly.Name -ne 'Opsis.UI' -or $uiAssembly.Version.ToString() -ne '0.1.0.0' -or
-        $uiFile -ne '0.6.1.0' -or $uiSha -ne '73348D684F16F508402CD488F56E71F5779A9E33E325A2518B7924D647231095') {
+        $uiFile -ne '0.7.0.0' -or $uiSha -ne '84FA9CB89627AF87C28F467403C48F24EC43DB8C8D0ACA319652470B4F914737') {
         throw 'Uncertified shared UI in Chronikologio plugin ZIP; do not distribute'
     }
     $sha = (Get-FileHash -LiteralPath $packagePath -Algorithm SHA256).Hash

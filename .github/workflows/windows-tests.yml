@@ -3,7 +3,7 @@ name: windows-tests
 # The unit tests of the data and the logic (Chronikologio.Core.Tests) on every push and pull request.
 on:
   push:
-    branches: [main]
+    branches: [main, 'integration/2.0.0-r3-next15']
   pull_request:
   workflow_dispatch:
 
