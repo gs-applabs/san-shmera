@@ -9,7 +9,7 @@ internal static class WorkspaceUi
     internal static T Style<T>(T c,string key) where T:FrameworkElement {c.SetResourceReference(FrameworkElement.StyleProperty,key);return c;}
     internal static Button Button(string text,Action action,bool primary=false)
     {
-        var b=Style(new Button{Content=text,Margin=new Thickness(0,0,8,6)},primary?"OpsisWpfPrimaryButton":"OpsisWpfButton");
+        var b=Style(new Button{Content=text,MinHeight=36,Padding=new Thickness(14,6,14,6),Margin=new Thickness(0,0,8,6)},primary?"OpsisWpfPrimaryButton":"OpsisWpfButton");
         System.Windows.Automation.AutomationProperties.SetName(b,text);
         b.Click+=(_,_)=>action();return b;
     }
@@ -17,18 +17,18 @@ internal static class WorkspaceUi
         =>new(){Text=text,FontSize=size,TextWrapping=TextWrapping.Wrap,Margin=new Thickness(0,0,0,8)};
     internal static TextBox Input(string name,int max=150,double width=160)
     {
-        var b=Style(new TextBox{MaxLength=max,Width=width,Margin=new Thickness(0,0,8,6)},"OpsisWpfTextBox");
+        var b=Style(new TextBox{MinHeight=36,VerticalContentAlignment=VerticalAlignment.Center,MaxLength=max,Width=width,Margin=new Thickness(0,0,8,6)},"OpsisWpfTextBox");
         System.Windows.Automation.AutomationProperties.SetName(b,name);return b;
     }
     internal static ComboBox Combo(string name,IEnumerable<string> options,double width=150)
     {
-        var c=Style(new ComboBox{ItemsSource=options.ToArray(),SelectedIndex=0,Width=width,Margin=new Thickness(0,0,8,6)},"OpsisWpfComboBox");
+        var c=Style(new ComboBox{MinHeight=36,MaxDropDownHeight=360,ItemsSource=options.ToArray(),SelectedIndex=0,Width=width,Margin=new Thickness(0,0,8,6)},"OpsisWpfComboBox");
         System.Windows.Automation.AutomationProperties.SetName(c,name);return c;
     }
     internal static CheckBox Check(string text)=>Style(new CheckBox{Content=text,Margin=new Thickness(0,0,8,6)},"OpsisWpfCheckBox");
     internal static ListBox List(string name)
     {
-        var l=Style(new ListBox{HorizontalContentAlignment=HorizontalAlignment.Stretch},"OpsisWpfListBox");
+        var l=Style(new ListBox{Padding=new Thickness(6),HorizontalContentAlignment=HorizontalAlignment.Stretch},"OpsisWpfListBox");
         System.Windows.Automation.AutomationProperties.SetName(l,name);return l;
     }
     internal static WrapPanel Row(params UIElement[] elements)
@@ -63,8 +63,14 @@ internal static class WorkspaceUi
         grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(12)});
         grid.ColumnDefinitions.Add(new ColumnDefinition{Width=new GridLength(4,GridUnitType.Star),MinWidth=150});
         grid.Children.Add(first);Grid.SetColumn(second,2);grid.Children.Add(second);
-        var splitter=new GridSplitter{Width=6,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Stretch,ShowsPreview=true,ResizeBehavior=GridResizeBehavior.PreviousAndNext};
-        splitter.SetResourceReference(Control.BackgroundProperty,"OpsisBorderBrush");System.Windows.Automation.AutomationProperties.SetName(splitter,Chronikologio.Core.Loc.Language=="en"?"Resize panels":"Αλλαγή πλάτους πλαισίων");Grid.SetColumn(splitter,1);grid.Children.Add(splitter);return grid;
+        var splitter=new GridSplitter{Width=8,Focusable=true,KeyboardIncrement=12,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Stretch,ShowsPreview=true,ResizeBehavior=GridResizeBehavior.PreviousAndNext};
+        void PaintHandle() => splitter.SetResourceReference(Control.BackgroundProperty,
+            splitter.IsMouseOver || splitter.IsKeyboardFocusWithin ? "OpsisAccentBrush" : "OpsisBorderBrush");
+        splitter.MouseEnter += (_,_) => PaintHandle();
+        splitter.MouseLeave += (_,_) => PaintHandle();
+        splitter.IsKeyboardFocusWithinChanged += (_,_) => PaintHandle();
+        PaintHandle();
+        System.Windows.Automation.AutomationProperties.SetName(splitter,Chronikologio.Core.Loc.Language=="en"?"Resize panels":"Αλλαγή πλάτους πλαισίων");Grid.SetColumn(splitter,1);grid.Children.Add(splitter);return grid;
     }
     internal static Border Card(UIElement child)=>Style(new Border{Child=child},"OpsisCardStyle");
     internal static string Civil(DateOnly d)=>d.ToString("dd/MM/yyyy",System.Globalization.CultureInfo.InvariantCulture);
