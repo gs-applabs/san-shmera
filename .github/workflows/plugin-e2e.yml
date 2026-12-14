@@ -86,7 +86,7 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path Output\ChronikologioSetup.exe)) { throw 'ChronikologioSetup.exe was not built' }
-          $new = ([xml](Get-Content src\Chronikologio.UI\Chronikologio.UI.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          $new = ([xml](Get-Content src\Chronikologio.Wpf\Chronikologio.Wpf.csproj)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
           "new version: $new"
           $p = Start-Process Output\ChronikologioSetup.exe -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/LOG=plugin-install.log' -Wait -PassThru
           "setup exit code: $($p.ExitCode)"
