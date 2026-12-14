@@ -84,13 +84,13 @@ jobs:
         shell: powershell
         run: |
           $dll = 'src/Chronikologio.Wpf/libs/Opsis.UI.Wpf.dll'
-          if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne '12A60D9DD46D019BD58B94A79ABC26E16524AD84F10E5371D4FA015CDA51DB70') { throw 'Wrong shared WPF bytes' }
+          if ((Get-FileHash $dll -Algorithm SHA256).Hash -ne '7DBA792BC8721780EF1F405CE485A4E7798D7AE316D3DFBFE58B5049A9C086AB') { throw 'Wrong shared WPF bytes' }
       - name: Publish internal WPF candidate with actual Hybrid-31
         shell: pwsh
         run: |
           dotnet publish src/Chronikologio.Wpf -c Release -r win-x64 --self-contained false -o dist-wpf/app
           if ($LASTEXITCODE -ne 0) { throw 'Publish failed' }
-          if ((Get-FileHash dist-wpf/app/Opsis.UI.Wpf.dll -Algorithm SHA256).Hash -ne '12A60D9DD46D019BD58B94A79ABC26E16524AD84F10E5371D4FA015CDA51DB70') { throw 'Published WPF bytes differ' }
+          if ((Get-FileHash dist-wpf/app/Opsis.UI.Wpf.dll -Algorithm SHA256).Hash -ne '7DBA792BC8721780EF1F405CE485A4E7798D7AE316D3DFBFE58B5049A9C086AB') { throw 'Published WPF bytes differ' }
           if (Test-Path dist-wpf/app/data) { throw 'Unexpected pre-existing publish data' }
           Copy-Item source-staging/hybrid-31/data dist-wpf/app/data -Recurse
           $env:CHRON_HYBRID_ROOT=(Resolve-Path dist-wpf/app/data).Path
