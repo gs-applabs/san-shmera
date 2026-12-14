@@ -9,7 +9,7 @@ internal sealed class DayTextWorkspace : UserControl
     internal int RecordCount{get;}
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     internal static string Format(DayPreviewModel.Record r)=>r.Title+"\n\n"+r.Detail+"\n\n"+r.Evidence;
-    public DayTextWorkspace(string date,string fasting,IReadOnlyList<DayPreviewModel.Record> records,int size)
+    public DayTextWorkspace(string date,string fasting,IReadOnlyList<DayPreviewModel.Record> records,int size,DateOnly? selectedDate=null)
     {
         RecordCount=records.Count;
         var status=Text();
@@ -24,6 +24,12 @@ internal sealed class DayTextWorkspace : UserControl
         }
         var copy=Button(T("Αντιγραφή ημέρας","Copy day"),()=>{try{Clipboard.SetText(date+"\n"+fasting+"\n\n"+string.Join("\n\n",records.Select(Format)));status.Text=T("Αντιγράφηκε.","Copied.");}catch(System.Runtime.InteropServices.ExternalException){status.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}},true);
         var page=Page(date,T("Πλήρες δημόσιο περιεχόμενο της ημέρας, ανεξάρτητα από το ενεργό φίλτρο.","Full public content of the day, independent of the active filter."),Row(copy),status);
+        if(selectedDate is DateOnly day)
+        {
+            var references=MsoeReadingLinks.ForDate(day);
+            page.Children.Add(Row(Button(T("Μέγας Συναξαριστής (διαδίκτυο)","Great Synaxarion (online)"),()=>EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),references))));
+            page.Children.Add(Text(T("Εξωτερική βιβλιοθήκη ανά μήνα και, όπου επιβεβαιώθηκε, ανά ημέρα. Οι σύνδεσμοι δεν πιστοποιούν τις τοπικές εγγραφές. Απαιτείται σύνδεση στο διαδίκτυο.","External reading by month and, where confirmed, by day. Links do not verify local records. Internet access required.")));
+        }
         page.Children.Add(Card(Scroll(body)));Content=page;
     }
 }
