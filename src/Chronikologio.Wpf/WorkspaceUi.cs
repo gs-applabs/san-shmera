@@ -29,6 +29,9 @@ internal static class WorkspaceUi
     internal static ListBox List(string name)
     {
         var l=Style(new ListBox{Padding=new Thickness(6),HorizontalContentAlignment=HorizontalAlignment.Stretch},"OpsisWpfListBox");
+        ScrollViewer.SetHorizontalScrollBarVisibility(l,ScrollBarVisibility.Disabled);
+        VirtualizingPanel.SetIsVirtualizing(l,true);
+        VirtualizingPanel.SetVirtualizationMode(l,VirtualizationMode.Recycling);
         System.Windows.Automation.AutomationProperties.SetName(l,name);return l;
     }
     internal static WrapPanel Row(params UIElement[] elements)
@@ -37,9 +40,9 @@ internal static class WorkspaceUi
     }
     internal static DockPanel Page(string title,string subtitle,params UIElement[] top)
     {
-        var panel=new DockPanel();var head=new StackPanel();
+        var panel=new DockPanel { UseLayoutRounding=true, SnapsToDevicePixels=true };var head=new StackPanel();
         var heading=Text(title,26);heading.FontWeight=FontWeights.SemiBold;System.Windows.Automation.AutomationProperties.SetHeadingLevel(heading,System.Windows.Automation.AutomationHeadingLevel.Level1);heading.SetResourceReference(TextBlock.ForegroundProperty,"OpsisAccentBrush");
-        var description=Text(subtitle);description.LineHeight=21;description.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
+        var description=Text(subtitle);description.LineHeight=21;description.SetResourceReference(TextBlock.ForegroundProperty,"OpsisReadableMutedBrush");
         var calendar = new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse("M2,6 H26 V26 H2 Z M2,12 H26 M8,2 V9 M20,2 V9 M7,17 H11 M16,17 H20 M7,21 H11"),
@@ -82,6 +85,6 @@ internal static class WorkspaceUi
         PaintHandle();
         System.Windows.Automation.AutomationProperties.SetName(splitter,Chronikologio.Core.Loc.Language=="en"?"Resize panels":"Αλλαγή πλάτους πλαισίων");Grid.SetColumn(splitter,1);grid.Children.Add(splitter);return grid;
     }
-    internal static Border Card(UIElement child)=>Style(new Border{Child=child},"OpsisCardStyle");
+    internal static Border Card(UIElement child)=>Style(new Border{Child=child,UseLayoutRounding=true,SnapsToDevicePixels=true},"OpsisCardStyle");
     internal static string Civil(DateOnly d)=>d.ToString("dd/MM/yyyy",System.Globalization.CultureInfo.InvariantCulture);
 }
