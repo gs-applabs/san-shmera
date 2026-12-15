@@ -50,8 +50,18 @@ internal static class WorkspaceUi
         var titleRow = new DockPanel();
         titleRow.Children.Add(calendar);
         titleRow.Children.Add(heading);
-        head.Children.Add(titleRow);
-        head.Children.Add(description);
+        var summary = new StackPanel();
+        summary.Children.Add(titleRow);
+        summary.Children.Add(description);
+        var header = new Border
+        {
+            Child = summary, Padding = new Thickness(12, 8, 10, 0),
+            BorderThickness = new Thickness(3, 0, 0, 0), CornerRadius = new CornerRadius(5),
+            Margin = new Thickness(0, 0, 0, 10)
+        };
+        header.SetResourceReference(Border.BackgroundProperty, "OpsisSurfaceBrush");
+        header.SetResourceReference(Border.BorderBrushProperty, "OpsisAccentBrush");
+        head.Children.Add(header);
         foreach(var e in top)head.Children.Add(e);
         DockPanel.SetDock(head,Dock.Top);panel.Children.Add(head);return panel;
     }
