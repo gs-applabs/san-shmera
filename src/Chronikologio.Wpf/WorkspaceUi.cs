@@ -9,7 +9,7 @@ internal static class WorkspaceUi
     internal static T Style<T>(T c,string key) where T:FrameworkElement {c.SetResourceReference(FrameworkElement.StyleProperty,key);return c;}
     internal static Button Button(string text,Action action,bool primary=false)
     {
-        var b=Style(new Button{Content=text,MinHeight=36,Padding=new Thickness(14,6,14,6),Margin=new Thickness(0,0,8,6)},primary?"OpsisWpfPrimaryButton":"OpsisWpfButton");
+        var b=Style(new Button{Content=text,MinHeight=36,Padding=new Thickness(14,8,14,8),Margin=new Thickness(0,0,8,6)},primary?"OpsisWpfPrimaryButton":"OpsisWpfButton");
         System.Windows.Automation.AutomationProperties.SetName(b,text);
         b.Click+=(_,_)=>action();return b;
     }
@@ -22,7 +22,7 @@ internal static class WorkspaceUi
     }
     internal static ComboBox Combo(string name,IEnumerable<string> options,double width=150)
     {
-        var c=Style(new ComboBox{MinHeight=36,MaxDropDownHeight=360,ItemsSource=options.ToArray(),SelectedIndex=0,Width=width,Margin=new Thickness(0,0,8,6)},"OpsisWpfComboBox");
+        var c=Style(new ComboBox{MinHeight=36,MaxDropDownHeight=360,ItemsSource=options.ToArray(),SelectedIndex=0,MinWidth=width,Margin=new Thickness(0,0,8,6)},"OpsisWpfComboBox");
         System.Windows.Automation.AutomationProperties.SetName(c,name);return c;
     }
     internal static CheckBox Check(string text)=>Style(new CheckBox{Content=text,Margin=new Thickness(0,0,8,6)},"OpsisWpfCheckBox");
