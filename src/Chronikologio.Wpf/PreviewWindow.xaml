@@ -65,6 +65,8 @@
 <Button Content="Αστρονομία" Style="{DynamicResource OpsisWpfNavigationButton}" x:Name="NavAstronomy" Click="OpenAstronomy" Tag="{StaticResource NavGeometry7}" ContentTemplate="{StaticResource HeritageNavTemplate}"/>
 <Button Content="Ιδιωτική γενεαλογία" Style="{DynamicResource OpsisWpfNavigationButton}" x:Name="NavGenealogy" Click="OpenGenealogy" Tag="{StaticResource NavGeometry8}" ContentTemplate="{StaticResource HeritageNavTemplate}"/>
 <Button Content="Ιστορική βιβλιοθήκη / Κουίζ" Style="{DynamicResource OpsisWpfNavigationButton}" x:Name="NavHistory" AutomationProperties.AutomationId="nav.history" Click="OpenHistory" Tag="{StaticResource NavGeometry9}" ContentTemplate="{StaticResource HeritageNavTemplate}"/>
+<Button Content="Ιστορικό λεξικό LSJ" Style="{DynamicResource OpsisWpfNavigationButton}" AutomationProperties.AutomationId="nav.historicalLexicon" Click="OpenHistoricalLexicon" Tag="{StaticResource NavGeometry9}" ContentTemplate="{StaticResource HeritageNavTemplate}"/>
+<Button Content="Χειρόγραφα (PDF)" Style="{DynamicResource OpsisWpfNavigationButton}" AutomationProperties.AutomationId="nav.manuscripts" Click="OpenHistoricalManuscripts" Tag="{StaticResource NavGeometry9}" ContentTemplate="{StaticResource HeritageNavTemplate}"/>
 <Button Content="Προσωπικό ημερολόγιο" Style="{DynamicResource OpsisWpfNavigationButton}" x:Name="NavPersonal" AutomationProperties.AutomationId="nav.personal" Click="OpenPersonal" Tag="{StaticResource NavGeometry10}" ContentTemplate="{StaticResource HeritageNavTemplate}"/>    </StackPanel></ScrollViewer>
    </DockPanel>
   </Border>
