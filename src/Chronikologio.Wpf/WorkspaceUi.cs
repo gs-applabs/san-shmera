@@ -38,12 +38,12 @@ internal static class WorkspaceUi
     internal static DockPanel Page(string title,string subtitle,params UIElement[] top)
     {
         var panel=new DockPanel();var head=new StackPanel();
-        var heading=Text(title,26);heading.FontWeight=FontWeights.SemiBold;heading.SetResourceReference(TextBlock.ForegroundProperty,"OpsisAccentBrush");
-        var description=Text(subtitle);description.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
+        var heading=Text(title,26);heading.FontWeight=FontWeights.SemiBold;System.Windows.Automation.AutomationProperties.SetHeadingLevel(heading,System.Windows.Automation.AutomationHeadingLevel.Level1);heading.SetResourceReference(TextBlock.ForegroundProperty,"OpsisAccentBrush");
+        var description=Text(subtitle);description.LineHeight=21;description.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         var calendar = new System.Windows.Shapes.Path
         {
             Data = Geometry.Parse("M2,6 H26 V26 H2 Z M2,12 H26 M8,2 V9 M20,2 V9 M7,17 H11 M16,17 H20 M7,21 H11"),
-            StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round,
+            StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round, IsHitTestVisible = false,
             Margin = new Thickness(0,0,14,8), VerticalAlignment = VerticalAlignment.Center
         };
         calendar.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty,"OpsisAccentBrush");
@@ -55,7 +55,7 @@ internal static class WorkspaceUi
         summary.Children.Add(description);
         var header = new Border
         {
-            Child = summary, Padding = new Thickness(12, 8, 10, 0),
+            Child = summary, Padding = new Thickness(16, 12, 14, 4),
             BorderThickness = new Thickness(3, 0, 0, 0), CornerRadius = new CornerRadius(5),
             Margin = new Thickness(0, 0, 0, 10)
         };
