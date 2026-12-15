@@ -16,6 +16,7 @@
     <Reference Include="$(OpsisWpfDll)"><HintPath>$(OpsisWpfDll)</HintPath><Private>true</Private></Reference>
     <ProjectReference Include="../Chronikologio.Ics/Chronikologio.Ics.csproj"/>
     <PackageReference Include="SkiaSharp" Version="4.156.1"/>
+    <PackageReference Include="PdfPig" Version="0.1.16"/>
   </ItemGroup>
   <ItemGroup>
     <!-- Optional OPSIS family introduction (IntroWindow.cs): MP4 copy of the approved master. -->
