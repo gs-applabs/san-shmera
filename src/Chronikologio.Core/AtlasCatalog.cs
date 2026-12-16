@@ -14,11 +14,18 @@ public sealed class AtlasCatalog
     public IReadOnlyList<Place> Places{get;}
     public string Sha256{get;}
     public bool HasTemporalBounds { get; }
-    private AtlasCatalog(Place[] places,string sha){Places=Array.AsReadOnly(places);Sha256=sha;HasTemporalBounds=places.Any(p=>p.After.HasValue&&p.Before.HasValue);}
+    private readonly string[] foldedTitles;
+    private AtlasCatalog(Place[] places,string sha)
+    {
+        Places=Array.AsReadOnly(places);Sha256=sha;
+        HasTemporalBounds=places.Any(p=>p.After.HasValue&&p.Before.HasValue);
+        // Normalization is immutable per imported snapshot, not per keystroke.
+        foldedTitles=places.Select(p=>TextNorm.Fold(p.Title)).ToArray();
+    }
     public static AtlasCatalog Read(string path)
     {
         using var stream=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
-        if(stream.Length>MaxBytes)throw new InvalidDataException("Atlas file exceeds size limit.");
+        if(stream.Length<=0||stream.Length>MaxBytes)throw new InvalidDataException("Atlas file exceeds size limit.");
         var bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);
         if(stream.ReadByte()!=-1)throw new InvalidDataException("Atlas file changed.");
         return Parse(bytes);
@@ -50,7 +57,7 @@ public sealed class AtlasCatalog
                 if(places.Count>=MaxRows||row.Length!=header.Length)throw new InvalidDataException("Atlas row limit or schema mismatch.");
                 string Field(string k)=>row[columns[k]].Trim();
                 var id=Field("id");var title=Field("title");var uri=Field("uri");var provenance=Field("provenance");var precision=Field("location_precision");
-                if(id.Length is 0 or >80||title.Length is 0 or >1000||provenance.Length>4000||!ids.Add(id)||
+                if(id.Length is 0 or >80||title.Length is 0 or >1000||provenance.Length>4000||precision.Length>256||id.Any(char.IsControl)||title.Any(char.IsControl)||precision.Any(char.IsControl)||!ids.Add(id)||
                     !System.Uri.TryCreate(uri,UriKind.Absolute,out var u)||u.Host!="pleiades.stoa.org"||u.Scheme is not ("http" or "https")||!u.IsDefaultPort||u.UserInfo.Length!=0||u.Query.Length!=0||u.Fragment.Length!=0||u.AbsolutePath!="/places/"+id)
                     throw new InvalidDataException("Invalid place identity.");
                 double? Coordinate(string k,double limit)
@@ -82,11 +89,14 @@ public sealed class AtlasCatalog
         if(limit is <1 or >500)throw new ArgumentOutOfRangeException(nameof(limit));
         if(offset<0)throw new ArgumentOutOfRangeException(nameof(offset));
         if(year==0)throw new ArgumentException("No historical year zero.");
+        ArgumentNullException.ThrowIfNull(query);
+        if(query.Length>2048)throw new ArgumentException("Atlas query exceeds limit.",nameof(query));
         query=query.Trim();var folded=TextNorm.Fold(query);bool sourceQuery=query.StartsWith("https://",StringComparison.Ordinal);
         var rows=new List<Place>(limit);int total=0;
-        foreach(var p in Places)
+        for(int i=0;i<Places.Count;i++)
         {
-            if(!(query.Length==0||p.Id==query||p.Uri==query||sourceQuery&&SourceUri(p)?.AbsoluteUri==query||folded.Length>0&&TextNorm.Fold(p.Title).Contains(folded,StringComparison.Ordinal))||
+            var p=Places[i];
+            if(!(query.Length==0||p.Id==query||p.Uri==query||sourceQuery&&SourceUri(p)?.AbsoluteUri==query||folded.Length>0&&foldedTitles[i].Contains(folded,StringComparison.Ordinal))||
                 (year.HasValue&&!(p.After.HasValue&&p.Before.HasValue&&p.After<=year&&p.Before>=year)))continue;
             if(total++>=offset&&rows.Count<limit)rows.Add(p);
         }
