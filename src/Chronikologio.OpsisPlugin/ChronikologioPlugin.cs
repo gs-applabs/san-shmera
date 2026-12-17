@@ -75,6 +75,7 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
                 {
                     if (!_started || _paused || !ReferenceEquals(_service, service)) return;
                     PluginFeeds.Register(new PluginFeed(FeedKey, "Σαν σήμερα", "On this day", BuildFeed));
+                    if (service.Current is { } snapshot) TryPublishRich(snapshot);
                 }
                 try { FeedExchange.TryWrite(service.Store); }
                 catch (ObjectDisposedException) { /* Stop raced with feed publication. */ }
@@ -174,6 +175,28 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
                 if (ReferenceEquals(_service, service)) service.UseStore(store);
         };
         return panel;
+    }
+
+    // The pinned contract contains the optional rich API. Keep calls behind a
+    // non-inlined boundary so older physical host binaries can still use text.
+    private static void TryPublishRich(DailySnapshot snapshot)
+    {
+        try { PublishRich(snapshot); }
+        catch (MissingMethodException) { }
+        catch (TypeLoadException) { }
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static void PublishRich(DailySnapshot snapshot)
+    {
+        var lines = Array.AsReadOnly(RichDayProjection.Project(snapshot).Select(line => new PluginRichFeedItem(
+            line.EntryId, line.Text, Url: null, Kind: line.Kind, Summary: line.Text,
+            ImageId: null, CountryCode: line.CountryCode, LanguageCode: line.LanguageCode,
+            HistoricalYear: line.HistoricalYear, DetailId: null, Priority: line.Priority)).ToArray());
+        PluginFeeds.RegisterRich(new PluginRichFeed(FeedKey, "Σαν σήμερα", "On this day", () => lines));
+        foreach (var line in lines.Take(60))
+            SuiteEventHub.Publish(new SuiteEvent(SuiteEventKind.Calendar, "chronikologio",
+                line.EntryId, line.Text, snapshot.GeneratedAt, null, line.Summary, null, line.HistoricalYear));
     }
 
     // Called by the bars on the UI thread: only reads the ready snapshot (empty for the first moments after Start).
