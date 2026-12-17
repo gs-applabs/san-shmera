@@ -20,6 +20,9 @@ internal static class HistoricalEventIdentity
     private sealed record Alias(int Month,int Day,int Year,string Region,string A,string B);
     private static readonly Alias[] Aliases=
     {
+        new(3,28,1979,"ΗΠΑ","Ατύχημα στο Τρι Μάιλ Άιλαντ","Το ατύχημα στο Three Mile Island"),
+        new(7,20,1974,"Κύπρος","Η τουρκική εισβολή στην Κύπρο","Τουρκική εισβολή στην Κύπρο"),
+        new(11,19,1958,"Κύπρος","Σκοτώνεται ο Κυριάκος Μάτσης","Θάνατος του Κυριάκου Ματσή στην Κερύνεια"),
         new(4,9,1865,"ΗΠΑ","Παράδοση του Λι στο Άπομοτοξ","Τέλος του Αμερικανικού Εμφυλίου"),
         new(4,19,1775,"ΗΠΑ","Οι πρώτες μάχες του Αμερικανικού Επαναστατικού Πολέμου","Οι μάχες του Λέξινγκτον και του Κόνκορντ"),
         new(5,1,1931,"ΗΠΑ","Εγκαινιάζεται το Empire State Building","Εγκαινιάζεται το Εμπάιρ Στέιτ Μπίλντινγκ"),
@@ -35,8 +38,24 @@ internal static class HistoricalEventIdentity
         new(12,17,1989,"ΗΠΑ","Ξεκινά η σειρά «Οι Σίμψονς»","Πρεμιέρα των Σίμψονς")
     };
     private static bool ReviewedAlias(int month,int day,HistoricalEvent a,string first,string second)
-        =>Aliases.Any(x=>x.Month==month&&x.Day==day&&x.Year==a.Year&&Normal(x.Region)==Normal(a.Region)&&
-            ((Normal(x.A)==first&&Normal(x.B)==second)||(Normal(x.A)==second&&Normal(x.B)==first)));
+    {
+        // Only explicit editorial aliases can form a transitive equivalence.
+        // Never allow fuzzy similarity to bridge two unrelated records.
+        var connected=new HashSet<string>(StringComparer.Ordinal){first};
+        var scoped=Aliases.Where(x=>x.Month==month&&x.Day==day&&x.Year==a.Year&&Normal(x.Region)==Normal(a.Region)).ToArray();
+        bool changed;
+        do
+        {
+            changed=false;
+            foreach(var x in scoped)
+            {
+                string left=Normal(x.A),right=Normal(x.B);
+                if(connected.Contains(left))changed|=connected.Add(right);
+                if(connected.Contains(right))changed|=connected.Add(left);
+            }
+        }while(changed);
+        return connected.Contains(second);
+    }
 
     private static HashSet<string> Significant(string text)=>Tokens(text)
         .Where(w=>w.Length>=4&&!Stop.Contains(w)).ToHashSet(StringComparer.Ordinal);
