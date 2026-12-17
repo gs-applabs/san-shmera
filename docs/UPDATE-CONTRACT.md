@@ -1,0 +1,3 @@
+# R4.1 standalone update contract
+
+The existing checker serves the automatic and settings update flows; OPSIS owns hosted plugin updates. Legacy and Heritage installers retain separate asset identities and exact release URLs. Reject duplicate assets, invalid sizes and hashes, and conflicting channels. Cancellation propagates distinctly from network failure; each download owns its unique staging directory. Verify both streamed and persisted bytes before promotion and recheck while holding the final file open through process start. Report success only when the process was returned. Notes open only trusted release pages. No release or installer publication is authorized by this source reconciliation. Windows CI and runtime acceptance are pending.
