@@ -283,9 +283,13 @@ public sealed class DayStore
             var events = slot.E;
             for (var i = 0; i < events.Count; i++)
             {
+                var members=new List<HistoricalEvent>{events[i]};
                 for (var j = events.Count - 1; j > i; j--)
                 {
-                    if (!HistoricalEventIdentity.Same(month, day, events[i], events[j])) continue;
+                    // Complete-link admission: changing the representative cannot
+                    // turn a weak chain of similarities into one historical event.
+                    if (!members.All(e=>HistoricalEventIdentity.Same(month,day,e,events[j]))) continue;
+                    members.Add(events[j]);
                     var first=events[i];var second=events[j];
                     var merged=HistoricalEventIdentity.Merge(first,second);
                     if(merged.Id is string kept)
@@ -370,7 +374,22 @@ public sealed class DayStore
         var events = v.Events.Select(e =>
         {
             var title = T("event", e.Year, e.Title, out var text);
-            // the analysis is Greek text: in English it is shown only where the English one exists
+            // If the retained record has no translation, try the existing
+            // translation of an explicitly consolidated alternate title.
+            // Keep each alternate title and summary together, not a hybrid.
+            if(title==e.Title&&text.Length==0&&e.Id is string id)
+            {
+                foreach(string alias in EventTitleAliases(id).Where(x=>x!=e.Title).OrderBy(x=>x,StringComparer.Ordinal))
+                {
+                    var candidate=T("event",e.Year,alias,out var candidateText);
+                    if(candidate==alias&&candidateText.Length==0)continue;
+                    title=candidate==alias?e.Title:candidate;
+                    text=candidateText;
+                    break;
+                }
+            }
+            // Analysis stays attached to the retained record, not another
+            // record's text or verification.
             var analysis = _enAnalysis.TryGetValue(EntryIds.Key("event", v.Month, v.Day, e.Year, e.Title), out var a) ? a : (e.Details is not null && ContainsGreek(e.Details) ? null : e.Details);
             return e with { Title = title, Summary = text.Length > 0 ? text : e.Summary, Details = analysis };
         }).ToList();

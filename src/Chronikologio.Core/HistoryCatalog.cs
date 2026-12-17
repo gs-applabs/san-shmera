@@ -11,6 +11,7 @@ public sealed class HistoryCatalog
     private sealed record Indexed(Entry Value,string SearchText);
     private readonly Indexed[] _entries;
     private readonly Dictionary<string,string> _eventIdAliases;
+    private readonly Dictionary<string,Entry> _byId;
     public HistoryCatalog(DayStore store,string language)
     {
         _eventIdAliases=new Dictionary<string,string>(store.EventIdAliases,StringComparer.Ordinal);
@@ -33,13 +34,14 @@ public sealed class HistoryCatalog
             .OrderBy(x=>x.Year??int.MaxValue).ThenBy(x=>x.Month).ThenBy(x=>x.Day).ThenBy(x=>x.Title,StringComparer.OrdinalIgnoreCase)
             .Select(x=>new Indexed(x,TextNorm.Fold(x.Title+" "+x.Summary+" "+x.Region+
                 (x.Kind=="event"?" "+string.Join(" ",store.EventTitleAliases(x.Key)):"")))).ToArray();
+        _byId=_entries.ToDictionary(x=>x.Value.Key,x=>x.Value,StringComparer.Ordinal);
     }
     public IReadOnlyList<string> Regions => _entries.Select(x=>x.Value.Region).Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.CurrentCultureIgnoreCase).ToArray();
     private string ResolveAlias(string id)
     {
         string current=id;
         // Exact existing IDs win; bounded traversal also protects corrupt cycles.
-        if(_entries.Any(x=>x.Value.Key==id))return id;
+        if(_byId.ContainsKey(id))return id;
         for(int i=0;i<_eventIdAliases.Count;i++)
         {
             if(!_eventIdAliases.TryGetValue(current,out var next)||next==current)return current;
@@ -50,7 +52,7 @@ public sealed class HistoryCatalog
     public Entry? FindById(string id)
     {
         string resolved=ResolveAlias(id);
-        return _entries.FirstOrDefault(x=>x.Value.Key==resolved)?.Value;
+        return _byId.TryGetValue(resolved,out var entry)?entry:null;
     }
     public sealed record Page(int Total,IReadOnlyList<Entry> Entries);
 
