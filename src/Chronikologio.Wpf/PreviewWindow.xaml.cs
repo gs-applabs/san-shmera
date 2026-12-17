@@ -404,7 +404,7 @@ public partial class PreviewWindow : Window,IDisposable
         using var once=new FeedPublication(FeedFolder);return once.Publish(_store);
     }
     private void OpenFeed(object sender,RoutedEventArgs e)=>ShowWorkspace(new FeedWorkspace(_store,PublishFeed));
-    private void OpenDayText(object sender,RoutedEventArgs e)=>ShowWorkspace(new DayTextWorkspace(_model.DateTitle,_model.Fasting,_model.AllRecords,_settings.ReadingFontSize));
+    private void OpenDayText(object sender,RoutedEventArgs e)=>ShowWorkspace(new DayTextWorkspace(_model.DateTitle,_model.Fasting,_model.AllRecords,_settings.ReadingFontSize,CurrentDate));
     private void CopyRecord(object sender,RoutedEventArgs e)
     {
         if(_model.Selected is not { } record)return;
