@@ -66,6 +66,7 @@ public static class Loc
             ["hero.read"] = "Διάβασε τον βίο και τις πηγές →",
             ["hero.others"] = "Και {0} ακόμη: {1}",
             ["menu.settings"] = "Ρυθμίσεις",
+            ["upd.cancel"] = "Ακύρωση",
             ["upd.menu.check"] = "Έλεγχος για ενημερώσεις…",
             ["upd.menu.auto"] = "Αυτόματος έλεγχος ενημερώσεων",
             ["upd.title"] = "Ενημέρωση Χρονικολόγιου",

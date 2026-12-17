@@ -15,6 +15,17 @@ public sealed class UpdateTests : IDisposable
     public UpdateTests() => Directory.CreateDirectory(_dir);
     public void Dispose() { try { Directory.Delete(_dir, true); } catch (IOException) { } }
 
+    [Fact]
+    public async Task PreCancelledDownloadDoesNotRequestOrLeaveInstaller()
+    {
+        var fake = new Fake();
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new UpdateInstaller(new HttpClient(fake)).DownloadVerifiedAsync(Info(), _dir, ct: cancellation.Token));
+        Assert.Equal(0, fake.Calls);
+        Assert.Empty(Directory.GetFileSystemEntries(_dir));
+    }
+
     private static string Release(string tag, bool draft = false, bool prerelease = false, string installerUrl = "", string hashUrl = "")
     {
         var baseUrl = $"https://github.com/{UpdateChecker.Repository}/releases/download/{tag}";

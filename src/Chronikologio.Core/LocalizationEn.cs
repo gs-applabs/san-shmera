@@ -35,6 +35,7 @@ internal static class LocalizationEn
         ["hero.read"] = "Read the life and the sources →",
         ["hero.others"] = "And {0} more: {1}",
         ["menu.settings"] = "Settings",
+        ["upd.cancel"] = "Cancel",
         ["upd.menu.check"] = "Check for updates…",
         ["upd.menu.auto"] = "Check for updates automatically",
         ["upd.title"] = "Chronikologio update",
