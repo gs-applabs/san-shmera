@@ -69,6 +69,12 @@ internal static class HistoricalEventIdentity
         // Two common words alone are insufficient to erase distinct events.
         // Require strong overlap in both title and description, with a known year.
         if(a.Year is null)return false;
+        // Small ordinals/numbers are intentionally omitted by Significant(), but
+        // they may distinguish events with otherwise identical wording (e.g.
+        // two separate numbered flights). Only a reviewed alias may bypass this.
+        var an=Tokens(a.Title).Where(w=>w.Any(char.IsDigit));
+        var bn=Tokens(b.Title).Where(w=>w.Any(char.IsDigit));
+        if(!an.SequenceEqual(bn,StringComparer.Ordinal))return false;
         var at=Significant(a.Title);var bt=Significant(b.Title);
         int shared=at.Count(bt.Contains);
         if(shared<3||shared*5<Math.Max(at.Count,bt.Count)*4)return false;
