@@ -129,10 +129,10 @@ public sealed class DayStore
         store.ApplyLives();
         store.ApplyAnalysis();
         store.ApplyBios();
-        store.RemoveRepeatedEvents();
         store.ApplyIds(source);
         store.ApplyChecks();
         store.ApplyEventImages();
+        store.RemoveRepeatedEvents();
         store.ApplySaintImages();
         store.ApplyPersonImages();
         store.ReleaseLoadBuffers();
@@ -266,28 +266,23 @@ public sealed class DayStore
     }
 
     /// <summary>
-    /// The same event can come from two files (an older list and a newer one). Within a day, an event of the same year whose title says the same thing
-    /// as an earlier one (the same title, or two long words in common) is dropped; the one with the longer text stays.
+    /// Consolidate same-day event records before publication. A spelling alias
+    /// alone is not identity: date, year and region still have to match.
     /// </summary>
     private void RemoveRepeatedEvents()
     {
-        static HashSet<string> Words(string title) =>
-            TextNorm.Fold(title).Split(new[] { ' ', '.', ',', '«', '»', '"', '·', ':', '-', '–' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(w => w.Length >= 5).ToHashSet();
-
-        foreach (var slot in _days.Values)
+        foreach (var ((month, day), slot) in _days)
         {
             var events = slot.E;
-            for (var i = events.Count - 1; i >= 0; i--)
-                for (var j = 0; j < i; j++)
+            for (var i = 0; i < events.Count; i++)
+            {
+                for (var j = events.Count - 1; j > i; j--)
                 {
-                    if (events[i].Year != events[j].Year || events[i].Region != events[j].Region) continue;
-                    var same = TextNorm.Fold(events[i].Title) == TextNorm.Fold(events[j].Title) || Words(events[i].Title).Intersect(Words(events[j].Title)).Count() >= 2;
-                    if (!same) continue;
-                    if (events[i].Summary.Length > events[j].Summary.Length) events[j] = events[i];
-                    events.RemoveAt(i);
-                    break;
+                    if (!HistoricalEventIdentity.Same(month, day, events[i], events[j])) continue;
+                    events[i] = HistoricalEventIdentity.Merge(events[i], events[j]);
+                    events.RemoveAt(j);
                 }
+            }
         }
     }
 
