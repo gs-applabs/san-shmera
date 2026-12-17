@@ -30,6 +30,10 @@ internal sealed class AtlasWorkspace:UserControl
         new(new AtlasCatalog.Place("literary-15","Jules Verne — Νάντη","https://www.mopop.org/sffhof/jules-verne","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",47.22,-1.55,null,null),"Jules Verne","Νάντη",["Jules Verne","Verne, Jules","Ιούλιος Βερν","Ιούλιος Βερνέ","Ιούλιος Βέρνη","Ιούλιος Βέρν"]),
         new(new AtlasCatalog.Place("literary-16","Alexandre Dumas — Βιλέ-Κοτερέ","https://jacksonbibliography.library.utoronto.ca/author/details/dumas-alexander/4387","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",49.25,3.09,null,null),"Alexandre Dumas","Βιλέ-Κοτερέ",["Alexandre Dumas","Alexandre Dumas père","Dumas, Alexandre","Alexandre Davy de la Pailleterie","Αλέξανδρος Δουμάς","Αλέξανδρος Δουμάς (πατήρ)","Αλέξανδρος Δουμάς (πατέρας)"])
     ];
+    // Keep ancient and literary catalogue queries separate; switching layers
+    // must not discard the user's search or silently apply an ancient date.
+    private string _ancientQuery="",_ancientYear="",_literaryQuery="";
+    private bool _lastLiteraryMode;
     private readonly ComboBox _layer=new(){MinWidth=180};
     private bool LiteraryMode=>_layer.SelectedIndex==1;
     private LiteraryRow? SelectedLiterary=>_list.SelectedItem is AtlasCatalog.Place p?LiteraryRows.FirstOrDefault(r=>r.Point.Id==p.Id):null;
@@ -75,7 +79,15 @@ internal sealed class AtlasWorkspace:UserControl
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         _year.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         _status.Text=T("Δεν έχει φορτωθεί κατάλογος τόπων. Ανοίξτε αρχείο CSV.","No places catalogue loaded. Open a CSV file.");
-        _layer.SelectionChanged+=(_,_)=>{_query.Text="";_year.Text="";_map.Reset();Refresh();};
+        _layer.SelectionChanged+=(_,_)=>{
+            if(_lastLiteraryMode)_literaryQuery=_query.Text;
+            else{_ancientQuery=_query.Text;_ancientYear=_year.Text;}
+            _lastLiteraryMode=LiteraryMode;
+            _query.Text=LiteraryMode?_literaryQuery:_ancientQuery;
+            _year.Text=LiteraryMode?"":_ancientYear;
+            _query.ToolTip=LiteraryMode?T("Συγγραφέας, τόπος γέννησης, ακριβές ID ή διεύθυνση πηγής.","Author, birthplace, exact ID or source URL."):T("Όνομα χωρίς τόνους, ακριβές ID ή πλήρης διεύθυνση Pleiades.","Accent-insensitive name, exact ID or full Pleiades URL.");
+            _map.Reset();Refresh();
+        };
         if(root is not null)LoadPack(root);
     }
     internal void LoadPack(string root)
@@ -146,7 +158,9 @@ internal sealed class AtlasWorkspace:UserControl
         if(LiteraryMode)
         {
             var words=TextNorm.Fold(_activeQuery).Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries);
-            var matched=LiteraryRows.Where(r=>words.All(q=>TextNorm.Fold(r.Author+" "+r.Birthplace+" "+string.Join(" ",r.Aliases)).Contains(q,StringComparison.Ordinal))).ToArray();
+            var matched=LiteraryRows.Where(r=>r.Point.Id.Equals(_activeQuery,StringComparison.OrdinalIgnoreCase)||
+                r.Point.Uri.Equals(_activeQuery,StringComparison.Ordinal)||
+                words.All(q=>TextNorm.Fold(r.Author+" "+r.Birthplace+" "+string.Join(" ",r.Aliases)).Contains(q,StringComparison.Ordinal))).ToArray();
             var points=matched.Skip(_pager.Offset).Take(100).Select(r=>r.Point).ToArray();
             _map.SetPlaces(points);_list.ItemsSource=points;_list.SelectedIndex=points.Length==0?-1:0;Detail();_pager.Update(matched.Length,points.Length);
             _source.Text=T("Μεταφορά από Παγκόσμια Λογοτεχνία · βιβλιογραφικές παραπομπές, όχι Pleiades. Εκκρεμεί ανεξάρτητος έλεγχος πηγών.","Transferred from World Literature · bibliographic references, not Pleiades. Independent source review pending.");
@@ -161,7 +175,7 @@ internal sealed class AtlasWorkspace:UserControl
     private void OpenEvidence(){if(LiteraryMode){if(SelectedLiterary is { } row&&LiterarySource(row) is Uri literaryUri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("literary-atlas",row.Author+" · "+row.Birthplace,literaryUri.AbsoluteUri)});return;}if(_list.SelectedItem is AtlasCatalog.Place p&&AtlasCatalog.SourceUri(p) is Uri uri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("atlas",p.Title+" · "+_attribution,uri.AbsoluteUri)});}
     private void Detail()
     {
-        if(LiteraryMode){var row=SelectedLiterary;_history.IsEnabled=_searchHistory is not null&&row is not null;_evidence.IsEnabled=LiterarySource(row) is not null;_map.Select(row?.Point);_detail.Text=row is null?"":$"{row.Author}\n{T("Τόπος γέννησης","Birthplace")}: {row.Birthplace}\nWGS84: {row.Point.Latitude}, {row.Point.Longitude}\n{T("Ενδεικτικές σύγχρονες συντεταγμένες πόλης, όχι ακριβής θέση γέννησης.","Approximate modern city coordinates, not the exact birthplace.")}\n{row.Point.Uri}";return;}
+        if(LiteraryMode){var row=SelectedLiterary;_history.IsEnabled=_searchHistory is not null&&row is not null;_evidence.IsEnabled=LiterarySource(row) is not null;_map.Select(row?.Point);_detail.Text=row is null?"":$"{row.Author}\n{T("Τόπος γέννησης","Birthplace")}: {row.Birthplace}\nWGS84: {row.Point.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {row.Point.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{T("Ενδεικτικές σύγχρονες συντεταγμένες πόλης, όχι ακριβής θέση γέννησης.","Approximate modern city coordinates, not the exact birthplace.")}\n{row.Point.Uri}";return;}
         _history.IsEnabled=_searchHistory is not null&&_list.SelectedItem is AtlasCatalog.Place place&&!string.IsNullOrWhiteSpace(place.Title);
         _evidence.IsEnabled=_list.SelectedItem is AtlasCatalog.Place selected&&AtlasCatalog.SourceUri(selected) is not null;
         _map.Select(_list.SelectedItem as AtlasCatalog.Place);
