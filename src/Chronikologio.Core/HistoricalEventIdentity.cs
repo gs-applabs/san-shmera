@@ -1,4 +1,3 @@
-using System.Text;
 using System.Text.RegularExpressions;
 
 namespace Chronikologio.Core;
@@ -16,15 +15,28 @@ internal static class HistoricalEventIdentity
 
     private static string Normal(string text) => string.Join(" ",Tokens(text));
 
-    // Reviewed equivalence for the two actual source records, not a global
-    // rewriting of Greek text. A different Simpsons event remains independent.
-    private static bool SimpsonsPremiere(int month,int day,HistoricalEvent e)
+    // Reviewed title pairs from the actual monthly source lists. Scope each
+    // equivalence to its recorded date/year/region; other events stay separate.
+    private sealed record Alias(int Month,int Day,int Year,string Region,string A,string B);
+    private static readonly Alias[] Aliases=
     {
-        if(month!=12||day!=17||e.Year!=1989||TextNorm.Fold(e.Region)!="ηπα")return false;
-        string title=Normal(e.Title);
-        return title is "ξεκινα η σειρα οι σιμπσονσ" or "πρεμιερα των σιμψονσ"
-            or "πρεμιερα των σιμπσονσ" or "ξεκινα η σειρα οι σιμψονσ";
-    }
+        new(4,9,1865,"ΗΠΑ","Παράδοση του Λι στο Άπομοτοξ","Τέλος του Αμερικανικού Εμφυλίου"),
+        new(4,19,1775,"ΗΠΑ","Οι πρώτες μάχες του Αμερικανικού Επαναστατικού Πολέμου","Οι μάχες του Λέξινγκτον και του Κόνκορντ"),
+        new(5,1,1931,"ΗΠΑ","Εγκαινιάζεται το Empire State Building","Εγκαινιάζεται το Εμπάιρ Στέιτ Μπίλντινγκ"),
+        new(5,30,1431,"Γαλλία","Εκτελείται η Ιωάννα της Λορραίνης","Καίγεται η Ιωάννα της Λωραίνης"),
+        new(8,4,1936,"Ελλάδα","Η δικτατορία του Μεταξά","Αρχίζει το καθεστώς της 4ης Αυγούστου"),
+        new(8,10,1519,"Ισπανία","Ο Μαγγελάνος αναχωρεί για τον γύρο του κόσμου","Ο Μαγγελάνος ξεκινά το ταξίδι του"),
+        new(9,6,1522,"Ισπανία","Επιστρέφει το πλοίο «Βικτόρια» του Μαγγελάνου","Ολοκληρώνεται ο πρώτος περίπλους της Γης"),
+        new(9,22,1862,"ΗΠΑ","Ο Λίνκολν ανακοινώνει την Προκήρυξη της Χειραφέτησης","Η προκαταρκτική Διακήρυξη της Χειραφέτησης"),
+        new(10,24,1945,"ΗΠΑ","Ο Οργανισμός Ηνωμένων Εθνών τίθεται σε ισχύ","Ιδρύονται τα Ηνωμένα Έθνη"),
+        new(12,16,1944,"Βέλγιο","Αρχίζει η Μάχη των Αρδεννών","Ξεκινά η Μάχη του Μπαλτζ"),
+        new(12,17,1989,"ΗΠΑ","Ξεκινά η σειρά «Οι Σίμπσονς»","Πρεμιέρα των Σίμψονς"),
+        new(12,17,1989,"ΗΠΑ","Ξεκινά η σειρά «Οι Σίμπσονς»","Πρεμιέρα των Σίμπσονς"),
+        new(12,17,1989,"ΗΠΑ","Ξεκινά η σειρά «Οι Σίμψονς»","Πρεμιέρα των Σίμψονς")
+    };
+    private static bool ReviewedAlias(int month,int day,HistoricalEvent a,string first,string second)
+        =>Aliases.Any(x=>x.Month==month&&x.Day==day&&x.Year==a.Year&&Normal(x.Region)==Normal(a.Region)&&
+            ((Normal(x.A)==first&&Normal(x.B)==second)||(Normal(x.A)==second&&Normal(x.B)==first)));
 
     private static HashSet<string> Significant(string text)=>Tokens(text)
         .Where(w=>w.Length>=4&&!Stop.Contains(w)).ToHashSet(StringComparer.Ordinal);
@@ -34,7 +46,7 @@ internal static class HistoricalEventIdentity
         if(a.Year!=b.Year||Normal(a.Region)!=Normal(b.Region))return false;
         string first=Normal(a.Title),second=Normal(b.Title);
         if(first.Length==0||second.Length==0)return false;
-        if(first==second||SimpsonsPremiere(month,day,a)&&SimpsonsPremiere(month,day,b))return true;
+        if(first==second||ReviewedAlias(month,day,a,first,second))return true;
         // Two common words alone are insufficient to erase distinct events.
         // Require strong overlap in both title and description, with a known year.
         if(a.Year is null)return false;

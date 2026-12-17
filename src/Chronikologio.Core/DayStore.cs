@@ -9,6 +9,13 @@ public sealed class DayStore
 
     private readonly Dictionary<(int Month, int Day), (List<Commemoration> C, List<HistoricalEvent> E)> _days = new();
 
+    // Preserve navigation and alternate-title search for a merged record.
+    private readonly Dictionary<string,string> _eventIdAliases=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,HashSet<string>> _eventTitleAliases=new(StringComparer.Ordinal);
+    internal IReadOnlyDictionary<string,string> EventIdAliases=>_eventIdAliases;
+    internal IEnumerable<string> EventTitleAliases(string id)
+        =>_eventTitleAliases.TryGetValue(id,out var titles)?titles:Array.Empty<string>();
+
     public IReadOnlyList<string> Errors { get; private set; } = Array.Empty<string>();
 
     public string DataRoot { get; private set; } = "";
@@ -279,7 +286,21 @@ public sealed class DayStore
                 for (var j = events.Count - 1; j > i; j--)
                 {
                     if (!HistoricalEventIdentity.Same(month, day, events[i], events[j])) continue;
-                    events[i] = HistoricalEventIdentity.Merge(events[i], events[j]);
+                    var first=events[i];var second=events[j];
+                    var merged=HistoricalEventIdentity.Merge(first,second);
+                    if(merged.Id is string kept)
+                    {
+                        if(!_eventTitleAliases.TryGetValue(kept,out var titles))
+                            _eventTitleAliases[kept]=titles=new HashSet<string>(StringComparer.Ordinal);
+                        foreach(var entry in new[]{first,second})
+                        {
+                            titles.Add(entry.Title);
+                            if(entry.Id is not string old||old==kept)continue;
+                            _eventIdAliases[old]=kept;
+                            if(_eventTitleAliases.Remove(old,out var earlier))titles.UnionWith(earlier);
+                        }
+                    }
+                    events[i]=merged;
                     events.RemoveAt(j);
                 }
             }
