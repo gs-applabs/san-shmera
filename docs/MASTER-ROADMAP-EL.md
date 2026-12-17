@@ -1,5 +1,10 @@
 # ΧΡΟΝΙΚΟΛΟΓΙΟ — Ενιαίο roadmap και handoff
 
+## R4.1 branch reconciliation — 17/12/2026
+
+- Unified draft PR #42: source reconciliation of historical evidence, lossless WebP, standalone updater, optional rich Crawler bridge, WinForms lifecycle and genealogy/WPF dependency histories. No public release or main merge. The current 2.0.0 product and plugin ABI 1.0.0.0 are retained; WinForms shared UI is pinned to 0.7.0.0 SHA-256, while WPF uses the existing certified 0.6.1 binary and explicit CI-only 0.7.0 admission pending promotion. Vendored WPF reference source is reconciled with resource-dictionary replacement and toggle alignment; no binary has been rebuilt or replaced in this pass. Existing smoke checks exercise these behaviors. Historical installer and QA artifacts remain on their original branches; their earlier results are not certification of the unified tree. Rights restrictions and physical acceptance remain separate release gates.
+
+
 
 ## Ενεργό handoff — FINAL GIGA 2 (02/12/2026)
 
