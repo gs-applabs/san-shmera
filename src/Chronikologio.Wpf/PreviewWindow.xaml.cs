@@ -598,6 +598,8 @@ public partial class PreviewWindow : Window,IDisposable
     private CalendarWorkspace ShowCalendar()=>OpenWorkspace(()=>new CalendarWorkspace(CurrentDate,_store.Region));
     private AstronomyWorkspace ShowAstronomy()=>OpenWorkspace(()=>new AstronomyWorkspace(CurrentDate,_settings.AstronomySite=="auto"?(_store.Region=="cy"?"nicosia":"athens"):_settings.AstronomySite,
             site=>{_settings.AstronomySite=site;RefreshAstronomyPicker();SaveSettings();}));
+    private void OpenHistoricalLexicon(object sender,RoutedEventArgs e)=>HistoricalReferenceDialogs.ShowLexicon(this);
+    private void OpenHistoricalManuscripts(object sender,RoutedEventArgs e)=>HistoricalReferenceDialogs.ShowManuscripts(this);
     private HistoryWorkspace ShowHistory()=>OpenWorkspace(()=>new HistoryWorkspace(_store,term=>ShowAtlas().SearchForTerm(term),Path.Combine(Path.GetDirectoryName(Path.GetFullPath(_store.DataRoot).TrimEnd(Path.DirectorySeparatorChar,Path.AltDirectorySeparatorChar))??_store.DataRoot,"source-evidence","giga2-46505903627","authority-candidates.json")));
     private void NavigateDate(DateOnly d){_model.SetDate(d);_model.SelectSection.Execute("all");_model.Filter="";ShowDay();}
     private CalendarBrowser ShowCalendarBrowser()=>OpenWorkspace(()=>new CalendarBrowser(_store,CurrentDate,NavigateDate));

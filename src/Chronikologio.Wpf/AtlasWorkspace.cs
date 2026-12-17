@@ -10,6 +10,34 @@ namespace Chronikologio.Wpf;
 internal sealed class AtlasWorkspace:UserControl
 {
     private AtlasCatalog? _catalog;
+    // Distinct built-in modern reference layer; never admitted as a Pleiades record.
+    private sealed record LiteraryRow(AtlasCatalog.Place Point,string Author,string Birthplace,string[] Aliases);
+    private static readonly LiteraryRow[] LiteraryRows=[
+        new(new AtlasCatalog.Place("literary-1","Victor Hugo — Μπεζανσόν","https://maisonvictorhugo.besancon.fr/en/maison-victor-hugo-2/","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",47.24,6.02,null,null),"Victor Hugo","Μπεζανσόν",["Victor Hugo","Ουγκώ","Βίκτωρ Ουγκώ","Βικτόρ Ουγκώ","Βίκτορ Ουγκώ","Hugo, Victor"]),
+        new(new AtlasCatalog.Place("literary-2","Honoré de Balzac — Τουρ","https://www.maisondebalzac.paris.fr/vocabulaire/furne/biographie.htm","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",47.39,.69,null,null),"Honoré de Balzac","Τουρ",["Honoré de Balzac","Balzac, Honoré de","Ονορέ ντε Μπαλζάκ","Ονορέ Μπαλζάκ","Μπαλζάκ"]),
+        new(new AtlasCatalog.Place("literary-3","Émile Zola — Παρίσι","https://www.emilezolasocietylondon.org.uk/about-zola/biography.html","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",48.86,2.35,null,null),"Émile Zola","Παρίσι",["Émile Zola","Zola, Émile","Εμίλ Ζολά","Αιμίλιος Ζολά","Ζολά"]),
+        new(new AtlasCatalog.Place("literary-4","William Wordsworth — Κόκερμαουθ","https://www.poetryfoundation.org/poets/william-wordsworth","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",54.66,-3.36,null,null),"William Wordsworth","Κόκερμαουθ",["William Wordsworth","Γουίλιαμ Γουόρντσγουορθ","Wordsworth, William"]),
+        new(new AtlasCatalog.Place("literary-5","Lord Byron — Λονδίνο","https://www.poetryfoundation.org/poets/lord-byron","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",51.51,-.13,null,null),"Lord Byron","Λονδίνο",["Lord Byron","George Gordon Byron","Λόρδος Βύρων","Λόρδος Μπάιρον","Βύρων"]),
+        new(new AtlasCatalog.Place("literary-6","John Keats — Λονδίνο","https://keatsfoundation.com/about-keats/","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",51.51,-.13,null,null),"John Keats","Λονδίνο",["John Keats","Keats, John","Τζον Κητς","Τζον Κιτς"]),
+        new(new AtlasCatalog.Place("literary-7","Percy Bysshe Shelley — Χόρσαμ (περιοχή)","https://poets.org/poet/percy-bysshe-shelley","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",51.06,-.33,null,null),"Percy Bysshe Shelley","Χόρσαμ (περιοχή)",["Percy Bysshe Shelley","Shelley, Percy Bysshe","Πέρσι Μπις Σέλεϊ"]),
+        new(new AtlasCatalog.Place("literary-8","Edgar Allan Poe — Βοστώνη","https://www.poetryfoundation.org/articles/69390/the-philosophy-of-composition","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",42.36,-71.06,null,null),"Edgar Allan Poe","Βοστώνη",["Edgar Allan Poe","Poe, Edgar Allan","Έντγκαρ Άλαν Πόε","Έντγκαρ Άλλαν Πόε","Εντγκαρ Αλαν Ποε"]),
+        new(new AtlasCatalog.Place("literary-9","Emily Dickinson — Άμχερστ","https://www.emilydickinsonmuseum.org/emily-dickinson/biography/emily-dickinson-her-childhood-and-youth-1830-1855/","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",42.37,-72.52,null,null),"Emily Dickinson","Άμχερστ",["Emily Dickinson","Dickinson, Emily","Έμιλι Ντίκινσον","Έμιλυ Ντίκινσον"]),
+        new(new AtlasCatalog.Place("literary-10","Franz Kafka — Πράγα","https://kafkamuseum.cz/en/timeline","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",50.08,14.44,null,null),"Franz Kafka","Πράγα",["Franz Kafka","Kafka, Franz","Φραντς Κάφκα","Φραντς Κάφκα"]),
+        new(new AtlasCatalog.Place("literary-11","Arthur Conan Doyle — Εδιμβούργο","https://www.english-heritage.org.uk/visit/blue-plaques/arthur-conan-doyle/","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",55.95,-3.19,null,null),"Arthur Conan Doyle","Εδιμβούργο",["Arthur Conan Doyle","Sir Arthur Conan Doyle","Doyle, Arthur Conan","Άρθουρ Κόναν Ντόιλ","Αρθούρος Κόναν Ντόιλ","Άρθουρ Κόναν Ντόυλ","Arthur Ignatius Conan Doyle"]),
+        new(new AtlasCatalog.Place("literary-12","Maurice Leblanc — Ρουέν","https://catalogue.bnf.fr/ark%3A/12148/cb11911878f","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",49.44,1.10,null,null),"Maurice Leblanc","Ρουέν",["Maurice Leblanc","Leblanc, Maurice","Μωρίς Λεμπλάν","Μορίς Λεμπλάν","Μωρίς Λεμπλάνκ"]),
+        new(new AtlasCatalog.Place("literary-13","G. K. Chesterton — Κένσινγκτον (Λονδίνο)","https://www.rlf.org.uk/estate/gilbert-keith-g-k-chesterton/","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",51.50,-.19,null,null),"G. K. Chesterton","Κένσινγκτον (Λονδίνο)",["G. K. Chesterton","G.K. Chesterton","Gilbert Keith Chesterton","Chesterton, G. K.","Γκίλμπερτ Κιθ Τσέστερτον","Γ. Κ. Τσέστερτον"]),
+        new(new AtlasCatalog.Place("literary-14","H. G. Wells — Μπρόμλεϊ","https://www.penguinrandomhouse.com/authors/2140115/h-g-wells/","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",51.40,.02,null,null),"H. G. Wells","Μπρόμλεϊ",["H. G. Wells","H.G. Wells","Herbert George Wells","Wells, H. G.","Χέρμπερτ Τζορτζ Γουέλς","Χ. Τζ. Γουέλς","Χ. Γ. Γουέλς"]),
+        new(new AtlasCatalog.Place("literary-15","Jules Verne — Νάντη","https://www.mopop.org/sffhof/jules-verne","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",47.22,-1.55,null,null),"Jules Verne","Νάντη",["Jules Verne","Verne, Jules","Ιούλιος Βερν","Ιούλιος Βερνέ","Ιούλιος Βέρνη","Ιούλιος Βέρν"]),
+        new(new AtlasCatalog.Place("literary-16","Alexandre Dumas — Βιλέ-Κοτερέ","https://jacksonbibliography.library.utoronto.ca/author/details/dumas-alexander/4387","PGK author birthplace; approximate modern city coordinates; source review pending","approximate",49.25,3.09,null,null),"Alexandre Dumas","Βιλέ-Κοτερέ",["Alexandre Dumas","Alexandre Dumas père","Dumas, Alexandre","Alexandre Davy de la Pailleterie","Αλέξανδρος Δουμάς","Αλέξανδρος Δουμάς (πατήρ)","Αλέξανδρος Δουμάς (πατέρας)"])
+    ];
+    // Keep ancient and literary catalogue queries separate; switching layers
+    // must not discard the user's search or silently apply an ancient date.
+    private string _ancientQuery="",_ancientYear="",_literaryQuery="";
+    private bool _lastLiteraryMode;
+    private readonly ComboBox _layer=new(){MinWidth=180};
+    private bool LiteraryMode=>_layer.SelectedIndex==1;
+    private LiteraryRow? SelectedLiterary=>_list.SelectedItem is AtlasCatalog.Place p?LiteraryRows.FirstOrDefault(r=>r.Point.Id==p.Id):null;
+    private static Uri? LiterarySource(LiteraryRow? row)=>row is not null&&Uri.TryCreate(row.Point.Uri,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&uri.IsDefaultPort&&uri.UserInfo.Length==0?uri:null;
     private string _attribution="";
     private bool _verifiedPack;
     private readonly CataloguePager _pager;
@@ -28,8 +56,10 @@ internal sealed class AtlasWorkspace:UserControl
         _history=Button(T("Αναζήτηση στην ιστορία","Search history"),SearchHistory);_history.IsEnabled=false;
         _history.ToolTip=T("Αναζήτηση του τίτλου του τόπου ως κείμενο, όχι τεκμηριωμένη ιστορική σύνδεση.","Search the place title as text, not a verified historical link.");
         _pager=new CataloguePager(RenderPage);_evidence=Button(T("Πηγή τόπου","Place source"),OpenEvidence);_evidence.IsEnabled=false;
-        var page=Page(T("Αρχαίος άτλας","Ancient atlas"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Αυτόματη φόρτωση διαθέσιμου πακέτου δεδομένων. Προαιρετική εισαγωγή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Loads the available data pack. Optional WGS84 import."),
-            Row(Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_history),_pager.View,_source,_status);
+        _layer.ItemsSource=new[]{T("Αρχαίοι τόποι","Ancient places"),T("Τόποι γέννησης συγγραφέων","Authors’ birthplaces")};_layer.SelectedIndex=0;
+        System.Windows.Automation.AutomationProperties.SetName(_layer,T("Θεματικό επίπεδο άτλαντα","Atlas layer"));
+        var page=Page(T("Ιστορικός και πολιτιστικός άτλας","Historical and cultural atlas"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Αυτόματη φόρτωση διαθέσιμου πακέτου δεδομένων. Προαιρετική εισαγωγή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Loads the available data pack. Optional WGS84 import."),
+            Row(_layer,Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_history),_pager.View,_source,_status);
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         System.Windows.Automation.AutomationProperties.SetName(_map,T("Χάρτης τόπων","Places map"));
@@ -49,6 +79,15 @@ internal sealed class AtlasWorkspace:UserControl
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         _year.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         _status.Text=T("Δεν έχει φορτωθεί κατάλογος τόπων. Ανοίξτε αρχείο CSV.","No places catalogue loaded. Open a CSV file.");
+        _layer.SelectionChanged+=(_,_)=>{
+            if(_lastLiteraryMode)_literaryQuery=_query.Text;
+            else{_ancientQuery=_query.Text;_ancientYear=_year.Text;}
+            _lastLiteraryMode=LiteraryMode;
+            _query.Text=LiteraryMode?_literaryQuery:_ancientQuery;
+            _year.Text=LiteraryMode?"":_ancientYear;
+            _query.ToolTip=LiteraryMode?T("Συγγραφέας, τόπος γέννησης, ακριβές ID ή διεύθυνση πηγής.","Author, birthplace, exact ID or source URL."):T("Όνομα χωρίς τόνους, ακριβές ID ή πλήρης διεύθυνση Pleiades.","Accent-insensitive name, exact ID or full Pleiades URL.");
+            _map.Reset();Refresh();
+        };
         if(root is not null)LoadPack(root);
     }
     internal void LoadPack(string root)
@@ -89,7 +128,7 @@ internal sealed class AtlasWorkspace:UserControl
     internal void SearchForTerm(string term)
     {
         _query.Text=term.Trim();_year.Text="";
-        if(_catalog is null)
+        if(_catalog is null&&!LiteraryMode)
         {
             _status.Text=T("Ανοίξτε κατάλογο CSV για αναζήτηση του όρου: ","Open a CSV catalogue to search for: ")+_query.Text;
             return;
@@ -98,6 +137,7 @@ internal sealed class AtlasWorkspace:UserControl
     }
     private void SearchHistory()
     {
+        if(LiteraryMode){if(_searchHistory is not null&&SelectedLiterary is { } row)_searchHistory(row.Author);return;}
         if(_searchHistory is not null&&_list.SelectedItem is AtlasCatalog.Place p&&!string.IsNullOrWhiteSpace(p.Title))
             _searchHistory(p.Title);
     }
@@ -105,7 +145,8 @@ internal sealed class AtlasWorkspace:UserControl
     private void ClearFilters(){_query.Text="";_year.Text="";Refresh();}
     private void Refresh()
     {
-        if(_catalog is null)return;UpdateSource();int? year=null;
+        if(LiteraryMode){_year.IsEnabled=false;_year.Text="";_year.ToolTip=T("Δεν καταχωρίζονται έτη για αυτό το επίπεδο.","This layer has no recorded years.");_activeQuery=_query.Text.Trim();_activeYear=null;_pager.Reset();RenderPage();return;}
+        if(_catalog is null){_year.IsEnabled=false;_list.ItemsSource=null;_map.SetPlaces([]);_pager.Reset();_pager.Update(0,0);_source.Text="";Detail();_status.Text=T("Δεν έχει φορτωθεί κατάλογος τόπων.","No places catalogue loaded.");return;}UpdateSource();int? year=null;
         _year.IsEnabled=_catalog.HasTemporalBounds;
         _year.ToolTip=_catalog.HasTemporalBounds?null:T("Δεν υπάρχουν τεκμηριωμένα χρονολογικά διαστήματα στον κατάλογο.","The catalogue contains no documented date ranges.");
         if(!_year.IsEnabled)_year.Text="";
@@ -114,15 +155,27 @@ internal sealed class AtlasWorkspace:UserControl
     }
     private void RenderPage()
     {
+        if(LiteraryMode)
+        {
+            var words=TextNorm.Fold(_activeQuery).Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries);
+            var matched=LiteraryRows.Where(r=>r.Point.Id.Equals(_activeQuery,StringComparison.OrdinalIgnoreCase)||
+                r.Point.Uri.Equals(_activeQuery,StringComparison.Ordinal)||
+                words.All(q=>TextNorm.Fold(r.Author+" "+r.Birthplace+" "+string.Join(" ",r.Aliases)).Contains(q,StringComparison.Ordinal))).ToArray();
+            var points=matched.Skip(_pager.Offset).Take(100).Select(r=>r.Point).ToArray();
+            _map.SetPlaces(points);_list.ItemsSource=points;_list.SelectedIndex=points.Length==0?-1:0;Detail();_pager.Update(matched.Length,points.Length);
+            _source.Text=T("Μεταφορά από Παγκόσμια Λογοτεχνία · βιβλιογραφικές παραπομπές, όχι Pleiades. Εκκρεμεί ανεξάρτητος έλεγχος πηγών.","Transferred from World Literature · bibliographic references, not Pleiades. Independent source review pending.");
+            _status.Text=$"{T("Συγγραφείς","Authors")}: {matched.Length}/{LiteraryRows.Length}";return;
+        }
         if(_catalog is null)return;
         var (rows,total)=_catalog.SearchPage(_activeQuery,_activeYear,_pager.Offset);
         _map.SetPlaces(rows);_list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();_pager.Update(total,rows.Count);
         _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Places.Count}"+(_catalog.HasTemporalBounds?"":" · "+T("Χωρίς διαθέσιμα χρονολογικά διαστήματα","No available date ranges"));
     }
     private void UpdateSource(){_source.Text=_catalog is null?"":_attribution+" · SHA256: "+_catalog.Sha256;}
-    private void OpenEvidence(){if(_list.SelectedItem is AtlasCatalog.Place p&&AtlasCatalog.SourceUri(p) is Uri uri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("atlas",p.Title+" · "+_attribution,uri.AbsoluteUri)});}
+    private void OpenEvidence(){if(LiteraryMode){if(SelectedLiterary is { } row&&LiterarySource(row) is Uri literaryUri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("literary-atlas",row.Author+" · "+row.Birthplace,literaryUri.AbsoluteUri)});return;}if(_list.SelectedItem is AtlasCatalog.Place p&&AtlasCatalog.SourceUri(p) is Uri uri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("atlas",p.Title+" · "+_attribution,uri.AbsoluteUri)});}
     private void Detail()
     {
+        if(LiteraryMode){var row=SelectedLiterary;_history.IsEnabled=_searchHistory is not null&&row is not null;_evidence.IsEnabled=LiterarySource(row) is not null;_map.Select(row?.Point);_detail.Text=row is null?"":$"{row.Author}\n{T("Τόπος γέννησης","Birthplace")}: {row.Birthplace}\nWGS84: {row.Point.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {row.Point.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{T("Ενδεικτικές σύγχρονες συντεταγμένες πόλης, όχι ακριβής θέση γέννησης.","Approximate modern city coordinates, not the exact birthplace.")}\n{row.Point.Uri}";return;}
         _history.IsEnabled=_searchHistory is not null&&_list.SelectedItem is AtlasCatalog.Place place&&!string.IsNullOrWhiteSpace(place.Title);
         _evidence.IsEnabled=_list.SelectedItem is AtlasCatalog.Place selected&&AtlasCatalog.SourceUri(selected) is not null;
         _map.Select(_list.SelectedItem as AtlasCatalog.Place);
@@ -140,6 +193,9 @@ internal sealed class AtlasWorkspace:UserControl
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_query)=="Place"&&System.Windows.Automation.AutomationProperties.GetName(_year)=="Year";
     internal void RunSmoke()
     {
+        _layer.SelectedIndex=1;_query.Text="Ιούλιος Βερν";Refresh();if(_list.Items.Count!=1||SelectedLiterary?.Author!="Jules Verne"||_year.IsEnabled||!_evidence.IsEnabled)throw new Exception("Literary atlas alias/source contract failed.");
+        _query.Text="";Refresh();if(_list.Items.Count!=16||_pager.Total!=16)throw new Exception("Literary atlas transfer count failed.");
+        _layer.SelectedIndex=0;
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude,year_after_which,year_before_which\n123,TEST FIXTURE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23,-500,100\n"));
         _attribution="SYNTHETIC PROVENANCE";_verifiedPack=false;_year.Text="-100";Refresh();if(_list.Items.Count!=1||!_detail.Text.Contains("rough")||!_evidence.IsEnabled)throw new Exception("Atlas preview smoke failed.");
         var source=_source.Text;_year.Text="0";Refresh();if(_source.Text!=source||_list.Items.Count!=0||_evidence.IsEnabled)throw new Exception("Atlas provenance lost on invalid year.");
