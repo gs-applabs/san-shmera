@@ -16,7 +16,7 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
     private string _language = "el";
     private readonly object _lifecycle = new();
     private readonly object _publicationGate = new();
-    private bool _started;
+    private bool _started, _paused;
 
     /// <summary>True when Opsis itself manages the updates of its plugins: the plugin then runs no update check of its own and shows no update card.</summary>
     public bool HostManagesUpdates { get; private set; }
@@ -73,7 +73,7 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
             {
                 lock (_lifecycle)
                 {
-                    if (!_started || !ReferenceEquals(_service, service)) return;
+                    if (!_started || _paused || !ReferenceEquals(_service, service)) return;
                     PluginFeeds.Register(new PluginFeed(FeedKey, "Σαν σήμερα", "On this day", BuildFeed));
                 }
                 try { FeedExchange.TryWrite(service.Store); }
@@ -91,6 +91,7 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
         lock (_lifecycle)
         {
             _started = false;
+            _paused = false;
             PluginFeeds.Unregister(FeedKey);
             old = _service;
             _service = null;
@@ -103,8 +104,27 @@ public sealed class ChronikologioPlugin : IOpsisNewsCrawlerPlugin, IPluginWidget
         old?.Dispose();
     }
 
-    public void Pause() { }
-    public void Resume() { }
+    public void Pause()
+    {
+        lock (_lifecycle)
+        {
+            if (!_started || _paused) return;
+            _paused = true;
+            _service?.Pause();
+        }
+        // A publication already underway finishes before pause returns.
+        lock (_publicationGate) { }
+    }
+
+    public void Resume()
+    {
+        lock (_lifecycle)
+        {
+            if (!_started || !_paused) return;
+            _paused = false;
+            _service?.Resume();
+        }
+    }
     public void Refresh() => _service?.Refresh();
     public void SetMode(string mode) { }
     public void SetPosition(string position) { }

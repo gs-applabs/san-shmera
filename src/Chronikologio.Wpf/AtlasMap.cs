@@ -12,7 +12,7 @@ internal sealed class AtlasMap:FrameworkElement
     private AtlasCatalog.Place? _selected;
     private double _zoom=1,_lon=0,_lat=0;
     internal event Action<AtlasCatalog.Place>? PlacePicked;
-    public AtlasMap(){Focusable=true;}
+    public AtlasMap(){Focusable=true; SnapsToDevicePixels=true; IsKeyboardFocusWithinChanged+=(_,_)=>InvalidateVisual();}
     internal void SetPlaces(IReadOnlyList<AtlasCatalog.Place> places){_places=places;_selected=null;InvalidateVisual();}
     private double Scale=>Math.Min(ActualWidth/360,ActualHeight/180)*_zoom;
     private Point Project(double x,double y)=>new(ActualWidth/2+(x-_lon)*Scale,ActualHeight/2-(y-_lat)*Scale);
@@ -83,14 +83,27 @@ internal sealed class AtlasMap:FrameworkElement
             }
         geometry.Freeze();dc.DrawGeometry(null,coast,geometry);
         var accent=B("OpsisAccentBrush",Brushes.DeepSkyBlue);
+        var selectedInk=B("OpsisTextBrush",Brushes.White);
         foreach(var p in _places)
         {
             if(p.Longitude is not double x||p.Latitude is not double y)continue;
             var at=P(x,y);if(!bounds.Contains(at))continue;
-            bool selected=p.Id==_selected?.Id;
+            if(p.Id==_selected?.Id)continue;
             bool rough=p.Precision!="precise";
-            dc.DrawEllipse(rough?null:accent,new Pen(accent,selected?2:1),at,selected?6:3,selected?6:3);
+            dc.DrawEllipse(rough?null:accent,new Pen(accent,1),at,3,3);
+        }
+        // Render selection last so neighboring sites cannot obscure it.
+        if(_selected is { Longitude: double sx, Latitude: double sy } selected)
+        {
+            var at=P(sx,sy);
+            if(bounds.Contains(at))
+            {
+                dc.DrawEllipse(null,new Pen(selectedInk,2),at,9,9);
+                dc.DrawEllipse(selected.Precision=="precise"?accent:null,new Pen(accent,2),at,5,5);
+            }
         }
         dc.Pop();
+        if(IsKeyboardFocusWithin&&w>4&&h>4)
+            dc.DrawRectangle(null,new Pen(selectedInk,2),new Rect(1,1,w-2,h-2));
     }
 }

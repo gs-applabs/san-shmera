@@ -9,6 +9,13 @@ public sealed class DayStore
 
     private readonly Dictionary<(int Month, int Day), (List<Commemoration> C, List<HistoricalEvent> E)> _days = new();
 
+    // Preserve navigation and alternate-title search for a merged record.
+    private readonly Dictionary<string,string> _eventIdAliases=new(StringComparer.Ordinal);
+    private readonly Dictionary<string,HashSet<string>> _eventTitleAliases=new(StringComparer.Ordinal);
+    internal IReadOnlyDictionary<string,string> EventIdAliases=>_eventIdAliases;
+    internal IEnumerable<string> EventTitleAliases(string id)
+        =>_eventTitleAliases.TryGetValue(id,out var titles)?titles:Array.Empty<string>();
+
     public IReadOnlyList<string> Errors { get; private set; } = Array.Empty<string>();
 
     public string DataRoot { get; private set; } = "";
@@ -129,10 +136,10 @@ public sealed class DayStore
         store.ApplyLives();
         store.ApplyAnalysis();
         store.ApplyBios();
-        store.RemoveRepeatedEvents();
         store.ApplyIds(source);
         store.ApplyChecks();
         store.ApplyEventImages();
+        store.RemoveRepeatedEvents();
         store.ApplySaintImages();
         store.ApplyPersonImages();
         store.ReleaseLoadBuffers();
@@ -266,28 +273,41 @@ public sealed class DayStore
     }
 
     /// <summary>
-    /// The same event can come from two files (an older list and a newer one). Within a day, an event of the same year whose title says the same thing
-    /// as an earlier one (the same title, or two long words in common) is dropped; the one with the longer text stays.
+    /// Consolidate same-day event records before publication. A spelling alias
+    /// alone is not identity: date, year and region still have to match.
     /// </summary>
     private void RemoveRepeatedEvents()
     {
-        static HashSet<string> Words(string title) =>
-            TextNorm.Fold(title).Split(new[] { ' ', '.', ',', '«', '»', '"', '·', ':', '-', '–' }, StringSplitOptions.RemoveEmptyEntries)
-                .Where(w => w.Length >= 5).ToHashSet();
-
-        foreach (var slot in _days.Values)
+        foreach (var ((month, day), slot) in _days)
         {
             var events = slot.E;
-            for (var i = events.Count - 1; i >= 0; i--)
-                for (var j = 0; j < i; j++)
+            for (var i = 0; i < events.Count; i++)
+            {
+                var members=new List<HistoricalEvent>{events[i]};
+                for (var j = events.Count - 1; j > i; j--)
                 {
-                    if (events[i].Year != events[j].Year || events[i].Region != events[j].Region) continue;
-                    var same = TextNorm.Fold(events[i].Title) == TextNorm.Fold(events[j].Title) || Words(events[i].Title).Intersect(Words(events[j].Title)).Count() >= 2;
-                    if (!same) continue;
-                    if (events[i].Summary.Length > events[j].Summary.Length) events[j] = events[i];
-                    events.RemoveAt(i);
-                    break;
+                    // Complete-link admission: changing the representative cannot
+                    // turn a weak chain of similarities into one historical event.
+                    if (!members.All(e=>HistoricalEventIdentity.Same(month,day,e,events[j]))) continue;
+                    members.Add(events[j]);
+                    var first=events[i];var second=events[j];
+                    var merged=HistoricalEventIdentity.Merge(first,second);
+                    if(merged.Id is string kept)
+                    {
+                        if(!_eventTitleAliases.TryGetValue(kept,out var titles))
+                            _eventTitleAliases[kept]=titles=new HashSet<string>(StringComparer.Ordinal);
+                        foreach(var entry in new[]{first,second})
+                        {
+                            titles.Add(entry.Title);
+                            if(entry.Id is not string old||old==kept)continue;
+                            _eventIdAliases[old]=kept;
+                            if(_eventTitleAliases.Remove(old,out var earlier))titles.UnionWith(earlier);
+                        }
+                    }
+                    events[i]=merged;
+                    events.RemoveAt(j);
                 }
+            }
         }
     }
 
@@ -354,7 +374,22 @@ public sealed class DayStore
         var events = v.Events.Select(e =>
         {
             var title = T("event", e.Year, e.Title, out var text);
-            // the analysis is Greek text: in English it is shown only where the English one exists
+            // If the retained record has no translation, try the existing
+            // translation of an explicitly consolidated alternate title.
+            // Keep each alternate title and summary together, not a hybrid.
+            if(title==e.Title&&text.Length==0&&e.Id is string id)
+            {
+                foreach(string alias in EventTitleAliases(id).Where(x=>x!=e.Title).OrderBy(x=>x,StringComparer.Ordinal))
+                {
+                    var candidate=T("event",e.Year,alias,out var candidateText);
+                    if(candidate==alias&&candidateText.Length==0)continue;
+                    title=candidate==alias?e.Title:candidate;
+                    text=candidateText;
+                    break;
+                }
+            }
+            // Analysis stays attached to the retained record, not another
+            // record's text or verification.
             var analysis = _enAnalysis.TryGetValue(EntryIds.Key("event", v.Month, v.Day, e.Year, e.Title), out var a) ? a : (e.Details is not null && ContainsGreek(e.Details) ? null : e.Details);
             return e with { Title = title, Summary = text.Length > 0 ? text : e.Summary, Details = analysis };
         }).ToList();

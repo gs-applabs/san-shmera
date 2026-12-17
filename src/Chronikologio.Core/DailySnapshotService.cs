@@ -19,7 +19,7 @@ public sealed class DailySnapshotService : IDisposable
     private System.Threading.Timer? _midnight;
     private volatile bool _disposed;
     private readonly object _workGate = new();
-    private bool _workerRunning, _pending, _pendingReload, _started;
+    private bool _workerRunning, _pending, _pendingReload, _started, _paused;
 
     public DailySnapshotService(string dataRoot, string region, Func<DateOnly>? today = null)
     {
@@ -57,6 +57,32 @@ public sealed class DailySnapshotService : IDisposable
         {
             if (_disposed || _started) return;
             _started = true;
+        }
+        Rebuild(reload: false);
+        ScheduleMidnight();
+    }
+
+    /// <summary>Pause scheduled work while keeping the last snapshot and loaded store.
+    /// A build already in flight may finish; no new background work starts.</summary>
+    public void Pause()
+    {
+        lock (_workGate)
+        {
+            if (_disposed) return;
+            _paused = true;
+            _midnight?.Dispose();
+            _midnight = null;
+        }
+    }
+
+    /// <summary>Reconcile deferred refreshes and local date on host resume.</summary>
+    public void Resume()
+    {
+        lock (_workGate)
+        {
+            if (_disposed || !_paused) return;
+            _paused = false;
+            if (!_started) return;
         }
         Rebuild(reload: false);
         ScheduleMidnight();
@@ -132,7 +158,7 @@ public sealed class DailySnapshotService : IDisposable
             if (_disposed || (onlyIfIdle && (_workerRunning || _current?.Date == _today()))) return;
             _pending = true;
             _pendingReload |= reload;
-            if (_workerRunning) return;
+            if (_paused || _workerRunning) return;
             _workerRunning = true;
         }
         _ = Task.Run(ProcessPending);
@@ -145,7 +171,7 @@ public sealed class DailySnapshotService : IDisposable
             bool reload;
             lock (_workGate)
             {
-                if (_disposed || !_pending)
+                if (_disposed || _paused || !_pending)
                 {
                     _workerRunning = false;
                     return;
@@ -165,7 +191,7 @@ public sealed class DailySnapshotService : IDisposable
     {
         lock (_workGate)
         {
-            if (_disposed) return;
+            if (_disposed || _paused) return;
             var due = UntilNextMidnight(DateTimeOffset.UtcNow, TimeZoneInfo.Local);
             _midnight?.Dispose();
             _midnight = new System.Threading.Timer(_ =>
