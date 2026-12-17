@@ -21,6 +21,31 @@ public class UiAuditTests : IDisposable
         ChronikologioTheme.Set("dark");
     }
 
+    [Fact]
+    public void RepeatedCalendarRestylingReusesOwnedFonts()
+    {
+        using var mini = new MiniCalendar(DayStore.Load(DataRoot()));
+        var title = All(mini).OfType<Label>().Single(c=>c.Font.Bold);
+        var font = title.Font;
+        for (int i=0;i<60;i++) mini.Restyle();
+        Assert.Same(font,title.Font);
+        using var panel = new CalendarPanel(DayStore.Load(DataRoot()));
+        var heading = (Label)typeof(CalendarPanel).GetField("_title",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(panel)!;
+        var bold = heading.Font;
+        for(int i=0;i<60;i++) panel.ApplyColors(Color.Black,Color.White,Color.Silver,Color.DeepSkyBlue);
+        Assert.Same(bold,heading.Font);
+    }
+
+    [Fact]
+    public void HiddenTextUpdatesDoNotCreateNativeWindow()
+    {
+        using var box = new TextBox { Multiline=true, Width=220, Height=50, Visible=false };
+        var type=typeof(DayHeader).Assembly.GetType("Chronikologio.UI.TextFit",throwOnError:true)!;
+        type.GetMethod("ScrollWhenLonger")!.Invoke(null,new object[]{box});
+        for(int i=0;i<100;i++) box.Text=new string('x',100+i);
+        Assert.False(box.IsHandleCreated);
+    }
+
     public static IEnumerable<object[]> Sizes() => new[]
     {
         new object[] { 900, 620 }, new object[] { 1100, 700 }, new object[] { 1366, 768 }, new object[] { 1920, 1080 },

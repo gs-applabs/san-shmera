@@ -349,7 +349,12 @@ public abstract class DayLayout : UserControl
         BackColor = p.Background;
         Header.Restyle();
         Paint(this, p, false);
-        if (!_hasRendered) Refresh_();
+        if (!_hasRendered)
+        {
+            Refresh_();
+            // Newly created controls must receive the palette too.
+            Paint(this, p, false);
+        }
         OnPaletteChanged();
     }
 

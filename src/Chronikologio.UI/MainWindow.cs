@@ -353,6 +353,8 @@ public sealed class MainWindow : Form
         var p = ChronikologioTheme.Palette;
         BackColor = p.Background;
         ForeColor = p.Text;
+        _host.BackColor = p.Background;
+        _host.ForeColor = p.Text;
         _searchBar.Restyle();
         _rail.Invalidate();
         _toolsPage?.Restyle();
