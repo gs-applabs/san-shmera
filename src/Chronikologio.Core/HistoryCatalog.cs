@@ -10,8 +10,10 @@ public sealed class HistoryCatalog
     }
     private sealed record Indexed(Entry Value,string SearchText);
     private readonly Indexed[] _entries;
+    private readonly Dictionary<string,string> _eventIdAliases;
     public HistoryCatalog(DayStore store,string language)
     {
+        _eventIdAliases=new Dictionary<string,string>(store.EventIdAliases,StringComparer.Ordinal);
         var list=new List<Entry>();
         // A leap-year template includes every month/day, not invented historical dates.
         for (var date=new DateOnly(2000,1,1);date.Year==2000;date=date.AddDays(1))
@@ -29,10 +31,27 @@ public sealed class HistoryCatalog
         }
         _entries=list.GroupBy(x=>x.Key,StringComparer.Ordinal).Select(g=>g.First())
             .OrderBy(x=>x.Year??int.MaxValue).ThenBy(x=>x.Month).ThenBy(x=>x.Day).ThenBy(x=>x.Title,StringComparer.OrdinalIgnoreCase)
-            .Select(x=>new Indexed(x,TextNorm.Fold(x.Title+" "+x.Summary+" "+x.Region))).ToArray();
+            .Select(x=>new Indexed(x,TextNorm.Fold(x.Title+" "+x.Summary+" "+x.Region+
+                (x.Kind=="event"?" "+string.Join(" ",store.EventTitleAliases(x.Key)):"")))).ToArray();
     }
     public IReadOnlyList<string> Regions => _entries.Select(x=>x.Value.Region).Where(x=>!string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.Ordinal).OrderBy(x=>x,StringComparer.CurrentCultureIgnoreCase).ToArray();
-    public Entry? FindById(string id) => _entries.FirstOrDefault(x=>x.Value.Key==id)?.Value;
+    private string ResolveAlias(string id)
+    {
+        string current=id;
+        // Exact existing IDs win; bounded traversal also protects corrupt cycles.
+        if(_entries.Any(x=>x.Value.Key==id))return id;
+        for(int i=0;i<_eventIdAliases.Count;i++)
+        {
+            if(!_eventIdAliases.TryGetValue(current,out var next)||next==current)return current;
+            current=next;
+        }
+        return current;
+    }
+    public Entry? FindById(string id)
+    {
+        string resolved=ResolveAlias(id);
+        return _entries.FirstOrDefault(x=>x.Value.Key==resolved)?.Value;
+    }
     public sealed record Page(int Total,IReadOnlyList<Entry> Entries);
 
     // Search lenses are transparent bilingual keywords, NOT editorial classifications.
@@ -61,6 +80,7 @@ public sealed class HistoryCatalog
         if (kind is not ("all" or "event" or "birth" or "death")) throw new ArgumentException("Unknown kind.");
         if (offset<0 || limit<1 || limit>500) throw new ArgumentOutOfRangeException(nameof(limit));
         var query=TextNorm.Fold((text??"").Trim());
+        string exactId=HistoryLink.IsValidId((text??"").Trim())?ResolveAlias((text??"").Trim()):(text??"").Trim();
         var terms=string.IsNullOrEmpty(themeId)?Array.Empty<string>():FoldedTerms(Themes.SingleOrDefault(x=>x.Id==themeId)??throw new ArgumentException("Unknown theme.",nameof(themeId)));
         var result=new List<Entry>(limit);
         int total=0;
@@ -72,7 +92,7 @@ public sealed class HistoryCatalog
                 fromYear.HasValue && (!e.Year.HasValue || e.Year.Value<fromYear.Value) ||
                 toYear.HasValue && (!e.Year.HasValue || e.Year.Value>toYear.Value) ||
                 terms.Length>0&&!terms.Any(t=>x.SearchText.Contains(t,StringComparison.Ordinal)) ||
-                query.Length>0 && !x.SearchText.Contains(query,StringComparison.Ordinal) && !string.Equals(e.Key,(text??"").Trim(),StringComparison.Ordinal)) continue;
+                query.Length>0 && !x.SearchText.Contains(query,StringComparison.Ordinal) && !string.Equals(e.Key,exactId,StringComparison.Ordinal)) continue;
             if (total>=offset && result.Count<limit) result.Add(e);
             total++;
         }
