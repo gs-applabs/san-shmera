@@ -1,0 +1,63 @@
+name: Certify remaining national flags WebP
+on:
+  pull_request:
+    branches: [feat/wpf-heritage-shell]
+    paths: ['tools/convert_flags_webp.py','tools/FlagWebpSmoke/**','.github/workflows/flags-webp-candidate.yml']
+permissions:
+  contents: read
+jobs:
+  flags:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'assets/flag-webp-candidate'
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - name: Convert pinned flags losslessly
+        shell: pwsh
+        run: |
+          python -m pip install Pillow==12.2.0
+          if ($LASTEXITCODE -ne 0) { throw 'Encoder setup failed' }
+          python tools/convert_flags_webp.py --originals "$env:RUNNER_TEMP/flag-originals"
+          if ($LASTEXITCODE -ne 0) { throw 'Flag conversion failed' }
+      - name: Compare actual WinForms menu rendering and full-size pixels
+        shell: pwsh
+        run: |
+          dotnet run --project tools/FlagWebpSmoke -c Release -- "$env:RUNNER_TEMP/flag-originals"
+          if ($LASTEXITCODE -ne 0) { throw 'Legacy rendering comparison failed' }
+      - name: Build actual WinForms app and run plugin contract tests
+        shell: pwsh
+        run: |
+          dotnet build src/Chronikologio.Windows -c Release
+          if ($LASTEXITCODE -ne 0) { throw 'Desktop build failed' }
+          dotnet test tests/Chronikologio.Plugin.Tests -c Release --nologo
+          if ($LASTEXITCODE -ne 0) { throw 'Plugin tests failed' }
+      - name: Publish verified flags candidate on separate branch
+        shell: bash
+        run: |
+          git add -- src/Chronikologio.UI/Flags
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch=assets/webp-flags-verified
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            git fetch origin "refs/heads/$branch"
+            git diff --cached --exit-code FETCH_HEAD -- src/Chronikologio.UI/Flags
+            exit 0
+          fi
+          git commit -m "Retain pixel-identical WebP flags certified against WinForms rendering"
+          git push origin "HEAD:refs/heads/$branch"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: flags-webp-candidate
+          path: src/Chronikologio.UI/Flags/
+          if-no-files-found: warn
