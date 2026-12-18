@@ -49,7 +49,9 @@ internal sealed class HistoryWorkspace : UserControl
         stack.AppendChild(Line(nameof(HistoryCatalog.Entry.Title),15,true));
         stack.AppendChild(Line(nameof(HistoryCatalog.Entry.Region),12,false,"OpsisReadableMutedBrush"));
         frame.AppendChild(stack);
-        return new DataTemplate(typeof(HistoryCatalog.Entry)){VisualTree=frame};
+        var template=new DataTemplate(typeof(HistoryCatalog.Entry)){VisualTree=frame};
+        template.Seal(); // WPF requires sealed FrameworkElementFactory before LoadContent (including smoke).
+        return template;
     }
     private void SetTimelineMode(bool enabled)
     {
