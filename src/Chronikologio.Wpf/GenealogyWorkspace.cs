@@ -7,10 +7,11 @@ using static Chronikologio.Wpf.WorkspaceUi;
 
 namespace Chronikologio.Wpf;
 
-internal sealed class GenealogyWorkspace : UserControl
+internal sealed class GenealogyWorkspace : UserControl, IDisposable
 {
     private const int InlineRelationsLimit=50;
     private GedcomPreview.Document? _document;
+    private bool _disposed;
     private readonly TextBox _search=Input(T("Όνομα","Name"),160,240);
     private readonly ComboBox _searchField=new(){Width=160,SelectedIndex=0};
     private readonly ListBox _people=List(T("Πρόσωπα","People"));
@@ -44,9 +45,25 @@ internal sealed class GenealogyWorkspace : UserControl
     {
         var picker=new OpenFileDialog{Filter="GEDCOM (*.ged)|*.ged",CheckFileExists=true,Multiselect=false};
         if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
-        try{var doc=GedcomPreview.Read(picker.FileName);_document=doc;_back.Clear();_backButton.IsEnabled=false;_search.Text="";Refresh();}
+        ImportPrivate(picker.FileName,()=>AppMessage.Show(Window.GetWindow(this),
+            T("Το GEDCOM μπορεί να περιέχει προσωπικά στοιχεία εν ζωή προσώπων. Η προεπισκόπηση διαβάζει μόνο το επιλεγμένο αρχείο στη μνήμη, χωρίς δημοσίευση, συνημμένα ή εξαγωγή. Τα στοιχεία αποδεσμεύονται όταν φύγετε από την ενότητα. Επιβεβαιώστε ότι επιτρέπεται η επεξεργασία τους.",
+              "GEDCOM may contain personal information about living people. Preview reads only the selected file in memory, without publishing, attachments or export. Data references are cleared when you leave this workspace. Confirm that you are permitted to process these data."),
+            T("Ιδιωτική προεπισκόπηση GEDCOM","Private GEDCOM preview"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes,GedcomPreview.Read);
+    }
+    private bool ImportPrivate(string path,Func<bool> consent,Func<string,GedcomPreview.Document> read)
+    {
+        if(_disposed)return false;
+        if(!consent()){_status.Text=T("Η εισαγωγή ακυρώθηκε. Δεν διαβάστηκε το αρχείο.","Import cancelled. The file was not read.");return false;}
+        GedcomPreview.Document doc;
+        try{doc=read(path);}
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
-        {_status.Text=T("Δεν φορτώθηκε: ","Not loaded: ")+ex.Message;}
+        {
+            // Do not surface file paths or arbitrary private record content from exceptions.
+            _status.Text=T("Δεν φορτώθηκε το GEDCOM. Ελέγξτε την πρόσβαση, το UTF-8 και τη μορφή του αρχείου. Η προηγούμενη προεπισκόπηση διατηρήθηκε.",
+                "GEDCOM not loaded. Check access, UTF-8 and file format. The previous preview was retained.");
+            return false;
+        }
+        Clear();_document=doc;Refresh();return true;
     }
     private void Refresh()
     {
@@ -155,10 +172,15 @@ internal sealed class GenealogyWorkspace : UserControl
     }
     private void GoBack(){if(_back.TryPop(out var id))Navigate(id,false);_backButton.IsEnabled=_back.Count>0;}
     private void Clear(){_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
+    public void Dispose(){if(_disposed)return;_disposed=true;Clear();}
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()
     {
-        _document=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Fictional /Fixture/\n0 @I2@ INDI\n1 NAME Child /Fixture/\n0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR\n");
+        var fixture=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Fictional /Fixture/\n0 @I2@ INDI\n1 NAME Child /Fixture/\n0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR\n");
+        int reads=0;
+        if(ImportPrivate("synthetic. ged",()=>false,_=>{reads++;return fixture;})||reads!=0||_document is not null)throw new Exception("GEDCOM cancellation read private data.");
+        if(!ImportPrivate("synthetic.ged",()=>true,_=>{reads++;return fixture;})||reads!=1||!ReferenceEquals(_document,fixture))throw new Exception("GEDCOM consent import failed.");
+        if(ImportPrivate("synthetic.ged",()=>true,_=>throw new IOException("PRIVATE_FIXTURE_PATH"))||!ReferenceEquals(_document,fixture)||_status.Text.Contains("PRIVATE_FIXTURE_PATH"))throw new Exception("GEDCOM import failure privacy failed.");
         Refresh();if(!_ancestors.IsEnabled||!_descendants.IsEnabled||_document.Generations("@I1@",false).Count!=1)throw new Exception("Genealogy generation actions failed.");if(_people.Items.Count!=2||!_detail.Text.Contains("Child"))throw new Exception("Genealogy preview failed.");
         string? opened=null;
         var diagram=new GenealogyGraphView(_document,"@I1@",id=>opened=id);
@@ -174,6 +196,7 @@ internal sealed class GenealogyWorkspace : UserControl
         Navigate("@I205@");if(_pager.Offset!=200||_people.Items.Count!=5||(_people.SelectedItem as GedcomPreview.Person)?.Id!="@I205@")throw new Exception("Genealogy cross-page navigation failed.");
         GoBack();if(_pager.Offset!=0||(_people.SelectedItem as GedcomPreview.Person)?.Id!="@I1@")throw new Exception("Genealogy cross-page back failed.");
         _pager.NextForSmoke();if(_pager.Offset!=100||_people.Items.Count!=100)throw new Exception("Genealogy next page failed.");
-        Clear();if(_document is not null||_people.Items.Count!=0||_relations.Children.Count!=0||_detail.Text.Length!=0||_ancestors.IsEnabled||_descendants.IsEnabled||_diagram.IsEnabled)throw new Exception("Private genealogy clear failed.");
+        Dispose();if(ImportPrivate("synthetic.ged",()=>true,_=>{reads++;return fixture;})||reads!=1)throw new Exception("Disposed genealogy admitted private data.");
+        if(_document is not null||_matches.Length!=0||_back.Count!=0||_people.Items.Count!=0||_relations.Children.Count!=0||_detail.Text.Length!=0||_ancestors.IsEnabled||_descendants.IsEnabled||_diagram.IsEnabled)throw new Exception("Private genealogy clear failed.");
     }
 }

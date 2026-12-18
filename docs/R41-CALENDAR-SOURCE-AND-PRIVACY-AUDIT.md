@@ -1,0 +1,22 @@
+# R4.1 calendar source and privacy audit — 2026-12-18
+Baseline: 8fd5fed107e28dde9ddb30da520e926cbb94d06b; inspected successor 99874392c7b1af8b629160b418c9e7387d145127.
+No duplicate replacement of existing genealogy graph, calendar ICS, atlas or source tooling.
+
+## Existing scoped evidence
+- Windows run 50275021858 job 155066626336: rights inventory, lossless footprint and source register/schema/access policy steps PASS, despite two subsequent unrelated historical identity Core failures (520/522). Full run not accepted.
+- Exact inventory: 3267 image files, 3267 declared paths, 3267 image declarations; 546 source review tasks including 18 high priority; 736 creator-unknown declarations. License labels: CC BY 2.0 172, 2.5 20, 3.0 88, 4.0 182, CC0 137, Public Domain 2668. These are metadata labels, not clearance.
+- Synaxarion rows in the audited filename scope: zero; the explicit dataset rights status remains permission-not-established. Do not infer general text clearance or removal of all derivative material.
+- tools/source-register.json: 17 candidates, 16 pending, 1 restricted. Candidate inventory is not external access permission. Source evidence and retained cultural pack already exist.
+- WPF run 50275021954 job 155066626984 PASS: retained offline cultural snapshot, real-library WPF smoke, theme captures, scale checks and installed preview acceptance. 125/150/200% heritage render dimensions and large 3840x2160 virtual viewport passed; not physical monitor evidence. Existing genealogy RunSmoke tests search, relation navigation, back, graph, pagination and clear. The smoke is synthetic, not a private user dataset.
+- Existing Core GEDCOM parser bounds file size, people/family/relationship counts, rejects cycles/dangling references and ignores attachments; preview is intentionally memory-only, no GEDCOM export. Personal calendar ICS export and import/preview/merge already exist separately. Do not conflate the two.
+
+## New privacy hardening
+Require explicit affirmative import confirmation before reading GEDCOM; cancellation performs no read. On rejected input preserve previous preview and avoid displaying exception paths or private content. Implement IDisposable for existing workspace teardown: clear loaded document references, search, pager, relations and back stack; reject further import after disposal. This is reference cleanup, not guaranteed memory erasure. Extend existing WPF smoke using synthetic input only to verify cancellation, acceptance, failure privacy and disposal. No export or network path introduced.
+
+## Criterion boundaries
+GS2-C01.1 inventory of calendar sources and declared rights: supported by exact scoped inventory and register step; rights approval not granted.
+GS2-C03.1 WPF navigation and genealogy integration: supported by previous exact WPF smoke success; newest changes require new CI.
+GS2-C01.2 offline provenance and data safety remains broader than tested schema and snapshot integrity.
+GS2-C03.2 all-culture accessibility remains broader than virtual render and EL/EN GR/CY fixtures.
+GS2-C03.3, GS2-C01.3, GS3-C06.2 require independent rights/source decisions; no public production acceptance.
+GS3-C06.3 remains partial pending final consent/privacy matrix and GEDCOM export scope decision (currently unsupported).
