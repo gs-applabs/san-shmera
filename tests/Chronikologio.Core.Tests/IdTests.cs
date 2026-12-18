@@ -52,6 +52,26 @@ public class IdTests
         }
     }
 
+    [Theory]
+    [InlineData(6, 9, 1815, "Υπογράφεται η τελική πράξη του Συνεδρίου της Βιέννης", "Η Τελική Πράξη του Συνεδρίου της Βιέννης", "event:06-09:1815:15402909")]
+    [InlineData(9, 10, 2008, "Λειτουργεί ο Μεγάλος Επιταχυντής Αδρονίων", "Ο Μεγάλος Επιταχυντής Αδρονίων ξεκινά", "event:09-10:2008:87a05f3f")]
+    [InlineData(11, 6, 1860, "Ο Αβραάμ Λίνκολν εκλέγεται πρόεδρος", "Ο Λίνκολν εκλέγεται πρόεδρος", "event:11-06:1860:3102e73a")]
+    [InlineData(11, 18, 1928, "Η πρεμιέρα του «Steamboat Willie»", "Το «Steamboat Willie» και ο Μίκυ Μάους", "event:11-18:1928:fbb51845")]
+    [InlineData(12, 14, 1911, "Ο Ρόαλντ Αμούνσεν φτάνει στον Νότιο Πόλο", "Ο Αμούνδσεν φτάνει στον Νότιο Πόλο", "event:12-14:1911:bf051f05")]
+    [InlineData(12, 15, 1791, "Η Διακήρυξη των Δικαιωμάτων των ΗΠΑ", "Επικυρώνεται η Διακήρυξη Δικαιωμάτων", "event:12-15:1791:c2ac9e59")]
+    [InlineData(12, 17, 1903, "Οι αδελφοί Ράιτ πραγματοποιούν την πρώτη πτήση με κινητήρα", "Η πρώτη πτήση των αδελφών Ράιτ", "event:12-17:1903:6d55e01b")]
+    [InlineData(12, 25, 800, "Ο Καρλομάγνος στέφεται αυτοκράτορας στη Ρώμη", "Ο Καρλομάγνος στέφεται αυτοκράτορας", "event:12-25:800:8f07d789")]
+    [InlineData(12, 28, 1895, "Η πρώτη δημόσια προβολή των αδελφών Λουμιέρ", "Η πρώτη δημόσια προβολή κινηματογράφου", "event:12-28:1895:4d13afe6")]
+    public void ReviewedHistoricalTitlesRetainTheirOriginalRegistryId(int month,int day,int year,string oldTitle,string newTitle,string id)
+    {
+        var data=FindData();
+        var registry=EntryIds.LoadRegistry(data);
+        Assert.Equal(id,registry[EntryIds.Key("event",month,day,year,oldTitle)]);
+        Assert.Equal(id,registry[EntryIds.Key("event",month,day,year,newTitle)]);
+        var events=DayStore.Load(data,"gr").GetDayIn(month,day,"el").Events;
+        Assert.Single(events,e=>e.Id==id);
+    }
+
     [Fact]
     public void DumpIdRegistry()
     {
@@ -61,6 +81,19 @@ public class IdTests
         // keep the identifiers already given, add the new ones
         var old = EntryIds.LoadRegistry(data);
         var rows = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        // Keep retired titles as aliases: translations, images and saved references
+        // can still depend on the stable registry ID after a display-title correction.
+        var existing = Path.Combine(data,"ids",EntryIds.RegistryFile);
+        if (File.Exists(existing))
+            foreach (var line in File.ReadLines(existing))
+            {
+                if (string.IsNullOrWhiteSpace(line) || line.StartsWith('#')) continue;
+                var f=line.Split('|');
+                if(f.Length<5||f[2].Length!=5||!int.TryParse(f[2][..2],out var m)||!int.TryParse(f[2][3..],out var d))continue;
+                int? year=int.TryParse(f[3],out var y)?y:null;
+                var key=EntryIds.Key(f[1],m,d,year,string.Join("|",f.Skip(4)));
+                if(old.TryGetValue(key,out var retained)&&retained==f[0])rows[retained+"|"+key]=line;
+            }
         foreach (var region in new[] { "gr", "cy" })
             foreach (var e in Entries(DayStore.Load(data, region)))
             {
