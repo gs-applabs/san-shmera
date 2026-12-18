@@ -38,6 +38,7 @@ internal sealed class AtlasWorkspace:UserControl
     private bool LiteraryMode=>_layer.SelectedIndex==1;
     private LiteraryRow? SelectedLiterary=>_list.SelectedItem is AtlasCatalog.Place p?LiteraryRows.FirstOrDefault(r=>r.Point.Id==p.Id):null;
     private static Uri? LiterarySource(LiteraryRow? row)=>row is not null&&Uri.TryCreate(row.Point.Uri,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&uri.IsDefaultPort&&uri.UserInfo.Length==0?uri:null;
+    private const int MaxQueryLength=2048;
     private string _attribution="";
     private bool _verifiedPack;
     private readonly CataloguePager _pager;
@@ -75,6 +76,8 @@ internal sealed class AtlasWorkspace:UserControl
         right.Children.Add(toolbar);Grid.SetRow(_map,1);right.Children.Add(_map);
         var detail=Card(Scroll(_detail));Grid.SetRow(detail,2);right.Children.Add(detail);
         page.Children.Add(Split(_list,right));Content=page;
+        _query.MaxLength=MaxQueryLength;
+        _year.MaxLength=11;
         _query.ToolTip=T("Όνομα χωρίς τόνους, ακριβές ID ή πλήρης διεύθυνση Pleiades.","Accent-insensitive name, exact ID or full Pleiades URL.");
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
         _year.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
@@ -128,6 +131,7 @@ internal sealed class AtlasWorkspace:UserControl
     internal void SearchForTerm(string term)
     {
         _query.Text=term.Trim();_year.Text="";
+        if(_query.Text.Length>MaxQueryLength){Refresh();return;}
         if(_catalog is null&&!LiteraryMode)
         {
             _status.Text=T("Ανοίξτε κατάλογο CSV για αναζήτηση του όρου: ","Open a CSV catalogue to search for: ")+_query.Text;
@@ -145,6 +149,11 @@ internal sealed class AtlasWorkspace:UserControl
     private void ClearFilters(){_query.Text="";_year.Text="";Refresh();}
     private void Refresh()
     {
+        if(_query.Text.Length>MaxQueryLength)
+        {
+            _pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;_map.SetPlaces([]);Detail();
+            _status.Text=T("Η αναζήτηση υπερβαίνει το όριο των 2048 χαρακτήρων.","The search exceeds the 2048-character limit.");return;
+        }
         if(LiteraryMode){_year.IsEnabled=false;_year.Text="";_year.ToolTip=T("Δεν καταχωρίζονται έτη για αυτό το επίπεδο.","This layer has no recorded years.");_activeQuery=_query.Text.Trim();_activeYear=null;_pager.Reset();RenderPage();return;}
         if(_catalog is null){_year.IsEnabled=false;_list.ItemsSource=null;_map.SetPlaces([]);_pager.Reset();_pager.Update(0,0);_source.Text="";Detail();_status.Text=T("Δεν έχει φορτωθεί κατάλογος τόπων.","No places catalogue loaded.");return;}UpdateSource();int? year=null;
         _year.IsEnabled=_catalog.HasTemporalBounds;
@@ -160,7 +169,7 @@ internal sealed class AtlasWorkspace:UserControl
             var words=TextNorm.Fold(_activeQuery).Split((char[]?)null,StringSplitOptions.RemoveEmptyEntries);
             var matched=LiteraryRows.Where(r=>r.Point.Id.Equals(_activeQuery,StringComparison.OrdinalIgnoreCase)||
                 r.Point.Uri.Equals(_activeQuery,StringComparison.Ordinal)||
-                words.All(q=>TextNorm.Fold(r.Author+" "+r.Birthplace+" "+string.Join(" ",r.Aliases)).Contains(q,StringComparison.Ordinal))).ToArray();
+                (_activeQuery.Length==0||words.Length>0&&words.Any(q=>q.Any(char.IsLetterOrDigit))&&words.All(q=>TextNorm.Fold(r.Author+" "+r.Birthplace+" "+string.Join(" ",r.Aliases)).Contains(q,StringComparison.Ordinal)))).ToArray();
             var points=matched.Skip(_pager.Offset).Take(100).Select(r=>r.Point).ToArray();
             _map.SetPlaces(points);_list.ItemsSource=points;_list.SelectedIndex=points.Length==0?-1:0;Detail();_pager.Update(matched.Length,points.Length);
             _source.Text=T("Μεταφορά από Παγκόσμια Λογοτεχνία · βιβλιογραφικές παραπομπές, όχι Pleiades. Εκκρεμεί ανεξάρτητος έλεγχος πηγών.","Transferred from World Literature · bibliographic references, not Pleiades. Independent source review pending.");
@@ -194,6 +203,8 @@ internal sealed class AtlasWorkspace:UserControl
     internal void RunSmoke()
     {
         _layer.SelectedIndex=1;_query.Text="Ιούλιος Βερν";Refresh();if(_list.Items.Count!=1||SelectedLiterary?.Author!="Jules Verne"||_year.IsEnabled||!_evidence.IsEnabled)throw new Exception("Literary atlas alias/source contract failed.");
+        _query.Text="\u0301";Refresh();if(_list.Items.Count!=0||_evidence.IsEnabled)throw new Exception("Empty normalized literary query matched all rows.");
+        _query.Text=new string('x',MaxQueryLength+1);Refresh();if(_list.Items.Count!=0||_evidence.IsEnabled)throw new Exception("Oversized literary query was accepted.");
         _query.Text="";Refresh();if(_list.Items.Count!=16||_pager.Total!=16)throw new Exception("Literary atlas transfer count failed.");
         _layer.SelectedIndex=0;
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude,year_after_which,year_before_which\n123,TEST FIXTURE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23,-500,100\n"));
