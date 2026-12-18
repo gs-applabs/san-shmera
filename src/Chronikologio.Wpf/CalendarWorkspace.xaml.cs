@@ -65,8 +65,10 @@ public partial class CalendarWorkspace : UserControl
         ReverseMonth.TextChanged+=(_,_)=>ReverseResult.Text="";
         ReverseDay.TextChanged+=(_,_)=>ReverseResult.Text="";
     }
-    private void Calculate(object sender,RoutedEventArgs e)=>Recalculate();
-    private void Recalculate()
+    private void CalculateCivil(object sender,RoutedEventArgs e)=>RecalculateCivil();
+    private void CalculateInterval(object sender,RoutedEventArgs e)=>RecalculateInterval();
+    private void Recalculate(){RecalculateCivil();RecalculateInterval();}
+    private void RecalculateCivil()
     {
         if(CalendarTools.TryParseCivilDate(Civil.Text,out var date))
         {
@@ -78,6 +80,9 @@ public partial class CalendarWorkspace : UserControl
             }).ToArray();
         }
         else Conversions.ItemsSource=new[]{new Row(T("Ημερομηνία","Date"),T("Μη έγκυρη","Invalid"))};
+    }
+    private void RecalculateInterval()
+    {
         if(!CalendarTools.TryParseCivilDate(From.Text,out var from)||!CalendarTools.TryParseCivilDate(To.Text,out var to))
         {Result.Text=T("Μη έγκυρο διάστημα.","Invalid interval.");return;}
         var interval=CalendarTools.Between(from,to);
@@ -104,7 +109,10 @@ public partial class CalendarWorkspace : UserControl
         Region.SelectedIndex=0;
         Civil.Text="04/10/1582";From.Text="01/01/2026";To.Text="31/12/2026";Recalculate();
         if(Conversions.Items.Count!=5||((Row)Conversions.Items[0]).Value!="1582-10-04"||!Result.Text.Contains(T("Εργάσιμες: 254","Workdays: 254")))throw new Exception("Calendar conversion/workday parity failed.");
-        Civil.Text="31/04/1582";From.Text="invalid";Recalculate();
+        var intervalBefore=Result.Text;
+        Civil.Text="31/04/1582";RecalculateCivil();
+        if(Result.Text!=intervalBefore)throw new Exception("Civil conversion changed independent interval.");
+        From.Text="invalid";RecalculateInterval();
         if(Conversions.Items.Count!=1||Result.Text!=T("Μη έγκυρο διάστημα.","Invalid interval."))throw new Exception("Invalid civil date did not clear outputs.");
         Civil.Text="31/12/9999";Recalculate();
         if(Conversions.Items.Count!=5||((Row)Conversions.Items[0]).Value!="9999-12-31")throw new Exception("Maximum civil date failed.");
