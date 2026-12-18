@@ -72,6 +72,22 @@ public class IdTests
         Assert.Single(events,e=>e.Id==id);
     }
 
+    [Theory]
+    [InlineData(2, 19, 1959, "Οι Συμφωνίες του Λονδίνου", "Οι συμφωνίες Ζυρίχης-Λονδίνου για την Κύπρο", "event:02-19:1959:04ba34bc")]
+    [InlineData(7, 15, 1974, "Το πραξικόπημα κατά του Μακαρίου", "Το πραξικόπημα κατά του Μακαρίου στην Κύπρο", "event:07-15:1974:13161471")]
+    [InlineData(8, 3, 1977, "Πεθαίνει ο Αρχιεπίσκοπος Μακάριος Γ΄", "Πεθαίνει ο Πρόεδρος και Αρχιεπίσκοπος Μακάριος Γ΄", "event:08-03:1977:e65070ab")]
+    [InlineData(11, 15, 1983, "Μονομερής ανακήρυξη του «κράτους» στα κατεχόμενα", "Η μονομερής ανακήρυξη του κατεχομένου βορρά", "event:11-15:1983:099c700d")]
+    public void CyprusHistoricalTitleAliasesKeepOriginalId(int month,int day,int year,string oldTitle,string newTitle,string id)
+    {
+        var data=FindData();
+        var registry=EntryIds.LoadRegistry(data);
+        Assert.Equal(id,registry[EntryIds.Key("event",month,day,year,oldTitle)]);
+        Assert.Equal(id,registry[EntryIds.Key("event",month,day,year,newTitle)]);
+        var events=DayStore.Load(data,"cy").GetDayIn(month,day,"el").Events;
+        Assert.Single(events,e=>e.Id==id);
+        Assert.Single(events,e=>e.Year==year&&(e.Title==oldTitle||e.Title==newTitle));
+    }
+
     [Fact]
     public void DumpIdRegistry()
     {
