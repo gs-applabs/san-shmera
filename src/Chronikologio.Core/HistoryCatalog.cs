@@ -6,7 +6,8 @@ public sealed class HistoryCatalog
     public sealed record Entry(string Key,string Kind,int Month,int Day,int? Year,string Title,string Summary,
         string Region,Verification? Status,IReadOnlyList<SourceRef> Sources,string? Details)
     {
-        public string ChronologyLabel => (Year?.ToString(System.Globalization.CultureInfo.InvariantCulture)??"—")+$" · {Day:D2}/{Month:D2} · "+Title;
+        public string TimelineDateLabel => (Year?.ToString(System.Globalization.CultureInfo.InvariantCulture)??"—")+$" · {Day:D2}/{Month:D2}";
+        public string ChronologyLabel => TimelineDateLabel+" · "+Title;
     }
     private sealed record Indexed(Entry Value,string SearchText);
     private readonly Indexed[] _entries;
