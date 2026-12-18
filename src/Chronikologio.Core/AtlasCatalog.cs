@@ -56,7 +56,11 @@ public sealed class AtlasCatalog
                 var row=parser.ReadFields()??[];
                 if(places.Count>=MaxRows||row.Length!=header.Length)throw new InvalidDataException("Atlas row limit or schema mismatch.");
                 string Field(string k)=>row[columns[k]].Trim();
-                var id=Field("id");var title=Field("title");var uri=Field("uri");var provenance=Field("provenance");var precision=Field("location_precision");
+                var id=Field("id");var rawTitle=Field("title");var uri=Field("uri");
+                // The retained Pleiades export contains horizontal tabs inside some titles.
+                // Normalize only this display whitespace; keep the exact source bytes/hash,
+                // all identifier/URI checks and rejection of other control characters.
+                var title=System.Text.RegularExpressions.Regex.Replace(rawTitle,@"[ \t]*\t[ \t]*"," ").Trim();var provenance=Field("provenance");var precision=Field("location_precision");
                 if(id.Length is 0 or >80||title.Length is 0 or >1000||provenance.Length>4000||precision.Length>256||id.Any(char.IsControl)||title.Any(char.IsControl)||precision.Any(char.IsControl)||!ids.Add(id)||
                     !System.Uri.TryCreate(uri,UriKind.Absolute,out var u)||u.Host!="pleiades.stoa.org"||u.Scheme is not ("http" or "https")||!u.IsDefaultPort||u.UserInfo.Length!=0||u.Query.Length!=0||u.Fragment.Length!=0||u.AbsolutePath!="/places/"+id)
                     throw new InvalidDataException($"Invalid place identity at CSV record {places.Count+2}.");

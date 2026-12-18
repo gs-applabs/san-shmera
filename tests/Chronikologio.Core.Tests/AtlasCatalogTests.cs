@@ -41,6 +41,19 @@ public sealed class AtlasCatalogTests
         Assert.Null(AtlasCatalog.SourceUri(p with{Uri="http://pleiades.stoa.org/places/124"}));
         Assert.Null(AtlasCatalog.SourceUri(p with{Uri="http://pleiades.stoa.org/places/123?x=1"}));
     }
+    [Fact] public void RetainedAtlasTabWhitespaceIsNormalizedWithoutChangingSourceHash()
+    {
+        var row=Row.Replace("Fixture, only","Mittleres Sakarya-Tal\t\tt");
+        var bytes=Encoding.UTF8.GetBytes(Header+row);
+        var c=AtlasCatalog.Parse(bytes);
+        var p=Assert.Single(c.Places);
+        Assert.Equal("Mittleres Sakarya-Tal t",p.Title);
+        Assert.Equal("123",p.Id);
+        Assert.Equal(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant(),c.Sha256);
+        Assert.Single(c.Search("Sakarya-Tal t"));
+        Assert.Throws<InvalidDataException>(()=>Parse(Header+Row.Replace("Fixture, only","Bad\u0001title")));
+        Assert.Throws<InvalidDataException>(()=>Parse(Header+Row.Replace("123,","12\t3,")));
+    }
     [Fact] public void RejectsIncompleteTemporalSchema()
     {
         Assert.Throws<InvalidDataException>(()=>Parse(Header.Replace(",year_before_which","")+Row.Replace(",-500,100",",-500")));
