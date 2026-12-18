@@ -25,6 +25,10 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     public GenealogyWorkspace()
     {
         _pager=new CataloguePager(()=>RenderPage());
+        // A private query must not survive Clear/Dispose in the WPF undo stack.
+        _search.IsUndoEnabled=false;
+        _search.MaxLength=GedcomPreview.MaxSearchLength;
+        _search.SpellCheck.IsEnabled=false;
         _ancestors=Button(T("Πρόγονοι","Ancestors"),()=>ShowGenerations(true));
         _descendants=Button(T("Απόγονοι","Descendants"),()=>ShowGenerations(false));
         _diagram=Button(T("Γενεαλογικό διάγραμμα","Family diagram"),ShowDiagram,true);
@@ -41,9 +45,13 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
     }
+    private static OpenFileDialog CreatePrivatePicker()=>new()
+    {
+        Filter="GEDCOM (*.ged)|*.ged",CheckFileExists=true,Multiselect=false,AddToRecent=false
+    };
     private void Open()
     {
-        var picker=new OpenFileDialog{Filter="GEDCOM (*.ged)|*.ged",CheckFileExists=true,Multiselect=false};
+        var picker=CreatePrivatePicker();
         if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
         ImportPrivate(picker.FileName,()=>AppMessage.Show(Window.GetWindow(this),
             T("Το GEDCOM μπορεί να περιέχει προσωπικά στοιχεία εν ζωή προσώπων. Η προεπισκόπηση διαβάζει μόνο το επιλεγμένο αρχείο στη μνήμη, χωρίς δημοσίευση, συνημμένα ή εξαγωγή. Τα στοιχεία αποδεσμεύονται όταν φύγετε από την ενότητα. Επιβεβαιώστε ότι επιτρέπεται η επεξεργασία τους.",
@@ -68,6 +76,12 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     private void Refresh()
     {
         if(_document is null)return;
+        // MaxLength does not constrain programmatic assignment.
+        if(_search.Text.Length>GedcomPreview.MaxSearchLength)
+        {
+            _status.Text=T("Η αναζήτηση υπερβαίνει το επιτρεπόμενο μήκος.","Search exceeds the permitted length.");
+            return;
+        }
         _matches=_document.Search(_search.Text,(GedcomPreview.SearchField)Math.Max(0,_searchField.SelectedIndex),Loc.Culture);
         _pager.Reset();RenderPage();
     }
@@ -177,10 +191,21 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     internal void RunSmoke()
     {
         var fixture=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Fictional /Fixture/\n0 @I2@ INDI\n1 NAME Child /Fixture/\n0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR\n");
+        if(CreatePrivatePicker().AddToRecent||_search.IsUndoEnabled||_search.MaxLength!=GedcomPreview.MaxSearchLength||_search.SpellCheck.IsEnabled)
+            throw new Exception("GEDCOM private picker/search configuration failed.");
         int reads=0;
         if(ImportPrivate("synthetic. ged",()=>false,_=>{reads++;return fixture;})||reads!=0||_document is not null)throw new Exception("GEDCOM cancellation read private data.");
         if(!ImportPrivate("synthetic.ged",()=>true,_=>{reads++;return fixture;})||reads!=1||!ReferenceEquals(_document,fixture))throw new Exception("GEDCOM consent import failed.");
         if(ImportPrivate("synthetic.ged",()=>true,_=>throw new IOException("PRIVATE_FIXTURE_PATH"))||!ReferenceEquals(_document,fixture)||_status.Text.Contains("PRIVATE_FIXTURE_PATH"))throw new Exception("GEDCOM import failure privacy failed.");
+        if(ImportPrivate("synthetic.ged",()=>false,_=>{reads++;return fixture;})||reads!=1||!ReferenceEquals(_document,fixture))
+            throw new Exception("GEDCOM cancellation replaced existing preview.");
+        foreach(var failure in new Exception[]{new UnauthorizedAccessException("PRIVATE_FIXTURE"),new InvalidDataException("PRIVATE_FIXTURE"),new ArgumentException("PRIVATE_FIXTURE")})
+            if(ImportPrivate("synthetic.ged",()=>true,_=>throw failure)||!ReferenceEquals(_document,fixture)||_status.Text.Contains("PRIVATE_FIXTURE"))
+                throw new Exception("GEDCOM failure matrix privacy failed.");
+        _search.Text=new string('x',GedcomPreview.MaxSearchLength+1);
+        Refresh();
+        if(_matches.Length!=2||_status.Text.Contains(_search.Text))throw new Exception("GEDCOM oversized query failed.");
+        _search.Text="";
         Refresh();if(!_ancestors.IsEnabled||!_descendants.IsEnabled||_document.Generations("@I1@",false).Count!=1)throw new Exception("Genealogy generation actions failed.");if(_people.Items.Count!=2||!_detail.Text.Contains("Child"))throw new Exception("Genealogy preview failed.");
         string? opened=null;
         var diagram=new GenealogyGraphView(_document,"@I1@",id=>opened=id);
@@ -196,7 +221,13 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         Navigate("@I205@");if(_pager.Offset!=200||_people.Items.Count!=5||(_people.SelectedItem as GedcomPreview.Person)?.Id!="@I205@")throw new Exception("Genealogy cross-page navigation failed.");
         GoBack();if(_pager.Offset!=0||(_people.SelectedItem as GedcomPreview.Person)?.Id!="@I1@")throw new Exception("Genealogy cross-page back failed.");
         _pager.NextForSmoke();if(_pager.Offset!=100||_people.Items.Count!=100)throw new Exception("Genealogy next page failed.");
-        Dispose();if(ImportPrivate("synthetic.ged",()=>true,_=>{reads++;return fixture;})||reads!=1)throw new Exception("Disposed genealogy admitted private data.");
-        if(_document is not null||_matches.Length!=0||_back.Count!=0||_people.Items.Count!=0||_relations.Children.Count!=0||_detail.Text.Length!=0||_ancestors.IsEnabled||_descendants.IsEnabled||_diagram.IsEnabled)throw new Exception("Private genealogy clear failed.");
+        _search.Text="Synthetic private query";Clear();
+        if(_search.CanUndo||_search.CanRedo||_search.Text.Length!=0||_document is not null||_people.Items.Count!=0||_matches.Length!=0)
+            throw new Exception("GEDCOM explicit clear retained query or preview.");
+        if(!ImportPrivate("synthetic.ged",()=>true,_=>{reads++;return fixture;})||reads!=2)
+            throw new Exception("GEDCOM reimport after clear failed.");
+        _search.Text="Another private query";
+        Dispose();if(ImportPrivate("synthetic.ged",()=>throw new Exception("Disposed consent invoked."),_=>{reads++;return fixture;})||reads!=2)throw new Exception("Disposed genealogy admitted private data.");
+        if(_document is not null||_matches.Length!=0||_back.Count!=0||_people.Items.Count!=0||_relations.Children.Count!=0||_detail.Text.Length!=0||_search.Text.Length!=0||_search.CanUndo||_search.CanRedo||_ancestors.IsEnabled||_descendants.IsEnabled||_diagram.IsEnabled)throw new Exception("Private genealogy clear failed.");
     }
 }
