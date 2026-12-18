@@ -1068,7 +1068,7 @@ public partial class PreviewWindow : Window,IDisposable
         }
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         if(!string.IsNullOrEmpty(dir)){DailyRecords.ScrollIntoView(DailyRecords.SelectedItem);UpdateLayout();Capture(dir,"wpf-list-selection.png");}
-        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(MonthCard.Visibility!=Visibility.Collapsed)throw new Exception("Compact month layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);}
+        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(MonthCard.Visibility!=Visibility.Collapsed)throw new Exception("Compact month layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);AssertCultureThemeMatrix();}
         AssertHeaderLayout();
     }
     private void AssertComboAppearance()
@@ -1106,6 +1106,42 @@ public partial class PreviewWindow : Window,IDisposable
         ClearSearch(this,new RoutedEventArgs());
         if(_searchKind!=0||HeaderSearch.Text.Length!=0)throw new Exception("Search clear failed.");
         OpenHome(this,new RoutedEventArgs());
+    }
+    private void AssertCultureThemeMatrix()
+    {
+        // Reuse the existing shell, UIA and theme checks for every supported
+        // explicit language/region pair. Run only in the render-evidence smoke,
+        // not again in each packed/installed smoke. No physical display claims.
+        int originalTheme=ThemePicker.SelectedIndex,originalLanguage=LanguagePicker.SelectedIndex,originalRegion=RegionPicker.SelectedIndex;
+        int count=0;
+        try
+        {
+            for(int region=0;region<2;region++)
+            {
+                RegionPicker.SelectedIndex=region;
+                for(int language=0;language<2;language++)
+                {
+                    LanguagePicker.SelectedIndex=language;
+                    for(int theme=0;theme<PreviewSettings.Themes.Length;theme++)
+                    {
+                        ThemePicker.SelectedIndex=theme;
+                        ShowDay();UpdateLayout();
+                        if(_store.Region!=(region==0?"gr":"cy")||Loc.Language!=(language==0?"el":"en")||_settings.Theme!=PreviewSettings.Themes[theme])
+                            throw new Exception("Culture/theme matrix configuration mismatch.");
+                        AssertShellLanguage(language==1);AssertHeaderLayout();AssertListSelection();
+                        count++;
+                        Console.WriteLine($"PASS culture-theme: {_store.Region}/{Loc.Language}/{_settings.Theme}");
+                    }
+                }
+            }
+            if(count!=4*PreviewSettings.Themes.Length)throw new Exception("Incomplete culture/theme matrix.");
+            Console.WriteLine($"PASS culture-theme matrix: {count} combinations");
+        }
+        finally
+        {
+            RegionPicker.SelectedIndex=originalRegion;LanguagePicker.SelectedIndex=originalLanguage;ThemePicker.SelectedIndex=originalTheme;
+            ShowDay();UpdateLayout();
+        }
     }
     private void AssertListSelection()
     {

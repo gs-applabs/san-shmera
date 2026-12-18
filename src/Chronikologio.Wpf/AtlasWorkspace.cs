@@ -250,7 +250,18 @@ internal sealed class AtlasWorkspace:UserControl
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude\n123,SYNTHETIC UNKNOWN DATE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23\n"));
         _year.Text="-100";Refresh();
         if(_year.IsEnabled||_year.Text.Length!=0||_list.Items.Count!=1||_catalog.HasTemporalBounds)throw new Exception("Atlas unknown temporal range failed.");
-        _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude\n124,SYNTHETIC UNKNOWN POSITION,https://pleiades.stoa.org/places/124,synthetic,rough,,\n"));
-        ClearFilters();if(_list.Items.Count!=1||_fitPage.IsEnabled||_centerPlace.IsEnabled||_copyPoint.IsEnabled||!_mapPageStatus.Text.Contains("0 / 1"))throw new Exception("Atlas unmapped record controls failed.");
+        var crossNavigationFixture=_catalog;
+        try
+        {
+            _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude\n124,SYNTHETIC UNKNOWN POSITION,https://pleiades.stoa.org/places/124,synthetic,rough,,\n"));
+            ClearFilters();if(_list.Items.Count!=1||_fitPage.IsEnabled||_centerPlace.IsEnabled||_copyPoint.IsEnabled||!_mapPageStatus.Text.Contains("0 / 1"))throw new Exception("Atlas unmapped record controls failed.");
+            if(!_history.IsEnabled)throw new Exception("Unknown coordinates must not disable literal history search.");
+        }
+        finally
+        {
+            _catalog=crossNavigationFixture;ClearFilters();
+        }
+        if(_list.SelectedItem is not AtlasCatalog.Place {Id:"123",Title:"SYNTHETIC UNKNOWN DATE"}||!_centerPlace.IsEnabled||!_history.IsEnabled)
+            throw new Exception("Atlas smoke fixture restoration failed.");
     }
 }
