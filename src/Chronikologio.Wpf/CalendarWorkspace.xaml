@@ -14,7 +14,7 @@
      <ItemsControl x:Name="Conversions">
       <ItemsControl.ItemTemplate><DataTemplate>
        <Border Style="{DynamicResource OpsisCardStyle}" Margin="0,2">
-        <DockPanel><TextBlock DockPanel.Dock="Right" Text="{Binding Value}" FontWeight="SemiBold" Margin="10,0,0,0"/><TextBlock Text="{Binding Name}" TextWrapping="Wrap"/></DockPanel>
+        <StackPanel><TextBlock Text="{Binding Name}" TextWrapping="Wrap" Foreground="{DynamicResource OpsisTextMutedBrush}"/><TextBlock Text="{Binding Value}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,3,0,0"/></StackPanel>
        </Border>
       </DataTemplate></ItemsControl.ItemTemplate>
      </ItemsControl>
@@ -38,10 +38,10 @@
      <TextBlock Text="Αντίστροφη μετατροπή προς Γρηγοριανό" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap"/>
      <WrapPanel Margin="0,10,0,10">
       <ComboBox x:Name="ReverseSystem" Width="155" Style="{DynamicResource OpsisWpfComboBox}" AutomationProperties.Name="Ημερολογιακό σύστημα" Margin="0,0,8,4"><ComboBoxItem Content="Γρηγοριανό"/><ComboBoxItem Content="Ιουλιανό"/><ComboBoxItem Content="Εβραϊκό"/><ComboBoxItem Content="Ισλαμικό (Hijri)"/><ComboBoxItem Content="Περσικό"/></ComboBox>
-      <TextBox x:Name="ReverseYear" Width="70" MaxLength="4" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Έτος" Margin="0,0,4,4"/>
-      <TextBox x:Name="ReverseMonth" Width="55" MaxLength="2" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Μήνας" Margin="0,0,4,4"/>
-      <TextBox x:Name="ReverseDay" Width="55" MaxLength="2" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Ημέρα" Margin="0,0,8,4"/>
-      <Button Content="Μετατροπή" Style="{DynamicResource OpsisWpfPrimaryButton}" Click="Reverse" Margin="0,0,0,4"/>
+      <StackPanel Margin="0,0,4,4"><TextBlock Text="Έτος" TextWrapping="Wrap"/><TextBox x:Name="ReverseYear" Width="70" MaxLength="4" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Έτος" Margin="0,0,4,4"/></StackPanel>
+      <StackPanel Margin="0,0,4,4"><TextBlock Text="Μήνας" TextWrapping="Wrap"/><TextBox x:Name="ReverseMonth" Width="55" MaxLength="2" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Μήνας" Margin="0,0,4,4"/></StackPanel>
+      <StackPanel Margin="0,0,4,4"><TextBlock Text="Ημέρα" TextWrapping="Wrap"/><TextBox x:Name="ReverseDay" Width="55" MaxLength="2" Style="{DynamicResource OpsisWpfTextBox}" AutomationProperties.Name="Ημέρα" Margin="0,0,8,4"/></StackPanel>
+      <Button Content="Μετατροπή" Style="{DynamicResource OpsisWpfPrimaryButton}" Click="Reverse" VerticalAlignment="Bottom" Margin="0,0,0,4"/>
      </WrapPanel>
      <TextBlock x:Name="ReverseResult" TextWrapping="Wrap"/>
      <TextBlock Text="Το αριθμητικό ισλαμικό ημερολόγιο μπορεί να διαφέρει από τη σεληνιακή παρατήρηση. Για επέτειο 29/2 σε κοινό έτος χρησιμοποιείται η 28/2." Foreground="{DynamicResource OpsisTextMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0"/>

@@ -55,7 +55,15 @@ public partial class CalendarWorkspace : UserControl
         To.Text=DateOnly.FromDateTime(DateTime.Today).ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
         Region.SelectedIndex=region=="cy"?1:0;
         ReverseSystem.SelectedIndex=1;ReverseYear.Text=date.Year.ToString(CultureInfo.InvariantCulture);ReverseMonth.Text=date.Month.ToString(CultureInfo.InvariantCulture);ReverseDay.Text=date.Day.ToString(CultureInfo.InvariantCulture);
-        Recalculate();
+        Recalculate();CalculateReverse();
+        Civil.TextChanged+=(_,_)=>Conversions.ItemsSource=null;
+        From.TextChanged+=(_,_)=>Result.Text="";
+        To.TextChanged+=(_,_)=>Result.Text="";
+        Region.SelectionChanged+=(_,_)=>Result.Text="";
+        ReverseSystem.SelectionChanged+=(_,_)=>ReverseResult.Text="";
+        ReverseYear.TextChanged+=(_,_)=>ReverseResult.Text="";
+        ReverseMonth.TextChanged+=(_,_)=>ReverseResult.Text="";
+        ReverseDay.TextChanged+=(_,_)=>ReverseResult.Text="";
     }
     private void Calculate(object sender,RoutedEventArgs e)=>Recalculate();
     private void Recalculate()
@@ -102,7 +110,8 @@ public partial class CalendarWorkspace : UserControl
         if(Conversions.Items.Count!=5||((Row)Conversions.Items[0]).Value!="9999-12-31")throw new Exception("Maximum civil date failed.");
         ReverseSystem.SelectedIndex=1;ReverseYear.Text="2026";ReverseMonth.Text="3";ReverseDay.Text="12";CalculateReverse();
         if(ReverseResult.Text!="25/03/2026")throw new Exception("Reverse conversion failed.");
-        ReverseDay.Text="99";CalculateReverse();if(ReverseResult.Text!=T("Μη έγκυρη ημερομηνία.","Invalid date."))throw new Exception("Invalid reverse conversion failed.");
+        ReverseDay.Text="99";if(ReverseResult.Text.Length!=0)throw new Exception("Edited reverse date retained stale output.");
+        CalculateReverse();if(ReverseResult.Text!=T("Μη έγκυρη ημερομηνία.","Invalid date."))throw new Exception("Invalid reverse conversion failed.");
         Civil.Text=From.Text="25/03/2026";To.Text="26/03/2026";Recalculate();
     }
 }

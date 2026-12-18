@@ -21,7 +21,7 @@ internal sealed class AtlasMap:FrameworkElement
         if(Scale<=0)return null;
         return _places.Where(p=>p.Latitude.HasValue&&p.Longitude.HasValue)
             .Select(p=>(Place:p,Distance:(Project(p.Longitude!.Value,p.Latitude!.Value)-at).LengthSquared))
-            .Where(p=>p.Distance<=100).OrderBy(p=>p.Distance).Select(p=>p.Place).FirstOrDefault();
+            .Where(p=>p.Distance<=100).OrderBy(p=>p.Distance).ThenByDescending(p=>p.Place.Id==_selected?.Id).Select(p=>p.Place).FirstOrDefault();
     }
     protected override void OnMouseLeftButtonDown(System.Windows.Input.MouseButtonEventArgs e)
     {
@@ -48,7 +48,14 @@ internal sealed class AtlasMap:FrameworkElement
         Measure(new Size(400,300));Arrange(new Rect(0,0,400,300));CenterSelected();
         if(place.Longitude is not double lon||place.Latitude is not double lat||Pick(Project(lon,lat))?.Id!=place.Id)
             throw new Exception("Atlas map hit test failed.");
-        Reset();
+        var originalPlaces=_places;var originalSelection=_selected;
+        try
+        {
+            var overlapping=place with { Id=place.Id+"-overlap" };
+            SetPlaces(new[]{overlapping,place});Select(place);
+            if(Pick(Project(lon,lat))?.Id!=place.Id)throw new Exception("Overlapping map markers lost selected place.");
+        }
+        finally {SetPlaces(originalPlaces);Select(originalSelection);Reset();}
     }
     internal void SetCoast(IReadOnlyList<Coastline.Point[]> lines){_lines=lines;InvalidateVisual();}
     internal void Select(AtlasCatalog.Place? p){_selected=p;InvalidateVisual();}
