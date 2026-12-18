@@ -22,7 +22,8 @@ public static class DayThumb
     private static void Changed(DependencyObject target,DependencyPropertyChangedEventArgs e)
     {
         if(target is not Image image)return;
-        image.Source=null;
+        image.Source=null;image.ToolTip=null;
+        System.Windows.Automation.AutomationProperties.SetName(image,"");
         if(e.NewValue is DayPreviewModel.Record{Images:{Count:>0} images}&&Loader is not null)
         {
             var item=images[0];
@@ -33,6 +34,7 @@ public static class DayThumb
                 if(bitmap is not null){if(Cache.Count>=96)Cache.Clear();Cache[item]=bitmap;}
             }
             image.Source=bitmap;image.ToolTip=item.Caption+"\n"+item.Creator+" · "+item.License;
+            System.Windows.Automation.AutomationProperties.SetName(image,item.Caption);
         }
         image.Visibility=image.Source is null?Visibility.Collapsed:Visibility.Visible;
     }
@@ -46,7 +48,19 @@ public sealed class YearAxis : FrameworkElement
     public event Action<DayPreviewModel.Record>? Picked;
     private readonly List<(Point At,DayPreviewModel.Record Record)> _dots=new();
     private static readonly (int Year,double At)[] Scale=[(-1000,0),(0,0.1),(1000,0.22),(1500,0.38),(1800,0.56),(1900,0.72),(2030,1)];
-    public YearAxis(){Height=64;Cursor=Cursors.Hand;}
+    private DayPreviewModel.Record? keyboardRecord;
+    public YearAxis(){Height=64;Cursor=Cursors.Hand;Focusable=true;
+        System.Windows.Automation.AutomationProperties.SetName(this,Loc.Language=="en"?"Timeline: arrows select records":"Χρονογραμμή: επιλογή εγγραφών με τα βέλη");}
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if(e.Key is not (Key.Left or Key.Right or Key.Home or Key.End))return;
+        var ordered=(Records??[]).Where(r=>r.Year.HasValue).OrderBy(r=>r.Year).ToArray();
+        if(ordered.Length==0)return;
+        int current=Array.FindIndex(ordered,r=>ReferenceEquals(r,keyboardRecord));
+        int next=e.Key switch{Key.Home=>0,Key.End=>ordered.Length-1,Key.Left=>current<0?ordered.Length-1:Math.Max(0,current-1),_=>Math.Min(ordered.Length-1,current+1)};
+        keyboardRecord=ordered[next];Picked?.Invoke(keyboardRecord);InvalidateVisual();e.Handled=true;
+    }
     private static double Position(int year)
     {
         if(year<=Scale[0].Year)return 0;
@@ -75,16 +89,17 @@ public sealed class YearAxis : FrameworkElement
             if(record.Year is not int y)continue;
             var x=left+span*Position(y);
             var level=_dots.Count(d=>Math.Abs(d.At.X-x)<9);
-            var at=new Point(x,line-12-Math.Min(level,3)*9);
+            var at=new Point(x,Math.Max(5,line-12-Math.Min(level,3)*9));
             Brush colour=record.Kind switch{"birth"=>Brushes.MediumSeaGreen,"death"=>Brushes.IndianRed,"event" when record.Domestic==false=>Brushes.Goldenrod,_=>Theme("OpsisAccentBrush",Brushes.DarkCyan)};
             dc.DrawLine(new Pen(colour,1){},at,new Point(x,line));
             dc.DrawEllipse(colour,null,at,4.5,4.5);
+            if(ReferenceEquals(record,keyboardRecord))dc.DrawEllipse(null,new Pen(Theme("OpsisTextBrush",Brushes.Black),2),at,7,7);
             _dots.Add((at,record));
         }
     }
     private DayPreviewModel.Record? Hit(Point point)=>_dots.Select(d=>(Distance:(d.At-point).Length,d.Record)).Where(d=>d.Distance<=9).OrderBy(d=>d.Distance).Select(d=>d.Record).FirstOrDefault();
     protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);ToolTip=Hit(e.GetPosition(this))?.Title;}
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e){base.OnMouseLeftButtonUp(e);if(Hit(e.GetPosition(this)) is { } record)Picked?.Invoke(record);}
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e){base.OnMouseLeftButtonUp(e);if(Hit(e.GetPosition(this)) is { } record){Focus();keyboardRecord=record;Picked?.Invoke(record);InvalidateVisual();}}
 }
 
 /// <summary>The month of the selected day, one button per day.</summary>
