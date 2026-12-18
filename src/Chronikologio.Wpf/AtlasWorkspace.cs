@@ -49,11 +49,29 @@ internal sealed class AtlasWorkspace:UserControl
     private readonly ListBox _list=List(T("Τόποι","Places"));
     private readonly TextBlock _detail=Text(),_status=Text(),_source=Text();
     private readonly AtlasMap _map=new(){MinHeight=240};
-    private readonly TextBlock _mapStatus=Text();
+    private readonly TextBlock _mapStatus=Text(),_mapPageStatus=Text();
+    private readonly Button _fitPage,_centerPlace,_copyPoint;
+    private void SetMapPage(IReadOnlyList<AtlasCatalog.Place> rows)
+    {
+        _map.SetPlaces(rows);
+        int mapped=rows.Count(AtlasMap.HasPoint);
+        _fitPage.IsEnabled=mapped>0;
+        _mapPageStatus.Text=T("Τρέχουσα σελίδα: ","Current page: ")+mapped+" / "+rows.Count+T(" με συντεταγμένες · "," with coordinates · ")+(rows.Count-mapped)+T(" χωρίς θέση"," without location");
+        _map.FitPage();
+    }
+    private void CopyPoint()
+    {
+        if(_list.SelectedItem is not AtlasCatalog.Place p||!AtlasMap.HasPoint(p))return;
+        try{Clipboard.SetText(p.Latitude!.Value.ToString("R",CultureInfo.InvariantCulture)+", "+p.Longitude!.Value.ToString("R",CultureInfo.InvariantCulture));_status.Text=T("Αντιγράφηκαν οι συντεταγμένες WGS84.","WGS84 coordinates copied.");}
+        catch(System.Runtime.InteropServices.ExternalException){_status.Text=T("Μη διαθέσιμο πρόχειρο.","Clipboard unavailable.");}
+    }
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public AtlasWorkspace(string? root=null,Action<string>? searchHistory=null)
     {
         _searchHistory=searchHistory;
+        _fitPage=Button(T("Όλα τα σημεία σελίδας","Fit page points"),()=>_map.FitPage());_fitPage.IsEnabled=false;
+        _centerPlace=Button(T("Εστίαση επιλογής","Center selection"),_map.CenterSelected);_centerPlace.IsEnabled=false;
+        _copyPoint=Button(T("Αντιγραφή WGS84","Copy WGS84"),CopyPoint);_copyPoint.IsEnabled=false;
         _history=Button(T("Αναζήτηση στην ιστορία","Search history"),SearchHistory);_history.IsEnabled=false;
         _history.ToolTip=T("Αναζήτηση του τίτλου του τόπου ως κείμενο, όχι τεκμηριωμένη ιστορική σύνδεση.","Search the place title as text, not a verified historical link.");
         _pager=new CataloguePager(RenderPage);_evidence=Button(T("Πηγή τόπου","Place source"),OpenEvidence);_evidence.IsEnabled=false;
@@ -64,14 +82,19 @@ internal sealed class AtlasWorkspace:UserControl
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         System.Windows.Automation.AutomationProperties.SetName(_map,T("Χάρτης τόπων","Places map"));
-        System.Windows.Automation.AutomationProperties.SetHelpText(_map,T("Κλικ σε σημείο για επιλογή. Βέλη για μετακίνηση, Home για επαναφορά.","Click a point to select. Arrow keys pan, Home resets."));
+        System.Windows.Automation.AutomationProperties.SetHelpText(_map,T("Κλικ σε σημείο ή επιλογή στη λίστα. Βέλη: μετακίνηση, +/−: ζουμ, Home: κόσμος, End: σημεία σελίδας.","Click a point or select from the list. Arrows: pan, +/−: zoom, Home: world, End: fit page."));
         _map.PlacePicked+=place=>{_list.SelectedItem=place;_list.ScrollIntoView(place);};
         var right=new Grid();
         right.RowDefinitions.Add(new RowDefinition{Height=GridLength.Auto});
         right.RowDefinitions.Add(new RowDefinition{Height=new GridLength(3,GridUnitType.Star)});
         right.RowDefinitions.Add(new RowDefinition{Height=new GridLength(2,GridUnitType.Star)});
         var toolbar=new StackPanel();
-        toolbar.Children.Add(Row(Button(T("Ακτογραμμή","Coastline"),OpenCoast),Button("+",()=>_map.Zoom(2)),Button("−",()=>_map.Zoom(0.5)),Button(T("Εστίαση","Center"),_map.CenterSelected),Button(T("Επαναφορά","Reset"),_map.Reset)));
+        var zoomIn=Button("+",()=>_map.Zoom(2));var zoomOut=Button("−",()=>_map.Zoom(0.5));
+        System.Windows.Automation.AutomationProperties.SetName(zoomIn,T("Μεγέθυνση χάρτη","Zoom map in"));
+        System.Windows.Automation.AutomationProperties.SetName(zoomOut,T("Σμίκρυνση χάρτη","Zoom map out"));
+        toolbar.Children.Add(Row(Button(T("Ακτογραμμή","Coastline"),OpenCoast),zoomIn,zoomOut,_centerPlace,_fitPage,Button(T("Επαναφορά","Reset"),_map.Reset),_copyPoint));
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(_mapPageStatus,System.Windows.Automation.AutomationLiveSetting.Polite);
+        toolbar.Children.Add(_mapPageStatus);
         _mapStatus.Text=T("Χωρίς ακτογραμμή · κύκλοι: αβέβαιη θέση","No coastline · hollow points: uncertain location");toolbar.Children.Add(_mapStatus);
         right.Children.Add(toolbar);Grid.SetRow(_map,1);right.Children.Add(_map);
         var detail=Card(Scroll(_detail));Grid.SetRow(detail,2);right.Children.Add(detail);
@@ -151,15 +174,15 @@ internal sealed class AtlasWorkspace:UserControl
     {
         if(_query.Text.Length>MaxQueryLength)
         {
-            _pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;_map.SetPlaces([]);Detail();
+            _pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;SetMapPage([]);Detail();
             _status.Text=T("Η αναζήτηση υπερβαίνει το όριο των 2048 χαρακτήρων.","The search exceeds the 2048-character limit.");return;
         }
         if(LiteraryMode){_year.IsEnabled=false;_year.Text="";_year.ToolTip=T("Δεν καταχωρίζονται έτη για αυτό το επίπεδο.","This layer has no recorded years.");_activeQuery=_query.Text.Trim();_activeYear=null;_pager.Reset();RenderPage();return;}
-        if(_catalog is null){_year.IsEnabled=false;_list.ItemsSource=null;_map.SetPlaces([]);_pager.Reset();_pager.Update(0,0);_source.Text="";Detail();_status.Text=T("Δεν έχει φορτωθεί κατάλογος τόπων.","No places catalogue loaded.");return;}UpdateSource();int? year=null;
+        if(_catalog is null){_year.IsEnabled=false;_list.ItemsSource=null;SetMapPage([]);_pager.Reset();_pager.Update(0,0);_source.Text="";Detail();_status.Text=T("Δεν έχει φορτωθεί κατάλογος τόπων.","No places catalogue loaded.");return;}UpdateSource();int? year=null;
         _year.IsEnabled=_catalog.HasTemporalBounds;
         _year.ToolTip=_catalog.HasTemporalBounds?null:T("Δεν υπάρχουν τεκμηριωμένα χρονολογικά διαστήματα στον κατάλογο.","The catalogue contains no documented date ranges.");
         if(!_year.IsEnabled)_year.Text="";
-        if(_year.Text.Trim().Length>0){if(!int.TryParse(_year.Text,NumberStyles.Integer,CultureInfo.InvariantCulture,out var y)||y==0){_pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;_map.SetPlaces([]);Detail();_status.Text=T("Μη έγκυρο έτος.","Invalid year.");return;}year=y;}
+        if(_year.Text.Trim().Length>0){if(!int.TryParse(_year.Text,NumberStyles.Integer,CultureInfo.InvariantCulture,out var y)||y==0){_pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;SetMapPage([]);Detail();_status.Text=T("Μη έγκυρο έτος.","Invalid year.");return;}year=y;}
         _activeQuery=_query.Text.Trim();_activeYear=year;_pager.Reset();RenderPage();
     }
     private void RenderPage()
@@ -171,19 +194,20 @@ internal sealed class AtlasWorkspace:UserControl
                 r.Point.Uri.Equals(_activeQuery,StringComparison.Ordinal)||
                 (_activeQuery.Length==0||words.Length>0&&words.Any(q=>q.Any(char.IsLetterOrDigit))&&words.All(q=>TextNorm.Fold(r.Author+" "+r.Birthplace+" "+string.Join(" ",r.Aliases)).Contains(q,StringComparison.Ordinal)))).ToArray();
             var points=matched.Skip(_pager.Offset).Take(100).Select(r=>r.Point).ToArray();
-            _map.SetPlaces(points);_list.ItemsSource=points;_list.SelectedIndex=points.Length==0?-1:0;Detail();_pager.Update(matched.Length,points.Length);
+            SetMapPage(points);_list.ItemsSource=points;_list.SelectedIndex=points.Length==0?-1:0;Detail();_pager.Update(matched.Length,points.Length);
             _source.Text=T("Μεταφορά από Παγκόσμια Λογοτεχνία · βιβλιογραφικές παραπομπές, όχι Pleiades. Εκκρεμεί ανεξάρτητος έλεγχος πηγών.","Transferred from World Literature · bibliographic references, not Pleiades. Independent source review pending.");
             _status.Text=$"{T("Συγγραφείς","Authors")}: {matched.Length}/{LiteraryRows.Length}";return;
         }
         if(_catalog is null)return;
         var (rows,total)=_catalog.SearchPage(_activeQuery,_activeYear,_pager.Offset);
-        _map.SetPlaces(rows);_list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();_pager.Update(total,rows.Count);
+        SetMapPage(rows);_list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();_pager.Update(total,rows.Count);
         _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Places.Count}"+(_catalog.HasTemporalBounds?"":" · "+T("Χωρίς διαθέσιμα χρονολογικά διαστήματα","No available date ranges"));
     }
     private void UpdateSource(){_source.Text=_catalog is null?"":_attribution+" · SHA256: "+_catalog.Sha256;}
     private void OpenEvidence(){if(LiteraryMode){if(SelectedLiterary is { } row&&LiterarySource(row) is Uri literaryUri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("literary-atlas",row.Author+" · "+row.Birthplace,literaryUri.AbsoluteUri)});return;}if(_list.SelectedItem is AtlasCatalog.Place p&&AtlasCatalog.SourceUri(p) is Uri uri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("atlas",p.Title+" · "+_attribution,uri.AbsoluteUri)});}
     private void Detail()
     {
+        _centerPlace.IsEnabled=_copyPoint.IsEnabled=_list.SelectedItem is AtlasCatalog.Place point&&AtlasMap.HasPoint(point);
         if(LiteraryMode){var row=SelectedLiterary;_history.IsEnabled=_searchHistory is not null&&row is not null;_evidence.IsEnabled=LiterarySource(row) is not null;_map.Select(row?.Point);_detail.Text=row is null?"":$"{row.Author}\n{T("Τόπος γέννησης","Birthplace")}: {row.Birthplace}\nWGS84: {row.Point.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {row.Point.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{T("Ενδεικτικές σύγχρονες συντεταγμένες πόλης, όχι ακριβής θέση γέννησης.","Approximate modern city coordinates, not the exact birthplace.")}\n{row.Point.Uri}";return;}
         _history.IsEnabled=_searchHistory is not null&&_list.SelectedItem is AtlasCatalog.Place place&&!string.IsNullOrWhiteSpace(place.Title);
         _evidence.IsEnabled=_list.SelectedItem is AtlasCatalog.Place selected&&AtlasCatalog.SourceUri(selected) is not null;
@@ -211,7 +235,7 @@ internal sealed class AtlasWorkspace:UserControl
         _attribution="SYNTHETIC PROVENANCE";_verifiedPack=false;_year.Text="-100";Refresh();if(_list.Items.Count!=1||!_detail.Text.Contains("rough")||!_evidence.IsEnabled)throw new Exception("Atlas preview smoke failed.");
         var source=_source.Text;_year.Text="0";Refresh();if(_source.Text!=source||_list.Items.Count!=0||_evidence.IsEnabled)throw new Exception("Atlas provenance lost on invalid year.");
         _year.Text="101";Refresh();if(_list.Items.Count!=0)throw new Exception("Atlas year filter failed.");
-        ClearFilters();if(_list.Items.Count!=1)throw new Exception("Atlas reset failed.");_map.CenterSelected();_map.RunSmoke((AtlasCatalog.Place)_list.Items[0]);
+        ClearFilters();if(_list.Items.Count!=1||!_fitPage.IsEnabled||!_centerPlace.IsEnabled||!_copyPoint.IsEnabled||!_mapPageStatus.Text.Contains("1 / 1"))throw new Exception("Atlas reset or page map summary failed.");_map.CenterSelected();_map.RunSmoke((AtlasCatalog.Place)_list.Items[0]);
         var header="id,title,uri,provenance,location_precision,representative_latitude,representative_longitude,year_after_which,year_before_which\n";
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes(header+string.Join("\n",Enumerable.Range(1,205).Select(i=>$"{i},SYNTHETIC {i},https://pleiades.stoa.org/places/{i},synthetic,rough,37,23,-500,100"))));
         ClearFilters();if(_pager.Total!=205||_list.Items.Count!=100)throw new Exception("Atlas first page failed.");
@@ -226,5 +250,7 @@ internal sealed class AtlasWorkspace:UserControl
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude\n123,SYNTHETIC UNKNOWN DATE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23\n"));
         _year.Text="-100";Refresh();
         if(_year.IsEnabled||_year.Text.Length!=0||_list.Items.Count!=1||_catalog.HasTemporalBounds)throw new Exception("Atlas unknown temporal range failed.");
+        _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude\n124,SYNTHETIC UNKNOWN POSITION,https://pleiades.stoa.org/places/124,synthetic,rough,,\n"));
+        ClearFilters();if(_list.Items.Count!=1||_fitPage.IsEnabled||_centerPlace.IsEnabled||_copyPoint.IsEnabled||!_mapPageStatus.Text.Contains("0 / 1"))throw new Exception("Atlas unmapped record controls failed.");
     }
 }
