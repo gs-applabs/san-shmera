@@ -1024,6 +1024,10 @@ public partial class PreviewWindow : Window,IDisposable
         ToggleNavigation(this,new RoutedEventArgs());if(PreviewSettings.Load(_settingsPath).NavigationVisible||NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation preference failed.");
         ToggleNavigation(this,new RoutedEventArgs());if(!PreviewSettings.Load(_settingsPath).NavigationVisible)throw new Exception("Navigation preference restore failed.");
         OpenDayText(this,new RoutedEventArgs());if(Workspace.Content is not DayTextWorkspace text||text.RecordCount!=_model.AllRecords.Count)throw new Exception("Full day text failed.");
+        if(text.GroupedRecordCount!=text.RecordCount||text.SectionCount!=_model.AllRecords.Select(DayTextWorkspace.GroupKey).Distinct().Count())throw new Exception("Day text category grouping lost records.");
+        if(text.JumpToSection("invalid-category"))throw new Exception("Day text admitted an unknown category.");
+        foreach(var key in _model.AllRecords.Select(DayTextWorkspace.GroupKey).Distinct())if(!text.JumpToSection(key))throw new Exception("Day text category navigation failed: "+key);
+        if(_model.AllRecords.Count>0)text.JumpToSection(DayTextWorkspace.GroupKey(_model.AllRecords[0]));
         if(!string.IsNullOrEmpty(dir))Capture(dir,"wpf-day-text.png");ShowDay();
         OpenFeed(this,new RoutedEventArgs());if(Workspace.Content is not FeedWorkspace feed)throw new Exception("Feed navigation failed.");feed.RunSmoke(Path.Combine(_smokeRoot!,"feed-test"));
         if(!string.IsNullOrEmpty(dir))Capture(dir,"wpf-feed.png");ShowDay();
