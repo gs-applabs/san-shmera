@@ -13,6 +13,7 @@ internal sealed class DayTextWorkspace : UserControl
     {
         RecordCount=records.Count;
         var status=Text();
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(status,System.Windows.Automation.AutomationLiveSetting.Polite);
         var body=new StackPanel();
         body.Children.Add(Text(fasting,size));
         foreach(var record in records)
@@ -30,6 +31,15 @@ internal sealed class DayTextWorkspace : UserControl
             page.Children.Add(Row(Button(T("Μέγας Συναξαριστής (διαδίκτυο)","Great Synaxarion (online)"),()=>EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),references))));
             page.Children.Add(Text(T("Εξωτερική βιβλιοθήκη ανά μήνα και, όπου επιβεβαιώθηκε, ανά ημέρα. Οι σύνδεσμοι δεν πιστοποιούν τις τοπικές εγγραφές. Απαιτείται σύνδεση στο διαδίκτυο.","External reading by month and, where confirmed, by day. Links do not verify local records. Internet access required.")));
         }
+        var counts=Text(T("Σύνολο καταχωρίσεων: ","Total records: ")+records.Count+" · "+
+            T("Γεγονότα: ","Events: ")+records.Count(r=>r.Kind=="event")+" · "+
+            T("Γεννήσεις: ","Births: ")+records.Count(r=>r.Kind=="birth")+" · "+
+            T("Θάνατοι: ","Deaths: ")+records.Count(r=>r.Kind=="death")+" · "+
+            T("Εορτές / αργίες: ","Feasts / holidays: ")+records.Count(r=>r.Kind is "feast" or "holiday")+" · "+
+            T("Ονομαστικές εορτές: ","Name days: ")+records.Count(r=>r.Kind=="name"));
+        System.Windows.Automation.AutomationProperties.SetName(counts,T("Σύνοψη ημέρας ανά κατηγορία","Daily category summary"));
+        page.Children.Add(Card(counts));
+        if(records.Count==0)body.Children.Add(Text(T("Δεν υπάρχουν καταχωρίσεις για την ημέρα.","No records are available for this day."),size));
         page.Children.Add(Card(Scroll(body)));Content=page;
     }
 }
