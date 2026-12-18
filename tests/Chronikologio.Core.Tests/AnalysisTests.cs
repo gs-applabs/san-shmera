@@ -37,8 +37,13 @@ public sealed class AnalysisTests
         {
             if (f.Length != 4 || f[0].Length != 5 || !int.TryParse(f[0][..2], out var m) || !int.TryParse(f[0][3..], out var d)) { bad.Add($"{file}:{n} format"); continue; }
             int? year = f[1].Length > 0 ? int.Parse(f[1]) : null;
-            var hits = Store.GetDay(m, d).Events.Count(e => e.Year == year && e.Title == f[2]) + Cyprus.GetDay(m, d).Events.Count(e => e.Year == year && e.Title == f[2]);
-            if (hits is < 1 or > 2) bad.Add($"{file}:{n} {f[0]} {f[1]} {f[2]}");
+            // The original analysis title can be an exact retained display alias.
+            // Still require an unambiguous event on the same day/year in each region.
+            int Matches(DayStore store) => store.GetDayIn(m, d, "el").Events.Count(e =>
+                e.Year == year && (e.Title == f[2] ||
+                    e.Id is string id && store.EventTitleAliases(id).Contains(f[2], StringComparer.Ordinal)));
+            var gr = Matches(Store); var cy = Matches(Cyprus);
+            if (gr > 1 || cy > 1 || gr + cy == 0) bad.Add($"{file}:{n} {f[0]} {f[1]} {f[2]}");
         }
         Assert.True(bad.Count == 0, string.Join("\n", bad.Take(20)));
     }

@@ -20,6 +20,7 @@ internal static class HistoricalEventIdentity
     private sealed record Alias(int Month,int Day,int Year,string Region,string A,string B);
     private static readonly Alias[] Aliases=
     {
+        new(1,23,1849,"ΗΠΑ","Η πρώτη γυναίκα γιατρός στις ΗΠΑ","Η Ελίζαμπεθ Μπλάκγουελ γίνεται η πρώτη γυναίκα γιατρός"),
         new(3,28,1979,"ΗΠΑ","Ατύχημα στο Τρι Μάιλ Άιλαντ","Το ατύχημα στο Three Mile Island"),
         new(7,20,1974,"Κύπρος","Η τουρκική εισβολή στην Κύπρο","Τουρκική εισβολή στην Κύπρο"),
         new(11,19,1958,"Κύπρος","Σκοτώνεται ο Κυριάκος Μάτσης","Θάνατος του Κυριάκου Ματσή στην Κερύνεια"),

@@ -59,7 +59,7 @@ public sealed class AtlasCatalog
                 var id=Field("id");var title=Field("title");var uri=Field("uri");var provenance=Field("provenance");var precision=Field("location_precision");
                 if(id.Length is 0 or >80||title.Length is 0 or >1000||provenance.Length>4000||precision.Length>256||id.Any(char.IsControl)||title.Any(char.IsControl)||precision.Any(char.IsControl)||!ids.Add(id)||
                     !System.Uri.TryCreate(uri,UriKind.Absolute,out var u)||u.Host!="pleiades.stoa.org"||u.Scheme is not ("http" or "https")||!u.IsDefaultPort||u.UserInfo.Length!=0||u.Query.Length!=0||u.Fragment.Length!=0||u.AbsolutePath!="/places/"+id)
-                    throw new InvalidDataException("Invalid place identity.");
+                    throw new InvalidDataException($"Invalid place identity at CSV record {places.Count+2}.");
                 double? Coordinate(string k,double limit)
                 {
                     var value=Field(k);if(value=="")return null;
