@@ -33,15 +33,19 @@ public class FeedExchangeTests
         Assert.True(System.Text.Encoding.UTF8.GetByteCount(json) <= FeedExchange.MaxFeedBytes);   // the Crawler refuses bigger files
     }
 
-    [Fact]
-    public void WireDateUsesGregorianCalendarRegardlessOfProcessCulture()
+    [Theory]
+    [InlineData("th-TH")]
+    [InlineData("ar-SA")]
+    [InlineData("el-GR")]
+    public void WireDateUsesGregorianCalendarRegardlessOfProcessCulture(string culture)
     {
         var before = System.Globalization.CultureInfo.CurrentCulture;
         try
         {
-            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("th-TH");
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo(culture);
             using var doc = JsonDocument.Parse(FeedExchange.Build(Store, Day));
-            Assert.Equal("2026-03-25", doc.RootElement.GetProperty("days")[0].GetProperty("date").GetString());
+            var actual = doc.RootElement.GetProperty("days").EnumerateArray().Select(d=>d.GetProperty("date").GetString()).ToArray();
+            Assert.Equal(Enumerable.Range(0, FeedExchange.DaysAhead).Select(i=>Day.AddDays(i).ToString("yyyy-MM-dd",System.Globalization.CultureInfo.InvariantCulture)),actual);
         }
         finally { System.Globalization.CultureInfo.CurrentCulture = before; }
     }

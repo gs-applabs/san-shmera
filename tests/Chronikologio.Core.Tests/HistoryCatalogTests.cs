@@ -101,6 +101,47 @@ public sealed class HistoryCatalogTests
         finally{Directory.Delete(root,true);}
     }
     [Fact]
+    public void ReviewedAliasLinksExcludeCanonicalRecordFromSharedSources()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"chron-alias-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            const string shared="https://example.invalid/archive/1";
+            HistoricalEvent Event(string title, string summary, int year=1989)
+                =>new(year,title,summary,null,"ΗΠΑ",Verification.Reviewed,new[]{new SourceRef("test","Synthetic",shared)});
+            const string first="Ξεκινά η σειρά «Οι Σίμπσονς»", second="Πρεμιέρα των Σίμψονς";
+            var events=new[]{Event(first,"Short"),Event(second,"Longer synthetic summary"),Event("Distinct synthetic record","Separate",1990)};
+            File.WriteAllText(Path.Combine(root,"12.json"),System.Text.Json.JsonSerializer.Serialize(new MonthFile("history","gregorian",12,new[]{new DayRecord(17,Events:events)}),DayStore.Json));
+            var store=DayStore.Load(root);Assert.Empty(store.Errors);
+            var catalog=new HistoryCatalog(store,"el");
+            var old=EntryIds.Make("event",12,17,1989,first);
+            var canonical=EntryIds.Make("event",12,17,1989,second);
+            Assert.Equal(canonical,catalog.FindById(old)?.Key);
+            var row=Assert.Single(catalog.SameSource(old).Entries);
+            Assert.Equal(1990,row.Year);
+            Assert.Equal(catalog.SameSource(canonical).Entries,catalog.SameSource(old).Entries);
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    [Fact]
+    public void DifferentNumberedEventsDoNotCollapseByFuzzyTitle()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"chron-numbered-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            HistoricalEvent Event(string title)=>new(1901,title,"Synthetic archive records describe separate demonstration flights",null,"Fixture",Verification.Reviewed,Array.Empty<SourceRef>());
+            var events=new[]{Event("Experimental aviation demonstration flight 1"),Event("Experimental aviation demonstration flight 2")};
+            File.WriteAllText(Path.Combine(root,"01.json"),System.Text.Json.JsonSerializer.Serialize(new MonthFile("history","gregorian",1,new[]{new DayRecord(1,Events:events)}),DayStore.Json));
+            var store=DayStore.Load(root);Assert.Empty(store.Errors);
+            Assert.Equal(2,new HistoryCatalog(store,"el").Search("","event",1901,1901,false).Total);
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    [Fact]
     public void NameReferencesAreCandidatesOnlyAndExcludeEventsAndSelectedRecord()
     {
         var catalog=new HistoryCatalog(DayStore.Load(FindData()),"el");

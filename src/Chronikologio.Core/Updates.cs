@@ -387,7 +387,7 @@ public sealed class UpdateInstaller
         {
             using var hashResponse = await GetAssetAsync(info.HashUrl, info.Tag, _installerName + ".sha256", ct).ConfigureAwait(false);
             if (!hashResponse.IsSuccessStatusCode || !UpdateChecker.IsTrustedRedirectTarget(hashResponse.RequestMessage?.RequestUri)) throw new UpdateException(UpdateFailure.Network);
-            var buffer = new byte[4096];
+            var buffer = new byte[4097];
             await using var hs = await hashResponse.Content.ReadAsStreamAsync(ct).ConfigureAwait(false);
             using var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct);
             deadline.CancelAfter(TimeSpan.FromSeconds(30));
@@ -398,10 +398,11 @@ public sealed class UpdateInstaller
                 if (read == 0) break;
                 n += read;
             }
-            if (n == buffer.Length) throw new UpdateException(UpdateFailure.NoHash);
+            if (n > 4096) throw new UpdateException(UpdateFailure.NoHash);
             expected = ParseHash(Encoding.UTF8.GetString(buffer, 0, n));
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException) { throw new UpdateException(UpdateFailure.Network, ex.Message); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException) { throw new UpdateException(UpdateFailure.Network, ex.Message); }
         ct.ThrowIfCancellationRequested();
         if (expected is null) throw new UpdateException(UpdateFailure.NoHash);
 
@@ -450,12 +451,17 @@ public sealed class UpdateInstaller
                 File.Delete(part);
                 throw new UpdateException(UpdateFailure.HashMismatch, $"expected {expected}, got {actual}");
             }
+            // Verify persisted bytes as well as the streamed digest before promotion.
+            using (var verified = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.Read))
+                if (!Convert.ToHexString(SHA256.HashData(verified)).Equals(expected, StringComparison.OrdinalIgnoreCase))
+                    throw new UpdateException(UpdateFailure.HashMismatch);
+            ct.ThrowIfCancellationRequested();
             File.Move(part, final, false);
             return new VerifiedDownload(final, expected);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or IOException)
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException or IOException)
         {
-            try { if (File.Exists(part)) File.Delete(part); } catch (IOException) { }
             throw new UpdateException(UpdateFailure.Network, ex.Message);
         }
         finally
@@ -523,8 +529,8 @@ public sealed class UpdateInstaller
         var state = (signatureCheck ?? Authenticode.Check)(installerPath);
         if (state == SignatureState.Invalid) { Log($"refused: the signature of {installerPath} is not valid", logPath); return false; }
         Log($"starting {installerPath} (signature: {state})", logPath);
-        Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true, Arguments = arguments });
-        return true;
+        using var process = Process.Start(new ProcessStartInfo(installerPath) { UseShellExecute = true, Arguments = arguments });
+        return process is not null;
     }
 }
 

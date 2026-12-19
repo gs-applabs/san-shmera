@@ -69,6 +69,8 @@
     <Setter Property="BorderBrush" Value="{DynamicResource OpsisBorderBrush}"/>
     <Setter Property="MinHeight" Value="36"/>
     <Setter Property="Padding" Value="8,4"/>
+    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+    <Setter Property="VerticalContentAlignment" Value="Center"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
@@ -79,7 +81,9 @@
               <Border x:Name="Track" Width="42" Height="24" CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" VerticalAlignment="Center">
                 <Ellipse x:Name="Thumb" Width="16" Height="16" Margin="3,0" HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{DynamicResource OpsisTextBrush}"/>
               </Border>
-              <ContentPresenter Grid.Column="1" Margin="8,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+              <ContentPresenter x:Name="ToggleContent" Grid.Column="1" Margin="8,0,0,0" RecognizesAccessKey="True"
+                                HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
+                                VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
             </Grid>
           </Grid>
           <ControlTemplate.Triggers>

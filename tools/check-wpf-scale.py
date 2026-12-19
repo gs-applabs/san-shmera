@@ -45,3 +45,17 @@ for theme in ("heritage-dark", "heritage-light"):
     assert abs(density[0]*.0254-192)<1 and abs(density[1]*.0254-192)<1, p
     assert abs(w-3840)<=2 and abs(h-2160)<=2, (p,w,h)
     print(f"PASS: {theme}, large virtual viewport {w}x{h} at 200%; physical monitor not certified")
+
+# Startup splash and existing Appearance card: actual WPF visuals, rendered at virtual DPI.
+for theme in ("heritage-dark", "heritage-light"):
+    for language in ("el", "en"):
+        for surface in ("splash", "settings"):
+            dims = []
+            for dpi in (96, 192):
+                p = root / f"wpf-startup-{surface}-{theme}-{language}-{dpi}.png"
+                w,h,density = read_png(p)
+                assert w and h and density and density[2] == 1, p
+                assert abs(density[0]*.0254-dpi)<1 and abs(density[1]*.0254-dpi)<1, (p,density)
+                dims.append((w/(dpi/96),h/(dpi/96)))
+            assert all(abs(w-dims[0][0])<2 and abs(h-dims[0][1])<2 for w,h in dims), dims
+            print(f"PASS: startup {surface}, {theme}/{language}, 100/200% virtual DPI")

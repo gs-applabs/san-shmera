@@ -259,7 +259,7 @@ public sealed class MainWindow : Form
 
     private UpdateChecker? _updates;
     private System.Windows.Forms.Timer? _updateTimer;
-    private bool _offering;
+    private bool _offering, _settingsOpen;
 
     /// <summary>True in the stand-alone app, which looks for updates by itself; inside Opsis the plugin is updated by Opsis and the window shows no update controls.</summary>
     public bool UpdatesEnabled => _updates is not null;
@@ -285,7 +285,7 @@ public sealed class MainWindow : Form
     /// <summary>Looks for a newer version and, when there is one, offers it (Install / Later / Skip this version). <paramref name="manual"/>: the user asked, so every answer is shown.</summary>
     public async Task CheckForUpdatesAsync(bool manual)
     {
-        if (_updates is null || _offering) return;
+        if (_updates is null || _offering || _settingsOpen) return;
         _offering = true;
         try
         {
@@ -305,7 +305,36 @@ public sealed class MainWindow : Form
     private void ShowGuide() => HelpDialog.ShowFor(this, 0);
 
     /// <summary>Opens the settings window (Ctrl+, or the gear of the side menu).</summary>
-    public void ShowSettings() => SettingsDialog.ShowFor(this);
+    public void ShowSettings()
+    {
+        if (_settingsOpen || _offering) return;
+        _settingsOpen = true;
+        try { SettingsDialog.ShowFor(this); }
+        finally { _settingsOpen = false; }
+    }
+
+    // The automatic check and settings controls use the same checker and exclusive operation gate.
+    internal async Task<UpdateCheckResult> CheckUpdatesInSettingsAsync(CancellationToken ct)
+    {
+        if (_updates is null || _offering || IsDisposed || Disposing) return new UpdateCheckResult(UpdateOutcome.TooSoon);
+        _offering = true;
+        try { return await _updates.CheckAsync(UpdateChecker.Current, manual: true, ct: ct); }
+        finally { _offering = false; }
+    }
+
+    internal async Task<bool> InstallUpdateInSettingsAsync(IWin32Window owner, UpdateInfo offer)
+    {
+        if (_updates is null || _offering || IsDisposed || Disposing ||
+            UpdateChecker.Norm(offer.Version) <= UpdateChecker.Norm(UpdateChecker.Current)) return false;
+        _offering = true;
+        try
+        {
+            if (MessageBox.Show(owner, string.Format(Loc.T("upd.heading"), offer.Version.ToString(3)) + "\n\n" + Loc.T("upd.opsis"),
+                Loc.T("upd.title"), MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return false;
+            return await UpdateUi.DownloadAndStartAsync(owner, offer);
+        }
+        finally { _offering = false; }
+    }
 
     /// <summary>The list of the keyboard shortcuts.</summary>
     public void ShowShortcuts() => MessageBox.Show(this, Loc.T("help.text"), Loc.T("menu.shortcuts"), MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -324,6 +353,8 @@ public sealed class MainWindow : Form
         var p = ChronikologioTheme.Palette;
         BackColor = p.Background;
         ForeColor = p.Text;
+        _host.BackColor = p.Background;
+        _host.ForeColor = p.Text;
         _searchBar.Restyle();
         _rail.Invalidate();
         _toolsPage?.Restyle();

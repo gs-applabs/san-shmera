@@ -7,7 +7,7 @@ namespace Chronikologio.Core;
 /// network, executable content, identity inference or public feed. Dates remain literal.</summary>
 public static partial class GedcomPreview
 {
-    public const int MaxBytes=8*1024*1024, MaxPeople=10000, MaxFamilies=10000, MaxRelationships=50000;
+    public const int MaxBytes=8*1024*1024, MaxPeople=10000, MaxFamilies=10000, MaxRelationships=50000, MaxSearchLength=250;
     public sealed record Person(string Id,string Name,string Birth,string Death)
     {
         // Explicit private record identifier distinguishes homonyms; no inferred identity.
@@ -22,7 +22,7 @@ public static partial class GedcomPreview
         public Person[] Search(string query, SearchField field, System.Globalization.CultureInfo culture)
         {
             query=query.Trim();
-            if(query.Length>250)throw new ArgumentException("Search exceeds length limit.");
+            if(query.Length>MaxSearchLength)throw new ArgumentException("Search exceeds length limit.");
             if(!Enum.IsDefined(field))throw new ArgumentOutOfRangeException(nameof(field));
             if(query.Length==0)return People.ToArray();
             if(field==SearchField.FamilyId)
@@ -91,10 +91,20 @@ public static partial class GedcomPreview
     {
         using var s=new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.Read);
         if(s.Length>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
-        var bytes=new byte[(int)s.Length];s.ReadExactly(bytes);
-        if(s.ReadByte()!=-1)throw new InvalidDataException("GEDCOM changed while reading.");
-        try{return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'));}
+        var bytes=new byte[(int)s.Length];
+        try
+        {
+            s.ReadExactly(bytes);
+            if(s.ReadByte()!=-1)throw new InvalidDataException("GEDCOM changed while reading.");
+            return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'));
+        }
         catch(DecoderFallbackException ex){throw new InvalidDataException("Only UTF-8 GEDCOM is supported.",ex);}
+        finally
+        {
+            // Clear the owned raw buffer on success and all failure paths.
+            // Managed strings and OS caches are not guaranteed to be erased.
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);
+        }
     }
     public static Document Parse(string text)
     {

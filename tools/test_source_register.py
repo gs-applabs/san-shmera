@@ -2,11 +2,12 @@ import copy
 import json
 import unittest
 from pathlib import Path
-from check_source_register import validate
+from check_source_register import validate, load_register
+from tempfile import TemporaryDirectory
 
 class SourceRegisterTests(unittest.TestCase):
     def setUp(self):
-        self.data=json.loads(Path(__file__).with_name("source-register.json").read_text(encoding="utf-8"))
+        self.data=load_register(Path(__file__).with_name("source-register.json"))
     def test_candidate_register_is_valid(self):
         result=validate(self.data)
         self.assertEqual(sum(result.values()),len(self.data["sources"]))
@@ -45,6 +46,33 @@ class SourceRegisterTests(unittest.TestCase):
     def test_unsafe_url(self):
         self.data["sources"][0]["url"]="https://user@example.org:444/"
         with self.assertRaises(ValueError): validate(self.data)
+    def test_ambiguous_or_nonpublic_url_syntax(self):
+        for url in (" https://example.org", "https://exa\\nmple.org", "https://example.org/a b",
+                    "https://example.org\\\\@evil.org", "https://127.0.0.1",
+                    "https://[::1]", "https://localhost", "https://service.local",
+                    "https://127.1", "https://%65xample.org", "https://example..org",
+                    "https://-example.org"):
+            with self.subTest(url=url):
+                data=copy.deepcopy(self.data)
+                data["sources"][0]["url"]=url
+                with self.assertRaisesRegex(ValueError,"unsafe url"):
+                    validate(data)
+    def test_invalid_record_types_and_ids(self):
+        for value in (None, [], {"schemaVersion":True,"sources":[]}, {"schemaVersion":1,"sources":[None]}):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                validate(value)
+        for key,value in (("id",""),("id"," EXT-01"),("status",[]),("accessBlocker"," ")):
+            with self.subTest(key=key):
+                data=copy.deepcopy(self.data)
+                data["sources"][0][key]=value
+                with self.assertRaises(ValueError):
+                    validate(data)
+    def test_duplicate_json_keys_rejected_before_validation(self):
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/"register.json"
+            path.write_text('{"schemaVersion":1,"sources":[{"status":"restricted","status":"approved"}]}',encoding="utf-8")
+            with self.assertRaisesRegex(ValueError,"Duplicate JSON key"):
+                load_register(path)
     def test_duplicate(self):
         self.data["sources"].append(copy.deepcopy(self.data["sources"][0]))
         with self.assertRaises(ValueError): validate(self.data)

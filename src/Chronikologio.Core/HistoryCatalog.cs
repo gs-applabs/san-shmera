@@ -6,7 +6,8 @@ public sealed class HistoryCatalog
     public sealed record Entry(string Key,string Kind,int Month,int Day,int? Year,string Title,string Summary,
         string Region,Verification? Status,IReadOnlyList<SourceRef> Sources,string? Details)
     {
-        public string ChronologyLabel => (Year?.ToString(System.Globalization.CultureInfo.InvariantCulture)??"—")+$" · {Day:D2}/{Month:D2} · "+Title;
+        public string TimelineDateLabel => (Year?.ToString(System.Globalization.CultureInfo.InvariantCulture)??"—")+$" · {Day:D2}/{Month:D2}";
+        public string ChronologyLabel => TimelineDateLabel+" · "+Title;
     }
     private sealed record Indexed(Entry Value,string SearchText);
     private readonly Indexed[] _entries;
@@ -135,7 +136,9 @@ public sealed class HistoryCatalog
         var rows=new List<Entry>(limit);int total=0;
         foreach(var x in _entries)
         {
-            if(x.Value.Key==key||!x.Value.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is Uri uri&&keys.Contains(uri.AbsoluteUri)))continue;
+            // An old link may resolve through an event alias. Exclude the
+            // canonical selected record, not just the original link string.
+            if(x.Value.Key==selected.Key||!x.Value.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is Uri uri&&keys.Contains(uri.AbsoluteUri)))continue;
             if(total++>=offset&&rows.Count<limit)rows.Add(x.Value);
         }
         return new(total,rows.AsReadOnly());

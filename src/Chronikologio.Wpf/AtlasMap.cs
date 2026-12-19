@@ -14,14 +14,28 @@ internal sealed class AtlasMap:FrameworkElement
     internal event Action<AtlasCatalog.Place>? PlacePicked;
     public AtlasMap(){Focusable=true; SnapsToDevicePixels=true; IsKeyboardFocusWithinChanged+=(_,_)=>InvalidateVisual();}
     internal void SetPlaces(IReadOnlyList<AtlasCatalog.Place> places){_places=places;_selected=null;InvalidateVisual();}
+    internal static bool HasPoint(AtlasCatalog.Place p)=>p.Latitude is double lat&&p.Longitude is double lon&&double.IsFinite(lat)&&double.IsFinite(lon)&&Math.Abs(lat)<=90&&Math.Abs(lon)<=180;
+    internal bool FitPage()
+    {
+        var points=_places.Where(HasPoint).ToArray();
+        if(points.Length==0){Reset();return false;}
+        var minX=points.Min(p=>p.Longitude!.Value);var maxX=points.Max(p=>p.Longitude!.Value);
+        var minY=points.Min(p=>p.Latitude!.Value);var maxY=points.Max(p=>p.Latitude!.Value);
+        // Fit using the existing world projection, not inferred geographical boundaries.
+        // Wide/dateline-spanning sets deliberately keep a world view.
+        if(maxX-minX>180){Reset();return true;}
+        _lon=(minX+maxX)/2;_lat=(minY+maxY)/2;
+        _zoom=Math.Clamp(Math.Min(324/Math.Max(1,maxX-minX),162/Math.Max(1,maxY-minY)),1,16);
+        InvalidateVisual();return true;
+    }
     private double Scale=>Math.Min(ActualWidth/360,ActualHeight/180)*_zoom;
     private Point Project(double x,double y)=>new(ActualWidth/2+(x-_lon)*Scale,ActualHeight/2-(y-_lat)*Scale);
     internal AtlasCatalog.Place? Pick(Point at)
     {
         if(Scale<=0)return null;
-        return _places.Where(p=>p.Latitude.HasValue&&p.Longitude.HasValue)
+        return _places.Where(HasPoint)
             .Select(p=>(Place:p,Distance:(Project(p.Longitude!.Value,p.Latitude!.Value)-at).LengthSquared))
-            .Where(p=>p.Distance<=100).OrderBy(p=>p.Distance).Select(p=>p.Place).FirstOrDefault();
+            .Where(p=>p.Distance<=100).OrderBy(p=>p.Distance).ThenByDescending(p=>p.Place.Id==_selected?.Id).Select(p=>p.Place).FirstOrDefault();
     }
     protected override void OnMouseLeftButtonDown(System.Windows.Input.MouseButtonEventArgs e)
     {
@@ -39,6 +53,9 @@ internal sealed class AtlasMap:FrameworkElement
             case System.Windows.Input.Key.Up:_lat=Math.Clamp(_lat+step,-90,90);break;
             case System.Windows.Input.Key.Down:_lat=Math.Clamp(_lat-step,-90,90);break;
             case System.Windows.Input.Key.Home:Reset();break;
+            case System.Windows.Input.Key.Add:case System.Windows.Input.Key.OemPlus:Zoom(2);break;
+            case System.Windows.Input.Key.Subtract:case System.Windows.Input.Key.OemMinus:Zoom(0.5);break;
+            case System.Windows.Input.Key.End:FitPage();break;
             default:return;
         }
         InvalidateVisual();e.Handled=true;
@@ -48,7 +65,20 @@ internal sealed class AtlasMap:FrameworkElement
         Measure(new Size(400,300));Arrange(new Rect(0,0,400,300));CenterSelected();
         if(place.Longitude is not double lon||place.Latitude is not double lat||Pick(Project(lon,lat))?.Id!=place.Id)
             throw new Exception("Atlas map hit test failed.");
-        Reset();
+        var originalPlaces=_places;var originalSelection=_selected;
+        try
+        {
+            var overlapping=place with { Id=place.Id+"-overlap" };
+            SetPlaces(new[]{overlapping,place});Select(place);
+            if(Pick(Project(lon,lat))?.Id!=place.Id)throw new Exception("Overlapping map markers lost selected place.");
+            var other=place with { Id=place.Id+"-far", Latitude=-20, Longitude=-40 };
+            SetPlaces(new[]{place,other});if(!FitPage())throw new Exception("Atlas fit page failed.");
+            var bounds=new Rect(0,0,ActualWidth,ActualHeight);
+            if(!bounds.Contains(Project(lon,lat))||!bounds.Contains(Project(-40,-20)))throw new Exception("Atlas fit clipped page markers.");
+            SetPlaces(new[]{place with { Latitude=null, Longitude=null }});if(FitPage())throw new Exception("Unknown coordinate was mapped.");
+            SetPlaces(new[]{place with { Longitude=-179 },other with { Longitude=179 }});if(!FitPage()||_zoom!=1||_lon!=0)throw new Exception("Dateline fallback failed.");
+        }
+        finally {SetPlaces(originalPlaces);Select(originalSelection);Reset();}
     }
     internal void SetCoast(IReadOnlyList<Coastline.Point[]> lines){_lines=lines;InvalidateVisual();}
     internal void Select(AtlasCatalog.Place? p){_selected=p;InvalidateVisual();}
