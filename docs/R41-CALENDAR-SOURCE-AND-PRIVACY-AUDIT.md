@@ -54,3 +54,6 @@ Integrated a theme-aware, non-interactive startup overlay into the existing WPF 
 
 ## 2026-12-19 ULTRA GIGA 23 — startup visual evidence
 Extend the existing isolated WPF smoke and artifact (no parallel gallery) with 16 required PNG captures of the actual startup overlay and Appearance settings, EL/EN × heritage light/dark × 96/192 DPI × two surfaces. Verify dimensions, PNG density and accessible localized controls; restore smoke state. No media playback, physical monitor review or production approval claimed. Exact CI pending.
+
+## 2026-12-19 ULTRA GIGA 27 — repair implementation (Heritage Preview scope)
+Existing installer now detects the exact registered same-version HKLM64 preview identity and exposes EL/EN repair mode with explicit /REPAIR. Original registered path required; intro and relaunch suppressed. Existing disposable lifecycle damages the assembly/removes poster, verifies restored complete payload against publish, repeats repair, runs installed smoke and rejects repair after uninstall; private calendar/settings/unmanaged file evidence retained. No production installer or review identity interchange. Exact CI pending; no commercial maintenance entry or release approval claimed.
