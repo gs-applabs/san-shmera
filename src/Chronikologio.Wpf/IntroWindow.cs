@@ -61,6 +61,32 @@ internal sealed class IntroWindow:Window
         Closed+=(_,_)=>{_closed=true;_deadline.Stop();_fallback.Stop();_media?.Close();_videoLock?.Dispose();_videoLock=null;};
     }
 
+    internal static void RunAudioSmoke()
+    {
+        if(EffectiveVolume(.72,false)!=.72||EffectiveVolume(.72,true)!=0||
+           EffectiveVolume(-1,false)!=0||EffectiveVolume(2,false)!=1||
+           EffectiveVolume(double.NaN,false)!=0||EffectiveVolume(double.PositiveInfinity,false)!=0)
+            throw new InvalidOperationException("Intro audio bounds failed.");
+        foreach(var language in new[]{"greek","english"})
+        {
+            var intro=new IntroWindow(language);
+            try
+            {
+                if(intro._audio.Visibility!=Visibility.Collapsed||intro._volume.Value!=.72||
+                   System.Windows.Automation.AutomationProperties.GetName(intro._volume)!=(language=="greek"?"Ένταση":"Volume"))
+                    throw new InvalidOperationException("Intro audio controls failed.");
+                intro._media=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close};
+                intro._volume.Value=.4;
+                if(intro._media.Volume!=.4)throw new InvalidOperationException("Intro volume change failed.");
+                intro._mute.IsChecked=true;
+                if(intro._media.Volume!=0)throw new InvalidOperationException("Intro mute failed.");
+                intro._volume.Value=.8;intro._mute.IsChecked=false;
+                if(intro._media.Volume!=.8)throw new InvalidOperationException("Intro mute restore failed.");
+            }
+            finally{intro.Close();}
+        }
+    }
+
     private void Finish()
     {
         if(_closed)return;
