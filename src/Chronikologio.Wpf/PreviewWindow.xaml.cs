@@ -695,13 +695,35 @@ public partial class PreviewWindow : Window,IDisposable
         }
         catch(Exception){PreferenceStatus.Text=T("Η εισαγωγή δεν είναι διαθέσιμη.","The introduction is unavailable.");}
     }
+    private bool _startupPresentationEnabled;
+    internal static bool CanAnimateSplash(bool preference,bool windowsAnimations,bool highContrast,bool minimized)
+        =>preference&&windowsAnimations&&!highContrast&&!minimized;
     internal void EnableStartupIntro()
     {
-        if(_smokeRoot is null)ContentRendered+=ShowStartupIntro;
+        if(_smokeRoot is not null||_startupPresentationEnabled)return;
+        _startupPresentationEnabled=true;
+        StartupSplash.Opacity=1;
+        StartupSplash.Visibility=Visibility.Visible;
+        ContentRendered+=FinishStartupPresentation;
     }
-    private void ShowStartupIntro(object? sender,EventArgs e)
+    private void FinishStartupPresentation(object? sender,EventArgs e)
     {
-        ContentRendered-=ShowStartupIntro;
+        ContentRendered-=FinishStartupPresentation;
+        if(_disposed)return;
+        if(!CanAnimateSplash(_settings.Motion,SystemParameters.ClientAreaAnimation,SystemParameters.HighContrast,WindowState==WindowState.Minimized))
+        {HideStartupSplash();ShowStartupIntro();return;}
+        var fade=new DoubleAnimation(1,0,TimeSpan.FromMilliseconds(240)){FillBehavior=FillBehavior.Stop};
+        fade.Completed+=(_,_)=>{if(_disposed)return;HideStartupSplash();ShowStartupIntro();};
+        StartupSplash.BeginAnimation(OpacityProperty,fade);
+    }
+    private void HideStartupSplash()
+    {
+        StartupSplash.BeginAnimation(OpacityProperty,null);
+        StartupSplash.Visibility=Visibility.Collapsed;
+        StartupSplash.Opacity=1;
+    }
+    private void ShowStartupIntro()
+    {
         if(_disposed||_smokeRoot is not null||!_settings.ShouldShowIntro||!IsVisible)return;
         // Once means one launch attempt, including skip or unavailable decoder, never a repeated prompt.
         if(_settings.IntroMode=="once")
@@ -753,6 +775,7 @@ public partial class PreviewWindow : Window,IDisposable
         UiLanguage.Apply(this,Translate,Workspace);
         Month.Build();Axis.InvalidateVisual();
         VersionLine.Text=(Loc.Language=="en"?"Version ":"Έκδοση ")+UpdateWorkspace.CurrentTag.Split('+')[0];
+        SplashTitle.Text=T("ΧΡΟΝΙΚΟΛΟΓΙΟ","CHRONIKOLOGIO");SplashVersion.Text=VersionLine.Text;
         RefreshAstronomyPicker();
         AutomationProperties.SetName(NavigationToggle,T("Πλοήγηση","Navigation"));
         AutomationProperties.SetName(HelpButton,T("Βοήθεια","Help"));
@@ -1018,6 +1041,10 @@ public partial class PreviewWindow : Window,IDisposable
         if(SettingsView.Visibility!=Visibility.Visible||DayView.Visibility==Visibility.Visible)throw new Exception("Settings navigation failed.");
         ReadingSizePicker.SelectedIndex=2;if(ReadingDetail.FontSize!=20||ReadingEvidence.FontSize!=20||PreviewSettings.Load(_settingsPath).ReadingFontSize!=20)throw new Exception("Reading size preference failed.");
         ReadingSizePicker.SelectedIndex=0;if(ReadingDetail.FontSize!=14)throw new Exception("Reading size restore failed.");
+        if(!CanAnimateSplash(true,true,false,false)||CanAnimateSplash(false,true,false,false)||CanAnimateSplash(true,false,false,false)||CanAnimateSplash(true,true,true,false)||CanAnimateSplash(true,true,false,true))throw new Exception("Splash motion policy failed.");
+        if(SplashBrand.Animate||StartupSplash.Visibility!=Visibility.Collapsed||StartupSplash.IsHitTestVisible)throw new Exception("Splash isolation failed.");
+        StartupSplash.Visibility=Visibility.Visible;HideStartupSplash();
+        if(StartupSplash.Visibility!=Visibility.Collapsed||StartupSplash.Opacity!=1)throw new Exception("Splash cleanup failed.");
         if(new PreviewSettings().ShouldShowIntro||new PreviewSettings{IntroMode="invalid"}.ShouldShowIntro)throw new Exception("Intro default must be off.");
         IntroModePicker.SelectedIndex=1;var introPrefs=PreviewSettings.Load(_settingsPath);
         if(introPrefs.IntroMode!="once"||!introPrefs.ShouldShowIntro)throw new Exception("Intro once preference failed.");
@@ -1275,5 +1302,5 @@ public partial class PreviewWindow : Window,IDisposable
         bmp.Render(root);var encoder=new PngBitmapEncoder();encoder.Frames.Add(BitmapFrame.Create(bmp));
         using var stream=File.Create(Path.Combine(dir,name));encoder.Save(stream);
     }
-    public void Dispose(){if(_disposed)return;_disposed=true;Activated-=RefreshWindowsAppearance;Loaded-=StartStartupCheck;_startupUpdate?.Cancel();StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_personalDraft=null;_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
+    public void Dispose(){if(_disposed)return;_disposed=true;ContentRendered-=FinishStartupPresentation;HideStartupSplash();Activated-=RefreshWindowsAppearance;Loaded-=StartStartupCheck;_startupUpdate?.Cancel();StopFeed();_model.PropertyChanged-=ModelChanged;ReleaseDayImages();ClearWorkspace();_personalDraft=null;_theme?.Dispose();_theme=null;if(_smokeRoot is not null&&Directory.Exists(_smokeRoot))Directory.Delete(_smokeRoot,true);}
 }
