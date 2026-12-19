@@ -51,3 +51,6 @@ Existing Appearance card gains Never (default), Once per explicit selection (one
 
 ## 2026-12-19 ULTRA GIGA 20 — branded startup splash
 Integrated a theme-aware, non-interactive startup overlay into the existing WPF shell, reusing the existing static calendar BrandMark and current localized version/title; no invented logo asset or second startup process. One render followed by 240 ms fade only if the existing motion preference and Windows accessibility settings allow it; otherwise immediate dismissal. No artificial hold, no network, no second animation timer. Explicit review/smoke/deep-link launches bypass the overlay, and the optional intro runs after dismissal. Smoke exercises motion matrix and overlay cleanup. Physical screenshots/native acceptance pending; no R7 production activation.
+
+## 2026-12-19 ULTRA GIGA 23 — startup visual evidence
+Extend the existing isolated WPF smoke and artifact (no parallel gallery) with 16 required PNG captures of the actual startup overlay and Appearance settings, EL/EN × heritage light/dark × 96/192 DPI × two surfaces. Verify dimensions, PNG density and accessible localized controls; restore smoke state. No media playback, physical monitor review or production approval claimed. Exact CI pending.

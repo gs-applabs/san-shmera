@@ -49,6 +49,13 @@ jobs:
           for ($i=0; $i -lt $themes.Count; $i++) { $expected += "wpf-theme-$i.png","wpf-calendar-$i.png" }
           foreach ($theme in @('heritage-dark','heritage-light')) { foreach ($dpi in @(120,144,192)) { $expected += "wpf-scale-$theme-$dpi.png" } }
           foreach ($theme in @('heritage-dark','heritage-light')) { $expected += "wpf-large-$theme-192.png" }
+          foreach ($theme in @('heritage-dark','heritage-light')) {
+            foreach ($lang in @('el','en')) {
+              foreach ($dpi in @(96,192)) {
+                $expected += "wpf-startup-splash-$theme-$lang-$dpi.png","wpf-startup-settings-$theme-$lang-$dpi.png"
+              }
+            }
+          }
           foreach ($name in $expected) {
             $file = Join-Path $env:CHRON_WPF_RENDER_DIR $name
             if (!(Test-Path $file) -or (Get-Item $file).Length -lt 100) { throw "Missing or empty capture: $name" }

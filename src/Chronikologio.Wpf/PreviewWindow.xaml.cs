@@ -1152,7 +1152,7 @@ public partial class PreviewWindow : Window,IDisposable
         }
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         if(!string.IsNullOrEmpty(dir)){DailyRecords.ScrollIntoView(DailyRecords.SelectedItem);UpdateLayout();Capture(dir,"wpf-list-selection.png");}
-        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(MonthCard.Visibility!=Visibility.Collapsed)throw new Exception("Compact month layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);AssertCultureThemeMatrix();}
+        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(MonthCard.Visibility!=Visibility.Collapsed)throw new Exception("Compact month layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);AssertCultureThemeMatrix();CaptureStartupMatrix(dir);}
         AssertHeaderLayout();
     }
     private void AssertComboAppearance()
@@ -1256,6 +1256,45 @@ public partial class PreviewWindow : Window,IDisposable
         {
             var overlap=Rect.Intersect(boxes[i],boxes[j]);
             if(!overlap.IsEmpty&&overlap.Width>1&&overlap.Height>1)throw new Exception("Overlapping header actions.");
+        }
+    }
+    private void CaptureStartupMatrix(string dir)
+    {
+        if(_smokeRoot is null)throw new InvalidOperationException("Startup render requires an isolated smoke profile.");
+        int originalTheme=ThemePicker.SelectedIndex,originalLanguage=LanguagePicker.SelectedIndex;
+        double originalWidth=Width,originalHeight=Height;
+        try
+        {
+            Width=1280;Height=820;
+            foreach(var theme in new[]{"heritage-dark","heritage-light"})
+            foreach(var language in new[]{"el","en"})
+            {
+                ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,theme);
+                LanguagePicker.SelectedIndex=language=="en"?1:0;
+                ShowDay();UpdateLayout();
+                StartupSplash.Visibility=Visibility.Visible;
+                UpdateLayout();
+                if(!StartupSplash.IsVisible||SplashBrand.Animate||SplashBrand.ActualWidth<=0||
+                   SplashTitle.Text!=(language=="en"?"CHRONIKOLOGIO":"ΧΡΟΝΙΚΟΛΟΓΙΟ")||SplashVersion.Text!=VersionLine.Text)
+                    throw new Exception("Startup brand/layout mismatch.");
+                foreach(int dpi in new[]{96,192})Capture(dir,$"wpf-startup-splash-{theme}-{language}-{dpi}.png",dpi);
+                HideStartupSplash();
+                OpenSettings(this,new RoutedEventArgs());
+                SettingsCategoryClicked(SettingsRail.Children.OfType<Button>().First(),new RoutedEventArgs());
+                UpdateLayout();IntroPreviewButton.BringIntoView();UpdateLayout();
+                if(!IntroModePicker.IsVisible||!IntroPreviewButton.IsVisible||IntroModePicker.ActualWidth<=0||
+                   AutomationProperties.GetName(IntroModePicker)!=(language=="en"?"Application introduction":"Εισαγωγή εφαρμογής")||
+                   IntroPreviewButton.Content?.ToString()!=(language=="en"?"Preview introduction":"Προεπισκόπηση εισαγωγής"))
+                    throw new Exception("Intro settings accessibility/layout mismatch.");
+                foreach(int dpi in new[]{96,192})Capture(dir,$"wpf-startup-settings-{theme}-{language}-{dpi}.png",dpi);
+                ShowDay();
+            }
+            Console.WriteLine("PASS startup render matrix: 16 captures; virtual render, no media playback.");
+        }
+        finally
+        {
+            HideStartupSplash();ThemePicker.SelectedIndex=originalTheme;LanguagePicker.SelectedIndex=originalLanguage;
+            Width=originalWidth;Height=originalHeight;ShowDay();UpdateLayout();
         }
     }
     private void CaptureDpiMatrix(string dir)
