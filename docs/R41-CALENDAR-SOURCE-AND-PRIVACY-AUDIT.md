@@ -42,3 +42,6 @@ GS3-C06.3 remains partial pending final consent/privacy matrix and GEDCOM export
 
 ## 2026-12-19 ULTRA GIGA 17 — historical workspace keyboard and query admission
 - Reuse the current history/atlas cross-navigation and paging. Reject oversized programmatic and cross-catalogue queries as well as manual inputs; clear old results, sources and map actions rather than applying a truncated query. Add synthetic smoke assertions. Plain Enter in search and year fields submits; modified/repeated keypresses do not. Mark result status as polite live region. No invented historical sources or approval; exact WPF CI and physical accessibility required.
+
+## 2026-12-19 ULTRA GIGA 18 — isolated intro controls
+Existing installer-only WPF intro gains accessible EL/EN mute and volume, focus on skip, single-start guard, smaller work-area sizing, reduced motion before opening video and bounded video size. Existing video hash, decoder timeout, no settings/network and fallback remain intact. R7 bytes and branding still reviewed separately. No native playback claim; exact CI pending.
