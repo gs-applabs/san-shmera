@@ -45,3 +45,6 @@ GS3-C06.3 remains partial pending final consent/privacy matrix and GEDCOM export
 
 ## 2026-12-19 ULTRA GIGA 18 — isolated intro controls
 Existing installer-only WPF intro gains accessible EL/EN mute and volume, focus on skip, single-start guard, smaller work-area sizing, reduced motion before opening video and bounded video size. Existing video hash, decoder timeout, no settings/network and fallback remain intact. R7 bytes and branding still reviewed separately. No native playback claim; exact CI pending.
+
+## 2026-12-19 ULTRA GIGA 19 — intro preferences
+Existing Appearance card gains Never (default), Once per explicit selection (one persisted attempt, including skip), Always, and explicit modal preview. Existing player reused; app-owned preview suppresses process exit status, honors system reduced motion/high contrast, never runs in review/smoke or automatically over deep links. Once is persisted before showing; a failed write suppresses playback and retains old state. Preview does not consume Once. Settings remain in the WPF preview profile. Synthetic persistence/control tests added to existing smoke. Current media unchanged; recovered R7 branding and candidate admission separate. Native playback/splash remain open.

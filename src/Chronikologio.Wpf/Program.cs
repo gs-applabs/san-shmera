@@ -130,6 +130,7 @@ internal static class Program
                 window.RunSmoke();window.Close();app.Shutdown();return;
             }
             if(entry is not null&&!window.OpenHistoryEntry(entry))AppMessage.Show("Δεν βρέθηκε το τεκμήριο.","Χρονικολόγιο");
+            if(!review&&entry is null)window.EnableStartupIntro();
             app.Run(window);
         }
         catch(Exception ex)

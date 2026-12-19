@@ -48,6 +48,7 @@ public partial class PreviewWindow : Window,IDisposable
         _model=new DayPreviewModel(store);
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
+        IntroModePicker.SelectedIndex=PreviewSettings.IntroIndex(settings.IntroMode);
         // the search box gives way to the brand in a narrow window
         HeaderBar.SizeChanged+=(_,_)=>SearchDock.Width=Math.Clamp(HeaderBar.ActualWidth-HeaderBar.ColumnDefinitions[0].ActualWidth-12,240,440);
         LanguagePicker.SelectedIndex=PreviewSettings.LanguageIndex(settings.Language);RegionPicker.SelectedIndex=store.Region=="cy"?1:0;Motion.IsChecked=settings.Motion;ImagePreference.IsChecked=settings.ShowImages;ReminderPreference.IsChecked=settings.PersonalStartupReminder;DailyReminderPreference.IsChecked=settings.DailyPersonalReminder;ArchiveReminderPreference.IsChecked=settings.ArchivePersonalReminder;
@@ -667,6 +668,51 @@ public partial class PreviewWindow : Window,IDisposable
     {
         if(!_ready)return;_settings.ReadingFontSize=ReadingSizePicker.SelectedIndex switch{1=>17,2=>20,_=>14};ApplyReadingSize();SaveSettings();
     }
+    private void IntroModeChanged(object sender,SelectionChangedEventArgs e)
+    {
+        if(!_ready)return;
+        var mode=PreviewSettings.IntroModeForIndex(IntroModePicker.SelectedIndex);
+        if(mode==_settings.IntroMode)return;
+        var previousMode=_settings.IntroMode;var previousAttempt=_settings.IntroAttempted;
+        _settings.IntroMode=mode;
+        if(mode=="once")_settings.IntroAttempted=false;
+        try{_settings.Save(_settingsPath);PreferenceStatus.Text="";}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
+        {
+            _settings.IntroMode=previousMode;_settings.IntroAttempted=previousAttempt;
+            _ready=false;try{IntroModePicker.SelectedIndex=PreviewSettings.IntroIndex(previousMode);}finally{_ready=true;}
+            PreferenceStatus.Text=T("Η ρύθμιση εισαγωγής δεν αποθηκεύτηκε.","Intro preference was not saved.");
+        }
+    }
+    private void IntroPreviewClicked(object sender,RoutedEventArgs e)=>ShowIntroPreview();
+    private void ShowIntroPreview()
+    {
+        if(_disposed||_smokeRoot is not null||!IsVisible)return;
+        try
+        {
+            var intro=new IntroWindow(Loc.Language=="en"?"english":"greek",reportProcessExit:false){Owner=this,WindowStartupLocation=WindowStartupLocation.CenterOwner,Topmost=false};
+            intro.ShowDialog();
+        }
+        catch(Exception){PreferenceStatus.Text=T("Η εισαγωγή δεν είναι διαθέσιμη.","The introduction is unavailable.");}
+    }
+    internal void EnableStartupIntro()
+    {
+        if(_smokeRoot is null)ContentRendered+=ShowStartupIntro;
+    }
+    private void ShowStartupIntro(object? sender,EventArgs e)
+    {
+        ContentRendered-=ShowStartupIntro;
+        if(_disposed||_smokeRoot is not null||!_settings.ShouldShowIntro||!IsVisible)return;
+        // Once means one launch attempt, including skip or unavailable decoder, never a repeated prompt.
+        if(_settings.IntroMode=="once")
+        {
+            _settings.IntroAttempted=true;
+            try{_settings.Save(_settingsPath);}
+            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException)
+            {_settings.IntroAttempted=false;PreferenceStatus.Text=T("Η ρύθμιση εισαγωγής δεν αποθηκεύτηκε.","Intro preference was not saved.");return;}
+        }
+        ShowIntroPreview();
+    }
     private void MotionChanged(object sender,RoutedEventArgs e)
     {
         if(!_ready)return;_settings.Motion=Motion.IsChecked==true;SaveSettings();
@@ -689,6 +735,7 @@ public partial class PreviewWindow : Window,IDisposable
         finally{_changing=false;}
     }
     private static readonly (string El,string En)[] ShellText=[
+        ("Εισαγωγή εφαρμογής","Application introduction"),("Ποτέ","Never"),("Μία φορά","Once"),("Πάντα","Always"),("Προεπισκόπηση εισαγωγής","Preview introduction"),
         ("Όλη η ημέρα","Whole day"),("Άγιοι και εορτές","Saints and feasts"),("Εμφάνιση","Appearance"),("Υπενθυμίσεις","Reminders"),("Ενημερώσεις και ροή","Updates and feed"),("Γλώσσα και περιοχή","Language and region"),("Ρυθμίσεις","Settings"),("Έλεγχος ενημερώσεων","Check for updates"),("Ροή Σαν σήμερα / OPSIS","On this day / OPSIS feed"),("Διαγνωστικά εφαρμογής","App diagnostics"),("Μέγεθος κειμένου ανάγνωσης","Reading text size"),("Τόπος αστρονομίας","Astronomy site"),("Βοήθεια και διαγνωστικά","Help and diagnostics"),
         ("Αναζήτηση αγίων, γεγονότων, προσώπων…","Search saints, events, people…"),("Αναζήτηση στις ρυθμίσεις…","Search the settings…"),("Αναζήτηση στις ρυθμίσεις","Search the settings"),("Προηγούμενος άγιος","Previous saint"),("Επόμενος άγιος","Next saint"),
         ("Πίσω στη γραμμή ετών","Back on the timeline"),("Εμπρός στη γραμμή ετών","Forward on the timeline"),("Κλείσιμο","Close"),("Επιλογές αναζήτησης","Search options"),("Ιστορία / πρόσωπα","History / people"),("Αργίες / μνήμες","Holidays / remembrance"),("Εορτές","Feasts"),("Ονόματα","Names"),("Εκκαθάριση","Clear"),("Όλα","All"),
@@ -717,6 +764,8 @@ public partial class PreviewWindow : Window,IDisposable
         AutomationProperties.SetName(LanguagePicker,T("Γλώσσα","Language"));
         AutomationProperties.SetName(RegionPicker,T("Χώρα","Country"));
         AutomationProperties.SetName(ThemePicker,T("Θέμα εμφάνισης","Theme"));
+        AutomationProperties.SetName(IntroModePicker,T("Εισαγωγή εφαρμογής","Application introduction"));
+        AutomationProperties.SetName(IntroPreviewButton,T("Προεπισκόπηση εισαγωγής","Preview introduction"));
         AutomationProperties.SetName(ReadingSizePicker,T("Μέγεθος κειμένου ανάγνωσης","Reading text size"));
         AutomationProperties.SetName(AstronomySitePicker,T("Τόπος αστρονομίας","Astronomy site"));
         AutomationProperties.SetName(DailyTimeline,T("Γραμμή ιστορικών ετών","Historical year timeline"));
@@ -969,6 +1018,14 @@ public partial class PreviewWindow : Window,IDisposable
         if(SettingsView.Visibility!=Visibility.Visible||DayView.Visibility==Visibility.Visible)throw new Exception("Settings navigation failed.");
         ReadingSizePicker.SelectedIndex=2;if(ReadingDetail.FontSize!=20||ReadingEvidence.FontSize!=20||PreviewSettings.Load(_settingsPath).ReadingFontSize!=20)throw new Exception("Reading size preference failed.");
         ReadingSizePicker.SelectedIndex=0;if(ReadingDetail.FontSize!=14)throw new Exception("Reading size restore failed.");
+        if(new PreviewSettings().ShouldShowIntro||new PreviewSettings{IntroMode="invalid"}.ShouldShowIntro)throw new Exception("Intro default must be off.");
+        IntroModePicker.SelectedIndex=1;var introPrefs=PreviewSettings.Load(_settingsPath);
+        if(introPrefs.IntroMode!="once"||!introPrefs.ShouldShowIntro)throw new Exception("Intro once preference failed.");
+        introPrefs.IntroAttempted=true;introPrefs.Save(_settingsPath);
+        if(PreviewSettings.Load(_settingsPath).ShouldShowIntro)throw new Exception("Intro once replay failed.");
+        IntroModePicker.SelectedIndex=2;if(!PreviewSettings.Load(_settingsPath).ShouldShowIntro)throw new Exception("Intro always preference failed.");
+        IntroModePicker.SelectedIndex=0;if(PreviewSettings.Load(_settingsPath).ShouldShowIntro)throw new Exception("Intro never preference failed.");
+        IntroPreviewClicked(this,new RoutedEventArgs()); // smoke path never opens the video or mutates once state.
         StartupUpdatePreference.IsChecked=true;if(!PreviewSettings.Load(_settingsPath).StartupUpdateCheck||_startupUpdate is not null)throw new Exception("Startup update opt-in failed.");
         ThemePicker.SelectedIndex=0;Motion.IsChecked=true;ImagePreference.IsChecked=false;ReadingSizePicker.SelectedIndex=2;
         ResetAppearance();var restored=PreviewSettings.Load(_settingsPath);

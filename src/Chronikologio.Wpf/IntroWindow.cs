@@ -32,8 +32,11 @@ internal sealed class IntroWindow:Window
     internal static double EffectiveVolume(double value,bool muted)=>muted||!double.IsFinite(value)?0:Math.Clamp(value,0,1);
     private void ApplyAudio(){if(_media is not null){_media.Volume=EffectiveVolume(_volume.Value,_mute.IsChecked==true);}}
 
-    internal IntroWindow(string? language)
+    private readonly bool _reportProcessExit;
+    private void ReportOutcome(int result){if(_reportProcessExit)Environment.ExitCode=result;}
+    internal IntroWindow(string? language,bool reportProcessExit=true)
     {
+        _reportProcessExit=reportProcessExit;
         Title=(language=="greek"?"Χρονικολόγιο":"Chronikologio")+" · GS App Labs";
         WindowStartupLocation=WindowStartupLocation.CenterScreen;Topmost=true;ResizeMode=ResizeMode.NoResize;
         SizeToContent=SizeToContent.WidthAndHeight;Background=new SolidColorBrush(Color.FromRgb(5,8,19));
@@ -97,7 +100,7 @@ internal sealed class IntroWindow:Window
     private void ShowPosterOnly()
     {
         if(_closed||_posterOnly)return;
-        _posterOnly=true;Environment.ExitCode=PosterFallback;_fallback.Stop();_audio.Visibility=Visibility.Collapsed;
+        _posterOnly=true;ReportOutcome(PosterFallback);_fallback.Stop();_audio.Visibility=Visibility.Collapsed;
         if(_media is not null){_media.Close();_media.Visibility=Visibility.Collapsed;}
         if(_poster.Source is null){Finish();return;}
         _fallback.Interval=TimeSpan.FromSeconds(3);_fallback.Start();
@@ -112,21 +115,21 @@ internal sealed class IntroWindow:Window
             var poster=new BitmapImage();
             poster.BeginInit();poster.CacheOption=BitmapCacheOption.OnLoad;poster.UriSource=new Uri(Path.Combine(Folder,"poster-clean.png"));poster.DecodePixelWidth=1280;poster.EndInit();
             _poster.Source=poster;
-            if(!SystemParameters.ClientAreaAnimation){ShowPosterOnly();return;}
+            if((!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast)){ShowPosterOnly();return;}
             var video=Path.Combine(Folder,"intro.mp4");
             // Verified and played through the same locked file: only the approved bytes reach the decoder.
             var file=new FileStream(video,FileMode.Open,FileAccess.Read,FileShare.Read);
             _videoLock=file;
-            if(file.Length>16*1024*1024){Environment.ExitCode=Rejected;Finish();return;}
+            if(file.Length>16*1024*1024){ReportOutcome(Rejected);Finish();return;}
             var hash=await Task.Run(()=>Convert.ToHexString(SHA256.HashData(file)));
             if(_closed)return;
-            if(!hash.Equals(VideoSha256,StringComparison.OrdinalIgnoreCase)){Environment.ExitCode=Rejected;Finish();return;}
+            if(!hash.Equals(VideoSha256,StringComparison.OrdinalIgnoreCase)){ReportOutcome(Rejected);Finish();return;}
             // Reduced motion: the still only.
-            if(!SystemParameters.ClientAreaAnimation){ShowPosterOnly();return;}
+            if((!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast)){ShowPosterOnly();return;}
             _fallback.Start(); // bounds the start of the decoder, not the playback
             var media=new MediaElement{LoadedBehavior=MediaState.Manual,UnloadedBehavior=MediaState.Close,Stretch=Stretch.Uniform,Volume=.72,Opacity=0};
             _media=media;ApplyAudio();
-            media.MediaOpened+=(_,_)=>{if(!_closed&&!_posterOnly){Environment.ExitCode=Played;_fallback.Stop();media.Opacity=1;_audio.Visibility=Visibility.Visible;}};
+            media.MediaOpened+=(_,_)=>{if(!_closed&&!_posterOnly){ReportOutcome(Played);_fallback.Stop();media.Opacity=1;_audio.Visibility=Visibility.Visible;}};
             media.MediaEnded+=(_,_)=>Finish();
             media.MediaFailed+=(_,_)=>ShowPosterOnly();
             _root.Children.Insert(1,media); // under the skip button
