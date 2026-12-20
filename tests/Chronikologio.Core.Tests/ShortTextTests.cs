@@ -52,6 +52,30 @@ public class ShortTextTests
     }
 
     [Fact]
+    public void HolidayOnlyDayIsNotReportedAsEmpty()
+    {
+        var day = new DayView(1, 1, Array.Empty<Commemoration>(), Array.Empty<HistoricalEvent>(),
+            Holidays: new[] { new Holiday(new DateOnly(2026, 1, 1), HolidayKind.Public, "Πρωτοχρονιά") });
+        Assert.Contains("Πρωτοχρονιά", ShortText.Build(day));
+    }
+
+    [Fact]
+    public void DeathOnlyDayIncludesTheHistoricalRecord()
+    {
+        var day = new DayView(1, 13, Array.Empty<Commemoration>(), Array.Empty<HistoricalEvent>(),
+            Deaths: new[] { new Person(1900, "Test person", "Test description", "Ελλάδα") });
+        var text = ShortText.Build(day);
+        Assert.Contains("Test person (1900)", text);
+    }
+
+    [Fact]
+    public void ShortenDoesNotSplitSurrogatePairs()
+    {
+        Assert.Equal("abc…", ShortText.Shorten("abc😀defgh", 4));
+        Assert.Equal("", ShortText.Shorten("abc", 0));
+    }
+
+    [Fact]
     public void ShortenKeepsWholeSentences()
     {
         var s = ShortText.Shorten("Πρώτη πρόταση. Δεύτερη πρόταση που είναι πολύ μεγαλύτερη από την πρώτη και δεν χωράει.", 40);
