@@ -59,3 +59,14 @@ for theme in ("heritage-dark", "heritage-light"):
                 dims.append((w/(dpi/96),h/(dpi/96)))
             assert all(abs(w-dims[0][0])<2 and abs(h-dims[0][1])<2 for w,h in dims), dims
             print(f"PASS: startup {surface}, {theme}/{language}, 100/200% virtual DPI")
+
+# Calendar tools explicit layout at the narrow and wide viewport.
+for theme in ("heritage-dark", "heritage-light"):
+    for label, expected in (("compact", (810, 580)), ("wide", (1240, 780))):
+        for section in ("top", "bottom"):
+            p = root / f"wpf-tools-{theme}-{label}-{section}.png"
+            w, h, density = read_png(p)
+            assert w and h and density and density[2] == 1, p
+            assert abs(density[0] * .0254 - 96) < 1 and abs(density[1] * .0254 - 96) < 1, p
+            assert abs(w - expected[0]) <= 2 and abs(h - expected[1]) <= 2, (p, w, h)
+        print(f"PASS: Calendar tools {theme}/{label}, top/bottom explicit viewport")

@@ -1167,7 +1167,7 @@ public partial class PreviewWindow : Window,IDisposable
         }
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         if(!string.IsNullOrEmpty(dir)){DailyRecords.ScrollIntoView(DailyRecords.SelectedItem);UpdateLayout();Capture(dir,"wpf-list-selection.png");}
-        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(MonthCard.Visibility!=Visibility.Collapsed)throw new Exception("Compact month layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);AssertCultureThemeMatrix();CaptureStartupMatrix(dir);}
+        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(MonthCard.Visibility!=Visibility.Collapsed)throw new Exception("Compact month layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);CaptureCalendarToolsMatrix(dir);AssertCultureThemeMatrix();CaptureStartupMatrix(dir);}
         AssertHeaderLayout();
     }
     private void AssertComboAppearance()
@@ -1330,6 +1330,43 @@ public partial class PreviewWindow : Window,IDisposable
         }
         Width=1280;Height=820;LanguagePicker.SelectedIndex=0;ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         ShowDay();AssertHeaderLayout();
+    }
+    private void CaptureCalendarToolsMatrix(string dir)
+    {
+        // Explicit WPF layout avoids hosted-runner HWND size clamping.
+        var root=(FrameworkElement)Content;
+        double oldWidth=root.Width,oldHeight=root.Height;
+        int originalTheme=ThemePicker.SelectedIndex,originalLanguage=LanguagePicker.SelectedIndex;
+        bool originalNav=NavigationPanel.Visibility==Visibility.Visible;
+        try
+        {
+            SetNavigation(true);
+            foreach(var (theme,language) in new[]{("heritage-dark","el"),("heritage-light","en")})
+            {
+                ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,theme);
+                LanguagePicker.SelectedIndex=language=="en"?1:0;
+                foreach(var (width,height,label) in new[]{(810,580,"compact"),(1240,780,"wide")})
+                {
+                    ShowDay();var tools=ShowCalendar();
+                    root.Width=width;root.Height=height;
+                    var m=root.Margin;var size=new Size(width+m.Left+m.Right,height+m.Top+m.Bottom);
+                    root.Measure(size);root.Arrange(new Rect(new Point(0,0),size));
+                    tools.ScrollToSection(false);tools.AssertResponsiveLayout();
+                    if(Math.Abs(root.ActualWidth-width)>0.5||Math.Abs(root.ActualHeight-height)>0.5)
+                        throw new Exception("Calendar tools explicit layout size mismatch.");
+                    if(tools.ResultColumns!=(label=="wide"?2:1))
+                        throw new Exception("Calendar tools compact/wide column count mismatch.");
+                    Capture(dir,$"wpf-tools-{theme}-{label}-top.png",96,false);
+                    tools.ScrollToSection(true);Capture(dir,$"wpf-tools-{theme}-{label}-bottom.png",96,false);
+                }
+            }
+        }
+        finally
+        {
+            root.Width=oldWidth;root.Height=oldHeight;root.InvalidateMeasure();
+            SetNavigation(originalNav);ThemePicker.SelectedIndex=originalTheme;LanguagePicker.SelectedIndex=originalLanguage;
+            ShowDay();UpdateLayout();
+        }
     }
     private void CaptureLargeViewport(string dir,string name)
     {

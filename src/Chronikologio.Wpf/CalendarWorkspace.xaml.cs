@@ -8,6 +8,12 @@ namespace Chronikologio.Wpf;
 public partial class CalendarWorkspace : UserControl
 {
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
+    public static readonly DependencyProperty ResultColumnsProperty=DependencyProperty.Register(
+        nameof(ResultColumns),typeof(int),typeof(CalendarWorkspace),new PropertyMetadata(1));
+    public int ResultColumns {get=>(int)GetValue(ResultColumnsProperty);private set=>SetValue(ResultColumnsProperty,value);}
+    private static int ColumnsFor(double width)=>width>=690?2:1;
+    private void UpdateResultColumns()=>ResultColumns=ColumnsFor(ToolsScroll.ViewportWidth);
+
     private static readonly Dictionary<string,string> English=new()
     {
         ["Εργαλεία ημερολογίου"]="Calendar tools",
@@ -15,6 +21,9 @@ public partial class CalendarWorkspace : UserControl
         ["Γρηγοριανή ημερομηνία (ηη/μμ/εεεε ή yyyy-MM-dd)"]="Gregorian date (dd/MM/yyyy or yyyy-MM-dd)",
         ["Γρηγοριανή ημερομηνία"]="Gregorian date",
         ["Μετατροπή"]="Convert",
+        ["Μετατροπή Γρηγοριανής ημερομηνίας"]="Convert Gregorian date",
+        ["Υπολογισμός διαστήματος"]="Calculate interval",
+        ["Αντίστροφη μετατροπή ημερομηνίας"]="Reverse date conversion",
         ["Διάστημα, επέτειος και εργάσιμες"]="Interval, anniversary and workdays",
         ["Από"]="From",
         ["Από ημερομηνία"]="From date",
@@ -51,6 +60,8 @@ public partial class CalendarWorkspace : UserControl
     public CalendarWorkspace(DateOnly date,string region="gr")
     {
         InitializeComponent();ApplyLanguage();
+        ToolsScroll.ScrollChanged+=(_,e)=>{if(e.ViewportWidthChange!=0)UpdateResultColumns();};
+        Loaded+=(_,_)=>UpdateResultColumns();
         Civil.Text=From.Text=date.ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
         To.Text=DateOnly.FromDateTime(DateTime.Today).ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
         Region.SelectedIndex=region=="cy"?1:0;
@@ -104,6 +115,32 @@ public partial class CalendarWorkspace : UserControl
         catch(ArgumentException){ReverseResult.Text=T("Μη έγκυρη ημερομηνία.","Invalid date.");}
     }
     internal bool IsEnglishUi=>((ComboBoxItem)ReverseSystem.Items[0]).Content?.ToString()=="Gregorian"&&Result.Text.Contains("Day difference:");
+    // Real laid-out controls, not only screenshot dimensions. Vertical scroll is
+    // intentional; every input/action must fit the horizontal viewport.
+    internal void AssertResponsiveLayout()
+    {
+        UpdateLayout();UpdateResultColumns();UpdateLayout();
+        var viewport=ToolsScroll.ViewportWidth;
+        if(!double.IsFinite(viewport)||viewport<=0||ResultColumns!=ColumnsFor(viewport)||
+            ToolsScroll.ExtentWidth>viewport+1||ToolsContent.ActualWidth>viewport+1)
+            throw new Exception($"Calendar tools viewport mismatch: {viewport}, {ToolsScroll.ExtentWidth}, {ResultColumns}");
+        foreach(var element in new FrameworkElement[]{Civil,CivilAction,From,To,Region,IntervalAction,ReverseSystem,ReverseYear,ReverseMonth,ReverseDay,ReverseAction})
+        {
+            var bounds=element.TransformToAncestor(ToolsContent).TransformBounds(new Rect(element.RenderSize));
+            if(bounds.Width<=0||bounds.Height<=0||bounds.Left< -1||bounds.Right>ToolsContent.ActualWidth+1)
+                throw new Exception($"Calendar tool outside horizontal viewport: {element.Name} {bounds}");
+        }
+        var names=new[]{CivilAction,IntervalAction,ReverseAction}.Select(System.Windows.Automation.AutomationProperties.GetName).ToArray();
+        if(names.Any(string.IsNullOrWhiteSpace)||names.Distinct().Count()!=3)
+            throw new Exception("Calendar actions lack distinct accessible names.");
+        Console.WriteLine($"PASS Calendar tools layout: {viewport:F0} DIPs, {ResultColumns} column(s)");
+    }
+    internal void ScrollToSection(bool reverse)
+    {
+        UpdateLayout();
+        if(reverse)ToolsScroll.ScrollToEnd();else ToolsScroll.ScrollToHome();
+        UpdateLayout();
+    }
     internal void RunSmoke()
     {
         Region.SelectedIndex=0;

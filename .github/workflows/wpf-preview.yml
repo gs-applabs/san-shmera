@@ -56,6 +56,11 @@ jobs:
               }
             }
           }
+          foreach ($theme in @('heritage-dark','heritage-light')) {
+            foreach ($size in @('compact','wide')) {
+              $expected += "wpf-tools-$theme-$size-top.png","wpf-tools-$theme-$size-bottom.png"
+            }
+          }
           foreach ($name in $expected) {
             $file = Join-Path $env:CHRON_WPF_RENDER_DIR $name
             if (!(Test-Path $file) -or (Get-Item $file).Length -lt 100) { throw "Missing or empty capture: $name" }
