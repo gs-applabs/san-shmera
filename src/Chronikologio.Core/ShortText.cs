@@ -10,7 +10,8 @@ public static class ShortText
 
     public static string Build(DayView day, string region = "gr")
     {
-        if (day.Commemorations.Count == 0 && day.Events.Count == 0 && day.People.Count == 0)
+        var hasNarrative = day.Commemorations.Count > 0 || day.Events.Count > 0 || day.People.Count > 0;
+        if (!hasNarrative && day.HolidayList.Count == 0 && day.DeathList.Count == 0)
             return day.Fasting is null
                 ? Loc.T("short.noentries")
                 : day.Fasting + "\n\n" + Loc.T("short.noothers");
@@ -37,6 +38,15 @@ public static class ShortText
             sb.Append(Loc.T("short.births")).Append(string.Join(", ", day.People.Take(3).Select(p => $"{p.Name} ({p.YearText})"))).Append('.');
         }
 
+        // Keep the compact existing layout on populated days, but do not
+        // discard a day whose only biographical records are deaths.
+        if (!hasNarrative && day.DeathList.Count > 0)
+        {
+            if (sb.Length > 0) sb.Append("\n\n");
+            sb.Append(Loc.T("details.deaths").Trim()).Append(": ")
+                .Append(string.Join(", ", day.DeathList.Take(3).Select(p => $"{p.Name} ({p.YearText})"))).Append('.');
+        }
+
         // One Greek event first, then one of world history (each only if the day has one).
         foreach (var ev in new[] { day.Events.FirstOrDefault(e => Countries.IsDomestic(region, e)), day.Events.FirstOrDefault(e => !Countries.IsDomestic(region, e)) })
         {
@@ -46,7 +56,7 @@ public static class ShortText
             if (ev.Year is { } y) sb.Append(' ').Append(y.ToString(CultureInfo.InvariantCulture));
             sb.Append(": ").Append(ev.Title).Append('.');
         }
-        return sb.ToString();
+        return sb.ToString().TrimEnd();
     }
 
     /// <summary>"Who celebrates" line for a day: the names, or an empty string.</summary>
@@ -94,6 +104,7 @@ public static class ShortText
     internal static string Shorten(string text, int max)
     {
         text = text.Trim();
+        if (max <= 0) return "";
         if (text.Length <= max) return text;
 
         var result = new StringBuilder();
@@ -107,6 +118,8 @@ public static class ShortText
         if (result.Length > 0) return result.ToString();
 
         var cut = text.LastIndexOf(' ', max - 1);
-        return text[..(cut > 0 ? cut : max)].TrimEnd(',', ';', ' ') + "…";
+        var end = cut > 0 ? cut : max;
+        if (end > 0 && char.IsHighSurrogate(text[end - 1])) end--;
+        return text[..end].TrimEnd(',', ';', ' ') + "…";
     }
 }
