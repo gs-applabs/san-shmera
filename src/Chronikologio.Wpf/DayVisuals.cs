@@ -107,6 +107,21 @@ public sealed class MiniMonth : StackPanel
 {
     public static readonly DependencyProperty SelectedDateProperty=DependencyProperty.Register(nameof(SelectedDate),typeof(DateTime?),typeof(MiniMonth),new FrameworkPropertyMetadata(null,FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,(d,_)=>((MiniMonth)d).Build()));
     public DateTime? SelectedDate{get=>(DateTime?)GetValue(SelectedDateProperty);set=>SetValue(SelectedDateProperty,value);}
+    internal static DateTime? AdjacentMonth(DateTime day,int direction)
+    {
+        if(direction is not (-1 or 1))return null;
+        if(direction<0&&day.Year==1&&day.Month==1||direction>0&&day.Year==9999&&day.Month==12)return null;
+        return day.AddMonths(direction);
+    }
+    // Preserve the host's TwoWay binding when a user changes the day. Restore
+    // keyboard focus to the selected date after the calendar rebuild.
+    internal void SelectDateFromUser(DateTime day)
+    {
+        bool restoreFocus=IsKeyboardFocusWithin;
+        SetCurrentValue(SelectedDateProperty,(DateTime?)day);
+        if(restoreFocus&&Children.OfType<UniformGrid>().FirstOrDefault() is { } grid)
+            grid.Children.OfType<Button>().FirstOrDefault(b=>b.Tag is DateTime date&&date.Date==day.Date)?.Focus();
+    }
     // Also called after a change of language: the month and day names are written here.
     internal void Build()
     {
@@ -114,8 +129,9 @@ public sealed class MiniMonth : StackPanel
         if(SelectedDate is not DateTime day)return;
         var first=new DateTime(day.Year,day.Month,1);
         var header=new DockPanel{Margin=new Thickness(0,0,0,6)};
-        var back=Cell("‹",Loc.Language=="en"?"Previous month":"Προηγούμενος μήνας",()=>SelectedDate=day.AddMonths(-1));DockPanel.SetDock(back,Dock.Left);
-        var forward=Cell("›",Loc.Language=="en"?"Next month":"Επόμενος μήνας",()=>SelectedDate=day.AddMonths(1));DockPanel.SetDock(forward,Dock.Right);
+        var previous=AdjacentMonth(day,-1);var next=AdjacentMonth(day,1);
+        var back=Cell("‹",Loc.Language=="en"?"Previous month":"Προηγούμενος μήνας",()=>{if(previous is DateTime value)SelectDateFromUser(value);});back.IsEnabled=previous.HasValue;DockPanel.SetDock(back,Dock.Left);
+        var forward=Cell("›",Loc.Language=="en"?"Next month":"Επόμενος μήνας",()=>{if(next is DateTime value)SelectDateFromUser(value);});forward.IsEnabled=next.HasValue;DockPanel.SetDock(forward,Dock.Right);
         header.Children.Add(back);header.Children.Add(forward);
         header.Children.Add(new TextBlock{Text=day.ToString("MMMM yyyy",Loc.Culture),FontWeight=FontWeights.SemiBold,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center});
         Children.Add(header);
@@ -129,7 +145,7 @@ public sealed class MiniMonth : StackPanel
         for(var d=1;d<=DateTime.DaysInMonth(day.Year,day.Month);d++)
         {
             var date=first.AddDays(d-1);
-            var cell=Cell(d.ToString(CultureInfo.InvariantCulture),date.ToString("d MMMM yyyy",Loc.Culture),()=>SelectedDate=date);
+            var cell=Cell(d.ToString(CultureInfo.InvariantCulture),date.ToString("d MMMM yyyy",Loc.Culture),()=>SelectDateFromUser(date));cell.Tag=date;
             if(d==day.Day){cell.SetResourceReference(Control.BackgroundProperty,"OpsisAccentBrush");cell.SetResourceReference(Control.ForegroundProperty,"OpsisBackgroundBrush");cell.FontWeight=FontWeights.Bold;}
             grid.Children.Add(cell);
         }
