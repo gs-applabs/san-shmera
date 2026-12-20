@@ -22,4 +22,7 @@
     <Content Include="../../data/**/*.json;../../data/**/*.tsv" Link="data/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../data/images/**/*.jpg;../../data/images/**/*.jpeg;../../data/images/**/*.png;../../data/images/**/*.webp" Link="data/images/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Chronikologio.Shared/InstallationReminderTasks.cs" Link="InstallationReminderTasks.cs"/>
+  </ItemGroup>
 </Project>

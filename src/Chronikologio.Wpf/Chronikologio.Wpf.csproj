@@ -54,4 +54,7 @@
     <Exec EnvironmentVariables="OPSIS_WPF_CANDIDATE=$(OpsisWpfDll)"
           Command="powershell.exe -NoProfile -NonInteractive -Command &quot;if ([Diagnostics.FileVersionInfo]::GetVersionInfo($env:OPSIS_WPF_CANDIDATE).FileVersion -ne '0.7.0.0') { throw 'Expected OPSIS.UI.Wpf product file version 0.7.0.0' }&quot;" />
   </Target>
+  <ItemGroup>
+    <Compile Include="../Chronikologio.Shared/InstallationReminderTasks.cs" Link="InstallationReminderTasks.cs"/>
+  </ItemGroup>
 </Project>

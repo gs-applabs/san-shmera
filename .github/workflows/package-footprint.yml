@@ -43,6 +43,7 @@ jobs:
         shell: cmd
         run: build-installer.bat skip-tests < nul
       - name: Verify clean standalone install and measure
+        timeout-minutes: 8
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -66,10 +67,20 @@ jobs:
             if (!$app.HasExited) { [void]$app.CloseMainWindow(); if (!$app.WaitForExit(5000)) { $app.Kill(); throw 'Installed app did not close' } }
             $app.Dispose()
           }
+          # Regression: the real installed classic executable must accept the
+          # same silent uninstall command as the WPF edition. No modal dialog.
+          $cleanup = Start-Process (Join-Path $dest 'Chronikologio.exe') -ArgumentList '--remove-installation-reminder-tasks' -PassThru
+          try {
+            if (!$cleanup.WaitForExit(30000)) { $cleanup.Kill(); throw 'Installed reminder cleanup blocked or opened a modal dialog' }
+            if ($cleanup.ExitCode -ne 0) { throw "Installed reminder cleanup failed: $($cleanup.ExitCode)" }
+            Write-Host 'PASS installed reminder cleanup exits without UI'
+          } finally { $cleanup.Dispose() }
           $report = [ordered]@{ packedInstallerBytes = $new; installedDataFiles = $data.Count; installedDataBytes = ($data | Measure-Object Length -Sum).Sum }
           $report | ConvertTo-Json | Set-Content package-metrics.json
-          $uninstall = Start-Process (Join-Path $dest 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          Write-Host 'Starting clean standalone uninstall'
+          $uninstall = Start-Process (Join-Path $dest 'unins000.exe') -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/LOG=`"$env:RUNNER_TEMP\chron-uninstall.log`"" -Wait -PassThru
           if ($uninstall.ExitCode -ne 0) { throw "Uninstall failed: $($uninstall.ExitCode)" }
+          Write-Host 'PASS clean standalone uninstall'
       - name: Compare with equivalent loose duplicate data installer
         shell: pwsh
         run: |
@@ -138,4 +149,5 @@ jobs:
             package-metrics.json
             ${{ runner.temp }}/chron-install.log
             ${{ runner.temp }}/chron-upgrade.log
+            ${{ runner.temp }}/chron-uninstall.log
           if-no-files-found: warn
