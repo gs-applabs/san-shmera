@@ -49,6 +49,15 @@ public class ContractTests
 
 
     [Fact]
+    public void CanonicalContractExposesOptionalRichFeedAndCalendarEvents()
+    {
+        Assert.NotNull(typeof(PluginFeeds).GetMethod("RegisterRich",new[]{typeof(PluginRichFeed)}));
+        Assert.NotNull(typeof(PluginFeeds).GetMethod("FindRich",new[]{typeof(string)}));
+        Assert.NotNull(typeof(SuiteEventHub).GetMethod("Publish",new[]{typeof(SuiteEvent)}));
+        Assert.Equal("Calendar",SuiteEventKind.Calendar.ToString());
+    }
+
+    [Fact]
     public void TheHostSettingsAreStored()
     {
         var plugin = new ChronikologioPlugin();

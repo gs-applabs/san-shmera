@@ -15,6 +15,13 @@ public sealed class SettingsDialog : Form
     private readonly Label _animationsLabel = new();
     private readonly FlatCheckBox _autoUpdate = new() { AutoSize = true };
     private readonly Opsis.UI.FlatButton _checkNow = new() { Width = 220, Height = 32 };
+    private readonly Opsis.UI.FlatButton _install = new() { Width = 220, Height = 32, Enabled = false };
+    private readonly Opsis.UI.FlatButton _notes = new() { Width = 220, Height = 32, Enabled = false };
+    private readonly Label _updateStatus = new() { Width = 300, Height = 44, AutoEllipsis = true };
+    private CancellationTokenSource? _releaseCheck;
+    private UpdateInfo? _updateOffer;
+    private bool _installing;
+    private string _updateStatusKey = "upd.current";
     private readonly Label _note = new() { AutoSize = false, Height = 34, Dock = DockStyle.Bottom, Tag = "muted" };
     private readonly Opsis.UI.FlatButton _reset = new() { Width = 190, Height = 34 };
     private readonly Opsis.UI.FlatButton _shortcuts = new() { Width = 170, Height = 34 };
@@ -42,8 +49,8 @@ public sealed class SettingsDialog : Form
 
         var look = AddCard(Loc.T("settings.group.look"), (_lookLabel, _theme), (_animationsLabel, _animations));
         var calendar = AddCard(Loc.T("settings.group.calendar"), (_regionLabel, _region), (_languageLabel, _language), (_siteLabel, _astronomySite));
-        var updates = window.UpdatesEnabled ? AddCard(Loc.T("settings.group.updates"), (new Label(), _autoUpdate), (new Label(), _checkNow)) : null;
-        ClientSize = new Size(560, Math.Min(472 + (updates is null ? 0 : 140), Math.Max(400, Screen.FromControl(window).WorkingArea.Height - 100)));
+        var updates = window.UpdatesEnabled ? AddCard(Loc.T("settings.group.updates"), (new Label(), _autoUpdate), (new Label(), _checkNow), (new Label(), _install), (new Label(), _notes), (new Label(), _updateStatus)) : null;
+        ClientSize = new Size(560, Math.Min(472 + (updates is null ? 0 : 278), Math.Max(400, Screen.FromControl(window).WorkingArea.Height - 100)));
 
         var buttons = new FlowLayoutPanel { Dock = DockStyle.Bottom, Height = 56, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 10, 0, 0) };
         buttons.Controls.Add(_close);
@@ -67,7 +74,10 @@ public sealed class SettingsDialog : Form
         _astronomySite.SelectedIndexChanged += (_, _) => { if (!_filling && Chosen(_astronomySite) is { } c) _window.AstronomySiteSetting = c.Key; };
         _animations.CheckedChanged += (_, _) => { if (!_filling) _window.Animations = _animations.Checked; };
         _autoUpdate.CheckedChanged += (_, _) => { if (!_filling) _window.AutoUpdateCheck = _autoUpdate.Checked; };
-        _checkNow.Click += async (_, _) => await _window.CheckForUpdatesAsync(true);
+        _checkNow.Click += async (_, _) => await CheckUpdateAsync();
+        _install.Click += async (_, _) => await InstallUpdateAsync();
+        _notes.Click += (_, _) => OpenReleaseNotes();
+        FormClosing += (_, e) => { if (_installing) e.Cancel = true; else _releaseCheck?.Cancel(); };
         _reset.Click += (_, _) => { _window.ResetLook(); Fill(); };
         _shortcuts.Click += (_, _) => _window.ShowShortcuts();
         _close.Click += (_, _) => Close();
@@ -147,12 +157,84 @@ public sealed class SettingsDialog : Form
         _languageLabel.Text = Loc.T("settings.language");
         _siteLabel.Text = Loc.Language == "en" ? "Astronomy site" : "Τόπος αστρονομίας";
         _autoUpdate.Text = Loc.T("upd.menu.auto");
-        _checkNow.Text = Loc.T("upd.menu.check");
+        RefreshUpdateControls();
         _note.Text = Loc.T("settings.note");
         _reset.Text = Loc.T("settings.reset");
         _shortcuts.Text = Loc.T("menu.shortcuts");
         _close.Text = Loc.T("settings.close");
         Fill();
+    }
+
+    private void RefreshUpdateControls()
+    {
+        _checkNow.Text = Loc.T(_releaseCheck is null ? "upd.menu.check" : "upd.cancel");
+        _checkNow.Enabled = !_installing && _window.UpdatesEnabled;
+        _install.Text = Loc.T("upd.install");
+        _notes.Text = Loc.T("upd.notes");
+        _install.Enabled = !_installing && _releaseCheck is null && _updateOffer is not null;
+        _notes.Enabled = !_installing && _releaseCheck is null && _updateOffer is { } info && UpdateChecker.IsTrustedReleasePage(info.PageUrl);
+        _updateStatus.Text = _updateStatusKey switch
+        {
+            "upd.current" or "upd.uptodate" => string.Format(Loc.T(_updateStatusKey), UpdateChecker.Norm(UpdateChecker.Current)),
+            "upd.heading" when _updateOffer is { } offer => string.Format(Loc.T(_updateStatusKey), offer.Version.ToString(3)),
+            _ => Loc.T(_updateStatusKey)
+        };
+        _updateStatus.AccessibleName = _updateStatus.Text;
+    }
+
+    private async Task CheckUpdateAsync()
+    {
+        if (!_window.UpdatesEnabled || _installing) return;
+        if (_releaseCheck is { } pending) { pending.Cancel(); return; }
+        using var cts = new CancellationTokenSource();
+        _releaseCheck = cts;
+        _updateOffer = null;
+        _updateStatusKey = "upd.checking";
+        RefreshUpdateControls();
+        try
+        {
+            var result = await _window.CheckUpdatesInSettingsAsync(cts.Token);
+            if (IsDisposed || Disposing) return;
+            cts.Token.ThrowIfCancellationRequested();
+            _updateOffer = result.Outcome == UpdateOutcome.Available ? result.Update : null;
+            _updateStatusKey = result.Outcome switch
+            {
+                UpdateOutcome.Available when _updateOffer is not null => "upd.heading",
+                UpdateOutcome.UpToDate => "upd.uptodate",
+                UpdateOutcome.NoNetwork => "upd.nonet",
+                UpdateOutcome.NoInstaller => "upd.noinstaller",
+                UpdateOutcome.TooSoon => "upd.busy",
+                _ => "upd.bad"
+            };
+        }
+        catch (OperationCanceledException) { _updateStatusKey = "upd.cancelled"; }
+        finally
+        {
+            _releaseCheck = null;
+            if (!IsDisposed && !Disposing) RefreshUpdateControls();
+        }
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        if (_installing || _releaseCheck is not null || _updateOffer is not { } offer) return;
+        _installing = true;
+        RefreshUpdateControls();
+        bool launched = false;
+        try { launched = await _window.InstallUpdateInSettingsAsync(this, offer); }
+        finally
+        {
+            _installing = false;
+            if (!IsDisposed && !Disposing) RefreshUpdateControls();
+        }
+        if (launched && !IsDisposed && !Disposing) { Close(); _window.Close(); }
+    }
+
+    private void OpenReleaseNotes()
+    {
+        if (_updateOffer is not { } offer || !UpdateChecker.IsTrustedReleasePage(offer.PageUrl)) return;
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(offer.PageUrl) { UseShellExecute = true }); }
+        catch (System.ComponentModel.Win32Exception) { _updateStatusKey = "upd.notes.failed"; RefreshUpdateControls(); }
     }
 
     private void Restyle()
@@ -165,6 +247,7 @@ public sealed class SettingsDialog : Form
         _animations.BackColor = p.Surface; _animations.ForeColor = p.Text;
         _autoUpdate.BackColor = p.Surface; _autoUpdate.ForeColor = p.Text;
         _note.BackColor = p.Background; _note.ForeColor = p.TextMuted;
+        _updateStatus.BackColor = p.Surface; _updateStatus.ForeColor = p.Text;
         foreach (var table in _cards.SelectMany(c => c.Card.Controls.OfType<TableLayoutPanel>())) table.BackColor = p.Surface;
         Invalidate(true);
     }

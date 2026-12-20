@@ -22,7 +22,8 @@ public static class DayThumb
     private static void Changed(DependencyObject target,DependencyPropertyChangedEventArgs e)
     {
         if(target is not Image image)return;
-        image.Source=null;
+        image.Source=null;image.ToolTip=null;
+        System.Windows.Automation.AutomationProperties.SetName(image,"");
         if(e.NewValue is DayPreviewModel.Record{Images:{Count:>0} images}&&Loader is not null)
         {
             var item=images[0];
@@ -33,6 +34,7 @@ public static class DayThumb
                 if(bitmap is not null){if(Cache.Count>=96)Cache.Clear();Cache[item]=bitmap;}
             }
             image.Source=bitmap;image.ToolTip=item.Caption+"\n"+item.Creator+" · "+item.License;
+            System.Windows.Automation.AutomationProperties.SetName(image,item.Caption);
         }
         image.Visibility=image.Source is null?Visibility.Collapsed:Visibility.Visible;
     }
@@ -46,7 +48,19 @@ public sealed class YearAxis : FrameworkElement
     public event Action<DayPreviewModel.Record>? Picked;
     private readonly List<(Point At,DayPreviewModel.Record Record)> _dots=new();
     private static readonly (int Year,double At)[] Scale=[(-1000,0),(0,0.1),(1000,0.22),(1500,0.38),(1800,0.56),(1900,0.72),(2030,1)];
-    public YearAxis(){Height=64;Cursor=Cursors.Hand;}
+    private DayPreviewModel.Record? keyboardRecord;
+    public YearAxis(){Height=64;Cursor=Cursors.Hand;Focusable=true;
+        System.Windows.Automation.AutomationProperties.SetName(this,Loc.Language=="en"?"Timeline: arrows select records":"Χρονογραμμή: επιλογή εγγραφών με τα βέλη");}
+    protected override void OnKeyDown(KeyEventArgs e)
+    {
+        base.OnKeyDown(e);
+        if(e.Key is not (Key.Left or Key.Right or Key.Home or Key.End))return;
+        var ordered=(Records??[]).Where(r=>r.Year.HasValue).OrderBy(r=>r.Year).ToArray();
+        if(ordered.Length==0)return;
+        int current=Array.FindIndex(ordered,r=>ReferenceEquals(r,keyboardRecord));
+        int next=e.Key switch{Key.Home=>0,Key.End=>ordered.Length-1,Key.Left=>current<0?ordered.Length-1:Math.Max(0,current-1),_=>Math.Min(ordered.Length-1,current+1)};
+        keyboardRecord=ordered[next];Picked?.Invoke(keyboardRecord);InvalidateVisual();e.Handled=true;
+    }
     private static double Position(int year)
     {
         if(year<=Scale[0].Year)return 0;
@@ -75,16 +89,17 @@ public sealed class YearAxis : FrameworkElement
             if(record.Year is not int y)continue;
             var x=left+span*Position(y);
             var level=_dots.Count(d=>Math.Abs(d.At.X-x)<9);
-            var at=new Point(x,line-12-Math.Min(level,3)*9);
+            var at=new Point(x,Math.Max(5,line-12-Math.Min(level,3)*9));
             Brush colour=record.Kind switch{"birth"=>Brushes.MediumSeaGreen,"death"=>Brushes.IndianRed,"event" when record.Domestic==false=>Brushes.Goldenrod,_=>Theme("OpsisAccentBrush",Brushes.DarkCyan)};
             dc.DrawLine(new Pen(colour,1){},at,new Point(x,line));
             dc.DrawEllipse(colour,null,at,4.5,4.5);
+            if(ReferenceEquals(record,keyboardRecord))dc.DrawEllipse(null,new Pen(Theme("OpsisTextBrush",Brushes.Black),2),at,7,7);
             _dots.Add((at,record));
         }
     }
     private DayPreviewModel.Record? Hit(Point point)=>_dots.Select(d=>(Distance:(d.At-point).Length,d.Record)).Where(d=>d.Distance<=9).OrderBy(d=>d.Distance).Select(d=>d.Record).FirstOrDefault();
     protected override void OnMouseMove(MouseEventArgs e){base.OnMouseMove(e);ToolTip=Hit(e.GetPosition(this))?.Title;}
-    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e){base.OnMouseLeftButtonUp(e);if(Hit(e.GetPosition(this)) is { } record)Picked?.Invoke(record);}
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e){base.OnMouseLeftButtonUp(e);if(Hit(e.GetPosition(this)) is { } record){Focus();keyboardRecord=record;Picked?.Invoke(record);InvalidateVisual();}}
 }
 
 /// <summary>The month of the selected day, one button per day.</summary>
@@ -92,6 +107,22 @@ public sealed class MiniMonth : StackPanel
 {
     public static readonly DependencyProperty SelectedDateProperty=DependencyProperty.Register(nameof(SelectedDate),typeof(DateTime?),typeof(MiniMonth),new FrameworkPropertyMetadata(null,FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,(d,_)=>((MiniMonth)d).Build()));
     public DateTime? SelectedDate{get=>(DateTime?)GetValue(SelectedDateProperty);set=>SetValue(SelectedDateProperty,value);}
+    internal static DateTime? AdjacentMonth(DateTime day,int direction)
+    {
+        if(direction is not (-1 or 1))return null;
+        if(direction<0&&day.Year==1&&day.Month==1||direction>0&&day.Year==9999&&day.Month==12)return null;
+        return day.AddMonths(direction);
+    }
+    // Preserve the host's TwoWay binding when a user changes the day. Restore
+    // keyboard focus to the selected date after the calendar rebuild.
+    internal void SelectDateFromUser(DateTime day)
+    {
+        bool restoreFocus=IsKeyboardFocusWithin;
+        SetCurrentValue(SelectedDateProperty,(DateTime?)day);
+        GetBindingExpression(SelectedDateProperty)?.UpdateSource();
+        if(restoreFocus&&Children.OfType<UniformGrid>().FirstOrDefault() is { } grid)
+            grid.Children.OfType<Button>().FirstOrDefault(b=>b.Tag is DateTime date&&date.Date==day.Date)?.Focus();
+    }
     // Also called after a change of language: the month and day names are written here.
     internal void Build()
     {
@@ -99,8 +130,9 @@ public sealed class MiniMonth : StackPanel
         if(SelectedDate is not DateTime day)return;
         var first=new DateTime(day.Year,day.Month,1);
         var header=new DockPanel{Margin=new Thickness(0,0,0,6)};
-        var back=Cell("‹",Loc.Language=="en"?"Previous month":"Προηγούμενος μήνας",()=>SelectedDate=day.AddMonths(-1));DockPanel.SetDock(back,Dock.Left);
-        var forward=Cell("›",Loc.Language=="en"?"Next month":"Επόμενος μήνας",()=>SelectedDate=day.AddMonths(1));DockPanel.SetDock(forward,Dock.Right);
+        var previous=AdjacentMonth(day,-1);var next=AdjacentMonth(day,1);
+        var back=Cell("‹",Loc.Language=="en"?"Previous month":"Προηγούμενος μήνας",()=>{if(previous is DateTime value)SelectDateFromUser(value);});back.IsEnabled=previous.HasValue;DockPanel.SetDock(back,Dock.Left);
+        var forward=Cell("›",Loc.Language=="en"?"Next month":"Επόμενος μήνας",()=>{if(next is DateTime value)SelectDateFromUser(value);});forward.IsEnabled=next.HasValue;DockPanel.SetDock(forward,Dock.Right);
         header.Children.Add(back);header.Children.Add(forward);
         header.Children.Add(new TextBlock{Text=day.ToString("MMMM yyyy",Loc.Culture),FontWeight=FontWeights.SemiBold,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center});
         Children.Add(header);
@@ -114,7 +146,7 @@ public sealed class MiniMonth : StackPanel
         for(var d=1;d<=DateTime.DaysInMonth(day.Year,day.Month);d++)
         {
             var date=first.AddDays(d-1);
-            var cell=Cell(d.ToString(CultureInfo.InvariantCulture),date.ToString("d MMMM yyyy",Loc.Culture),()=>SelectedDate=date);
+            var cell=Cell(d.ToString(CultureInfo.InvariantCulture),date.ToString("d MMMM yyyy",Loc.Culture),()=>SelectDateFromUser(date));cell.Tag=date;
             if(d==day.Day){cell.SetResourceReference(Control.BackgroundProperty,"OpsisAccentBrush");cell.SetResourceReference(Control.ForegroundProperty,"OpsisBackgroundBrush");cell.FontWeight=FontWeights.Bold;}
             grid.Children.Add(cell);
         }

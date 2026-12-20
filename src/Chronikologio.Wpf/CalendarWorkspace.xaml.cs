@@ -8,6 +8,12 @@ namespace Chronikologio.Wpf;
 public partial class CalendarWorkspace : UserControl
 {
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
+    public static readonly DependencyProperty ResultColumnsProperty=DependencyProperty.Register(
+        nameof(ResultColumns),typeof(int),typeof(CalendarWorkspace),new PropertyMetadata(1));
+    public int ResultColumns {get=>(int)GetValue(ResultColumnsProperty);private set=>SetValue(ResultColumnsProperty,value);}
+    private static int ColumnsFor(double width)=>width>=690?2:1;
+    private void UpdateResultColumns()=>ResultColumns=ColumnsFor(ToolsScroll.ViewportWidth);
+
     private static readonly Dictionary<string,string> English=new()
     {
         ["Εργαλεία ημερολογίου"]="Calendar tools",
@@ -15,6 +21,9 @@ public partial class CalendarWorkspace : UserControl
         ["Γρηγοριανή ημερομηνία (ηη/μμ/εεεε ή yyyy-MM-dd)"]="Gregorian date (dd/MM/yyyy or yyyy-MM-dd)",
         ["Γρηγοριανή ημερομηνία"]="Gregorian date",
         ["Μετατροπή"]="Convert",
+        ["Μετατροπή Γρηγοριανής ημερομηνίας"]="Convert Gregorian date",
+        ["Υπολογισμός διαστήματος"]="Calculate interval",
+        ["Αντίστροφη μετατροπή ημερομηνίας"]="Reverse date conversion",
         ["Διάστημα, επέτειος και εργάσιμες"]="Interval, anniversary and workdays",
         ["Από"]="From",
         ["Από ημερομηνία"]="From date",
@@ -51,14 +60,26 @@ public partial class CalendarWorkspace : UserControl
     public CalendarWorkspace(DateOnly date,string region="gr")
     {
         InitializeComponent();ApplyLanguage();
+        ToolsScroll.ScrollChanged+=(_,e)=>{if(e.ViewportWidthChange!=0)UpdateResultColumns();};
+        Loaded+=(_,_)=>UpdateResultColumns();
         Civil.Text=From.Text=date.ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
         To.Text=DateOnly.FromDateTime(DateTime.Today).ToString("dd/MM/yyyy",CultureInfo.InvariantCulture);
         Region.SelectedIndex=region=="cy"?1:0;
         ReverseSystem.SelectedIndex=1;ReverseYear.Text=date.Year.ToString(CultureInfo.InvariantCulture);ReverseMonth.Text=date.Month.ToString(CultureInfo.InvariantCulture);ReverseDay.Text=date.Day.ToString(CultureInfo.InvariantCulture);
-        Recalculate();
+        Recalculate();CalculateReverse();
+        Civil.TextChanged+=(_,_)=>Conversions.ItemsSource=null;
+        From.TextChanged+=(_,_)=>Result.Text="";
+        To.TextChanged+=(_,_)=>Result.Text="";
+        Region.SelectionChanged+=(_,_)=>Result.Text="";
+        ReverseSystem.SelectionChanged+=(_,_)=>ReverseResult.Text="";
+        ReverseYear.TextChanged+=(_,_)=>ReverseResult.Text="";
+        ReverseMonth.TextChanged+=(_,_)=>ReverseResult.Text="";
+        ReverseDay.TextChanged+=(_,_)=>ReverseResult.Text="";
     }
-    private void Calculate(object sender,RoutedEventArgs e)=>Recalculate();
-    private void Recalculate()
+    private void CalculateCivil(object sender,RoutedEventArgs e)=>RecalculateCivil();
+    private void CalculateInterval(object sender,RoutedEventArgs e)=>RecalculateInterval();
+    private void Recalculate(){RecalculateCivil();RecalculateInterval();}
+    private void RecalculateCivil()
     {
         if(CalendarTools.TryParseCivilDate(Civil.Text,out var date))
         {
@@ -70,6 +91,9 @@ public partial class CalendarWorkspace : UserControl
             }).ToArray();
         }
         else Conversions.ItemsSource=new[]{new Row(T("Ημερομηνία","Date"),T("Μη έγκυρη","Invalid"))};
+    }
+    private void RecalculateInterval()
+    {
         if(!CalendarTools.TryParseCivilDate(From.Text,out var from)||!CalendarTools.TryParseCivilDate(To.Text,out var to))
         {Result.Text=T("Μη έγκυρο διάστημα.","Invalid interval.");return;}
         var interval=CalendarTools.Between(from,to);
@@ -91,18 +115,48 @@ public partial class CalendarWorkspace : UserControl
         catch(ArgumentException){ReverseResult.Text=T("Μη έγκυρη ημερομηνία.","Invalid date.");}
     }
     internal bool IsEnglishUi=>((ComboBoxItem)ReverseSystem.Items[0]).Content?.ToString()=="Gregorian"&&Result.Text.Contains("Day difference:");
+    // Real laid-out controls, not only screenshot dimensions. Vertical scroll is
+    // intentional; every input/action must fit the horizontal viewport.
+    internal void AssertResponsiveLayout()
+    {
+        UpdateLayout();UpdateResultColumns();UpdateLayout();
+        var viewport=ToolsScroll.ViewportWidth;
+        if(!double.IsFinite(viewport)||viewport<=0||ResultColumns!=ColumnsFor(viewport)||
+            ToolsScroll.ExtentWidth>viewport+1||ToolsContent.ActualWidth>viewport+1)
+            throw new Exception($"Calendar tools viewport mismatch: {viewport}, {ToolsScroll.ExtentWidth}, {ResultColumns}");
+        foreach(var element in new FrameworkElement[]{Civil,CivilAction,From,To,Region,IntervalAction,ReverseSystem,ReverseYear,ReverseMonth,ReverseDay,ReverseAction})
+        {
+            var bounds=element.TransformToAncestor(ToolsContent).TransformBounds(new Rect(element.RenderSize));
+            if(bounds.Width<=0||bounds.Height<=0||bounds.Left< -1||bounds.Right>ToolsContent.ActualWidth+1)
+                throw new Exception($"Calendar tool outside horizontal viewport: {element.Name} {bounds}");
+        }
+        var names=new[]{CivilAction,IntervalAction,ReverseAction}.Select(System.Windows.Automation.AutomationProperties.GetName).ToArray();
+        if(names.Any(string.IsNullOrWhiteSpace)||names.Distinct().Count()!=3)
+            throw new Exception("Calendar actions lack distinct accessible names.");
+        Console.WriteLine($"PASS Calendar tools layout: {viewport:F0} DIPs, {ResultColumns} column(s)");
+    }
+    internal void ScrollToSection(bool reverse)
+    {
+        UpdateLayout();
+        if(reverse)ToolsScroll.ScrollToEnd();else ToolsScroll.ScrollToHome();
+        UpdateLayout();
+    }
     internal void RunSmoke()
     {
         Region.SelectedIndex=0;
         Civil.Text="04/10/1582";From.Text="01/01/2026";To.Text="31/12/2026";Recalculate();
         if(Conversions.Items.Count!=5||((Row)Conversions.Items[0]).Value!="1582-10-04"||!Result.Text.Contains(T("Εργάσιμες: 254","Workdays: 254")))throw new Exception("Calendar conversion/workday parity failed.");
-        Civil.Text="31/04/1582";From.Text="invalid";Recalculate();
+        var intervalBefore=Result.Text;
+        Civil.Text="31/04/1582";RecalculateCivil();
+        if(Result.Text!=intervalBefore)throw new Exception("Civil conversion changed independent interval.");
+        From.Text="invalid";RecalculateInterval();
         if(Conversions.Items.Count!=1||Result.Text!=T("Μη έγκυρο διάστημα.","Invalid interval."))throw new Exception("Invalid civil date did not clear outputs.");
         Civil.Text="31/12/9999";Recalculate();
         if(Conversions.Items.Count!=5||((Row)Conversions.Items[0]).Value!="9999-12-31")throw new Exception("Maximum civil date failed.");
         ReverseSystem.SelectedIndex=1;ReverseYear.Text="2026";ReverseMonth.Text="3";ReverseDay.Text="12";CalculateReverse();
         if(ReverseResult.Text!="25/03/2026")throw new Exception("Reverse conversion failed.");
-        ReverseDay.Text="99";CalculateReverse();if(ReverseResult.Text!=T("Μη έγκυρη ημερομηνία.","Invalid date."))throw new Exception("Invalid reverse conversion failed.");
+        ReverseDay.Text="99";if(ReverseResult.Text.Length!=0)throw new Exception("Edited reverse date retained stale output.");
+        CalculateReverse();if(ReverseResult.Text!=T("Μη έγκυρη ημερομηνία.","Invalid date."))throw new Exception("Invalid reverse conversion failed.");
         Civil.Text=From.Text="25/03/2026";To.Text="26/03/2026";Recalculate();
     }
 }

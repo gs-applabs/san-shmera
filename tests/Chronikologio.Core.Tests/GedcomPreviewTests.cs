@@ -20,6 +20,31 @@ public sealed class GedcomPreviewTests
     }
 
     [Fact]
+    public void SearchLengthLimitIsSharedAndEnforced()
+    {
+        var doc=GedcomPreview.Parse(Header+Data);
+        var culture=System.Globalization.CultureInfo.InvariantCulture;
+        Assert.Empty(doc.Search(new string('x',GedcomPreview.MaxSearchLength),GedcomPreview.SearchField.All,culture));
+        Assert.Throws<ArgumentException>(()=>doc.Search(new string('x',GedcomPreview.MaxSearchLength+1),GedcomPreview.SearchField.All,culture));
+    }
+
+    [Fact]
+    public void ReadRejectsInvalidUtf8AndReleasesFileOnSuccessAndFailure()
+    {
+        string path=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N")+".ged");
+        try
+        {
+            File.WriteAllText(path,Header+Data,new System.Text.UTF8Encoding(false));
+            Assert.Equal(3,GedcomPreview.Read(path).People.Count);
+            File.WriteAllBytes(path,new byte[]{0xC3,0x28});
+            Assert.Throws<InvalidDataException>(()=>GedcomPreview.Read(path));
+            using var exclusive=new FileStream(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None);
+            Assert.Equal(2L,exclusive.Length);
+        }
+        finally{File.Delete(path);}
+    }
+
+    [Fact]
     public void FamilySearchReturnsOnlyExplicitMembersOfExactId()
     {
         var fixture=Data.Replace("0 @F1@ FAM","0 @I4@ INDI\n0 @F1@ FAM");

@@ -277,18 +277,24 @@ public static class PersonalIcsImport
             if(p.TryGetValue("DTEND",out var end)&&(!Stamp(end,"DTEND",allowKnownZones,fixedZones,out last,out finish,out var endUtc,out var endZone)||endUtc!=utc||endZone!=zone))return false;
             if(p.TryGetValue("DURATION",out var duration))
             {
-                // Time-only durations are elapsed time after the normalized UTC start.
-                // For IANA zones, nominal days/weeks may cross DST; reject these rather
-                // than pretending that a local calendar day always lasts 24 hours.
+                // RFC 5545 3.3.6: days and weeks are nominal (the same wall clock time on
+                // another date, in the event's own zone); hours, minutes and seconds are elapsed time.
                 if(p.ContainsKey("DTEND")||
                    !duration.Header.Equals("DURATION",StringComparison.OrdinalIgnoreCase)||
-                   !TryTimedDuration(duration.Value,out var length))return false;
-                if(zone is not null&&!fixedZones.ContainsKey(zone)&&
-                   (duration.Value.Contains("D",StringComparison.OrdinalIgnoreCase)||
-                    duration.Value.Contains("W",StringComparison.OrdinalIgnoreCase)))return false;
+                   !TryTimedDuration(duration.Value,out var length,out var nominalDays))return false;
                 try
                 {
-                    var ending=date.ToDateTime(begin).Add(length);
+                    var from=date.ToDateTime(begin);
+                    if(nominalDays>0&&zone is not null&&!fixedZones.ContainsKey(zone))
+                    {
+                        var tz=TimeZoneInfo.FindSystemTimeZoneById(zone);
+                        var wall=TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(from,DateTimeKind.Utc),tz).AddDays(nominalDays);
+                        // As for DTSTART: a skipped or repeated wall clock time is not guessed.
+                        if(tz.IsInvalidTime(wall)||tz.IsAmbiguousTime(wall))return false;
+                        from=wall-tz.GetUtcOffset(wall);
+                        length-=TimeSpan.FromDays(nominalDays);
+                    }
+                    var ending=from.Add(length);
                     last=DateOnly.FromDateTime(ending);finish=TimeOnly.FromDateTime(ending);
                 }
                 catch(ArgumentOutOfRangeException){return false;}
@@ -352,14 +358,14 @@ public static class PersonalIcsImport
         return true;
     }
 
-    private static bool TryTimedDuration(string value,out TimeSpan duration)
+    private static bool TryTimedDuration(string value,out TimeSpan duration,out int nominalDays)
     {
-        duration=default;
+        duration=default;nominalDays=0;
         if(value.Length is <3 or >48)return false;
         if(value.EndsWith("W",StringComparison.OrdinalIgnoreCase))
         {
             if(!TryAllDayDuration(value,out var days)||days>366)return false;
-            duration=TimeSpan.FromDays(days);return true;
+            duration=TimeSpan.FromDays(days);nominalDays=days;return true;
         }
         var match=System.Text.RegularExpressions.Regex.Match(value,
             @"\A\+?P(?:(?<d>[0-9]{1,6})D)?(?:T(?:(?<h>[0-9]{1,6})H)?(?:(?<m>[0-9]{1,6})M)?(?:(?<s>[0-9]{1,6})S)?)?\z",
@@ -370,7 +376,7 @@ public static class PersonalIcsImport
            !match.Groups["h"].Success&&!match.Groups["m"].Success&&!match.Groups["s"].Success)return false;
         long seconds=(long)Read("d")*86400+(long)Read("h")*3600+(long)Read("m")*60+Read("s");
         if(seconds<=0||seconds>TimeSpan.FromDays(366).TotalSeconds)return false;
-        duration=TimeSpan.FromSeconds(seconds);return true;
+        duration=TimeSpan.FromSeconds(seconds);nominalDays=Read("d");return true;
     }
 
     private static bool TrySeriesDates(Dictionary<string,(string Header,string Value)> properties,string key,PersonalEventSpan? span,out string canonical)

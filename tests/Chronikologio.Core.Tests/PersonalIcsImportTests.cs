@@ -152,6 +152,32 @@ public sealed class PersonalIcsImportTests : IDisposable
         Assert.Equal(saved.Snapshot.Events,PersonalIcsImport.Read(full,allowExtended:true).Events);
     }
 
+    [Theory]
+    // Athens 2026: clocks go forward on 29 March and back on 25 October.
+    [InlineData("20260328T100000", "P1D", "2026-03-29T07:00:00")]
+    [InlineData("20260328T100000", "PT24H", "2026-03-29T08:00:00")]
+    [InlineData("20260328T100000", "P1DT2H", "2026-03-29T09:00:00")]
+    [InlineData("20261024T100000", "P1D", "2026-10-25T08:00:00")]
+    [InlineData("20261024T100000", "PT24H", "2026-10-25T07:00:00")]
+    [InlineData("20260325T100000", "P1W", "2026-04-01T07:00:00")]
+    public void ZonedDaysAreNominalAndHoursAreElapsedAcrossClockChanges(string start, string duration, string expectedUtc)
+    {
+        var input=Calendar(Event("d","DTSTART;TZID=Europe/Athens:"+start,"DURATION:"+duration+"\r\n"));
+        var span=Assert.Single(PersonalIcsImport.Parse(input,allowExtended:true,allowKnownZones:true).Events).Span!;
+        Assert.True(span.Utc);
+        Assert.Equal(DateTime.Parse(expectedUtc,System.Globalization.CultureInfo.InvariantCulture),span.EndDate.ToDateTime(span.EndTime!.Value));
+    }
+
+    [Theory]
+    [InlineData("20260328T033000")] // the next day has no 03:30
+    [InlineData("20261024T033000")] // the next day has 03:30 twice
+    public void ZonedDayEndingOnASkippedOrRepeatedTimeIsNotGuessed(string start)
+    {
+        var input=Calendar(Event("d","DTSTART;TZID=Europe/Athens:"+start,"DURATION:P1D\r\n"));
+        var preview=PersonalIcsImport.Parse(input,allowExtended:true,allowKnownZones:true);
+        Assert.Empty(preview.Events);Assert.Equal(1,preview.Skipped);
+    }
+
     [Fact]
     public void SelectedWeekdaysMonthDaysAndRecurringSpansRoundTrip()
     {

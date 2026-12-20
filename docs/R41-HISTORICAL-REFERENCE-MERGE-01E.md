@@ -1,0 +1,5 @@
+# R4.1 01E — calendar and historical-reference branch reconciliation
+
+Parents b2bad60173baada2065bcb06a6e8c84c42fc8a7b, 3d00fd2ec389b8e4cb79df1602d17bfb60c709eb; common ancestor de99d16546d75076d7656ac70c8d529a488c2da6. Complete three-tree comparison: four identical changed core files, five historical-reference-only files integrated exactly, one project overlap reconciled. Preserve calendar/ICS safety, duplicate event identity and existing 0.6.1 production SHA/ABI, 0.7.0 candidate product-version admission and no-candidate-publish gate. Add the previously selected PdfPig dependency at 0.1.16 for the recovered local manuscript UI; no dependency upgrade or new source corpus.
+
+Literary layer (16 candidate author locations), local manuscript PDF index and optional pinned LSJ download/import UI recovered from historical-reference-transfer. Source provenance review, dependency restore/security, local PDF size/time limits, runtime/UI behavior and original content acquisition remain open. No new corpus, downloads, translations or images. Main remains unchanged until candidate approval. No tests or release initiated.

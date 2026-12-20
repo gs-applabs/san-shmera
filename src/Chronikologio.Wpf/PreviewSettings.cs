@@ -21,6 +21,11 @@ internal sealed class PreviewSettings
     public bool AutomaticPublicFeed{get;set;}
     public bool StartupUpdateCheck{get;set;}
     public bool WelcomeSeen{get;set;}
+    public string IntroMode{get;set;}="never";
+    public bool IntroAttempted{get;set;}
+    internal bool ShouldShowIntro=>IntroMode=="always"||IntroMode=="once"&&!IntroAttempted;
+    internal static string IntroModeForIndex(int index)=>index switch{1=>"once",2=>"always",_=>"never"};
+    internal static int IntroIndex(string? mode)=>mode switch{"once"=>1,"always"=>2,_=>0};
     public double Width{get;set;}=1280;
     public double Height{get;set;}=820;
     public bool Maximized{get;set;}
@@ -62,6 +67,7 @@ internal sealed class PreviewSettings
             using var stream=File.OpenRead(path);
             if(stream.Length>65536)return new();
             var s=JsonSerializer.Deserialize<PreviewSettings>(stream)??new();
+            s.IntroMode=IntroModeForIndex(IntroIndex(s.IntroMode));
             if(s.Language is not ("auto" or "el" or "en"))s.Language="el";
             if(!DayStore.Regions.Contains(s.Region))s.Region="gr";
             if(!Themes.Contains(s.Theme))s.Theme="heritage-dark";

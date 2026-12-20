@@ -50,23 +50,31 @@ public static class UpdateUi
         var p = ChronikologioTheme.Palette;
         using var form = new Form
         {
-            Text = Loc.T("upd.title"), Size = new Size(460, 160), StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ControlBox = false,
+            Text = Loc.T("upd.title"), Size = new Size(460, 195), StartPosition = FormStartPosition.CenterParent, MinimizeBox = false, MaximizeBox = false, ControlBox = false,
             FormBorderStyle = FormBorderStyle.FixedDialog, BackColor = p.Background, ForeColor = p.Text, Font = new Font("Segoe UI", 10f), ShowInTaskbar = false
         };
         var label = new Label { Left = 16, Top = 18, Width = 410, Height = 24, Text = string.Format(Loc.T("upd.downloading"), 0) };
         var bar = new ProgressBar { Left = 16, Top = 52, Width = 410, Height = 18, Maximum = 100 };
         form.Controls.Add(label);
         form.Controls.Add(bar);
+        using var cancellation = new CancellationTokenSource();
+        var cancel = new Opsis.UI.FlatButton { Text = Loc.T("upd.cancel"), AccessibleName = Loc.T("upd.cancel"), Left = 300, Top = 85, Width = 125, Height = 34 };
+        cancel.Click += (_, _) => { cancel.Enabled = false; cancellation.Cancel(); };
+        form.Controls.Add(cancel);
         TitleBar.Apply(form.Handle, p.IsDark);
         form.Show(owner);
         try
         {
-            var progress = new Progress<int>(v => { bar.Value = Math.Clamp(v, 0, 100); label.Text = string.Format(Loc.T("upd.downloading"), v); });
-            var download = await new UpdateInstaller().DownloadVerifiedAsync(info, UpdateInstaller.UpdateFolder, progress);
+            var progress = new Progress<int>(v => { if (form.IsDisposed || cancellation.IsCancellationRequested) return; bar.Value = Math.Clamp(v, 0, 100); label.Text = string.Format(Loc.T("upd.downloading"), v); });
+            var download = await new UpdateInstaller().DownloadVerifiedAsync(info, UpdateInstaller.UpdateFolder, progress, cancellation.Token);
+            cancellation.Token.ThrowIfCancellationRequested();
+            cancel.Enabled = false;
             label.Text = Loc.T("upd.verified");
-            if (!await Task.Run(() => UpdateInstaller.LaunchVerified(download))) { Failed(form, new UpdateException(UpdateFailure.Untrusted, "signature")); return false; }
+            if (!await Task.Run(() => UpdateInstaller.LaunchVerified(download, expectedInstallerName: UpdateChecker.InstallerName))) { Failed(form, new UpdateException(UpdateFailure.Untrusted, "signature")); return false; }
             return true;
         }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { return false; }
+        catch (UpdateException) when (cancellation.IsCancellationRequested) { return false; }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             UpdateInstaller.Log("launch failed: " + ex.Message);

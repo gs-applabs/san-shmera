@@ -8,6 +8,14 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // Inno Setup invokes this non-interactive command during uninstall.
+        // Handle it before WinForms initialization and history-link parsing.
+        if(args.Length==1&&args[0]==Chronikologio.Installation.InstallationReminderTasks.RemoveArgument)
+        {
+            try{Environment.ExitCode=Chronikologio.Installation.InstallationReminderTasks.RemoveInstallationTasks();}
+            catch(Exception){Environment.ExitCode=1;}
+            return;
+        }
         ApplicationConfiguration.Initialize();
         string? entry = null;
         if(args.Length>0)

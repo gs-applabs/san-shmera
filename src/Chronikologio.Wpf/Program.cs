@@ -126,9 +126,11 @@ internal static class Program
             {
                 if(!TryResolveLaunch([],AppContext.BaseDirectory,out var defaultRoot,out var defaultSmoke,out _)||defaultSmoke||defaultRoot!=Path.Combine(AppContext.BaseDirectory,"data"))throw new Exception("Default launch failed.");
                 if(!TryResolveLaunch(["--entry","birth:01-01:1484:8a13fb59"],AppContext.BaseDirectory,out _,out _,out var id)||id is null||TryResolveLaunch(["--entry","file:///C:/Windows"],AppContext.BaseDirectory,out _,out _,out _))throw new Exception("Entry launch validation failed.");
+                IntroWindow.RunAudioSmoke();
                 window.RunSmoke();window.Close();app.Shutdown();return;
             }
             if(entry is not null&&!window.OpenHistoryEntry(entry))AppMessage.Show("Δεν βρέθηκε το τεκμήριο.","Χρονικολόγιο");
+            if(!review&&entry is null)window.EnableStartupIntro();
             app.Run(window);
         }
         catch(Exception ex)

@@ -20,6 +20,16 @@ internal static class HistoricalEventIdentity
     private sealed record Alias(int Month,int Day,int Year,string Region,string A,string B);
     private static readonly Alias[] Aliases=
     {
+        new(6,9,1815,"Αυστρία","Υπογράφεται η τελική πράξη του Συνεδρίου της Βιέννης","Η Τελική Πράξη του Συνεδρίου της Βιέννης"),
+        new(9,10,2008,"Ελβετία","Λειτουργεί ο Μεγάλος Επιταχυντής Αδρονίων","Ο Μεγάλος Επιταχυντής Αδρονίων ξεκινά"),
+        new(11,6,1860,"ΗΠΑ","Ο Αβραάμ Λίνκολν εκλέγεται πρόεδρος","Ο Λίνκολν εκλέγεται πρόεδρος"),
+        new(11,18,1928,"ΗΠΑ","Η πρεμιέρα του «Steamboat Willie»","Το «Steamboat Willie» και ο Μίκυ Μάους"),
+        new(12,14,1911,"Ανταρκτική","Ο Ρόαλντ Αμούνσεν φτάνει στον Νότιο Πόλο","Ο Αμούνδσεν φτάνει στον Νότιο Πόλο"),
+        new(12,15,1791,"ΗΠΑ","Η Διακήρυξη των Δικαιωμάτων των ΗΠΑ","Επικυρώνεται η Διακήρυξη Δικαιωμάτων"),
+        new(12,17,1903,"ΗΠΑ","Οι αδελφοί Ράιτ πραγματοποιούν την πρώτη πτήση με κινητήρα","Η πρώτη πτήση των αδελφών Ράιτ"),
+        new(12,25,800,"Ιταλία","Ο Καρλομάγνος στέφεται αυτοκράτορας στη Ρώμη","Ο Καρλομάγνος στέφεται αυτοκράτορας"),
+        new(12,28,1895,"Γαλλία","Η πρώτη δημόσια προβολή των αδελφών Λουμιέρ","Η πρώτη δημόσια προβολή κινηματογράφου"),
+        new(1,23,1849,"ΗΠΑ","Η πρώτη γυναίκα γιατρός στις ΗΠΑ","Η Ελίζαμπεθ Μπλάκγουελ γίνεται η πρώτη γυναίκα γιατρός"),
         new(3,28,1979,"ΗΠΑ","Ατύχημα στο Τρι Μάιλ Άιλαντ","Το ατύχημα στο Three Mile Island"),
         new(7,20,1974,"Κύπρος","Η τουρκική εισβολή στην Κύπρο","Τουρκική εισβολή στην Κύπρο"),
         new(11,19,1958,"Κύπρος","Σκοτώνεται ο Κυριάκος Μάτσης","Θάνατος του Κυριάκου Ματσή στην Κερύνεια"),
@@ -35,7 +45,11 @@ internal static class HistoricalEventIdentity
         new(12,16,1944,"Βέλγιο","Αρχίζει η Μάχη των Αρδεννών","Ξεκινά η Μάχη του Μπαλτζ"),
         new(12,17,1989,"ΗΠΑ","Ξεκινά η σειρά «Οι Σίμπσονς»","Πρεμιέρα των Σίμψονς"),
         new(12,17,1989,"ΗΠΑ","Ξεκινά η σειρά «Οι Σίμπσονς»","Πρεμιέρα των Σίμπσονς"),
-        new(12,17,1989,"ΗΠΑ","Ξεκινά η σειρά «Οι Σίμψονς»","Πρεμιέρα των Σίμψονς")
+        new(12,17,1989,"ΗΠΑ","Ξεκινά η σειρά «Οι Σίμψονς»","Πρεμιέρα των Σίμψονς") ,
+        new(2,19,1959,"Κύπρος","Οι Συμφωνίες του Λονδίνου","Οι συμφωνίες Ζυρίχης-Λονδίνου για την Κύπρο"),
+        new(7,15,1974,"Κύπρος","Το πραξικόπημα κατά του Μακαρίου","Το πραξικόπημα κατά του Μακαρίου στην Κύπρο"),
+        new(8,3,1977,"Κύπρος","Πεθαίνει ο Αρχιεπίσκοπος Μακάριος Γ΄","Πεθαίνει ο Πρόεδρος και Αρχιεπίσκοπος Μακάριος Γ΄"),
+        new(11,15,1983,"Κύπρος","Μονομερής ανακήρυξη του «κράτους» στα κατεχόμενα","Η μονομερής ανακήρυξη του κατεχομένου βορρά")
     };
     private static bool ReviewedAlias(int month,int day,HistoricalEvent a,string first,string second)
     {
@@ -69,6 +83,12 @@ internal static class HistoricalEventIdentity
         // Two common words alone are insufficient to erase distinct events.
         // Require strong overlap in both title and description, with a known year.
         if(a.Year is null)return false;
+        // Small ordinals/numbers are intentionally omitted by Significant(), but
+        // they may distinguish events with otherwise identical wording (e.g.
+        // two separate numbered flights). Only a reviewed alias may bypass this.
+        var an=Tokens(a.Title).Where(w=>w.Any(char.IsDigit));
+        var bn=Tokens(b.Title).Where(w=>w.Any(char.IsDigit));
+        if(!an.SequenceEqual(bn,StringComparer.Ordinal))return false;
         var at=Significant(a.Title);var bt=Significant(b.Title);
         int shared=at.Count(bt.Contains);
         if(shared<3||shared*5<Math.Max(at.Count,bt.Count)*4)return false;

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using Chronikologio.Core;
 using static Chronikologio.Wpf.WorkspaceUi;
 
@@ -9,8 +10,9 @@ namespace Chronikologio.Wpf;
 internal sealed class HistoryWorkspace : UserControl
 {
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
+    private const int MaxQueryLength=300;
     private readonly HistoryCatalog _catalog;
-    private readonly TextBox _query=Input(T("Αναζήτηση / ID","Search / ID"),300,220),_from=Input(T("Από έτος","From year"),6,80),_to=Input(T("Έως έτος","To year"),6,80);
+    private readonly TextBox _query=Input(T("Αναζήτηση / ID","Search / ID"),MaxQueryLength,220),_from=Input(T("Από έτος","From year"),6,80),_to=Input(T("Έως έτος","To year"),6,80);
     private readonly ComboBox _kind=Combo(T("Είδος","Kind"),new[]{T("Όλα","All"),T("Γεγονότα","Events"),T("Γεννήσεις","Births"),T("Θάνατοι","Deaths")}),_region;
     private readonly string[] _regions;
     private readonly CheckBox _verified=Check(T("Επαληθευμένα","Verified"));
@@ -24,6 +26,41 @@ internal sealed class HistoryWorkspace : UserControl
     private static readonly (int From,int To)[] Periods=[(-99999,-1),(1,499),(500,1499),(1500,1799),(1800,1899),(1900,1999),(2000,9999)];
     private readonly ComboBox _theme=Combo(T("Θεματική αναζήτηση","Topic search"),new[]{T("Όλα τα θέματα","All topics")}.Concat(HistoryCatalog.Themes.Select(x=>T(x.Greek,x.English))),220);
     private readonly CheckBox _timeline=Check(T("Χρονολόγιο","Timeline"));
+    private readonly DataTemplate _timelineTemplate=BuildTimelineTemplate();
+    private static DataTemplate BuildTimelineTemplate()
+    {
+        var frame=new FrameworkElementFactory(typeof(Border));
+        frame.SetValue(Border.PaddingProperty,new Thickness(10,6,8,6));
+        frame.SetValue(Border.BorderThicknessProperty,new Thickness(2,0,0,0));
+        frame.SetValue(Border.MarginProperty,new Thickness(2,2,2,2));
+        frame.SetResourceReference(Border.BorderBrushProperty,"OpsisAccentBrush");
+        frame.SetBinding(System.Windows.Automation.AutomationProperties.NameProperty,new Binding(nameof(HistoryCatalog.Entry.ChronologyLabel)));
+        var stack=new FrameworkElementFactory(typeof(StackPanel));
+        FrameworkElementFactory Line(string path,double size,bool bold,string? brush=null)
+        {
+            var t=new FrameworkElementFactory(typeof(TextBlock));
+            t.SetBinding(TextBlock.TextProperty,new Binding(path));
+            t.SetValue(TextBlock.TextWrappingProperty,TextWrapping.Wrap);
+            t.SetValue(TextBlock.FontSizeProperty,size);
+            if(bold)t.SetValue(TextBlock.FontWeightProperty,FontWeights.SemiBold);
+            if(brush is not null)t.SetResourceReference(TextBlock.ForegroundProperty,brush);
+            return t;
+        }
+        stack.AppendChild(Line(nameof(HistoryCatalog.Entry.TimelineDateLabel),12,true,"OpsisAccentBrush"));
+        stack.AppendChild(Line(nameof(HistoryCatalog.Entry.Title),15,true));
+        stack.AppendChild(Line(nameof(HistoryCatalog.Entry.Region),12,false,"OpsisReadableMutedBrush"));
+        frame.AppendChild(stack);
+        var template=new DataTemplate(typeof(HistoryCatalog.Entry)){VisualTree=frame};
+        template.Seal(); // WPF requires sealed FrameworkElementFactory before LoadContent (including smoke).
+        return template;
+    }
+    private void SetTimelineMode(bool enabled)
+    {
+        var selected=_list.SelectedItem;
+        if(enabled){_list.DisplayMemberPath="";_list.ItemTemplate=_timelineTemplate;}
+        else{_list.ItemTemplate=null;_list.DisplayMemberPath=nameof(HistoryCatalog.Entry.Title);}
+        if(selected is not null&&_list.Items.Contains(selected))_list.SelectedItem=selected;
+    }
     private sealed record Filters(string Query,string Kind,int? From,int? To,bool Verified,string Region,string Theme="");
     private Filters? _active;
     private static readonly string[] Kinds=["all","event","birth","death"];
@@ -36,8 +73,8 @@ internal sealed class HistoryWorkspace : UserControl
         _regions=new[]{""}.Concat(_catalog.Regions).ToArray();_region=Combo(T("Περιοχή","Region"),_regions.Select(x=>x==""?T("Όλες οι περιοχές","All regions"):x));
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>ShowDetail();
         _pager=new CataloguePager(RenderPage);
-        _timeline.Checked+=(_,_)=>_list.DisplayMemberPath=nameof(HistoryCatalog.Entry.ChronologyLabel);
-        _timeline.Unchecked+=(_,_)=>_list.DisplayMemberPath=nameof(HistoryCatalog.Entry.Title);
+        _timeline.Checked+=(_,_)=>SetTimelineMode(true);
+        _timeline.Unchecked+=(_,_)=>SetTimelineMode(false);
         _copy=Button(T("Αντιγραφή συνδέσμου","Copy link"),CopyLink);_sources=Button(T("Πηγές","Sources"),Sources);
         _sameYear=Button(T("Ίδιο έτος","Same year"),SameYear);
         _sameName=Button(T("Ίδιο όνομα","Same recorded name"),SameName);
@@ -46,7 +83,10 @@ internal sealed class HistoryWorkspace : UserControl
             Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(),true)),
             Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_sameSource,_atlas,Button(T("Ιστορικές ταυτότητες","Historical identities"),ShowAuthority)),Row(_period,Button(T("Εφαρμογή διαστήματος","Apply range"),ApplyPeriod)),Row(_theme,Button(T("Θεματικό χρονολόγιο","Topic timeline"),ApplyTheme)),_pager.View,_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
-        _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
+        System.Windows.Automation.AutomationProperties.SetLiveSetting(_status,System.Windows.Automation.AutomationLiveSetting.Polite);
+        _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter&&System.Windows.Input.Keyboard.Modifiers==System.Windows.Input.ModifierKeys.None&&!e.IsRepeat){e.Handled=true;Refresh();}};
+        foreach(var yearInput in new[]{_from,_to})
+            yearInput.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter&&System.Windows.Input.Keyboard.Modifiers==System.Windows.Input.ModifierKeys.None&&!e.IsRepeat){e.Handled=true;Refresh();}};
         Refresh();
     }
     private void Reset(){_query.Text=_from.Text=_to.Text="";_kind.SelectedIndex=_region.SelectedIndex=_period.SelectedIndex=_theme.SelectedIndex=0;_verified.IsChecked=false;Refresh();}
@@ -72,6 +112,7 @@ internal sealed class HistoryWorkspace : UserControl
     private void Refresh()
     {
         _pager.Reset();_active=null;_atlas.IsEnabled=false;
+        if(RejectOversizedQuery())return;
         if(HistoryLink.TryParse(_query.Text,out var id))
         {
             var entry=_catalog.FindById(id);SetRows(entry is null?[]:new[]{entry},entry is null?0:1);return;
@@ -79,6 +120,13 @@ internal sealed class HistoryWorkspace : UserControl
         if(!Bounds(out var a,out var b)){SetRows([],0);_status.Text=T("Μη έγκυρο εύρος ετών.","Invalid year range.");return;}
         _active=new(_query.Text,Kinds[Math.Max(0,_kind.SelectedIndex)],a,b,_verified.IsChecked==true,_regions[Math.Max(0,_region.SelectedIndex)],_theme.SelectedIndex>0?HistoryCatalog.Themes[_theme.SelectedIndex-1].Id:"");
         RenderPage();
+    }
+    private bool RejectOversizedQuery()
+    {
+        if(_query.Text.Length<=MaxQueryLength)return false;
+        _active=null;_atlas.IsEnabled=false;SetRows([],0);
+        _status.Text=T("Η αναζήτηση υπερβαίνει το επιτρεπόμενο μήκος.","Search exceeds the permitted length.");
+        return true;
     }
     private void RenderPage()
     {
@@ -113,7 +161,9 @@ internal sealed class HistoryWorkspace : UserControl
         // Literal cross-catalogue query, never interpret a place title as a deep link.
         _query.Text=term.Trim();_from.Text=_to.Text="";
         _kind.SelectedIndex=_region.SelectedIndex=_theme.SelectedIndex=_period.SelectedIndex=0;_verified.IsChecked=false;
-        _pager.Reset();_active=new(_query.Text,"all",null,null,false,"");RenderPage();
+        _pager.Reset();
+        if(RejectOversizedQuery())return;
+        _active=new(_query.Text,"all",null,null,false,"");RenderPage();
         _status.Text+=" · "+T("Αντιστοιχίσεις κειμένου, όχι τεκμηριωμένες συνδέσεις","Text matches, not verified links");
     }
     private void SearchAtlas()
@@ -199,8 +249,20 @@ internal sealed class HistoryWorkspace : UserControl
         if(_list.Items.Count==0||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Kind!="event"))throw new Exception("Kind filter failed.");
         _from.Text="0";Refresh();if(_list.Items.Count!=0||_copy.IsEnabled||_sources.IsEnabled||_sameSource.IsEnabled)throw new Exception("History invalid filter state failed.");
         Reset();if(_list.Items.Count==0)throw new Exception("History reset failed.");
-        _timeline.IsChecked=true;if(_list.DisplayMemberPath!=nameof(HistoryCatalog.Entry.ChronologyLabel)||!((HistoryCatalog.Entry)_list.Items[0]).ChronologyLabel.Contains(" · "))throw new Exception("Timeline display failed.");
-        _timeline.IsChecked=false;if(_list.DisplayMemberPath!=nameof(HistoryCatalog.Entry.Title))throw new Exception("Timeline restore failed.");
+        SearchForTerm(new string('x',MaxQueryLength+1));
+        if(_pager.Total!=0||_list.Items.Count!=0||_atlas.IsEnabled||_copy.IsEnabled||_sources.IsEnabled||_active is not null)
+            throw new Exception("Oversized history cross-search admitted a query.");
+        Reset();
+        _query.Text=new string('x',MaxQueryLength+1);Refresh();
+        if(_list.Items.Count!=0||_active is not null||_status.Text.Contains(_query.Text))
+            throw new Exception("Oversized history input admitted a query.");
+        Reset();
+        var timelineSelection=_list.SelectedItem;
+        _timeline.IsChecked=true;if(_list.ItemTemplate!=_timelineTemplate||_list.DisplayMemberPath!=""||!ReferenceEquals(_list.SelectedItem,timelineSelection))throw new Exception("Timeline display or selection failed.");
+        if(_timelineTemplate.LoadContent() is not Border {Child:StackPanel stack}||stack.Children.Count!=3)throw new Exception("Timeline visual structure failed.");
+        var first=(HistoryCatalog.Entry)_list.Items[0];
+        if(!first.ChronologyLabel.StartsWith(first.TimelineDateLabel+" · ",StringComparison.Ordinal))throw new Exception("Timeline date label mismatch.");
+        _timeline.IsChecked=false;if(_list.ItemTemplate is not null||_list.DisplayMemberPath!=nameof(HistoryCatalog.Entry.Title)||!ReferenceEquals(_list.SelectedItem,timelineSelection))throw new Exception("Timeline restore failed.");
         var dated=_catalog.Search("","all",1900,1999,false).Entries.FirstOrDefault();
         if(dated is not null)
         {

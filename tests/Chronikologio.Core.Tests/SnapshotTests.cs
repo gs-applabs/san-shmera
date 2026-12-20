@@ -19,6 +19,17 @@ public class SnapshotTests
         return condition();
     }
 
+    [Theory]
+    [InlineData("2026-03-29T00:00:05+02:00", 23)]
+    [InlineData("2026-10-25T00:00:05+03:00", 25)]
+    [InlineData("2026-07-20T00:00:05+03:00", 24)]
+    public void NextSnapshotIsDueAtLocalMidnightEvenWhenTheClockChanges(string now, int hours)
+    {
+        var due = DailySnapshotService.UntilNextMidnight(DateTimeOffset.Parse(now, System.Globalization.CultureInfo.InvariantCulture),
+            TimeZoneInfo.FindSystemTimeZoneById("Europe/Athens"));
+        Assert.Equal(TimeSpan.FromHours(hours), due);
+    }
+
     [Fact]
     public void StartReturnsAtOnceAndTheSnapshotArrivesInTheBackground()
     {

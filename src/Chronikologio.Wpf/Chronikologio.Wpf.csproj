@@ -16,6 +16,7 @@
     <Reference Include="$(OpsisWpfDll)"><HintPath>$(OpsisWpfDll)</HintPath><Private>true</Private></Reference>
     <ProjectReference Include="../Chronikologio.Ics/Chronikologio.Ics.csproj"/>
     <PackageReference Include="SkiaSharp" Version="4.156.1"/>
+    <PackageReference Include="PdfPig" Version="0.1.16"/>
   </ItemGroup>
   <ItemGroup>
     <!-- Optional OPSIS family introduction (IntroWindow.cs): MP4 copy of the approved master. -->
@@ -53,4 +54,7 @@
     <Exec EnvironmentVariables="OPSIS_WPF_CANDIDATE=$(OpsisWpfDll)"
           Command="powershell.exe -NoProfile -NonInteractive -Command &quot;if ([Diagnostics.FileVersionInfo]::GetVersionInfo($env:OPSIS_WPF_CANDIDATE).FileVersion -ne '0.7.0.0') { throw 'Expected OPSIS.UI.Wpf product file version 0.7.0.0' }&quot;" />
   </Target>
+  <ItemGroup>
+    <Compile Include="../Chronikologio.Shared/InstallationReminderTasks.cs" Link="InstallationReminderTasks.cs"/>
+  </ItemGroup>
 </Project>

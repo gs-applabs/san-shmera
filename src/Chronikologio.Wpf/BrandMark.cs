@@ -17,6 +17,7 @@ public sealed class BrandMark : FrameworkElement
     private readonly ScaleTransform _turn=new(1,1,0,14);
     private readonly DispatcherTimer _timer=new(DispatcherPriority.Background){Interval=TimeSpan.FromSeconds(4)};
     private int _index;
+    public bool Animate{get;set;}=true;
 
     public BrandMark()
     {
@@ -24,7 +25,7 @@ public sealed class BrandMark : FrameworkElement
         _sheet.Transform=_turn;
         foreach(var visual in new[]{_under,_sheet,_top})AddVisualChild(visual);
         _timer.Tick+=(_,_)=>Turn();
-        Loaded+=(_,_)=>{Draw();_timer.Start();};
+        Loaded+=(_,_)=>{Draw();if(Animate)_timer.Start();};
         Unloaded+=(_,_)=>_timer.Stop();
     }
 
@@ -35,7 +36,7 @@ public sealed class BrandMark : FrameworkElement
 
     private void Turn()
     {
-        if(!IsVisible||!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast||Window.GetWindow(this)?.WindowState==WindowState.Minimized)return;
+        if(!Animate||!IsVisible||!SystemParameters.ClientAreaAnimation||SystemParameters.HighContrast||Window.GetWindow(this)?.WindowState==WindowState.Minimized)return;
         var flip=new DoubleAnimation(1,0.001,TimeSpan.FromMilliseconds(600)){EasingFunction=new SineEase{EasingMode=EasingMode.EaseInOut},FillBehavior=FillBehavior.Stop};
         flip.Completed+=(_,_)=>{_index++;Draw();};
         _turn.BeginAnimation(ScaleTransform.ScaleYProperty,flip);

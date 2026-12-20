@@ -1,0 +1,3 @@
+# R4.1 UGP15 historical identity/navigation follow-up
+Base 6b6c89253a4c11dce749fef51fb444cc15966968; main 0477c9efc3f50e73966f715d2289bfb5cbbac97e is already an ancestor (13 candidate commits, zero main-only commits before this change). Both active branches share the source candidate. Preserve main until candidate approval; no release or binary promotion.
+Numeric title tokens now constrain fuzzy event identity (reviewed aliases still take precedence), preventing numbered events from collapsing on otherwise identical long words. Exact title/date/year/region and curated aliases unchanged. Shared-source navigation excludes the canonical selected event even when opened by a retired ID. Synthetic regression source added; no test, build or actual corpus modification.

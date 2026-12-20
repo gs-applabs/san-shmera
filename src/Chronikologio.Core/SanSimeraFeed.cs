@@ -4,7 +4,10 @@ namespace Chronikologio.Core;
 
 public enum FeedKind { NameDays, Saint, Event, Birth, Holiday, Fasting, Death }
 
-public sealed record FeedItem(FeedKind Kind, string Text, string Source);
+public sealed record FeedItem(FeedKind Kind, string Text, string Source)
+{
+    public int? HistoricalYear { get; init; }
+}
 
 /// <summary>The "Σαν σήμερα" stream for the bars of Opsis News Crawler: plain text items built from the app's own database.</summary>
 public static class SanSimeraFeed
@@ -40,7 +43,7 @@ public static class SanSimeraFeed
         var domestic = day.Events.Where(e => Countries.IsDomestic(store.Region, e)).Take(maxDomesticEvents).ToList();
         var abroad = day.Events.Where(e => !Countries.IsDomestic(store.Region, e)).Take(Math.Max(0, maxEvents - domestic.Count));
         foreach (var e in domestic.Concat(abroad).Take(maxEvents))
-            items.Add(new FeedItem(FeedKind.Event, e.Year is { } y ? string.Format(Loc.T("feed.event.year"), stamp, y.ToString(CultureInfo.InvariantCulture), e.Title) : string.Format(Loc.T("feed.event"), stamp, e.Title), "Χρονικολόγιο"));
+            items.Add(new FeedItem(FeedKind.Event, e.Year is { } y ? string.Format(Loc.T("feed.event.year"), stamp, y.ToString(CultureInfo.InvariantCulture), e.Title) : string.Format(Loc.T("feed.event"), stamp, e.Title), "Χρονικολόγιο") { HistoricalYear = e.Year });
 
         if (day.People.Count > 0)
             items.Add(new FeedItem(FeedKind.Birth, string.Format(Loc.T("feed.birth"), stamp, string.Join(", ", day.People.Take(4).Select(p => $"{p.Name} ({p.YearText})"))), "Χρονικολόγιο"));
