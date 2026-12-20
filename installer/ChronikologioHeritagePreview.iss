@@ -126,14 +126,17 @@ var
   FindRec: TFindRec;
   I: Integer;
   ExplicitRepair: Boolean;
+  RequestedDir: String;
 begin
-  ExplicitRepair := False;
+  ExplicitRepair := ExpandConstant('{param:REPAIR|0}') = '1';
   for I := 1 to ParamCount do
     if CompareText(ParamStr(I), '/REPAIR') = 0 then ExplicitRepair := True;
   RepairMode := ReadRepairTarget(RepairDir);
-  if ExplicitRepair and not RepairMode then
+  RequestedDir := ExpandConstant('{param:DIR|}');
+  if ExplicitRepair and (not RepairMode or
+    ((RequestedDir <> '') and (CompareText(RemoveBackslashUnlessRoot(RequestedDir), RepairDir) <> 0))) then
   begin
-    Log('Repair refused: matching installed Heritage Preview identity required.');
+    Log('Repair refused: matching installed Heritage Preview version and location required.');
     SuppressibleMsgBox(CustomMessage('RepairUnavailable'), mbError, MB_OK, IDOK);
     Result := False;
     Exit;

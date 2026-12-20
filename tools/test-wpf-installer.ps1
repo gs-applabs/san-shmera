@@ -30,7 +30,7 @@ $privateBackup = if (Test-Path $privateFixture) { [IO.File]::ReadAllBytes($priva
 $privateHash = (Get-FileHash -LiteralPath $privateFixture).Hash
 function Invoke-Setup([string]$phase,[string]$installer=$setup,[string]$expectedVersion=$version,[switch]$Repair) {
     $arguments=@('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/$phase.log`""))
-    if ($Repair) { $arguments += '/REPAIR' }
+    if ($Repair) { $arguments += '/REPAIR=1' }
     $proc = Start-Process $installer -ArgumentList $arguments -PassThru -Wait
     if ($proc.ExitCode -ne 0) { throw "Setup $phase failed: $($proc.ExitCode)" }
     if ((Get-FileHash $settings).Hash -ne $settingsHash) { throw "Settings modified by $phase" }
@@ -50,6 +50,10 @@ try {
     $marker=Join-Path $dir 'user-retention-fixture.txt'
     'unmanaged test file' | Set-Content -LiteralPath $marker
     $markerHash=(Get-FileHash $marker).Hash
+    # Explicit repair cannot be used to upgrade a registered older version.
+    $denied=Start-Process $setup -ArgumentList '/REPAIR=1','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/repair-wrong-version.log`"") -PassThru -Wait
+    if ($denied.ExitCode -eq 0 -or (Get-ItemProperty -LiteralPath $uninstallKey).DisplayVersion -ne $previousVersion -or (Get-FileHash -LiteralPath $oldDll).Hash -ne $oldDllHash) { throw 'Version-changing repair was not rejected' }
+    if ((Get-FileHash -LiteralPath $settings).Hash -ne $settingsHash -or (Get-FileHash -LiteralPath $privateFixture).Hash -ne $privateHash) { throw 'Denied repair changed private data' }
     Invoke-Setup 'upgrade'
     python tools/compare_installed_payload.py --publish dist-wpf/app --installed "$dir" --out "$logs/installed-payload.json"
     if ($LASTEXITCODE -ne 0) { throw 'Installed exact payload integrity failed' }
@@ -112,6 +116,11 @@ public static class ChronDpiAudit {
     python tools/compare_installed_payload.py --publish dist-wpf/app --installed "$dir" --out "$logs/repaired-payload.json"
     if ($LASTEXITCODE -ne 0) { throw 'Repair exact payload restoration failed' }
     if ((Get-FileHash -LiteralPath $marker).Hash -ne $markerHash) { throw 'Repair changed unmanaged file' }
+    # A same-version repair request cannot redirect the registered installation.
+    $wrongDir=Join-Path $env:ProgramFiles ('Chronikologio-repair-refused-' + [Guid]::NewGuid().ToString('N'))
+    $denied=Start-Process $setup -ArgumentList '/REPAIR=1','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/DIR=`"$wrongDir`""),("/LOG=`"$logs/repair-wrong-location.log`"") -PassThru -Wait
+    if ($denied.ExitCode -eq 0 -or (Test-Path -LiteralPath $wrongDir) -or (Get-ItemProperty -LiteralPath $uninstallKey).InstallLocation.TrimEnd('\') -ne $dir.TrimEnd('\')) { throw 'Wrong-location repair was not rejected' }
+    if ((Get-FileHash -LiteralPath $settings).Hash -ne $settingsHash -or (Get-FileHash -LiteralPath $privateFixture).Hash -ne $privateHash) { throw 'Denied repair changed private data' }
     Invoke-Setup 'repair-repeat' -Repair
     python tools/compare_installed_payload.py --publish dist-wpf/app --installed "$dir" --out "$logs/repaired-repeat-payload.json"
     if ($LASTEXITCODE -ne 0) { throw 'Repeated repair exact payload integrity failed' }
@@ -178,13 +187,13 @@ public static class ChronDpiAudit {
     if ((Get-FileHash -LiteralPath $privateFixture).Hash -ne $privateHash) { throw 'Private calendar lost or modified' }
     if ((Get-FileHash $marker).Hash -ne $markerHash) { throw 'Uninstall changed unmanaged file' }
     # Explicit repair after uninstall must fail, not create a new installation.
-    $denied=Start-Process $setup -ArgumentList '/REPAIR','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/repair-absent.log`"") -PassThru -Wait
+    $denied=Start-Process $setup -ArgumentList '/REPAIR=1','/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',("/LOG=`"$logs/repair-absent.log`"") -PassThru -Wait
     if ($denied.ExitCode -eq 0 -or (Test-Path $exe) -or (Test-Path -LiteralPath $uninstallKey)) { throw 'Repair without installed identity was not rejected' }
     if ((Get-FileHash -LiteralPath $settings).Hash -ne $settingsHash -or (Get-FileHash -LiteralPath $privateFixture).Hash -ne $privateHash) { throw 'Denied repair changed private data' }
     Remove-Item -LiteralPath $marker
     $after = if (Test-Path $legacy) { (Get-FileHash $legacy).Hash } else { $null }
     if ($after -ne $legacyHash) { throw 'Legacy settings changed' }
-    "PASS: verified $previousVersion to $version Program Files upgrade, version match, HKLM registration, unmanaged file and private calendar retention, installed smoke, normal launch, graceful close, same-version repair, repeat repair, rejected absent repair, uninstall and settings retention" | Set-Content (Join-Path $logs 'result.txt')
+    "PASS: verified $previousVersion to $version Program Files upgrade, version match, HKLM registration, unmanaged file and private calendar retention, installed smoke, normal launch, graceful close, same-version repair, repeat repair, rejected version/location/absent repair, uninstall and settings retention" | Set-Content (Join-Path $logs 'result.txt')
  } finally {
     if ($createdOwnedReminder) { Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue }
     if ($createdForeignReminder) { Unregister-ScheduledTask -TaskName $foreignName -Confirm:$false -ErrorAction SilentlyContinue }
