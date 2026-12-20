@@ -119,6 +119,7 @@ public sealed class MiniMonth : StackPanel
     {
         bool restoreFocus=IsKeyboardFocusWithin;
         SetCurrentValue(SelectedDateProperty,(DateTime?)day);
+        GetBindingExpression(SelectedDateProperty)?.UpdateSource();
         if(restoreFocus&&Children.OfType<UniformGrid>().FirstOrDefault() is { } grid)
             grid.Children.OfType<Button>().FirstOrDefault(b=>b.Tag is DateTime date&&date.Date==day.Date)?.Focus();
     }

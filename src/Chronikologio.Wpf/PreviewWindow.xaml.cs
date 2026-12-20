@@ -883,15 +883,23 @@ public partial class PreviewWindow : Window,IDisposable
         _model.Filter="";_model.SelectSection.Execute("all");
         _model.Next.Execute(null);_model.Previous.Execute(null);
         if(_model.SelectedDate!=new DateTime(2026,3,25))throw new Exception("Date navigation failed.");
+        ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-30000;Top=-30000;
+        Show();UpdateLayout();Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.DataBind);
+        if(Month.SelectedDate!=new DateTime(2026,3,25)||!System.Windows.Data.BindingOperations.IsDataBound(Month,MiniMonth.SelectedDateProperty))
+            throw new Exception("Mini month initial binding failed.");
         Month.SelectDateFromUser(new DateTime(2026,3,26));
+        Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.DataBind);
         if(!System.Windows.Data.BindingOperations.IsDataBound(Month,MiniMonth.SelectedDateProperty)||
-            _model.SelectedDate!=new DateTime(2026,3,26))throw new Exception("Mini month broke the bound date selection.");
+            Month.SelectedDate!=new DateTime(2026,3,26)||_model.SelectedDate!=new DateTime(2026,3,26))
+            throw new Exception("Mini month broke the bound date selection.");
         Month.SelectDateFromUser(new DateTime(2026,3,25));
+        Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.DataBind);
+        if(Month.SelectedDate!=new DateTime(2026,3,25)||_model.SelectedDate!=new DateTime(2026,3,25))
+            throw new Exception("Mini month return navigation failed.");
         if(MiniMonth.AdjacentMonth(DateTime.MinValue,-1)!=null||MiniMonth.AdjacentMonth(DateTime.MaxValue,1)!=null||
             MiniMonth.AdjacentMonth(new DateTime(2024,1,31),1)!=new DateTime(2024,2,29))
             throw new Exception("Mini month boundary navigation failed.");
-        ShowInTaskbar=false;WindowStartupLocation=WindowStartupLocation.Manual;Left=-30000;Top=-30000;
-        Show();if(_model.HasNames!=(DailyNamesPanel.Visibility==Visibility.Visible))throw new Exception("Celebrating names visibility failed.");
+        if(_model.HasNames!=(DailyNamesPanel.Visibility==Visibility.Visible))throw new Exception("Celebrating names visibility failed.");
         if(_model.TimelineRecords.Count==0||!_model.TimelineRecords.Select(r=>r.Year).SequenceEqual(_model.TimelineRecords.Select(r=>r.Year).OrderBy(y=>y)))throw new Exception("Daily timeline ordering failed.");
         DailyTimelinePanel.IsExpanded=true;UpdateLayout();DailyTimeline.SelectedIndex=DailyTimeline.Items.Count-1;
         if(!ReferenceEquals(_model.Selected,DailyTimeline.SelectedItem))throw new Exception("Daily timeline navigation failed.");
