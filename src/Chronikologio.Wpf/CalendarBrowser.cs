@@ -96,9 +96,14 @@ internal sealed class CalendarBrowser : UserControl
             throw new Exception("Native month day generation or selection failed.");
         _calendar.DisplayMode=CalendarMode.Year;item.UpdateLayout();
         if(_calendar.DisplayMode!=CalendarMode.Year||item.Template.FindName("PART_YearView",item) is not Grid year||
-            year.Children.OfType<System.Windows.Controls.Primitives.CalendarButton>().Count()!=12||year.Visibility!=Visibility.Visible)
+            year.Children.OfType<System.Windows.Controls.Primitives.CalendarButton>().Count()!=12||year.Visibility!=Visibility.Visible||month.Visibility!=Visibility.Collapsed)
             throw new Exception("Native year mode failed.");
-        _calendar.DisplayMode=CalendarMode.Month;
+        _calendar.DisplayMode=CalendarMode.Decade;item.UpdateLayout();
+        if(year.Visibility!=Visibility.Visible||month.Visibility!=Visibility.Collapsed||year.Children.OfType<System.Windows.Controls.Primitives.CalendarButton>().Count()!=12)
+            throw new Exception("Native decade mode failed.");
+        _calendar.DisplayMode=CalendarMode.Month;item.UpdateLayout();
+        if(month.Visibility!=Visibility.Visible||year.Visibility!=Visibility.Collapsed)
+            throw new Exception("Native month mode did not return.");
         ShowHolidays();if(_holidays.Items.Count!=Holidays.ForYear(2024,_store.Region).Count)throw new Exception("Annual holidays list failed.");
         _holidays.SelectedIndex=0;if(_holidays.SelectedItem is not HolidayRow row||_selected!=row.Holiday.Date)throw new Exception("Annual holiday selection failed.");
         _holidayYear.SelectedIndex=2025-1900;if(_holidays.Items.Count!=Holidays.ForYear(2025,_store.Region).Count||_holidays.Items.Cast<HolidayRow>().Any(r=>r.Holiday.Date.Year!=2025)||_selected.Year!=2025)throw new Exception("Annual holiday year selection failed.");
