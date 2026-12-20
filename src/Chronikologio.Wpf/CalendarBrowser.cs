@@ -29,13 +29,15 @@ internal sealed class CalendarBrowser : UserControl
         _holidayYear.SelectedIndex=selected.Year-1900;
         _holidayYear.Visibility=Visibility.Collapsed;
         _holidayYear.SelectionChanged+=(_,_)=>{if(!_changingYear&&ReferenceEquals(_left.Content,_holidays))RefreshHolidays();};
+        Resources.MergedDictionaries.Add(new ResourceDictionary{Source=new Uri("/Chronikologio;component/CalendarTheme.xaml",UriKind.Relative)});
+        _calendar.SetResourceReference(FrameworkElement.StyleProperty,"ChronNativeCalendar");
         _calendar.Language=UiLanguage.Current;
         System.Windows.Automation.AutomationProperties.SetName(_calendar,T("Ημερολόγιο μήνα ή έτους","Month or year calendar"));
         System.Windows.Automation.AutomationProperties.SetName(_summary,T("Σύνοψη επιλεγμένης ημέρας","Selected day summary"));
         System.Windows.Automation.AutomationProperties.SetLiveSetting(_summary,System.Windows.Automation.AutomationLiveSetting.Polite);
         _calendar.FirstDayOfWeek=DayOfWeek.Monday;
         _calendar.SelectedDate=selected.ToDateTime(TimeOnly.MinValue);_calendar.DisplayDate=_calendar.SelectedDate.Value;
-        _calendar.HorizontalAlignment=HorizontalAlignment.Center;_calendar.VerticalAlignment=VerticalAlignment.Top;
+        _calendar.HorizontalAlignment=HorizontalAlignment.Stretch;_calendar.MaxWidth=460;_calendar.VerticalAlignment=VerticalAlignment.Top;
         _calendar.SelectedDatesChanged+=(_,_)=>{if(_calendar.SelectedDate is DateTime d){_selected=DateOnly.FromDateTime(d);Refresh();}};
         var page=Page(T("Ημερολόγιο","Calendar"),T("Μήνας και έτος · επιλέξτε ημερομηνία για την πλήρη ημερήσια προβολή.","Month and year · select a date to open its daily overview."),
             Row(Button(T("Μήνας","Month"),()=>ShowCalendar(CalendarMode.Month)),Button(T("Έτος","Year"),()=>ShowCalendar(CalendarMode.Year)),Button(T("Αργίες έτους","Annual holidays"),ShowHolidays),_holidayYear,
@@ -79,7 +81,23 @@ internal sealed class CalendarBrowser : UserControl
     {
         Select(new DateOnly(2024,2,29));
         if(_selected!=new DateOnly(2024,2,29)||_summary.Text.Length<20)throw new Exception("Calendar leap-day selection failed.");
-        _calendar.DisplayMode=CalendarMode.Year;if(_calendar.DisplayMode!=CalendarMode.Year)throw new Exception("Year mode failed.");
+        // Exercise the applied native template, not only the data model.
+        _calendar.ApplyTemplate();_calendar.UpdateLayout();
+        if(_calendar.Template.FindName("PART_CalendarItem",_calendar) is not System.Windows.Controls.Primitives.CalendarItem item)
+            throw new Exception("Native calendar template missing.");
+        item.ApplyTemplate();item.UpdateLayout();
+        if(item.Template.FindName("CalendarSurface",item) is not Border surface||
+            surface.Background is not System.Windows.Media.Brush||
+            !Equals(surface.Background,_calendar.FindResource("OpsisSurfaceBrush")))
+            throw new Exception("Calendar surface did not adopt the active palette.");
+        if(item.Template.FindName("PART_MonthView",item) is not Grid month||
+            month.Children.OfType<System.Windows.Controls.Primitives.CalendarDayButton>().Count()!=42||
+            !month.Children.OfType<System.Windows.Controls.Primitives.CalendarDayButton>().Any(b=>b.IsSelected))
+            throw new Exception("Native month day generation or selection failed.");
+        _calendar.DisplayMode=CalendarMode.Year;item.UpdateLayout();
+        if(_calendar.DisplayMode!=CalendarMode.Year||item.Template.FindName("PART_YearView",item) is not Grid year||
+            year.Children.OfType<System.Windows.Controls.Primitives.CalendarButton>().Count()!=12||year.Visibility!=Visibility.Visible)
+            throw new Exception("Native year mode failed.");
         _calendar.DisplayMode=CalendarMode.Month;
         ShowHolidays();if(_holidays.Items.Count!=Holidays.ForYear(2024,_store.Region).Count)throw new Exception("Annual holidays list failed.");
         _holidays.SelectedIndex=0;if(_holidays.SelectedItem is not HolidayRow row||_selected!=row.Holiday.Date)throw new Exception("Annual holiday selection failed.");
