@@ -20,7 +20,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     private readonly Stack<string> _back=new();
     private readonly CataloguePager _pager;
     private GedcomPreview.Person[] _matches=[];
-    private readonly Button _backButton=new(),_ancestors,_descendants,_diagram;
+    private readonly Button _backButton=new(),_ancestors,_descendants,_diagram,_review;
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     public GenealogyWorkspace()
     {
@@ -32,7 +32,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _ancestors=Button(T("Πρόγονοι","Ancestors"),()=>ShowGenerations(true));
         _descendants=Button(T("Απόγονοι","Descendants"),()=>ShowGenerations(false));
         _diagram=Button(T("Γενεαλογικό διάγραμμα","Family diagram"),ShowDiagram,true);
-        _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=false;
+        _review=Button(T("Έλεγχος εγγραφών","Review records"),ShowReview);
+        _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=false;
         _backButton.Content=T("Προηγούμενο πρόσωπο","Previous person");_backButton.IsEnabled=false;_backButton.SetResourceReference(StyleProperty,"OpsisWpfButton");_backButton.Click+=(_,_)=>GoBack();
         _searchField.ItemsSource=new[]{T("Όνομα / ID","Name / ID"),T("Γέννηση","Birth"),T("Θάνατος","Death"),T("Όλα τα πεδία","All fields"),T("ID οικογένειας","Family ID")};
         _searchField.SelectedIndex=0;
@@ -40,7 +41,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _searchField.SelectionChanged+=(_,_)=>Refresh();
         var page=Page(T("Ιδιωτική γενεαλογία","Private genealogy"),
             T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Δεν αποθηκεύονται, δεν δημοσιεύονται και δεν φορτώνονται συνημμένα.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No persistence, public feed or attachment loading."),
-            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram),_pager.View,_status);
+            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review),_pager.View,_status);
         _people.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);_people.SelectionChanged+=(_,_)=>Detail();
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
@@ -71,7 +72,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
                 "GEDCOM not loaded. Check access, UTF-8 and file format. The previous preview was retained.");
             return false;
         }
-        Clear();_document=doc;Refresh();return true;
+        Clear();_document=doc;_review.IsEnabled=true;Refresh();return true;
     }
     private void Refresh()
     {
@@ -137,6 +138,36 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         var page=Page(title,$"{people.Count}",Row(Button(T("Μετάβαση","Go to person"),OpenSelected,true),Button(T("Κλείσιμο","Close"),w.Close)));
         page.Children.Add(list);w.Content=new Border{Padding=new Thickness(16),Child=page};w.ShowDialog();
     }
+    private static string Describe(GenealogyReview.Finding finding)
+    {
+        var reason=finding.Kind switch
+        {
+            GenealogyReview.Kind.SameNameAndBirth=>T("Ίδιο όνομα και ίδια γέννηση","Same name and birth"),
+            GenealogyReview.Kind.SameName=>T("Ίδιο όνομα, λείπει γέννηση","Same name, a birth is missing"),
+            GenealogyReview.Kind.SeveralParentFamilies=>T("Παιδί σε περισσότερες οικογένειες","Child in more than one family"),
+            _=>T("Χωρίς οικογενειακή σύνδεση","No family link")
+        };
+        return reason+": "+string.Join(", ",finding.People.Take(5).Select(p=>p.DisplayLabel))+(finding.People.Count>5?" …":"");
+    }
+    private void ShowReview()
+    {
+        if(_document is null)return;
+        var report=GenealogyReview.Build(_document);
+        var title=T("Έλεγχος εγγραφών","Review records");
+        var list=List(title);list.ItemsSource=report.Findings.Select(f=>new ListBoxItem{Content=Describe(f),Tag=f.People[0].Id}).ToArray();
+        list.SelectedIndex=report.Findings.Count==0?-1:0;
+        var window=new Window{Title=title,Width=680,Height=520,MinWidth=380,MinHeight=300};
+        DialogChrome.Attach(window,Window.GetWindow(this));
+        void OpenSelected(){if(list.SelectedItem is ListBoxItem{Tag:string id}){window.Close();Navigate(id);}}
+        list.MouseDoubleClick+=(_,_)=>OpenSelected();
+        list.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter){e.Handled=true;OpenSelected();}};
+        var note=report.Total==0?T("Δεν βρέθηκε κάτι προς έλεγχο.","Nothing to review."):
+            $"{report.Findings.Count}/{report.Total} · "+T("Ενδείξεις προς έλεγχο, όχι σφάλματα. Τίποτα δεν αλλάζει στο αρχείο.","Points to check, not errors. Nothing in the file changes.");
+        var page=Page(title,note,Row(Button(T("Μετάβαση","Go to person"),OpenSelected,true),Button(T("Κλείσιμο","Close"),window.Close)));
+        page.Children.Add(list);window.Content=new Border{Padding=new Thickness(16),Child=page};
+        window.Closed+=(_,_)=>window.Content=null;
+        window.ShowDialog();
+    }
     private void ShowDiagram()
     {
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person selected)return;
@@ -185,7 +216,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _backButton.IsEnabled=_back.Count>0;
     }
     private void GoBack(){if(_back.TryPop(out var id))Navigate(id,false);_backButton.IsEnabled=_back.Count>0;}
-    private void Clear(){_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
+    private void Clear(){_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
     public void Dispose(){if(_disposed)return;_disposed=true;Clear();}
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()
@@ -208,6 +239,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _search.Text="";
         Refresh();if(!_ancestors.IsEnabled||!_descendants.IsEnabled||_document.Generations("@I1@",false).Count!=1)throw new Exception("Genealogy generation actions failed.");if(_people.Items.Count!=2||!_detail.Text.Contains("Child"))throw new Exception("Genealogy preview failed.");
         string? opened=null;
+        if(!_review.IsEnabled||Describe(GenealogyReview.Build(_document!).Findings.FirstOrDefault()??new(GenealogyReview.Kind.NoFamily,_document!.People)).Length==0)throw new Exception("Genealogy review action failed.");
         var diagram=new GenealogyGraphView(_document,"@I1@",id=>opened=id);
         diagram.RunSmoke();if(!_diagram.IsEnabled||opened!="@I2@")throw new Exception("Genealogy diagram navigation failed.");
         _search.Text="Child";Refresh();if(_people.Items.Count!=1||!_detail.Text.Contains("Fictional"))throw new Exception("Genealogy search failed.");
