@@ -53,6 +53,14 @@ LanguageDetectionMethod=uilanguage
 Name: "greek"; MessagesFile: "Greek.isl"; LicenseFile: "license-el.txt"; InfoBeforeFile: "about-el.txt"
 Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "license-en.txt"; InfoBeforeFile: "about-en.txt"
 
+[CustomMessages]
+english.RepairTitle=Repair Chronikologio
+greek.RepairTitle=Επιδιόρθωση Χρονικολογίου
+english.RepairDetails=Restores the program files of the installed version. Your personal calendar, settings, reminders, plugin approval and shortcuts choices are kept. Nothing else is downloaded or started.
+greek.RepairDetails=Επαναφέρει τα αρχεία προγράμματος της εγκατεστημένης έκδοσης. Το προσωπικό ημερολόγιο, οι ρυθμίσεις, οι υπενθυμίσεις, η έγκριση του plugin και οι επιλογές συντομεύσεων διατηρούνται. Δεν γίνεται λήψη ούτε εκκίνηση άλλου προγράμματος.
+english.RepairUnavailable=Repair needs the same installed version of Chronikologio in its original folder. Use the installer of the installed version.
+greek.RepairUnavailable=Η επιδιόρθωση απαιτεί την ίδια εγκατεστημένη έκδοση του Χρονικολογίου στον αρχικό της φάκελο. Χρησιμοποίησε το πρόγραμμα εγκατάστασης της εγκατεστημένης έκδοσης.
+
 [Types]
 Name: "full"; Description: "Πλήρης εγκατάσταση"
 Name: "custom"; Description: "Προσαρμοσμένη εγκατάσταση"; Flags: iscustom
@@ -85,8 +93,8 @@ Name: "{group}\Απεγκατάσταση"; Filename: "{uninstallexe}"
 Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; Tasks: desktopicon; Components: app
 
 [Run]
-Filename: "{app}\{#MyAppExe}"; Parameters: "--installer-intro {language}"; Description: "Προβολή της εισαγωγής OPSIS (15 δευτ.) / Watch the OPSIS introduction (15 s)"; Flags: waituntilterminated postinstall skipifsilent runasoriginaluser; Components: app
-Filename: "{app}\{#MyAppExe}"; Description: "Εκκίνηση του Χρονικολόγιου"; Flags: nowait postinstall skipifsilent runasoriginaluser; Components: app
+Filename: "{app}\{#MyAppExe}"; Parameters: "--installer-intro {language}"; Description: "Προβολή της εισαγωγής OPSIS (15 δευτ.) / Watch the OPSIS introduction (15 s)"; Flags: waituntilterminated postinstall skipifsilent runasoriginaluser; Components: app; Check: IsNormalInstall
+Filename: "{app}\{#MyAppExe}"; Description: "Εκκίνηση του Χρονικολόγιου"; Flags: nowait postinstall skipifsilent runasoriginaluser; Components: app; Check: IsNormalInstall
 ; One-click update from the program (/RELAUNCH=1): it opens again when the setup ends, without the rights of the setup.
 Filename: "{app}\{#MyAppExe}"; Check: WantsRelaunch; Flags: nowait runasoriginaluser; Components: app
 Filename: "{code:OpsisPath}"; Description: "Επανεκκίνηση του Opsis"; Flags: nowait runasoriginaluser; Check: OpsisWasClosed
@@ -100,11 +108,70 @@ const
   HistoryProtocolOwner = 'GS App Labs / Chronikologio';
   OpsisKey = 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{A9E8F765-1234-4567-89AB-CDEF01234567}_is1';
 
+  RepairKey = 'Software\Microsoft\Windows\CurrentVersion\Uninstall\{B7C4E2A1-5D3F-4E8A-9C61-2F0A8D7E4B93}_is1';
+
 var
+  RepairMode: Boolean;       { the same version is already installed: restore its files, keep every choice }
+  RepairDir: String;
   OpsisClosed: Boolean;
   OpsisDir: String;          { folder of the installed Opsis, '' when it is not installed }
   OpsisProtected: Boolean;   { under Program Files: its plugins folder needs no approval }
   OpsisContractOk: Boolean;  { its plugin contract has the widgets and feeds }
+
+function ReadRepairTarget(var Dir: String): Boolean;
+var
+  Version: String;
+begin
+  Dir := '';
+  Result := RegQueryStringValue(HKLM64, RepairKey, 'DisplayVersion', Version) and
+    (Version = '{#MyAppVersion}') and
+    RegQueryStringValue(HKLM64, RepairKey, 'InstallLocation', Dir) and (Dir <> '');
+  if Result then Dir := RemoveBackslashUnlessRoot(Dir);
+end;
+
+function IsNormalInstall: Boolean;
+begin
+  Result := not RepairMode;
+end;
+
+{ /REPAIR or /REPAIR=1 asks for a repair only: refuse instead of installing, upgrading or downgrading. }
+function RepairRequestRefused: Boolean;
+var
+  I: Integer;
+  Explicit: Boolean;
+  Requested: String;
+begin
+  Explicit := ExpandConstant('{param:REPAIR|0}') = '1';
+  for I := 1 to ParamCount do
+    if CompareText(ParamStr(I), '/REPAIR') = 0 then Explicit := True;
+  RepairMode := ReadRepairTarget(RepairDir);
+  Requested := ExpandConstant('{param:DIR|}');
+  Result := Explicit and (not RepairMode or
+    ((Requested <> '') and (CompareText(RemoveBackslashUnlessRoot(Requested), RepairDir) <> 0)));
+end;
+
+procedure InitializeWizard;
+begin
+  if not RepairMode then Exit;
+  WizardForm.Caption := CustomMessage('RepairTitle');
+  WizardForm.WelcomeLabel1.Caption := CustomMessage('RepairTitle');
+  WizardForm.WelcomeLabel2.Caption := CustomMessage('RepairDetails');
+  WizardForm.DirEdit.Text := RepairDir;
+end;
+
+{ A repair keeps the folder, components and tasks of the installation (UsePrevious* defaults). }
+function ShouldSkipPage(PageID: Integer): Boolean;
+begin
+  Result := RepairMode and ((PageID = wpLicense) or (PageID = wpInfoBefore) or (PageID = wpSelectDir) or
+    (PageID = wpSelectProgramGroup) or (PageID = wpSelectComponents) or (PageID = wpSelectTasks));
+end;
+
+function UpdateReadyMemo(Space, NewLine, MemoUserInfoInfo, MemoDirInfo, MemoTypeInfo, MemoComponentsInfo, MemoGroupInfo, MemoTasksInfo: String): String;
+begin
+  Result := MemoDirInfo + NewLine + NewLine + MemoComponentsInfo;
+  if MemoTasksInfo <> '' then Result := Result + NewLine + NewLine + MemoTasksInfo;
+  if RepairMode then Result := CustomMessage('RepairTitle') + NewLine + CustomMessage('RepairDetails') + NewLine + NewLine + Result;
+end;
 
 function IsRunning(const Image: String): Boolean;
 var
@@ -202,7 +269,7 @@ end;
 
 function WantsRelaunch: Boolean;
 begin
-  Result := ExpandConstant('{param:RELAUNCH|0}') = '1';
+  Result := not RepairMode and (ExpandConstant('{param:RELAUNCH|0}') = '1');
 end;
 
 function InitializeSetup: Boolean;
@@ -210,6 +277,13 @@ var
   Code: Integer;
 begin
   Result := True;
+  if RepairRequestRefused then
+  begin
+    Log('Repair refused: the same installed version in its original folder is required.');
+    SuppressibleMsgBox(CustomMessage('RepairUnavailable'), mbError, MB_OK, IDOK);
+    Result := False;
+    Exit;
+  end;
   if not DotNetDesktop11Present then
     if SuppressibleMsgBox('Το Χρονικολόγιο απαιτεί το .NET 11 Desktop Runtime (x64), που δεν βρέθηκε. Να ανοίξει η σελίδα λήψης; Η εγκατάσταση συνεχίζεται, αλλά το πρόγραμμα δεν θα ξεκινήσει χωρίς αυτό.' + #13#10 +
       'Chronikologio needs the .NET 11 Desktop Runtime (x64), which was not found. Open the download page? Setup continues, but the program will not start without it.', mbConfirmation, MB_YESNO, IDNO) = IDYES then
@@ -234,6 +308,14 @@ end;
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
+  if RepairMode then
+  begin
+    if not ReadRepairTarget(RepairDir) or (CompareText(RemoveBackslashUnlessRoot(WizardDirValue), RepairDir) <> 0) then
+    begin
+      Result := CustomMessage('RepairUnavailable');
+      Exit;
+    end;
+  end;
   if not CloseProgram('Chronikologio.exe') then
     Result := 'Το Χρονικολόγιο δεν κλείνει. Κλείσε το και ξαναδοκίμασε.';
   if WizardIsComponentSelected('plugin') then
@@ -384,13 +466,13 @@ end;
 procedure CurStepChanged(CurStep: TSetupStep);
 begin
   if (CurStep = ssPostInstall) and WizardIsComponentSelected('app') then InstallHistoryProtocol;
-  if (CurStep = ssInstall) and WizardIsComponentSelected('plugin') and PluginWillInstall then
+  if (CurStep = ssInstall) and not RepairMode and WizardIsComponentSelected('plugin') and PluginWillInstall then
   begin
     ForgetApproval;
     { the user-level folder of the same plugin would load it twice }
     if OpsisProtected then DelTree(ExpandConstant('{userappdata}\Opsis\plugins\Chronikologio'), True, True, True);
   end;
-  if (CurStep = ssPostInstall) and
+  if (CurStep = ssPostInstall) and not RepairMode and
      FileExists(ExpandConstant('{app}\data\texts.pack')) and
      FileExists(ExpandConstant('{app}\data\media.pack')) and
      FileExists(ExpandConstant('{app}\data\media.index')) then
