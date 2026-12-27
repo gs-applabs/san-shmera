@@ -20,6 +20,9 @@ public static partial class GedcomPreview
         // Exact admitted UTF-8 text identity, kept private to the core. Never
         // written in clear text to the notebook or exposed as a public identifier.
         internal string SourceFingerprint { get; init; }="";
+        // Raw-file identity for an explicitly admitted original, including BOM.
+        // Keep separate from the text identity used by existing encrypted notebooks.
+        internal string RawSourceFingerprint { get; init; }="";
         // Search only explicit GEDCOM text; dates are never parsed, normalized
         // into guessed dates, or matched as inferred genealogical facts.
         public Person[] Search(string query, SearchField field, System.Globalization.CultureInfo culture)
@@ -99,7 +102,8 @@ public static partial class GedcomPreview
         {
             s.ReadExactly(bytes);
             if(s.ReadByte()!=-1)throw new InvalidDataException("GEDCOM changed while reading.");
-            return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'));
+            return Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF')) with
+                {RawSourceFingerprint=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))};
         }
         catch(DecoderFallbackException ex){throw new InvalidDataException("Only UTF-8 GEDCOM is supported.",ex);}
         finally
@@ -116,22 +120,20 @@ public static partial class GedcomPreview
     public static void CopyVerifiedOriginal(Document admitted,string source,string destination)
     {
         ArgumentNullException.ThrowIfNull(admitted);
-        if(admitted.SourceFingerprint.Length!=64)throw new InvalidDataException("A parsed GEDCOM preview is required.");
-        byte[] bytes;
-        using(var stream=new FileStream(source,FileMode.Open,FileAccess.Read,FileShare.Read))
-        {
-            if(stream.Length>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
-            bytes=new byte[(int)stream.Length];
-            stream.ReadExactly(bytes);
-            if(stream.ReadByte()!=-1)throw new InvalidDataException("GEDCOM changed while reading.");
-        }
+        if(admitted.RawSourceFingerprint.Length!=64)
+            throw new InvalidDataException("An admitted GEDCOM file is required for an exact byte copy.");
+        byte[] bytes=Array.Empty<byte>();
         try
         {
-            Document verified;
-            try{verified=Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'));}
-            catch(DecoderFallbackException ex){throw new InvalidDataException("Only UTF-8 GEDCOM is supported.",ex);}
-            if(verified.SourceFingerprint!=admitted.SourceFingerprint)
-                throw new InvalidDataException("The selected source does not match the admitted preview.");
+            using(var stream=new FileStream(source,FileMode.Open,FileAccess.Read,FileShare.Read))
+            {
+                if(stream.Length>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
+                bytes=new byte[(int)stream.Length];
+                stream.ReadExactly(bytes);
+                if(stream.ReadByte()!=-1)throw new InvalidDataException("GEDCOM changed while reading.");
+            }
+            if(Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))!=admitted.RawSourceFingerprint)
+                throw new InvalidDataException("The selected source does not match the exact admitted file bytes.");
             var target=Path.GetFullPath(destination);
             using var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None);
             // Do not create temporary plaintext copies. If a write fails,

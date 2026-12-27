@@ -62,6 +62,12 @@ public sealed class GedcomPreviewTests
             Assert.Equal(document.People,GedcomPreview.Read(target).People);
             Assert.Throws<IOException>(()=>GedcomPreview.CopyVerifiedOriginal(document,source,target));
             Assert.Equal(bytes,File.ReadAllBytes(target));
+            var changedBom=Path.Combine(root,"changed-bom.ged");
+            File.WriteAllText(source,original,new System.Text.UTF8Encoding(false));
+            Assert.Throws<InvalidDataException>(()=>GedcomPreview.CopyVerifiedOriginal(document,source,changedBom));
+            Assert.False(File.Exists(changedBom));
+            Assert.Throws<InvalidDataException>(()=>GedcomPreview.CopyVerifiedOriginal(GedcomPreview.Parse(original),source,changedBom));
+            Assert.False(File.Exists(changedBom));
             File.WriteAllText(source,original.Replace("ABT 1900","ABT 1901"));
             var refused=Path.Combine(root,"refused.ged");
             Assert.Throws<InvalidDataException>(()=>GedcomPreview.CopyVerifiedOriginal(document,source,refused));
