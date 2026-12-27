@@ -16,7 +16,9 @@ internal sealed class MuseumExhibitionWindow:Window
     private readonly TextBlock _caption=Text("",20),_detail=Text(),_counter=Text(),_missing=Text();
     private readonly ProgressBar _progress=new(){Minimum=0,Height=8};
     private readonly Button _previous,_next,_source,_full;
+    private readonly ComboBox _objects=new(){MinWidth=220,MaxWidth=440};
     private int _index;
+    private bool _syncing;
     internal MuseumExhibitionWindow(MuseumCatalog.Exhibition exhibit,string attribution,string sha,bool verifiedPack,bool combinedReview,Func<int,BitmapSource?> picture,Action<int> open,Window? owner)
     {
         _exhibit=exhibit;_picture=picture;_open=open;
@@ -26,8 +28,15 @@ internal sealed class MuseumExhibitionWindow:Window
         _next=Button(T("Επόμενο","Next"),()=>{_index++;Draw();});
         _source=Button(T("Τεκμήριο Met","Met record"),()=>{if(Selected is {} item)EvidenceWorkspace.ShowDialogFor(this,new[]{new SourceRef("museum",item.Title+" · "+attribution,item.ObjectUrl)});});
         _full=Button(T("Πλήρης εγγραφή","Full record"),()=>{if(Selected is {} item){_open(item.Id);Close();}},true);
+        System.Windows.Automation.AutomationProperties.SetName(_objects,T("Επιλογή αντικειμένου έκθεσης","Select exhibition object"));
+        _objects.ItemsSource=exhibit.Objects.Select((item,index)=>
+            $"{index+1}. {item.Title} · Met {item.Id}").ToArray();
+        _objects.SelectionChanged+=(_,_)=>{
+            if(_syncing||_objects.SelectedIndex<0||_objects.SelectedIndex>=_exhibit.Objects.Count)return;
+            _index=_objects.SelectedIndex;Draw();
+        };
         var page=Page(Title,T("Περιήγηση σε έως 12 πραγματικά αντικείμενα του ενεργού φίλτρου, με τα καταγεγραμμένα μεταδεδομένα. Δεν γίνεται λήψη εικόνων ούτε ανακατασκευή αντικειμένων.","Browse up to 12 real objects from the active filter with recorded metadata. No image downloads or reconstructions."),
-            Row(_previous,_next,_source,_full,Button(T("Κλείσιμο","Close"),Close)),_counter,_progress);
+            Row(_previous,_next,_source,_full,Button(T("Κλείσιμο","Close"),Close)),_objects,_counter,_progress);
         var provenance=Text(attribution+"\nSHA-256: "+sha+"\n"+(combinedReview?T("Συνδυασμένη επισκόπηση · όχι έγκριση διανομής.","Combined review · not distribution approval."):verifiedPack?T("Ακεραιότητα manifest, όχι ανεξάρτητη έγκριση δικαιωμάτων.","Manifest integrity, not independent rights clearance."):T("Μη επαληθευμένη τοπική προέλευση.","Unverified local provenance.")),12);
         var exhibitPanel=new StackPanel{Margin=new Thickness(10)};
         exhibitPanel.Children.Add(_caption);exhibitPanel.Children.Add(_image);exhibitPanel.Children.Add(_missing);exhibitPanel.Children.Add(_detail);
@@ -52,6 +61,9 @@ internal sealed class MuseumExhibitionWindow:Window
     private void Draw()
     {
         var item=Selected;int n=_exhibit.Objects.Count;
+        _syncing=true;
+        try{_objects.IsEnabled=n>0;_objects.SelectedIndex=n==0?-1:_index;}
+        finally{_syncing=false;}
         _counter.Text=$"{(item is null?0:_index+1)}/{n} · {_exhibit.Total} "+T("αντικείμενα στο φίλτρο","matching objects");
         _progress.Maximum=Math.Max(1,n);_progress.Value=item is null?0:_index+1;
         _previous.IsEnabled=_index>0;_next.IsEnabled=item!=null&&_index<n-1;_source.IsEnabled=_full.IsEnabled=item!=null;
@@ -63,9 +75,10 @@ internal sealed class MuseumExhibitionWindow:Window
     }
     internal void RunSmoke(bool capture)
     {
-        if(_exhibit.Objects.Count==0){if(_next.IsEnabled||_source.IsEnabled)throw new Exception("Empty exhibit navigation.");return;}
-        _index=_exhibit.Objects.Count-1;Draw();if(_next.IsEnabled||!_source.IsEnabled)throw new Exception("Exhibit end navigation.");
-        _index=0;Draw();if(_previous.IsEnabled)throw new Exception("Exhibit start navigation.");
+        if(_exhibit.Objects.Count==0){if(_next.IsEnabled||_source.IsEnabled||_objects.IsEnabled||_objects.SelectedIndex!=-1)throw new Exception("Empty exhibit navigation.");return;}
+        _objects.SelectedIndex=_exhibit.Objects.Count-1;
+        if(_index!=_exhibit.Objects.Count-1||_next.IsEnabled||!_source.IsEnabled)throw new Exception("Exhibit selection navigation.");
+        _index=0;Draw();if(_previous.IsEnabled||_objects.SelectedIndex!=0)throw new Exception("Exhibit start navigation.");
         if(capture&&Environment.GetEnvironmentVariable("CHRON_R5_DIALOG_RENDER_DIR") is {Length:>0} dir)DialogRenderEvidence.Capture(this,dir,"museum-exhibition");
     }
 }
