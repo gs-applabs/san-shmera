@@ -135,6 +135,14 @@ public sealed class HistoryCatalogTests
             var selected=Assert.Single(catalog.Search("Alpha","event",null,null,false).Entries);
             var first=catalog.SameSource(selected.Key,0,1);
             Assert.Equal(2,first.Total);
+            var graph=catalog.BuildCitationGraph(selected.Key,0,1);
+            Assert.Equal(selected.Key,graph.Root!.Key);
+            Assert.Equal(2,graph.Total);
+            var node=Assert.Single(graph.Sources);
+            Assert.Equal(shared,node.Url);
+            Assert.Equal(1902,Assert.Single(node.Records).Year);
+            Assert.Equal(1905,Assert.Single(Assert.Single(catalog.BuildCitationGraph(selected.Key,1,1).Sources).Records).Year);
+            Assert.Empty(catalog.BuildCitationGraph("missing").Sources);
             Assert.Equal(1902,Assert.Single(first.Entries).Year);
             Assert.Equal(shared,Assert.Single(HistoryCatalog.SharedSourceUrls(selected,first.Entries[0])));
             Assert.Equal(1905,Assert.Single(catalog.SameSource(selected.Key,1,1).Entries).Year);

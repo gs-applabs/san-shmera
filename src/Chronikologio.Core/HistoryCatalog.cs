@@ -205,6 +205,26 @@ public sealed class HistoryCatalog
         }
         return new(total,rows.AsReadOnly());
     }
+    public sealed record CitationNode(string Url,IReadOnlyList<Entry> Records)
+    {
+        public string Label=>$"{Records.Count} · {Url}";
+    }
+    public sealed record CitationGraph(Entry? Root,int Total,IReadOnlyList<Entry> PageRecords,IReadOnlyList<CitationNode> Sources);
+    /// <summary>Bounded citation adjacency, not historical causation or identity.</summary>
+    public CitationGraph BuildCitationGraph(string key,int offset=0,int limit=100)
+    {
+        var root=FindById(key);
+        var page=SameSource(key,offset,limit);
+        if(root is null)return new(null,0,Array.Empty<Entry>(),Array.Empty<CitationNode>());
+        var groups=new SortedDictionary<string,List<Entry>>(StringComparer.Ordinal);
+        foreach(var record in page.Entries)
+            foreach(var url in SharedSourceUrls(root,record))
+            {
+                if(!groups.TryGetValue(url,out var records))groups[url]=records=new();
+                records.Add(record);
+            }
+        return new(root,page.Total,page.Entries,groups.Select(g=>new CitationNode(g.Key,g.Value.AsReadOnly())).ToArray());
+    }
     public sealed record QuizQuestion(Entry Evidence,IReadOnlyList<int> Choices,int AnswerYear);
 
     /// <summary>Questions use only uniquely titled, explicitly verified, dated events with an HTTPS source.

@@ -226,16 +226,32 @@ internal sealed class HistoryWorkspace : UserControl
         var list=List(bySource?T("Εγγραφές με κοινή πηγή","Shared-source records"):T("Εγγραφές με ίδιο όνομα","Same-name records"));
         list.DisplayMemberPath=nameof(HistoryCatalog.Entry.ChronologyLabel);
         var status=Text();
-        var dialog=new Window{Title=bySource?T("Κοινές πηγές","Shared sources"):T("Συσχετίσεις ονόματος","Name references"),Width=720,Height=520,MinWidth=400,MinHeight=300};
+        var nodes=List(T("Κόμβοι κοινών πηγών","Shared source nodes"));
+        nodes.DisplayMemberPath=nameof(HistoryCatalog.CitationNode.Label);
+        var dialog=new Window{Title=bySource?T("Γράφος κοινών τεκμηρίων","Shared citation graph"):T("Συσχετίσεις ονόματος","Name references"),Width=bySource?1100:720,Height=650,MinWidth=500,MinHeight=360};
         DialogChrome.Attach(dialog,Window.GetWindow(this));
         var open=Button(T("Άνοιγμα τεκμηρίου","Open record"),()=>{if(list.SelectedItem is HistoryCatalog.Entry entry){dialog.Close();OpenEntry(entry.Key);}},true);
         open.IsEnabled=false;
         var evidence=Text();
         list.SelectionChanged+=(_,_)=>{open.IsEnabled=list.SelectedItem is HistoryCatalog.Entry;evidence.Text=bySource&&list.SelectedItem is HistoryCatalog.Entry other?string.Join("\n",HistoryCatalog.SharedSourceUrls(e,other)):"";};
+        nodes.SelectionChanged+=(_,_)=>{
+            list.ItemsSource=nodes.SelectedItem is HistoryCatalog.CitationNode node?node.Records:Array.Empty<HistoryCatalog.Entry>();
+            list.SelectedIndex=list.Items.Count>0?0:-1;
+            open.IsEnabled=list.SelectedIndex>=0;
+        };
         CataloguePager? pager=null;
         void Render()
         {
-            var result=bySource?_catalog.SameSource(e.Key,pager!.Offset,CataloguePager.Size):_catalog.SameRecordedName(e.Key,pager!.Offset,CataloguePager.Size);
+            if(bySource)
+            {
+                var graph=_catalog.BuildCitationGraph(e.Key,pager!.Offset,CataloguePager.Size);
+                nodes.ItemsSource=graph.Sources;nodes.SelectedIndex=graph.Sources.Count>0?0:-1;
+                if(graph.Sources.Count==0){list.ItemsSource=Array.Empty<HistoryCatalog.Entry>();open.IsEnabled=false;evidence.Text="";}
+                pager.Update(graph.Total,graph.PageRecords.Count);
+                status.Text=$"{graph.PageRecords.Count}/{graph.Total} · "+graph.Sources.Count+" "+T("κοινές πηγές στη σελίδα","shared sources on this page");
+                return;
+            }
+            var result=_catalog.SameRecordedName(e.Key,pager!.Offset,CataloguePager.Size);
             list.ItemsSource=result.Entries;list.SelectedIndex=result.Entries.Count==0?-1:0;
             open.IsEnabled=result.Entries.Count>0;
             pager.Update(result.Total,result.Entries.Count);
@@ -243,7 +259,20 @@ internal sealed class HistoryWorkspace : UserControl
         }
         pager=new CataloguePager(Render);
         var page=Page(dialog.Title,bySource?T("Κοινή διεύθυνση HTTPS, όχι απόδειξη ιστορικής σχέσης. Η πηγή μπορεί να περιλαμβάνει διαφορετικά τεκμήρια.","Shared HTTPS URL, not proof of a historical relationship. A source may cover unrelated records."):T("Ακριβής αντιστοίχιση καταγεγραμμένου ονόματος, όχι πιστοποίηση ταυτότητας. Ελέγξτε τις χρονολογίες και τις πηγές.","Exact recorded-name match, not identity verification. Check dates and sources."),Row(open,Button(T("Κλείσιμο","Close"),dialog.Close)),pager.View,status,evidence);
-        page.Children.Add(list);dialog.Content=new Border{Padding=new Thickness(16),Child=page};Render();
+        if(bySource)
+        {
+            var root=new StackPanel();
+            root.Children.Add(Text(T("Αρχική εγγραφή","Root record"),15));
+            root.Children.Add(Text(e.ChronologyLabel,19));
+            root.Children.Add(Text(e.Region));
+            var graphBody=new DockPanel();
+            var card=Card(root);DockPanel.SetDock(card,Dock.Top);graphBody.Children.Add(card);
+            var legend=Text(T("Αρχική εγγραφή → κοινή πηγή HTTPS → συνδεδεμένες εγγραφές","Root record → shared HTTPS source → connected records"),16);
+            legend.FontWeight=FontWeights.SemiBold;DockPanel.SetDock(legend,Dock.Top);graphBody.Children.Add(legend);
+            graphBody.Children.Add(Split(nodes,list));page.Children.Add(graphBody);
+        }
+        else page.Children.Add(list);
+        dialog.Content=new Border{Padding=new Thickness(16),Child=page};Render();
         dialog.ShowDialog();
     }
     private void CopyLink()
