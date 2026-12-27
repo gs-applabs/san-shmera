@@ -270,7 +270,7 @@ internal sealed class HistoryWorkspace : UserControl
                 "SYNTHETIC UI TEST "+i,"Astronomy — test fixture, not a historical claim",null,
                 "Fixture",Verification.Verified,new[]{new SourceRef("test","Synthetic only","https://example.invalid/fixture/"+i)})).ToArray();
             System.IO.File.WriteAllText(System.IO.Path.Combine(root,"01.json"),
-                System.Text.Json.JsonSerializer.Serialize(new MonthFile("history","gregorian",1,new[]{new DayRecord(1,Events:events)}),DayStore.Json));
+                System.Text.Json.JsonSerializer.Serialize(new MonthFile("history","gregorian",1,new[]{new DayRecord(1,Events:events)})));
             var store=DayStore.Load(root);
             if(store.Errors.Count!=0)throw new Exception("Journey fixture catalogue failed.");
             var catalogue=new HistoryCatalog(store,Loc.Language);

@@ -21,6 +21,28 @@ public sealed class GenealogyConnectionTests
     }
 
     [Fact]
+    public void EvidenceLinksArePrivateBoundedAndRejectedAtomically()
+    {
+        var notes=new GenealogySessionNotebook();
+        var url="https://example.invalid/archive/1";
+        Assert.True(notes.TrySet("@I1@","Source to review",new[]{url,url}));
+        Assert.Equal(url,Assert.Single(notes.GetEvidence("@I1@")));
+        Assert.Empty(notes.GetEvidence("@I2@"));
+        foreach(var invalid in new[]{"file:///private.txt","http://example.invalid/a","https://user:pass@example.invalid/a","https://example.invalid:8443/a"})
+        {
+            Assert.False(notes.TrySet("@I1@","replacement",new[]{invalid}));
+            Assert.Equal("Source to review",notes.Get("@I1@"));
+            Assert.Equal(url,Assert.Single(notes.GetEvidence("@I1@")));
+        }
+        Assert.False(notes.TrySet("@I1@","replacement",Enumerable.Range(1,9).Select(i=>url+i)));
+        Assert.True(notes.TrySet("@I2@","",new[]{url}));
+        Assert.Equal(2,notes.Count);
+        Assert.True(notes.TrySet("@I1@",""));
+        Assert.Empty(notes.GetEvidence("@I1@"));
+        notes.Clear();Assert.Empty(notes.GetEvidence("@I2@"));Assert.Equal(0,notes.Count);
+    }
+
+    [Fact]
     public void LongRecordedPathKeepsTrueDistanceAndBoundsDisplayedPrefix()
     {
         int count=GenealogyConnection.MaximumDisplayedHops+4;

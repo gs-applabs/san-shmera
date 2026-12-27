@@ -177,17 +177,26 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     {
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person person)return;
         var title=T("Ιδιωτικές σημειώσεις συνεδρίας","Private session notes");
-        var window=new Window{Title=title,Width=640,Height=460,MinWidth=380,MinHeight=300};
+        var window=new Window{Title=title,Width=740,Height=650,MinWidth=420,MinHeight=340};
         DialogChrome.Attach(window,Window.GetWindow(this));
         var input=new TextBox{Text=_notebook.Get(person.Id),AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,
             MaxLength=GenealogySessionNotebook.MaxTextLength,IsUndoEnabled=false,MinHeight=160,
             VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
         input.SpellCheck.IsEnabled=false;
         System.Windows.Automation.AutomationProperties.SetName(input,title);
+        var evidence=new TextBox{Text=string.Join("\n",_notebook.GetEvidence(person.Id)),AcceptsReturn=true,
+            TextWrapping=TextWrapping.Wrap,MaxLength=GenealogySessionNotebook.MaxEvidenceLinks*(GenealogySessionNotebook.MaxEvidenceUrlLength+2),
+            IsUndoEnabled=false,MinHeight=100,VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        evidence.SpellCheck.IsEnabled=false;
+        System.Windows.Automation.AutomationProperties.SetName(evidence,T("Ιδιωτικοί σύνδεσμοι τεκμηρίων","Private evidence links"));
         var status=Text();
         void Keep()
         {
-            if(!_notebook.TrySet(person.Id,input.Text)){status.Text=T("Υπέρβαση ορίου σημειώσεων ή μήκους.","Note count or length limit reached.");return;}
+            if(!_notebook.TrySet(person.Id,input.Text,evidence.Text.Split('\n')))
+            {
+                status.Text=T("Μη έγκυρος σύνδεσμος HTTPS ή υπέρβαση ορίου σημειώσεων/συνδέσμων.",
+                    "Invalid HTTPS link or note/evidence limit exceeded.");return;
+            }
             window.Close();
         }
         var page=Page(title,T("Μόνο στη μνήμη της τρέχουσας προεπισκόπησης. Οι σημειώσεις χάνονται με εκκαθάριση, αλλαγή αρχείου ή έξοδο. Δεν αποθηκεύονται στο GEDCOM.",
@@ -195,8 +204,13 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
             Text(person.DisplayLabel),Row(Button(T("Διατήρηση στη συνεδρία","Keep for session"),Keep,true),
             Button(T("Διαγραφή σημείωσης","Delete note"),()=>{_notebook.TrySet(person.Id,"");window.Close();}),
             Button(T("Ακύρωση","Cancel"),window.Close)),status);
-        page.Children.Add(input);window.Content=new Border{Padding=new Thickness(16),Child=page};
-        window.Closed+=(_,_)=>{input.Text="";window.Content=null;};
+        var body=new StackPanel();
+        body.Children.Add(Text(T("Σημείωση","Note")));body.Children.Add(input);
+        body.Children.Add(Text(T("Σύνδεσμοι τεκμηρίων HTTPS, ένας ανά γραμμή (έως 8). Προσωπικές αναφορές, όχι επαληθευμένες πηγές. Δεν ανοίγονται ούτε αποστέλλονται αυτόματα.",
+            "HTTPS evidence links, one per line (up to 8). Personal references, not verified sources. Never automatically opened or transmitted.")));
+        body.Children.Add(evidence);
+        page.Children.Add(Scroll(body));window.Content=new Border{Padding=new Thickness(16),Child=page};
+        window.Closed+=(_,_)=>{input.Text="";evidence.Text="";window.Content=null;};
         window.ShowDialog();
     }
     private void ShowConnection()
