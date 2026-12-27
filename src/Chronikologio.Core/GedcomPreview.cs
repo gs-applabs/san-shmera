@@ -17,6 +17,9 @@ public static partial class GedcomPreview
     public enum SearchField { NameOrId, Birth, Death, All, FamilyId }
     public sealed record Document(IReadOnlyList<Person> People,IReadOnlyList<Family> Families,int IgnoredLines)
     {
+        // Exact admitted UTF-8 text identity, kept private to the core. Never
+        // written in clear text to the notebook or exposed as a public identifier.
+        internal string SourceFingerprint { get; init; }="";
         // Search only explicit GEDCOM text; dates are never parsed, normalized
         // into guessed dates, or matched as inferred genealogical facts.
         public Person[] Search(string query, SearchField field, System.Globalization.CultureInfo culture)
@@ -221,6 +224,12 @@ public static partial class GedcomPreview
             foreach(var c in outgoing[current])if(--incoming[c]==0)queue.Enqueue(c);
         }
         if(visited!=people.Count)throw new InvalidDataException("Cyclic ancestry.");
-        return new(people.AsReadOnly(),families.AsReadOnly(),ignored);
+        var identityBytes=Encoding.UTF8.GetBytes(text);
+        try
+        {
+            return new(people.AsReadOnly(),families.AsReadOnly(),ignored)
+                {SourceFingerprint=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(identityBytes))};
+        }
+        finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(identityBytes);}
     }
 }

@@ -19,7 +19,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     private readonly StackPanel _relations=new();
     private readonly Stack<string> _back=new();
     private readonly GenealogySessionNotebook _notebook=new();
-    private readonly Button _notes;
+    private readonly Button _notes,_saveNotes,_loadNotes;
     private readonly CataloguePager _pager;
     private GedcomPreview.Person[] _matches=[];
     private readonly Button _backButton=new(),_ancestors,_descendants,_diagram,_review,_connection;
@@ -37,7 +37,9 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _review=Button(T("Έλεγχος εγγραφών","Review records"),ShowReview);
         _connection=Button(T("Σύνδεση προσώπων","Person connection"),ShowConnection);
         _notes=Button(T("Σημειώσεις συνεδρίας","Session notes"),ShowNotes);
-        _notes.IsEnabled=false;
+        _saveNotes=Button(T("Αποθήκευση κρυπτογραφημένων σημειώσεων","Save encrypted notes"),()=>NotebookFile(true));
+        _loadNotes=Button(T("Ανάκτηση κρυπτογραφημένων σημειώσεων","Load encrypted notes"),()=>NotebookFile(false));
+        _notes.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=false;
         _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;
         _backButton.Content=T("Προηγούμενο πρόσωπο","Previous person");_backButton.IsEnabled=false;_backButton.SetResourceReference(StyleProperty,"OpsisWpfButton");_backButton.Click+=(_,_)=>GoBack();
         _searchField.ItemsSource=new[]{T("Όνομα / ID","Name / ID"),T("Γέννηση","Birth"),T("Θάνατος","Death"),T("Όλα τα πεδία","All fields"),T("ID οικογένειας","Family ID")};
@@ -45,8 +47,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         System.Windows.Automation.AutomationProperties.SetName(_searchField,T("Πεδίο αναζήτησης","Search field"));
         _searchField.SelectionChanged+=(_,_)=>Refresh();
         var page=Page(T("Ιδιωτική γενεαλογία","Private genealogy"),
-            T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Δεν αποθηκεύονται, δεν δημοσιεύονται και δεν φορτώνονται συνημμένα.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No persistence, public feed or attachment loading."),
-            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection,_notes),_pager.View,_status);
+            T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Το GEDCOM δεν αποθηκεύεται ούτε δημοσιεύεται. Προαιρετικό χωριστό κρυπτογραφημένο αρχείο σημειώσεων.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No GEDCOM persistence, public feed or attachment loading. Optional separate encrypted notes file."),
+            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection,_notes),Row(_saveNotes,_loadNotes),_pager.View,_status);
         _people.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);_people.SelectionChanged+=(_,_)=>Detail();
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
@@ -77,7 +79,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
                 "GEDCOM not loaded. Check access, UTF-8 and file format. The previous preview was retained.");
             return false;
         }
-        Clear();_document=doc;_review.IsEnabled=true;Refresh();return true;
+        Clear();_document=doc;_review.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=true;Refresh();return true;
     }
     private void Refresh()
     {
@@ -173,6 +175,73 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         window.Closed+=(_,_)=>window.Content=null;
         window.ShowDialog();
     }
+    private string? NotebookPassword(bool saving)
+    {
+        var title=T("Κωδικός κρυπτογράφησης","Encryption password");
+        var window=new Window{Title=title,Width=540,Height=saving?420:340,MinWidth=380,MinHeight=300};
+        DialogChrome.Attach(window,Window.GetWindow(this));
+        var password=new PasswordBox{MaxLength=GenealogySessionNotebook.MaximumPasswordLength,MinHeight=36};
+        var repeat=new PasswordBox{MaxLength=GenealogySessionNotebook.MaximumPasswordLength,MinHeight=36};
+        System.Windows.Automation.AutomationProperties.SetName(password,title);
+        System.Windows.Automation.AutomationProperties.SetName(repeat,T("Επανάληψη κωδικού","Repeat password"));
+        var status=Text();
+        void Confirm()
+        {
+            if(password.Password.Length<GenealogySessionNotebook.MinimumPasswordLength||
+                saving&&password.Password!=repeat.Password)
+            {
+                status.Text=T("Τουλάχιστον 12 χαρακτήρες. Οι δύο κωδικοί πρέπει να συμφωνούν κατά την αποθήκευση.",
+                    "At least 12 characters. Both passwords must match when saving.");return;
+            }
+            window.DialogResult=true;
+        }
+        var body=new StackPanel();
+        body.Children.Add(Text(T("Χρησιμοποιήστε ισχυρή, μοναδική φράση. Δεν υπάρχει ανάκτηση ξεχασμένου κωδικού.",
+            "Use a strong, unique passphrase. A forgotten password cannot be recovered.")));
+        body.Children.Add(password);
+        if(saving){body.Children.Add(Text(T("Επανάληψη κωδικού","Repeat password")));body.Children.Add(repeat);}
+        body.Children.Add(Row(Button(T("Συνέχεια","Continue"),Confirm,true),Button(T("Ακύρωση","Cancel"),window.Close)));
+        body.Children.Add(status);
+        window.Content=new Border{Padding=new Thickness(16),Child=Scroll(body)};
+        try{return window.ShowDialog()==true?password.Password:null;}
+        finally{password.Clear();repeat.Clear();window.Content=null;}
+    }
+    private void NotebookFile(bool saving)
+    {
+        if(_document is not {} document)return;
+        string? path;
+        if(saving)
+        {
+            var picker=new SaveFileDialog{Filter="Chronikologio encrypted notes (*.chrnotes)|*.chrnotes",DefaultExt=".chrnotes",
+                AddExtension=true,AddToRecent=false,FileName="genealogy-notes.chrnotes"};
+            if(picker.ShowDialog(Window.GetWindow(this))!=true)return;path=picker.FileName;
+        }
+        else
+        {
+            var picker=new OpenFileDialog{Filter="Chronikologio encrypted notes (*.chrnotes)|*.chrnotes",CheckFileExists=true,AddToRecent=false};
+            if(picker.ShowDialog(Window.GetWindow(this))!=true)return;path=picker.FileName;
+            if(_notebook.Count>0&&AppMessage.Show(Window.GetWindow(this),
+                T("Η επιτυχής ανάκτηση θα αντικαταστήσει τις σημειώσεις της συνεδρίας. Συνεχίζετε;",
+                    "Successful recovery replaces the current session notes. Continue?"),
+                T("Ανάκτηση σημειώσεων","Load notes"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        }
+        var password=NotebookPassword(saving);if(password is null)return;
+        try
+        {
+            if(saving)_notebook.SaveEncrypted(path,document,password);
+            else _notebook.LoadEncrypted(path,document,password);
+            _status.Text=saving?T("Κρυπτογραφημένο αρχείο σημειώσεων αποθηκεύτηκε.","Encrypted notes file saved."):
+                T("Ανακτήθηκαν σημειώσεις του ίδιου GEDCOM.","Notes for the same GEDCOM restored.");
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or
+            InvalidDataException or System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException)
+        {
+            _status.Text=saving?T("Αποτυχία αποθήκευσης. Επιλέξτε νέο όνομα αρχείου. Οι σημειώσεις διατηρήθηκαν.",
+                "Save failed. Choose a new file name. Current notes retained."):
+                T("Αποτυχία ανάκτησης. Ελέγξτε κωδικό, αρχείο και ίδιο GEDCOM. Οι σημειώσεις διατηρήθηκαν.",
+                    "Load failed. Check password, file and same GEDCOM. Current notes retained.");
+        }
+    }
     private void ShowNotes()
     {
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person person)return;
@@ -267,7 +336,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _backButton.IsEnabled=_back.Count>0;
     }
     private void GoBack(){if(_back.TryPop(out var id))Navigate(id,false);_backButton.IsEnabled=_back.Count>0;}
-    private void Clear(){_notebook.Clear();_notes.IsEnabled=false;_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
+    private void Clear(){_notebook.Clear();_notes.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=false;_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
     public void Dispose(){if(_disposed)return;_disposed=true;Clear();}
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()

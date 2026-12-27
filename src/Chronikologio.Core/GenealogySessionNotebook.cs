@@ -1,8 +1,9 @@
 namespace Chronikologio.Core;
 
 /// <summary>Session-only user research notes and manually entered evidence links.
-/// No file, export, automatic retrieval, inferred relationship or background persistence.</summary>
-public sealed class GenealogySessionNotebook
+/// No automatic retrieval, inferred relationship or background persistence. Explicit encrypted
+/// notebook save/load is implemented separately; GEDCOM content is never exported.</summary>
+public sealed partial class GenealogySessionNotebook
 {
     public const int MaxNotes=200,MaxTextLength=2000,MaxEvidenceLinks=8,MaxEvidenceUrlLength=2048;
     private sealed record Note(string Text,IReadOnlyList<string> Evidence);

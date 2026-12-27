@@ -43,6 +43,41 @@ public sealed class GenealogyConnectionTests
     }
 
     [Fact]
+    public void EncryptedNotebookRequiresSameSourceAndPreservesCurrentNotesOnFailure()
+    {
+        const string ged="0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Synthetic /Fixture/\n0 TRLR\n";
+        const string password="fixture passphrase 123";
+        var doc=GedcomPreview.Parse(ged);
+        var changed=GedcomPreview.Parse(ged.Replace("Synthetic","Changed"));
+        var dir=Path.Combine(Path.GetTempPath(),"chron-notes-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path=Path.Combine(dir,"notes.chrnotes");
+            var source=new GenealogySessionNotebook();
+            Assert.True(source.TrySet("@I1@","private fixture evidence",new[]{"https://example.invalid/evidence"}));
+            source.SaveEncrypted(path,doc,password);
+            var bytes=File.ReadAllBytes(path);
+            Assert.DoesNotContain("private fixture evidence",System.Text.Encoding.UTF8.GetString(bytes));
+            Assert.Throws<IOException>(()=>source.SaveEncrypted(path,doc,password));
+            Assert.Equal(bytes,File.ReadAllBytes(path));
+            var loaded=new GenealogySessionNotebook();
+            Assert.True(loaded.TrySet("@I1@","current note"));
+            Assert.ThrowsAny<System.Security.Cryptography.CryptographicException>(()=>loaded.LoadEncrypted(path,doc,"wrong password 123"));
+            Assert.Throws<InvalidDataException>(()=>loaded.LoadEncrypted(path,changed,password));
+            Assert.Equal("current note",loaded.Get("@I1@"));
+            loaded.LoadEncrypted(path,doc,password);
+            Assert.Equal("private fixture evidence",loaded.Get("@I1@"));
+            Assert.Equal("https://example.invalid/evidence",Assert.Single(loaded.GetEvidence("@I1@")));
+            bytes[^1]^=1;File.WriteAllBytes(path,bytes);
+            Assert.ThrowsAny<System.Security.Cryptography.CryptographicException>(()=>loaded.LoadEncrypted(path,doc,password));
+            Assert.Equal("private fixture evidence",loaded.Get("@I1@"));
+            Assert.Single(Directory.GetFiles(dir));
+        }
+        finally{Directory.Delete(dir,true);}
+    }
+
+    [Fact]
     public void LongRecordedPathKeepsTrueDistanceAndBoundsDisplayedPrefix()
     {
         int count=GenealogyConnection.MaximumDisplayedHops+4;
