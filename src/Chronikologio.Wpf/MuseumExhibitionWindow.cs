@@ -10,6 +10,7 @@ internal sealed class MuseumExhibitionWindow:Window
 {
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
     private readonly MuseumCatalog.Exhibition _exhibit;
+    private readonly CuratedMuseumExhibitions.Tour? _tour;
     private readonly Func<int,BitmapSource?> _picture;
     private readonly Action<int> _open;
     private readonly Image _image=new(){MaxHeight=280,HorizontalAlignment=HorizontalAlignment.Center,Stretch=System.Windows.Media.Stretch.Uniform};
@@ -19,10 +20,10 @@ internal sealed class MuseumExhibitionWindow:Window
     private readonly ComboBox _objects=new(){MinWidth=220,MaxWidth=440};
     private int _index;
     private bool _syncing;
-    internal MuseumExhibitionWindow(MuseumCatalog.Exhibition exhibit,string attribution,string sha,bool verifiedPack,bool combinedReview,Func<int,BitmapSource?> picture,Action<int> open,Window? owner)
+    internal MuseumExhibitionWindow(MuseumCatalog.Exhibition exhibit,string attribution,string sha,bool verifiedPack,bool combinedReview,Func<int,BitmapSource?> picture,Action<int> open,Window? owner,CuratedMuseumExhibitions.Tour? tour=null)
     {
-        _exhibit=exhibit;_picture=picture;_open=open;
-        Title=T("Εικονική μουσειακή έκθεση","Virtual museum exhibition");Width=1050;Height=740;MinWidth=650;MinHeight=480;
+        _exhibit=exhibit;_picture=picture;_open=open;_tour=tour;
+        Title=tour?.Title(Loc.Language)??T("Εικονική μουσειακή έκθεση","Virtual museum exhibition");Width=1050;Height=740;MinWidth=650;MinHeight=480;
         DialogChrome.Attach(this,owner);
         _previous=Button(T("Προηγούμενο","Previous"),()=>{_index--;Draw();});
         _next=Button(T("Επόμενο","Next"),()=>{_index++;Draw();});
@@ -35,13 +36,14 @@ internal sealed class MuseumExhibitionWindow:Window
             if(_syncing||_objects.SelectedIndex<0||_objects.SelectedIndex>=_exhibit.Objects.Count)return;
             _index=_objects.SelectedIndex;Draw();
         };
-        var page=Page(Title,T("Περιήγηση σε έως 12 πραγματικά αντικείμενα του ενεργού φίλτρου, με τα καταγεγραμμένα μεταδεδομένα. Δεν γίνεται λήψη εικόνων ούτε ανακατασκευή αντικειμένων.","Browse up to 12 real objects from the active filter with recorded metadata. No image downloads or reconstructions."),
+        var page=Page(Title,tour?.Intro(Loc.Language)??T("Περιήγηση σε έως 12 πραγματικά αντικείμενα του ενεργού φίλτρου, με τα καταγεγραμμένα μεταδεδομένα. Δεν γίνεται λήψη εικόνων ούτε ανακατασκευή αντικειμένων.","Browse up to 12 real objects from the active filter with recorded metadata. No image downloads or reconstructions."),
             Row(_previous,_next,_source,_full,Button(T("Κλείσιμο","Close"),Close)),_objects,_counter,_progress);
         var provenance=Text(attribution+"\nSHA-256: "+sha+"\n"+(combinedReview?T("Συνδυασμένη επισκόπηση · όχι έγκριση διανομής.","Combined review · not distribution approval."):verifiedPack?T("Ακεραιότητα manifest, όχι ανεξάρτητη έγκριση δικαιωμάτων.","Manifest integrity, not independent rights clearance."):T("Μη επαληθευμένη τοπική προέλευση.","Unverified local provenance.")),12);
         var exhibitPanel=new StackPanel{Margin=new Thickness(10)};
         exhibitPanel.Children.Add(_caption);exhibitPanel.Children.Add(_image);exhibitPanel.Children.Add(_missing);exhibitPanel.Children.Add(_detail);
         var stats=new StackPanel{Margin=new Thickness(10)};
-        stats.Children.Add(Text(T("Κατανομή ολόκληρου του ενεργού φίλτρου","Distribution of all matching records"),17));
+        stats.Children.Add(Text(tour is null?T("Κατανομή ολόκληρου του ενεργού φίλτρου","Distribution of all matching records"):T("Κατανομή επιμελημένης έκθεσης","Curated exhibition distribution"),17));
+        if(tour is not null)stats.Children.Add(Text(tour.Conclusion(Loc.Language),14));
         void Facets(string label,IReadOnlyList<MuseumCatalog.FacetCount> rows)
         {
             stats.Children.Add(Text(label,15));
@@ -71,6 +73,8 @@ internal sealed class MuseumExhibitionWindow:Window
         _missing.Text=item is not null&&_image.Source is null?T("Δεν υπάρχει διαθέσιμη επαληθευμένη τοπική εικόνα.","No verified local image available."):"";
         _caption.Text=item?.Title??T("Δεν υπάρχουν αντικείμενα.","No matching objects.");
         _detail.Text=item is null?"":$"{item.Department} · {item.Culture}\n{item.Date}\n{item.Medium}\n\n{item.Credit}\nMet ID: {item.Id}\n{item.ObjectUrl}";
+        if(item is not null&&_tour is not null)
+            _detail.Text=_tour.Narrative(item.Id,Loc.Language)+"\n\n"+_detail.Text;
         System.Windows.Automation.AutomationProperties.SetName(_image,item?.Title??"");
     }
     internal void RunSmoke(bool capture)

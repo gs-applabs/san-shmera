@@ -4,6 +4,10 @@
 
 ## Επόμενη έκδοση (δεν έχει κυκλοφορήσει)
 
+- Οκτώ επιμελημένες δίγλωσσες μουσειακές εκθέσεις με αφηγήσεις, 39 πραγματικά αντικείμενα Met και έλεγχο τοπικών εικόνων.
+
+<!-- R5-CONTINUITY {"id":"R45-CHR-04-EIGHT-CURATED-EXHIBITIONS-20261227","baseline":"1dc201f88dbc1083f8a20d3518b34ce330cf4d5d","requirements":["CHR-02","R45-CHR-04"],"existing":"Virtual exhibition filters and source-pinned base 8 + review expansion 31 objects, local image index.","delta":"Eight original bilingual authored thematic exhibitions, explicit stop order and narrative for every selected real Met object; source URL, date, material, credit, intro and conclusion. All 39 object IDs covered; shared objects reused transparently between themes. Native chooser and existing exhibition renderer, exact snapshot/hash and image-source gate, help, actual retained-file regression.","tests":"Regression authored against existing pinned data; native acceptance and rights decision pending, no certification run.","limitations":"Review-only corpus, no rights clearance/public release claim; no full CHR-02 closure until 12 historical journeys, 6 heritage collections and acceptance complete."} -->
+
 - Διαδραστικός γράφος κοινών παραπομπών με κόμβους πηγών και συνδεδεμένες εγγραφές.
 
 <!-- R5-CONTINUITY {"id":"R5-CHR-CITATION-GRAPH-20261227","baseline":"8aa690b42e4818bbf6ec9315b30c4cb85979fc38","requirements":["CHR-01","R45-CHR-01"],"existing":"Exact shared-source lookup was a flat paged list.","delta":"Typed citation-node projection and interactive source selection, root card and connected record navigation in existing native dialog; regression and bilingual help.","design":"Reuse catalogue and exact HTTPS equality; no inferred historical relations.","tests":"Core regression authored; not executed.","paths":["src/Chronikologio.Core/HistoryCatalog.cs","src/Chronikologio.Wpf/HistoryWorkspace.cs","tests/Chronikologio.Core.Tests/HistoryCatalogTests.cs","src/Chronikologio.Wpf/HelpWorkspace.cs"],"limitations":"Citation graph only, not a fully curated semantic historical graph; native acceptance pending."} -->

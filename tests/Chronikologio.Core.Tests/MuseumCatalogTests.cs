@@ -6,6 +6,39 @@ public sealed class MuseumCatalogTests
 {
     private const string Item="""{"objectID":123,"isPublicDomain":true,"title":"Synthetic fixture","department":"Test","objectURL":"https://www.metmuseum.org/art/collection/search/123","primaryImageSmall":"https://images.metmuseum.org/test.jpg"}""";
     private static MuseumCatalog Parse(string s)=>MuseumCatalog.Parse(Encoding.UTF8.GetBytes(s));
+    [Fact] public void EightCuratedExhibitionsHaveDistinctNarrativesAndRealRetainedCoverage()
+    {
+        var tours=CuratedMuseumExhibitions.All;
+        Assert.Equal(8,tours.Count);
+        Assert.Equal(8,tours.Select(x=>x.Id).Distinct().Count());
+        foreach(var tour in tours)
+        {
+            Assert.True(tour.Stops.Count>=5);
+            Assert.Equal(tour.Stops.Count,tour.Stops.Select(s=>s.Id).Distinct().Count());
+            Assert.All(tour.Stops,s=>{Assert.True(s.Greek.Length>80);Assert.True(s.English.Length>80);});
+            Assert.Throws<InvalidDataException>(()=>CuratedMuseumExhibitions.Build(Parse(Item),tour));
+        }
+        var root=Environment.GetEnvironmentVariable("CHRON_RETAINED_CULTURAL_ROOT");
+        if(string.IsNullOrEmpty(root))return;
+        var original=MuseumCatalog.Read(Path.Combine(root,"met.json"));
+        var additional=MuseumCatalog.Read(Path.Combine(root,"..","source-evidence","giga2-46571820545","met.json"));
+        var combined=MuseumCatalog.CombinePinned(original,additional);
+        var index=File.ReadLines(Path.Combine(root,"images","index.tsv")).Select(line=>line.Split('\t')).ToDictionary(s=>int.Parse(s[0]),s=>s);
+        Assert.Equal(39,combined.Items.Count);
+        Assert.Equal(combined.Items.Select(x=>x.Id).OrderBy(x=>x),tours.SelectMany(x=>x.Stops).Select(x=>x.Id).Distinct().OrderBy(x=>x));
+        foreach(var tour in tours)
+        {
+            var exhibit=CuratedMuseumExhibitions.Build(combined,tour);
+            Assert.Equal(tour.Stops.Select(s=>s.Id),exhibit.Objects.Select(s=>s.Id));
+            foreach(var item in exhibit.Objects)
+            {
+                var row=index[item.Id];
+                Assert.Equal(item.ImageUrl,row[2]);
+                var bytes=File.ReadAllBytes(Path.Combine(root,"images",item.Id+".webp"));
+                Assert.Equal(row[1],Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes)).ToLowerInvariant());
+            }
+        }
+    }
     [Fact] public void OnlyExplicitPublicDomainAndSafeLinks()
     {
         var c=Parse("["+Item+","+Item.Replace("123","124").Replace("true","false")+"]");

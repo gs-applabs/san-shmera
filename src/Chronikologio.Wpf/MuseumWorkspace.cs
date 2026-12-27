@@ -17,14 +17,14 @@ internal sealed class MuseumWorkspace:UserControl
     private readonly CataloguePager _pager;
     private string _activeQuery="",_activeDepartment="",_activeCulture="",_activeMedium="";
     private bool _changing;
-    private readonly Button _copy=new(),_evidence;
+    private readonly Button _copy=new(),_evidence,_curated;
     private readonly TextBox _query=Input(T("Αναζήτηση","Search"),150,240);
     private readonly ComboBox _department=Combo(T("Συλλογή","Department"),new[]{T("Όλες","All")},190);
     private readonly ComboBox _culture=Combo(T("Πολιτισμός","Culture"),new[]{T("Όλοι","All")},160),
         _medium=Combo(T("Υλικό","Medium"),new[]{T("Όλα","All")},160);
     // Pictures of the pack (CC0, one per object): images/index.tsv holds "object id <tab> SHA-256 <tab> source address".
     private readonly Image _picture=new(){MaxHeight=360,Margin=new Thickness(0,0,0,12),HorizontalAlignment=HorizontalAlignment.Left,Visibility=Visibility.Collapsed};
-    private readonly Dictionary<int,(string Path,string Sha256)> _pictures=new();
+    private readonly Dictionary<int,(string Path,string Sha256,string Url)> _pictures=new();
     private readonly ListBox _list=List(T("Αντικείμενα","Objects"));
     private readonly TextBlock _detail=Text(),_status=Text(),_source=Text();
     private static string T(string el,string en)=>Loc.Language=="en"?en:el;
@@ -32,10 +32,11 @@ internal sealed class MuseumWorkspace:UserControl
     {
         _expansionPath=expansionPath;
         _pager=new CataloguePager(RenderPage);_evidence=Button(T("Πηγή αντικειμένου","Object source"),OpenEvidence);_evidence.IsEnabled=false;
+        _curated=Button(T("Επιμελημένες εκθέσεις","Curated exhibitions"),ShowCurated,true);_curated.IsEnabled=false;
         _copy.Content=T("Αντιγραφή πηγής","Copy source");_copy.IsEnabled=false;_copy.SetResourceReference(StyleProperty,"OpsisWpfButton");_copy.Click+=(_,_)=>Copy();
         var page=Page(T("Μουσειακή συλλογή","Museum collection"),
             T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Οι εικόνες (CC0) περιλαμβάνονται στο πρόγραμμα· δεν γίνεται λήψη από το δίκτυο· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. The CC0 pictures come with the program; nothing is downloaded; local JSON provenance requires review."),
-            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_culture,_medium,Button(T("Εικονική έκθεση","Virtual exhibition"),ShowExhibition)),_pager.View,_source,_status);
+            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_culture,_medium,Button(T("Εικονική έκθεση","Virtual exhibition"),ShowExhibition),_curated),_pager.View,_source,_status);
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         var shown=new StackPanel();shown.Children.Add(_picture);shown.Children.Add(_detail);
@@ -78,7 +79,7 @@ internal sealed class MuseumWorkspace:UserControl
     }
     private void Set(MuseumCatalog c)
     {
-        _changing=true;try{_catalog=c;_department.ItemsSource=new[]{T("Όλες","All")}.Concat(c.Items.Select(x=>x.Department).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_department.SelectedIndex=0;_culture.ItemsSource=new[]{T("Όλοι","All")}.Concat(c.Items.Select(x=>x.Culture).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_medium.ItemsSource=new[]{T("Όλα","All")}.Concat(c.Items.Select(x=>x.Medium).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_culture.SelectedIndex=_medium.SelectedIndex=0;}finally{_changing=false;}Refresh();
+        _changing=true;try{_catalog=c;_curated.IsEnabled=_verifiedPack&&_combinedReview;_department.ItemsSource=new[]{T("Όλες","All")}.Concat(c.Items.Select(x=>x.Department).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_department.SelectedIndex=0;_culture.ItemsSource=new[]{T("Όλοι","All")}.Concat(c.Items.Select(x=>x.Culture).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_medium.ItemsSource=new[]{T("Όλα","All")}.Concat(c.Items.Select(x=>x.Medium).Where(x=>x.Length>0).Distinct().OrderBy(x=>x)).ToArray();_culture.SelectedIndex=_medium.SelectedIndex=0;}finally{_changing=false;}Refresh();
     }
     private void ClearFilters(){_changing=true;try{_query.Text="";_department.SelectedIndex=_culture.SelectedIndex=_medium.SelectedIndex=0;}finally{_changing=false;}Refresh();}
     private void Refresh()
@@ -97,9 +98,46 @@ internal sealed class MuseumWorkspace:UserControl
         _list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();_pager.Update(total,rows.Count);
         _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Items.Count} · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}";
     }
+    private System.Windows.Media.Imaging.BitmapSource? PackPicture(int id)
+    {
+        if(!_verifiedPack||_catalog?.Items.FirstOrDefault(x=>x.Id==id) is not {} item||
+            !_pictures.TryGetValue(id,out var entry)||item.ImageUrl!=entry.Url)return null;
+        return Picture(entry.Path,entry.Sha256);
+    }
     private MuseumExhibitionWindow ExhibitionDialog()=>new(_catalog!.BuildExhibition(_activeQuery,_activeDepartment,_activeCulture,_activeMedium),
-        _attribution,_catalog.Sha256,_verifiedPack,_combinedReview, id=>_pictures.TryGetValue(id,out var entry)?Picture(entry.Path,entry.Sha256):null,
+        _attribution,_catalog.Sha256,_verifiedPack,_combinedReview, PackPicture,
         id=>{_query.Text=id.ToString(System.Globalization.CultureInfo.InvariantCulture);_changing=true;try{_department.SelectedIndex=_culture.SelectedIndex=_medium.SelectedIndex=0;}finally{_changing=false;}Refresh();},Window.GetWindow(this));
+    private void ShowCurated()
+    {
+        if(_catalog is null||!_verifiedPack||!_combinedReview)return;
+        var title=T("Οκτώ επιμελημένες εκθέσεις","Eight curated exhibitions");
+        var chooser=new Window{Title=title,Width=850,Height=580,MinWidth=480,MinHeight=360};
+        DialogChrome.Attach(chooser,Window.GetWindow(this));
+        var list=List(title);
+        var tours=CuratedMuseumExhibitions.All;
+        list.ItemsSource=tours.Select(t=>t.Title(Loc.Language)+" · "+t.Stops.Count+" "+T("εκθέματα","objects")).ToArray();
+        var note=Text();
+        void OpenTour()
+        {
+            if(list.SelectedIndex<0||list.SelectedIndex>=tours.Count)return;
+            var tour=tours[list.SelectedIndex];
+            var exhibit=CuratedMuseumExhibitions.Build(_catalog,tour);
+            var images=new Dictionary<int,System.Windows.Media.Imaging.BitmapSource>();
+            foreach(var item in exhibit.Objects)
+            {
+                var image=PackPicture(item.Id);
+                if(image is null){note.Text=T("Η έκθεση δεν ανοίγει: λείπει επαληθευμένη τοπική εικόνα.","Exhibition unavailable: a verified local image is missing.");return;}
+                images.Add(item.Id,image);
+            }
+            var window=new MuseumExhibitionWindow(exhibit,_attribution,_catalog.Sha256,true,true,id=>images.GetValueOrDefault(id),
+                id=>{_query.Text=id.ToString(System.Globalization.CultureInfo.InvariantCulture);_changing=true;try{_department.SelectedIndex=_culture.SelectedIndex=_medium.SelectedIndex=0;}finally{_changing=false;}Refresh();},chooser,tour);
+            window.ShowDialog();
+        }
+        list.SelectionChanged+=(_,_)=>{note.Text=list.SelectedIndex<0?"":tours[list.SelectedIndex].Intro(Loc.Language);};
+        var page=Page(title,T("Θεματικές αφηγήσεις από τα ακριβή διατηρημένα τεκμήρια Met. Χωρίς λήψεις εικόνων ή έγκριση δημόσιας διανομής.","Thematic narratives from the exact retained Met records. No image downloads or public distribution approval."),
+            Row(Button(T("Άνοιγμα έκθεσης","Open exhibition"),OpenTour,true),Button(T("Κλείσιμο","Close"),chooser.Close)),note);
+        list.SelectedIndex=0;page.Children.Add(list);chooser.Content=new Border{Padding=new Thickness(16),Child=page};chooser.ShowDialog();
+    }
     private void ShowExhibition()
     {
         if(_catalog is null){_status.Text=T("Δεν έχει φορτωθεί συλλογή.","No collection loaded.");return;}
@@ -109,7 +147,7 @@ internal sealed class MuseumWorkspace:UserControl
     private void Detail()
     {
         _evidence.IsEnabled=_copy.IsEnabled=_list.SelectedItem is MuseumCatalog.Item item&&HistoryLink.SourceUri(item.ObjectUrl) is not null;
-        var shot=_list.SelectedItem is MuseumCatalog.Item chosen&&_pictures.TryGetValue(chosen.Id,out var entry)?Picture(entry.Path,entry.Sha256):null;
+        var shot=_list.SelectedItem is MuseumCatalog.Item chosen?PackPicture(chosen.Id):null;
         _picture.Source=shot;_picture.Visibility=shot is null?Visibility.Collapsed:Visibility.Visible;
         System.Windows.Automation.AutomationProperties.SetName(_picture,(_list.SelectedItem as MuseumCatalog.Item)?.Title??"");
         _detail.Text=_list.SelectedItem is MuseumCatalog.Item p?$"{p.Title}\n{p.Department} · {p.Culture}\n{p.Date}\n{p.Medium}\n\n{p.Credit}\n{p.ObjectUrl}\n\nMet ID: {p.Id}\n{_attribution}\n{(_combinedReview?T("Δύο ακριβή στιγμιότυπα Met · όχι έγκριση διανομής.","Two pinned Met snapshots · not distribution approval."):_verifiedPack?T("Δηλωμένο public domain · SHA-256 συμφωνεί με το manifest, όχι ανεξάρτητη πιστοποίηση δικαιωμάτων.","Declared public domain · SHA-256 matches manifest, not independent rights certification."):T("Δηλωμένο public domain · η προέλευση του τοπικού αρχείου δεν έχει επαληθευτεί.","Declared public domain · local file provenance not verified."))}":"";
@@ -122,7 +160,10 @@ internal sealed class MuseumWorkspace:UserControl
             var index=new FileInfo(Path.Combine(folder,"index.tsv"));
             if(!index.Exists||index.Length>262144)return;
             foreach(var f in File.ReadLines(index.FullName).Select(l=>l.Split('\t')))
-                if(f.Length==3&&int.TryParse(f[0],out var id)&&id>0&&f[1].Length==64)_pictures[id]=(Path.Combine(folder,id+".webp"),f[1]);
+                if(f.Length!=3||!int.TryParse(f[0],out var id)||id<=0||f[1].Length!=64||!f[1].All(Uri.IsHexDigit)||
+                    HistoryLink.SourceUri(f[2]) is not Uri uri||uri.Host!="images.metmuseum.org"||
+                    !_pictures.TryAdd(id,(Path.Combine(folder,id+".webp"),f[1],f[2])))
+                {_pictures.Clear();return;}
         }
         catch(Exception ex) when(ex is IOException or UnauthorizedAccessException){_pictures.Clear();}
     }
