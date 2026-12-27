@@ -29,6 +29,19 @@ public static class CalendarTools
     public static bool TryParseCivilDate(string? text, out DateOnly date)
         => DateOnly.TryParseExact(text?.Trim(), new[] { "dd/MM/yyyy", "yyyy-MM-dd" },
             CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+    public enum LocalTimeState { Unique, Ambiguous, Nonexistent }
+    public sealed record LocalTimeCheck(LocalTimeState State, IReadOnlyList<DateTimeOffset> Candidates);
+    /// <summary>Evaluate explicitly supplied civil time against the selected zone's installed rules.
+    /// No implicit local zone, historical adoption assumption, or automatic choice in an overlap.</summary>
+    public static LocalTimeCheck CheckLocalTime(DateOnly date, TimeOnly time, TimeZoneInfo zone)
+    {
+        ArgumentNullException.ThrowIfNull(zone);
+        var wall=date.ToDateTime(time,DateTimeKind.Unspecified);
+        if(zone.IsInvalidTime(wall))return new(LocalTimeState.Nonexistent,Array.Empty<DateTimeOffset>());
+        var offsets=zone.IsAmbiguousTime(wall)?zone.GetAmbiguousTimeOffsets(wall):new[]{zone.GetUtcOffset(wall)};
+        var candidates=offsets.Select(offset=>new DateTimeOffset(wall,offset)).OrderBy(value=>value.UtcDateTime).ToArray();
+        return new(candidates.Length>1?LocalTimeState.Ambiguous:LocalTimeState.Unique,candidates);
+    }
     public static DateOnly ToGregorian(string system, int year, int month, int day)
         => DateOnly.FromDateTime(Create(system).ToDateTime(year, month, day, 0, 0, 0, 0));
     public static Interval Between(DateOnly start, DateOnly end)

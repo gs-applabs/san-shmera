@@ -49,7 +49,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _searchField.SelectionChanged+=(_,_)=>Refresh();
         var page=Page(T("Ιδιωτική γενεαλογία","Private genealogy"),
             T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Το GEDCOM δεν αποθηκεύεται αυτόματα ούτε δημοσιεύεται. Προαιρετικό χωριστό κρυπτογραφημένο αρχείο σημειώσεων.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No automatic GEDCOM persistence, public feed or attachment loading. Optional separate encrypted notes file."),
-            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection,_notes),Row(_saveNotes,_loadNotes,_copyGedcom),_pager.View,_status);
+            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection,_notes),Row(_saveNotes,_loadNotes,_copyGedcom,Button(T("Έλεγχος τοπικής ώρας / DST","Civil time / DST review"),ShowCivilTimeReview)),_pager.View,_status);
         _people.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);_people.SelectionChanged+=(_,_)=>Detail();
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
@@ -104,6 +104,61 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
             _status.Text=T("Η αντιγραφή απέτυχε. Ελέγξτε ότι επιλέξατε το ίδιο GEDCOM και νέο αρχείο. Ελέγξτε τυχόν ημιτελές νέο αντίγραφο.",
                 "Copy failed. Check that you selected the same GEDCOM and a new destination. Check for any incomplete new copy.");
         }
+    }
+
+    private void ShowCivilTimeReview()
+    {
+        var title=T("Έλεγχος τοπικής ώρας / DST","Civil time / DST review");
+        var window=new Window{Title=title,Width=720,Height=510,MinWidth=420,MinHeight=350};
+        DialogChrome.Attach(window,Window.GetWindow(this));
+        var date=Input(T("Γρηγοριανή ημερομηνία","Gregorian date"),10,145);
+        var time=Input(T("Τοπική ώρα HH:mm","Local time HH:mm"),5,110);
+        date.IsUndoEnabled=time.IsUndoEnabled=false;
+        date.SpellCheck.IsEnabled=time.SpellCheck.IsEnabled=false;
+        var zones=TimeZoneInfo.GetSystemTimeZones().OrderBy(z=>z.Id,StringComparer.Ordinal).ToArray();
+        var selector=Combo(T("Ζώνη ώρας","Time zone"),zones.Select(z=>z.Id),260);
+        selector.MaxWidth=520;selector.SelectedIndex=-1;
+        var result=Text();
+        void Evaluate()
+        {
+            result.Text="";
+            if(!CalendarTools.TryParseCivilDate(date.Text,out var day)||
+                !TimeOnly.TryParseExact(time.Text.Trim(),"HH:mm",System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None,out var clock)||
+                selector.SelectedIndex<0||selector.SelectedIndex>=zones.Length)
+            {
+                result.Text=T("Δώστε πλήρη ημερομηνία, ώρα HH:mm και επιλέξτε ζώνη.","Enter a full date, HH:mm and select a zone.");
+                return;
+            }
+            try
+            {
+                var check=CalendarTools.CheckLocalTime(day,clock,zones[selector.SelectedIndex]);
+                result.Text=check.State switch
+                {
+                    CalendarTools.LocalTimeState.Nonexistent=>T("Η ώρα δεν υπάρχει με τους εγκατεστημένους κανόνες (κενό αλλαγής ώρας).","This time does not exist under the installed rules (clock-change gap)."),
+                    CalendarTools.LocalTimeState.Ambiguous=>T("Αμφίσημη ώρα: δύο δυνατές αντιστοιχίσεις. Δεν επιλέγεται αυτόματα καμία.","Ambiguous time: two possible mappings. Neither is chosen automatically."),
+                    _=>T("Μία αντιστοίχιση σύμφωνα με τους εγκατεστημένους κανόνες.","One mapping under the installed rules.")
+                };
+                foreach(var candidate in check.Candidates)
+                    result.Text+="\n"+candidate.ToString("yyyy-MM-dd HH:mm zzz",System.Globalization.CultureInfo.InvariantCulture)+
+                        " → "+candidate.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'",System.Globalization.CultureInfo.InvariantCulture);
+            }
+            catch(ArgumentException)
+            {
+                result.Text=T("Η ημερομηνία και η απόκλιση υπερβαίνουν το υποστηριζόμενο εύρος.","Date and offset exceed the supported range.");
+            }
+        }
+        var body=new StackPanel();
+        body.Children.Add(Text(T("Ημερομηνία (ηη/μμ/εεεε ή yyyy-MM-dd)","Date (dd/MM/yyyy or yyyy-MM-dd)")));
+        body.Children.Add(date);
+        body.Children.Add(Text(T("Τοπική ώρα (HH:mm)","Local time (HH:mm)")));body.Children.Add(time);
+        body.Children.Add(Text(T("Ρητή επιλογή ζώνης ώρας","Explicit time zone selection")));body.Children.Add(selector);
+        body.Children.Add(Row(Button(T("Έλεγχος","Check"),Evaluate,true),Button(T("Κλείσιμο","Close"),window.Close)));
+        body.Children.Add(Card(result));
+        var page=Page(title,T("Χειροκίνητος, ιδιωτικός έλεγχος με τους κανόνες του λειτουργικού. Δεν τεκμηριώνει την ιστορική υιοθέτηση ζώνης ούτε συμπληρώνει ή αλλάζει δεδομένα GEDCOM.",
+            "Manual, private review using operating-system rules. It does not establish historical zone adoption or fill in or change GEDCOM data."));
+        page.Children.Add(Scroll(body));window.Content=new Border{Padding=new Thickness(16),Child=page};
+        window.ShowDialog();
     }
 
     private void Refresh()

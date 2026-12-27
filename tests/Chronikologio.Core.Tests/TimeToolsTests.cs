@@ -52,6 +52,26 @@ public sealed class TimeToolsTests
     }
 
     [Fact]
+    public void CivilTimeReviewRetainsBothOverlapCandidatesAndRejectsGap()
+    {
+        // Deterministic synthetic zone; no dependence on the runner's installed tzdata.
+        var start=TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1,1,1,2,0,0),3,29);
+        var end=TimeZoneInfo.TransitionTime.CreateFixedDateRule(new DateTime(1,1,1,3,0,0),10,25);
+        var rule=TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(new DateTime(2026,1,1),new DateTime(2026,12,31),
+            TimeSpan.FromHours(1),start,end);
+        var zone=TimeZoneInfo.CreateCustomTimeZone("fixture",TimeSpan.FromHours(2),"Fixture","Standard","Daylight",new[]{rule});
+        var gap=CalendarTools.CheckLocalTime(new DateOnly(2026,3,29),new TimeOnly(2,30),zone);
+        Assert.Equal(CalendarTools.LocalTimeState.Nonexistent,gap.State);Assert.Empty(gap.Candidates);
+        var overlap=CalendarTools.CheckLocalTime(new DateOnly(2026,10,25),new TimeOnly(2,30),zone);
+        Assert.Equal(CalendarTools.LocalTimeState.Ambiguous,overlap.State);
+        Assert.Equal(new[]{TimeSpan.FromHours(3),TimeSpan.FromHours(2)},overlap.Candidates.Select(x=>x.Offset));
+        Assert.Equal(TimeSpan.FromHours(1),overlap.Candidates[1].UtcDateTime-overlap.Candidates[0].UtcDateTime);
+        var unique=CalendarTools.CheckLocalTime(new DateOnly(2026,6,1),new TimeOnly(12,0),zone);
+        Assert.Equal(CalendarTools.LocalTimeState.Unique,unique.State);
+        Assert.Equal(TimeSpan.FromHours(3),Assert.Single(unique.Candidates).Offset);
+    }
+
+    [Fact]
     public void AnniversaryBeyondDateOnlyMaximumReturnsNoResult()
     {
         Assert.Null(CalendarTools.TryNextAnniversary(new DateOnly(2000,1,1),DateOnly.MaxValue));
