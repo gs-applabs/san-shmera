@@ -81,7 +81,7 @@ internal sealed class HistoryWorkspace : UserControl
         _sameSource=Button(T("Κοινή πηγή","Shared source"),SameSource);
         var page=Page(T("Ιστορική βιβλιοθήκη","History library"),T("Χρονολογημένα τεκμήρια από το υπάρχον DayStore · αρνητικά έτη για π.Χ. · ένδειξη επαλήθευσης όπως καταγράφεται.","Dated records from the existing DayStore · negative years for BCE · verification as recorded."),
             Row(_query,_kind,_region),Row(_from,_to,_verified,Button(T("Αναζήτηση","Search"),()=>Refresh(),true)),
-            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_sameSource,_atlas,Button(T("Ιστορικές ταυτότητες","Historical identities"),ShowAuthority)),Row(_period,Button(T("Εφαρμογή διαστήματος","Apply range"),ApplyPeriod)),Row(_theme,Button(T("Θεματικό χρονολόγιο","Topic timeline"),ApplyTheme)),_pager.View,_status);
+            Row(_copy,_sources,_timeline,Button(T("Εκκαθάριση φίλτρων","Clear filters"),Reset),Button(T("Κουίζ χρονολογιών","Year quiz"),Quiz)),Row(_sameYear,_sameName,_sameSource,_atlas,Button(T("Ιστορικές ταυτότητες","Historical identities"),ShowAuthority)),Row(_period,Button(T("Εφαρμογή διαστήματος","Apply range"),ApplyPeriod)),Row(_theme,Button(T("Θεματικό χρονολόγιο","Topic timeline"),ApplyTheme),Button(T("Χρονική κατανομή","Chronology overview"),ShowChronology)),_pager.View,_status);
         page.Children.Add(Split(_list,Card(Scroll(_detail))));Content=page;
         System.Windows.Automation.AutomationProperties.SetLiveSetting(_status,System.Windows.Automation.AutomationLiveSetting.Polite);
         _query.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter&&System.Windows.Input.Keyboard.Modifiers==System.Windows.Input.ModifierKeys.None&&!e.IsRepeat){e.Handled=true;Refresh();}};
@@ -90,6 +90,18 @@ internal sealed class HistoryWorkspace : UserControl
         Refresh();
     }
     private void Reset(){_query.Text=_from.Text=_to.Text="";_kind.SelectedIndex=_region.SelectedIndex=_period.SelectedIndex=_theme.SelectedIndex=0;_verified.IsChecked=false;Refresh();}
+    private void ShowChronology()
+    {
+        if(_active is not { } f){_status.Text=T("Εφαρμόστε πρώτα φίλτρα αναζήτησης.","Apply search filters first.");return;}
+        var profile=_catalog.Chronology(f.Query,f.Kind,f.From,f.To,f.Verified,f.Region,f.Theme);
+        var dialog=new ChronologyWindow(profile,year=>{
+            _query.Text=f.Query;_from.Text=_to.Text=year.ToString(CultureInfo.InvariantCulture);
+            _kind.SelectedIndex=Array.IndexOf(Kinds,f.Kind);_region.SelectedIndex=Array.IndexOf(_regions,f.Region);
+            _verified.IsChecked=f.Verified;_theme.SelectedIndex=f.Theme.Length==0?0:1+HistoryCatalog.Themes.ToList().FindIndex(t=>t.Id==f.Theme);
+            _timeline.IsChecked=true;Refresh();
+        },Window.GetWindow(this));
+        dialog.ShowDialog();
+    }
     private void ApplyTheme()
     {
         if(HistoryLink.TryParse(_query.Text,out _))_query.Text="";
@@ -276,6 +288,10 @@ internal sealed class HistoryWorkspace : UserControl
         if(_active is not {From:1900,To:1999}||_list.Items.Cast<HistoryCatalog.Entry>().Any(x=>x.Year is null||x.Year<1900||x.Year>1999))
             throw new Exception("History date range preset failed.");
         _timeline.IsChecked=false;Reset();
+        var chronology=_catalog.Chronology("","all",null,null,false);
+        if(chronology.Total!=_pager.Total||chronology.Years.Sum(y=>y.Total)+chronology.Unknown!=chronology.Total)throw new Exception("Chronology projection lost records.");
+        var chart=new ChronologyWindow(chronology,_=>{},Window.GetWindow(this));
+        try{chart.RunSmoke();}finally{chart.Close();}
         _theme.SelectedIndex=1;ApplyTheme();
         var topicExpected=_catalog.Search("","all",null,null,false,themeId:"science");
         if(_pager.Total!=topicExpected.Total||_active?.Theme!="science"||!_timeline.IsChecked.GetValueOrDefault()||

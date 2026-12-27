@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using Chronikologio.Core;
@@ -59,7 +60,7 @@ internal sealed class AtlasRevisionWindow:Window
         var points=new List<AtlasCatalog.Place>();
         void Add(string id,string label,double[]? p){if(p is not null)points.Add(new(id,label,r.Uri,"Review only","rough",p[0],p[1],null,null));}
         Add(r.Id+"-old",T("Βάση","Baseline"),r.OldPoint);Add(r.Id+"-new",T("Νέα πηγή","New source"),r.NewPoint);
-        _map.SetPlaces(points);_map.FitPage();_map.Select(points.LastOrDefault());
+        _map.SetPlaces(points);_map.FitPage();_map.Select(points.FirstOrDefault(x=>x.Id==r.Id+"-new"));
         _detail.Text=$"{r.OldTitle} → {r.NewTitle}\nID: {r.Id}\n"+
             T("Βάση WGS84 (εσωτερικό σημείο): ","Baseline WGS84 (representative point): ")+PointLabel(r.OldPoint)+"\n"+
             T("Νέα πηγή WGS84: ","New source WGS84: ")+PointLabel(r.NewPoint)+"\n"+
@@ -67,6 +68,14 @@ internal sealed class AtlasRevisionWindow:Window
             T("Πεδία που άλλαξαν: ","Changed fields: ")+string.Join(", ",r.Fields)+"\n"+
             T("Κατάσταση αξιολόγησης: ","Review status: ")+r.Status+"\n"+
             T("Κύκλος: νέα θέση, εφόσον υπάρχει. Δεν μεταβάλλεται ο κατάλογος.","Ring: new position if available. The catalogue is not modified.");
+    }
+    internal void RunSmoke()
+    {
+        if(_list.Items.Count!=31||!_source.IsEnabled)throw new Exception("Retained atlas review did not load.");
+        _moved.IsChecked=true;
+        if(_list.Items.Count!=_data.Rows.Count(r=>r.PointChanged)||_list.Items.Count==0)throw new Exception("Coordinate review filter failed.");
+        _moved.IsChecked=false;
+        if(_list.Items.Count!=31)throw new Exception("Atlas review filter restore failed.");
     }
     private void OpenSource()
     {

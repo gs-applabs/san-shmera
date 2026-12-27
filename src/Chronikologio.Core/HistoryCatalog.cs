@@ -77,17 +77,14 @@ public sealed class HistoryCatalog
         var text=TextNorm.Fold(entry.Title+" "+entry.Summary+" "+entry.Region);
         return theme.Terms.Where(t=>text.Contains(TextNorm.Fold(t),StringComparison.Ordinal)).ToArray();
     }
-    public Page Search(string? text,string kind,int? fromYear,int? toYear,bool verifiedOnly,int offset=0,int limit=100,string? region=null,string? themeId=null)
+    private IEnumerable<Entry> Matching(string? text,string kind,int? fromYear,int? toYear,bool verifiedOnly,string? region,string? themeId)
     {
         if (fromYear.HasValue && toYear.HasValue && fromYear>toYear) throw new ArgumentException("Reversed year range.");
         if (kind is not ("all" or "event" or "birth" or "death")) throw new ArgumentException("Unknown kind.");
-        if (offset<0 || limit<1 || limit>500) throw new ArgumentOutOfRangeException(nameof(limit));
         var query=TextNorm.Fold((text??"").Trim());
         string exactId=HistoryLink.IsValidId((text??"").Trim())?ResolveAlias((text??"").Trim()):(text??"").Trim();
         var terms=string.IsNullOrEmpty(themeId)?Array.Empty<string>():FoldedTerms(Themes.SingleOrDefault(x=>x.Id==themeId)??throw new ArgumentException("Unknown theme.",nameof(themeId)));
-        var result=new List<Entry>(limit);
-        int total=0;
-        foreach (var x in _entries)
+        foreach(var x in _entries)
         {
             var e=x.Value;
             if (kind!="all" && e.Kind!=kind || verifiedOnly && e.Status!=Verification.Verified ||
@@ -96,10 +93,44 @@ public sealed class HistoryCatalog
                 toYear.HasValue && (!e.Year.HasValue || e.Year.Value>toYear.Value) ||
                 terms.Length>0&&!terms.Any(t=>x.SearchText.Contains(t,StringComparison.Ordinal)) ||
                 query.Length>0 && !x.SearchText.Contains(query,StringComparison.Ordinal) && !string.Equals(e.Key,exactId,StringComparison.Ordinal)) continue;
-            if (total>=offset && result.Count<limit) result.Add(e);
+            yield return e;
+        }
+    }
+
+    public Page Search(string? text,string kind,int? fromYear,int? toYear,bool verifiedOnly,int offset=0,int limit=100,string? region=null,string? themeId=null)
+    {
+        if (offset<0 || limit<1 || limit>500) throw new ArgumentOutOfRangeException(nameof(limit));
+        var result=new List<Entry>(limit);
+        int total=0;
+        foreach(var e in Matching(text,kind,fromYear,toYear,verifiedOnly,region,themeId))
+        {
+            if(total>=offset&&result.Count<limit)result.Add(e);
             total++;
         }
         return new(total,result.AsReadOnly());
+    }
+
+    public sealed record YearCount(int Year,int Events,int Births,int Deaths,int Verified,int WithSources)
+    {
+        public int Total=>Events+Births+Deaths;
+    }
+    public sealed record ChronologyProfile(IReadOnlyList<YearCount> Years,int Unknown,int Total);
+
+    /// <summary>Counts the same complete matching records as Search, including explicit unknown dates.
+    /// No interpolated years, guessed dates or geographic inference.</summary>
+    public ChronologyProfile Chronology(string? text,string kind,int? fromYear,int? toYear,bool verifiedOnly,string? region=null,string? themeId=null)
+    {
+        var years=new SortedDictionary<int,int[]>();int unknown=0,total=0;
+        foreach(var e in Matching(text,kind,fromYear,toYear,verifiedOnly,region,themeId))
+        {
+            total++;
+            if(e.Year is not int year||year==0){unknown++;continue;}
+            if(!years.TryGetValue(year,out var counts))years[year]=counts=new int[5];
+            counts[e.Kind=="event"?0:e.Kind=="birth"?1:2]++;
+            if(e.Status==Verification.Verified)counts[3]++;
+            if(e.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null))counts[4]++;
+        }
+        return new(Array.AsReadOnly(years.Select(p=>new YearCount(p.Key,p.Value[0],p.Value[1],p.Value[2],p.Value[3],p.Value[4])).ToArray()),unknown,total);
     }
     /// <summary>Candidate references by exact folded recorded name only. Never resolves identity.</summary>
     public Page SameRecordedName(string key,int offset=0,int limit=100)

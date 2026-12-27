@@ -233,6 +233,8 @@ internal sealed class AtlasWorkspace:UserControl
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_query)=="Place"&&System.Windows.Automation.AutomationProperties.GetName(_year)=="Year";
     internal void RunSmoke()
     {
+        var review=new AtlasRevisionWindow(null,_catalog?.Sha256);
+        try{review.RunSmoke();}finally{review.Close();}
         _layer.SelectedIndex=1;_query.Text="Ιούλιος Βερν";Refresh();if(_list.Items.Count!=1||SelectedLiterary?.Author!="Jules Verne"||_year.IsEnabled||!_evidence.IsEnabled)throw new Exception("Literary atlas alias/source contract failed.");
         _query.Text="\u0301";Refresh();if(_list.Items.Count!=0||_evidence.IsEnabled)throw new Exception("Empty normalized literary query matched all rows.");
         _query.Text=new string('x',MaxQueryLength+1);Refresh();if(_list.Items.Count!=0||_evidence.IsEnabled)throw new Exception("Oversized literary query was accepted.");

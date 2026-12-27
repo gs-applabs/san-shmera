@@ -45,6 +45,28 @@ public sealed class HistoryCatalogTests
         Assert.Throws<ArgumentException>(()=>catalog.Search("","all",2000,1900,false));
     }
     [Fact]
+    public void ChronologyCountsAllMatchingRecordsWithoutInventingDates()
+    {
+        var catalog=new HistoryCatalog(DayStore.Load(FindData()),"el");
+        foreach(var verified in new[]{false,true})
+        {
+            var profile=catalog.Chronology("","all",null,null,verified);
+            var expected=catalog.Search("","all",null,null,verified);
+            Assert.Equal(expected.Total,profile.Total);
+            Assert.Equal(profile.Total,profile.Years.Sum(y=>y.Total)+profile.Unknown);
+            Assert.All(profile.Years,y=>{Assert.NotEqual(0,y.Year);Assert.InRange(y.WithSources,0,y.Total);Assert.InRange(y.Verified,0,y.Total);});
+            Assert.Equal(profile.Years.Select(y=>y.Year).OrderBy(y=>y),profile.Years.Select(y=>y.Year));
+            if(profile.Years.Count>0)
+            {
+                var y=profile.Years[profile.Years.Count/2];
+                Assert.Equal(y.Total,catalog.Search("","all",y.Year,y.Year,verified).Total);
+                Assert.Equal(y.Events,catalog.Search("","event",y.Year,y.Year,verified).Total);
+            }
+        }
+        Assert.Empty(catalog.Chronology("","all",null,null,false,"nonexistent-region").Years);
+    }
+
+    [Fact]
     public void ThemeLensesUseOnlyRecordedTextAndCombineWithExistingFilters()
     {
         var root=Path.Combine(Path.GetTempPath(),"chron-theme-"+Guid.NewGuid().ToString("N"));
