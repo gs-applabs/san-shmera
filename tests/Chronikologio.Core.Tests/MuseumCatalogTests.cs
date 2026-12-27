@@ -30,6 +30,20 @@ public sealed class MuseumCatalogTests
         Assert.Equal(7,c.SearchPage("","A",10,10,"Greek","Marble").Rows.Count);
         Assert.Empty(c.SearchPage("","A",0,10,"Unknown","Marble").Rows);
     }
+    [Fact] public void ExhibitionUsesAllMatchingRowsAndLiteralFacets()
+    {
+        var rows=Enumerable.Range(1,205).Select(i=>new{objectID=i,isPublicDomain=true,title="Synthetic",department=i<=105?"A":"B",culture=i%2==0?"Greek":"Roman",medium=i%3==0?"Marble":"Bronze",objectURL="https://www.metmuseum.org/art/collection/search/"+i});
+        var c=MuseumCatalog.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(rows));
+        var exhibit=c.BuildExhibition("","A","Greek","Marble",8);
+        Assert.Equal(c.SearchPage("","A",0,10,"Greek","Marble").Total,exhibit.Total);
+        Assert.Equal(17,exhibit.Total);Assert.Equal(8,exhibit.Objects.Count);
+        Assert.Equal(8,exhibit.Objects.Select(x=>x.Id).Distinct().Count());
+        Assert.All(exhibit.Objects,x=>{Assert.Equal("Greek",x.Culture);Assert.Equal("Marble",x.Medium);Assert.Equal("A",x.Department);});
+        Assert.Equal(17,Assert.Single(exhibit.Media).Count);
+        Assert.Equal(17,Assert.Single(exhibit.Cultures).Count);
+        Assert.Equal(17,Assert.Single(exhibit.Departments).Count);
+        Assert.Empty(c.BuildExhibition("nonexistent").Objects);
+    }
     [Fact] public void ExactIdAndAccentInsensitiveSearch()
     {
         var c=Parse("["+Item.Replace("Synthetic fixture","Αθήνα")+","+Item.Replace("123","1234")+"]");

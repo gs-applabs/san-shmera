@@ -81,19 +81,39 @@ public sealed class MuseumCatalog
     }
     private static bool Allowed(string value,string host)=>Uri.TryCreate(value,UriKind.Absolute,out var uri)&&uri.Scheme=="https"&&uri.Host==host&&uri.IsDefaultPort&&uri.UserInfo.Length==0&&uri.Fragment.Length==0&&uri.Query.Length==0;
     public IReadOnlyList<Item> Search(string query,string department="",int limit=100)=>SearchPage(query,department,0,limit).Rows;
-    public (IReadOnlyList<Item> Rows,int Total) SearchPage(string query,string department,int offset,int limit=100,string culture="",string medium="")
+    private IEnumerable<Item> Matching(string query,string department,string culture,string medium)
     {
-        if(limit is <1 or >500)throw new ArgumentOutOfRangeException(nameof(limit));
-        if(offset<0)throw new ArgumentOutOfRangeException(nameof(offset));
         query=query.Trim();var folded=TextNorm.Fold(query);
-        var rows=new List<Item>(limit);int total=0;
         foreach(var x in Items)
         {
             if(department.Length>0&&x.Department!=department||culture.Length>0&&x.Culture!=culture||medium.Length>0&&x.Medium!=medium)continue;
             if(query.Length>0&&x.ObjectUrl!=query&&x.Id.ToString(System.Globalization.CultureInfo.InvariantCulture)!=query&&
                 !(folded.Length>0&&new[]{x.Title,x.Culture,x.Date,x.Medium}.Any(v=>TextNorm.Fold(v).Contains(folded,StringComparison.Ordinal))))continue;
-            if(total++>=offset&&rows.Count<limit)rows.Add(x);
+            yield return x;
         }
+    }
+
+    public sealed record FacetCount(string Value,int Count);
+    public sealed record Exhibition(int Total,IReadOnlyList<Item> Objects,IReadOnlyList<FacetCount> Cultures,IReadOnlyList<FacetCount> Media,IReadOnlyList<FacetCount> Departments);
+    /// <summary>A bounded exhibit of the current selection, using literal recorded metadata.</summary>
+    public Exhibition BuildExhibition(string query,string department="",string culture="",string medium="",int limit=12)
+    {
+        if(limit is <1 or >30)throw new ArgumentOutOfRangeException(nameof(limit));
+        var all=Matching(query,department,culture,medium).OrderBy(x=>x.Id).ToArray();
+        var selected=all.Length<=limit?all:limit==1?new[]{all[0]}:
+            Enumerable.Range(0,limit).Select(i=>all[(int)((long)i*(all.Length-1)/(limit-1))]).ToArray();
+        IReadOnlyList<FacetCount> Counts(Func<Item,string> field)=>Array.AsReadOnly(all.GroupBy(field,StringComparer.Ordinal)
+            .Select(g=>new FacetCount(g.Key,g.Count())).OrderByDescending(x=>x.Count).ThenBy(x=>x.Value,StringComparer.Ordinal).ToArray());
+        return new(all.Length,Array.AsReadOnly(selected),Counts(x=>x.Culture),Counts(x=>x.Medium),Counts(x=>x.Department));
+    }
+
+    public (IReadOnlyList<Item> Rows,int Total) SearchPage(string query,string department,int offset,int limit=100,string culture="",string medium="")
+    {
+        if(limit is <1 or >500)throw new ArgumentOutOfRangeException(nameof(limit));
+        if(offset<0)throw new ArgumentOutOfRangeException(nameof(offset));
+        var rows=new List<Item>(limit);int total=0;
+        foreach(var x in Matching(query,department,culture,medium))
+            if(total++>=offset&&rows.Count<limit)rows.Add(x);
         return (rows.AsReadOnly(),total);
     }
 }

@@ -35,7 +35,7 @@ internal sealed class MuseumWorkspace:UserControl
         _copy.Content=T("Αντιγραφή πηγής","Copy source");_copy.IsEnabled=false;_copy.SetResourceReference(StyleProperty,"OpsisWpfButton");_copy.Click+=(_,_)=>Copy();
         var page=Page(T("Μουσειακή συλλογή","Museum collection"),
             T("Τοπικά μεταδεδομένα Met Open Access. Μόνο ρητά public-domain αντικείμενα. Οι εικόνες (CC0) περιλαμβάνονται στο πρόγραμμα· δεν γίνεται λήψη από το δίκτυο· η προέλευση τοπικού JSON χρειάζεται έλεγχο.","Local Met Open Access metadata. Explicit public-domain objects only. The CC0 pictures come with the program; nothing is downloaded; local JSON provenance requires review."),
-            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_culture,_medium),_pager.View,_source,_status);
+            Row(Button(T("Άνοιγμα JSON","Open JSON"),Open,true),_query,_department,Button(T("Αναζήτηση","Search"),Refresh),_copy,_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_culture,_medium,Button(T("Εικονική έκθεση","Virtual exhibition"),ShowExhibition)),_pager.View,_source,_status);
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         var shown=new StackPanel();shown.Children.Add(_picture);shown.Children.Add(_detail);
@@ -97,6 +97,14 @@ internal sealed class MuseumWorkspace:UserControl
         _list.ItemsSource=rows;_list.SelectedIndex=rows.Count==0?-1:0;Detail();_pager.Update(total,rows.Count);
         _status.Text=$"{T("Αποτελέσματα","Matches")}: {total}/{_catalog.Items.Count} · {T("Αποκλεισμένα","Excluded")}: {_catalog.Excluded}";
     }
+    private MuseumExhibitionWindow ExhibitionDialog()=>new(_catalog!.BuildExhibition(_activeQuery,_activeDepartment,_activeCulture,_activeMedium),
+        _attribution,_catalog.Sha256,_verifiedPack,_combinedReview, id=>_pictures.TryGetValue(id,out var entry)?Picture(entry.Path,entry.Sha256):null,
+        id=>{_query.Text=id.ToString(System.Globalization.CultureInfo.InvariantCulture);_changing=true;try{_department.SelectedIndex=_culture.SelectedIndex=_medium.SelectedIndex=0;}finally{_changing=false;}Refresh();},Window.GetWindow(this));
+    private void ShowExhibition()
+    {
+        if(_catalog is null){_status.Text=T("Δεν έχει φορτωθεί συλλογή.","No collection loaded.");return;}
+        ExhibitionDialog().ShowDialog();
+    }
     private void OpenEvidence(){if(_list.SelectedItem is MuseumCatalog.Item p&&HistoryLink.SourceUri(p.ObjectUrl) is not null)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("museum",p.Title+" · "+_attribution,p.ObjectUrl)});}
     private void Detail()
     {
@@ -142,6 +150,11 @@ internal sealed class MuseumWorkspace:UserControl
             (_catalog is null||_catalog.Items.Count==0||_list.Items.Count==0))
             throw new Exception("Pack museum did not load into the actual WPF view.");
         if(_pictures.Count>0&&_picture.Source is null)throw new Exception("Pack museum picture did not load.");
+        if(_catalog is not null&&_verifiedPack)
+        {
+            var exhibition=ExhibitionDialog();
+            try{exhibition.RunSmoke(true);}finally{exhibition.Close();}
+        }
     }
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_query)=="Search"&&System.Windows.Automation.AutomationProperties.GetName(_department)=="Department";
     internal void RunSmoke()
