@@ -8,7 +8,27 @@ namespace Chronikologio.Core;
 public static class GenealogyReview
 {
     public const int MaximumFindings = 500;
-    public enum Kind { SameNameAndBirth, SameName, SeveralParentFamilies, NoFamily }
+    public enum Kind { SameNameAndBirth, SameName, SeveralParentFamilies, NoFamily, InvalidExactBirth, InvalidExactDeath, DeathBeforeBirth }
+    public enum DateCheck { NotComparable, Valid, Invalid }
+    private static readonly string[] Months=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+
+    // Review only full modern Gregorian date literals, never infer a calendar
+    // conversion, day, month, timezone or historical adoption of the calendar.
+    public static DateCheck CheckExactDate(string text,out DateOnly date)
+    {
+        date=default;
+        var parts=text.Trim().Split(' ',StringSplitOptions.RemoveEmptyEntries);
+        if(parts.Length==4&&parts[0]=="@#DGREGORIAN@")parts=parts[1..];
+        if(parts.Length!=3||parts[0].Length is <1 or >2||parts[2].Length!=4||
+            !int.TryParse(parts[0],NumberStyles.None,CultureInfo.InvariantCulture,out var day)||
+            !int.TryParse(parts[2],NumberStyles.None,CultureInfo.InvariantCulture,out var year)||
+            year<1583||year>9999)return DateCheck.NotComparable;
+        int month=Array.IndexOf(Months,parts[1])+1;
+        if(month==0)return DateCheck.NotComparable;
+        if(day<1||day>DateTime.DaysInMonth(year,month))return DateCheck.Invalid;
+        date=new DateOnly(year,month,day);
+        return DateCheck.Valid;
+    }
     public sealed record Finding(Kind Kind, IReadOnlyList<GedcomPreview.Person> People);
     public sealed record Report(IReadOnlyList<Finding> Findings, int Total);
 
@@ -41,6 +61,12 @@ public static class GenealogyReview
         {
             if (parentFamilies.GetValueOrDefault(person.Id) > 1) Add(Kind.SeveralParentFamilies, [person]);
             if (!linked.Contains(person.Id)) Add(Kind.NoFamily, [person]);
+            var birth=CheckExactDate(person.Birth,out var born);
+            var death=CheckExactDate(person.Death,out var died);
+            if(birth==DateCheck.Invalid)Add(Kind.InvalidExactBirth,[person]);
+            if(death==DateCheck.Invalid)Add(Kind.InvalidExactDeath,[person]);
+            if(birth==DateCheck.Valid&&death==DateCheck.Valid&&died<born)
+                Add(Kind.DeathBeforeBirth,[person]);
         }
         return new(findings.AsReadOnly(), total);
     }

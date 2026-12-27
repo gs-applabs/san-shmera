@@ -19,6 +19,32 @@ public sealed class GedcomPreviewTests
         Assert.Equal("@I2@",Assert.Single(doc.Search("@I2@",GedcomPreview.SearchField.NameOrId,culture)).Id);
     }
 
+    [Theory]
+    [InlineData("29 FEB 2000",GenealogyReview.DateCheck.Valid)]
+    [InlineData("29 FEB 1900",GenealogyReview.DateCheck.Invalid)]
+    [InlineData("31 APR 2001",GenealogyReview.DateCheck.Invalid)]
+    [InlineData("@#DGREGORIAN@ 1 JAN 1900",GenealogyReview.DateCheck.Valid)]
+    [InlineData("ABT 1900",GenealogyReview.DateCheck.NotComparable)]
+    [InlineData("FEB 1900",GenealogyReview.DateCheck.NotComparable)]
+    [InlineData("@#DJULIAN@ 29 FEB 1900",GenealogyReview.DateCheck.NotComparable)]
+    [InlineData("1 JAN 1500",GenealogyReview.DateCheck.NotComparable)]
+    public void GenealogyChecksOnlyCompleteModernGregorianDates(string literal,GenealogyReview.DateCheck expected)
+        =>Assert.Equal(expected,GenealogyReview.CheckExactDate(literal,out _));
+
+    [Fact]
+    public void GenealogyFlagsImpossibleAndReversedDatesWithoutChangingLiteral()
+    {
+        var doc=GedcomPreview.Parse(Header+
+            "0 @I1@ INDI\n1 NAME Synthetic /Fixture/\n1 BIRT\n2 DATE 1 JAN 2000\n1 DEAT\n2 DATE 31 DEC 1999\n"+
+            "0 @I2@ INDI\n1 NAME Second /Fixture/\n1 BIRT\n2 DATE 29 FEB 1900\n1 DEAT\n2 DATE ABT 1980\n0 TRLR\n");
+        var findings=GenealogyReview.Build(doc).Findings;
+        Assert.Contains(findings,f=>f.Kind==GenealogyReview.Kind.DeathBeforeBirth&&f.People[0].Id=="@I1@");
+        Assert.Contains(findings,f=>f.Kind==GenealogyReview.Kind.InvalidExactBirth&&f.People[0].Id=="@I2@");
+        Assert.DoesNotContain(findings,f=>f.Kind==GenealogyReview.Kind.InvalidExactDeath);
+        Assert.Equal("29 FEB 1900",doc.People[1].Birth);
+        Assert.Equal("ABT 1980",doc.People[1].Death);
+    }
+
     [Fact]
     public void SearchLengthLimitIsSharedAndEnforced()
     {

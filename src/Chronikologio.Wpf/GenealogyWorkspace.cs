@@ -152,6 +152,9 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
             GenealogyReview.Kind.SameNameAndBirth=>T("Ίδιο όνομα και ίδια γέννηση","Same name and birth"),
             GenealogyReview.Kind.SameName=>T("Ίδιο όνομα, λείπει γέννηση","Same name, a birth is missing"),
             GenealogyReview.Kind.SeveralParentFamilies=>T("Παιδί σε περισσότερες οικογένειες","Child in more than one family"),
+            GenealogyReview.Kind.InvalidExactBirth=>T("Μη έγκυρη πλήρης Γρηγοριανή ημερομηνία γέννησης","Invalid full Gregorian birth date"),
+            GenealogyReview.Kind.InvalidExactDeath=>T("Μη έγκυρη πλήρης Γρηγοριανή ημερομηνία θανάτου","Invalid full Gregorian death date"),
+            GenealogyReview.Kind.DeathBeforeBirth=>T("Καταγεγραμμένος θάνατος πριν από τη γέννηση","Recorded death before birth"),
             _=>T("Χωρίς οικογενειακή σύνδεση","No family link")
         };
         return reason+": "+string.Join(", ",finding.People.Take(5).Select(p=>p.DisplayLabel))+(finding.People.Count>5?" …":"");
