@@ -22,3 +22,6 @@
 
 # Installer intro: exact bytes (SHA-256 checked at run time).
 *.mp4 binary
+
+# Atlas review evidence: SHA-256 covers the original committed bytes.
+/source-evidence/atlas-46846462659/** -text
