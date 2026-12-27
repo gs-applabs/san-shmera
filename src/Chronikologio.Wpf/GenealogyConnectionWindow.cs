@@ -52,7 +52,14 @@ internal sealed class GenealogyConnectionWindow:Window
             var line=Text("↓ "+hop.FamilyId+" · "+Role(hop.FromParent)+" → "+Role(hop.ToParent),12);
             line.SetResourceReference(TextBlock.ForegroundProperty,"OpsisAccentBrush");_chain.Children.Add(line);Person(hop.To);
         }
-        if(result.Distance>result.Hops.Count)_chain.Children.Add(Text(T("Η προβολή περιορίζεται στις πρώτες 40 συνδέσεις.","View limited to the first 40 hops.")));
+        if(result.Distance>result.Hops.Count)
+        {
+            var omitted=result.Distance-result.Hops.Count;
+            _chain.Children.Add(Text(T($"… {omitted} καταγεγραμμένες συνδέσεις δεν εμφανίζονται. Δεν υπονοείται απευθείας σύνδεση.",
+                $"… {omitted} recorded hops omitted. No direct connection is implied.")));
+            _chain.Children.Add(Text(T("Επιλεγμένος στόχος (όχι επόμενος κόμβος)","Selected target (not the next hop)"),12));
+            Person(target);
+        }
     }
     internal void RunSmoke(string targetId)
     {
