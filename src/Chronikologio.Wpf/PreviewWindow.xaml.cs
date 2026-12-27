@@ -41,11 +41,12 @@ public partial class PreviewWindow : Window,IDisposable
         _smokeRoot=smoke?Path.Combine(Path.GetTempPath(),"chron-wpf-smoke-"+Guid.NewGuid().ToString("N")):null;
         _privatePath=Path.Combine(_smokeRoot??Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"Chronikologio","WpfPreview"),"personal-calendar.json");
         _settingsPath=_smokeRoot is null?PreviewSettings.DefaultPath:Path.Combine(_smokeRoot,"settings.json");
-        InitializeComponent();Axis.Picked+=record=>{if(_model.SelectTimelineRecord(record)){DailyTimeline.SelectedItem=record;DailyTimeline.ScrollIntoView(record);OpenPanel();}};
+        InitializeComponent();
         _appliedPalette=SystemAppearance.Resolve(settings.Theme);_appliedHighContrast=SystemParameters.HighContrast;
         _theme=new ThemeScope(this,_appliedPalette);
         Activated+=RefreshWindowsAppearance;
         _model=new DayPreviewModel(store);
+        Axis.Picked+=record=>{if(_model.SelectTimelineRecord(record)){DailyTimeline.SelectedItem=record;DailyTimeline.ScrollIntoView(record);OpenPanel();}};
         DataContext=_model;
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,settings.Theme);
         IntroModePicker.SelectedIndex=PreviewSettings.IntroIndex(settings.IntroMode);

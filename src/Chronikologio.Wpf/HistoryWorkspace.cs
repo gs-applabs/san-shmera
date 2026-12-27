@@ -258,6 +258,28 @@ internal sealed class HistoryWorkspace : UserControl
         if(!HistoryLink.TryParse(link,out var id))return false;
         _query.Text=HistoryLink.Create(id);Refresh();return _list.Items.Count==1;
     }
+    private void RunJourneyFixtureSmoke()
+    {
+        // Explicitly synthetic UI-only catalogue in an isolated temporary directory.
+        // Never installed, merged into the library or presented as historical evidence.
+        var root=System.IO.Path.Combine(System.IO.Path.GetTempPath(),"chron-journey-smoke-"+Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(root);
+        try
+        {
+            var events=Enumerable.Range(1,3).Select(i=>new HistoricalEvent(1900+i,
+                "SYNTHETIC UI TEST "+i,"Astronomy — test fixture, not a historical claim",null,
+                "Fixture",Verification.Verified,new[]{new SourceRef("test","Synthetic only","https://example.invalid/fixture/"+i)})).ToArray();
+            System.IO.File.WriteAllText(System.IO.Path.Combine(root,"01.json"),
+                System.Text.Json.JsonSerializer.Serialize(new MonthFile("history","gregorian",1,new[]{new DayRecord(1,Events:events)}),DayStore.Json));
+            var store=DayStore.Load(root);
+            if(store.Errors.Count!=0)throw new Exception("Journey fixture catalogue failed.");
+            var catalogue=new HistoryCatalog(store,Loc.Language);
+            if(catalogue.BuildJourney("science").Stops.Count!=3)throw new Exception("Journey fixture must have three stops.");
+            var dialog=new HistoryJourneyWindow(catalogue,"",null,null,"","science",_=>{},Window.GetWindow(this));
+            try{dialog.RunSmoke("history-journey-fixture",true);}finally{dialog.Close();}
+        }
+        finally{System.IO.Directory.Delete(root,true);}
+    }
     internal bool IsEnglishUi=>_kind.Items[0]?.ToString()=="All"&&_status.Text.Contains("records");
     internal void RunSmoke()
     {
@@ -297,8 +319,14 @@ internal sealed class HistoryWorkspace : UserControl
         _timeline.IsChecked=false;Reset();
         var chronology=_catalog.Chronology("","all",null,null,false);
         if(chronology.Total!=_pager.Total||chronology.Years.Sum(y=>y.Total)+chronology.Unknown!=chronology.Total)throw new Exception("Chronology projection lost records.");
-        var journey=new HistoryJourneyWindow(_catalog,"",null,null,"","science",_=>{},Window.GetWindow(this));
+        // Use the most populated eligible real route, rather than assuming a
+        // specific topic has verified dated records. Never promote source status.
+        var actualTheme=HistoryCatalog.Themes.Select(t=>_catalog.BuildJourney(t.Id))
+            .OrderByDescending(j=>j.Eligible).First();
+        Console.WriteLine($"Journey real library: {actualTheme.ThemeId}, eligible={actualTheme.Eligible}, stops={actualTheme.Stops.Count}");
+        var journey=new HistoryJourneyWindow(_catalog,"",null,null,"",actualTheme.ThemeId,_=>{},Window.GetWindow(this));
         try{journey.RunSmoke();}finally{journey.Close();}
+        RunJourneyFixtureSmoke();
         var chart=new ChronologyWindow(chronology,_=>{},Window.GetWindow(this));
         try{chart.RunSmoke();}finally{chart.Close();}
         _theme.SelectedIndex=1;ApplyTheme();

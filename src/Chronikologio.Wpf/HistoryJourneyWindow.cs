@@ -57,14 +57,23 @@ internal sealed class HistoryJourneyWindow:Window
             T("Λέξεις αντιστοίχισης: ","Matched terms: ")+string.Join(", ",selected.MatchedTerms)+"\n\n"+
             T("Πηγές της καταγεγραμμένης εγγραφής:","Sources of the recorded entry:")+"\n"+string.Join("\n",e.Sources.Select(s=>s.Url));
     }
-    internal void RunSmoke()
+    internal void RunSmoke(string renderName="history-journey",bool requirePopulated=false)
     {
         if(_journey is null||_stops.Items.Count!=_journey.Stops.Count)throw new Exception("Journey not loaded.");
-        if(_journey.Stops.Count==0){if(_open.IsEnabled||_next.IsEnabled)throw new Exception("Empty journey actions enabled.");return;}
-        _stops.SelectedIndex=_journey.Stops.Count-1;
-        if(_next.IsEnabled||!_sources.IsEnabled||_progress.Value!=_journey.Stops.Count)throw new Exception("Journey navigation failed.");
-        _stops.SelectedIndex=0;
-        if(_previous.IsEnabled)throw new Exception("Journey start failed.");
-        if(Environment.GetEnvironmentVariable("CHRON_R5_DIALOG_RENDER_DIR") is {Length:>0} dir)DialogRenderEvidence.Capture(this,dir,"history-journey");
+        if(_journey.Stops.Count==0)
+        {
+            if(requirePopulated||_open.IsEnabled||_sources.IsEnabled||_next.IsEnabled||_previous.IsEnabled||_progress.Value!=0)
+                throw new Exception("Empty journey state failed.");
+            // The real empty state is valid evidence, not a populated route.
+        }
+        else
+        {
+            _stops.SelectedIndex=_journey.Stops.Count-1;
+            if(_next.IsEnabled||!_sources.IsEnabled||_progress.Value!=_journey.Stops.Count)throw new Exception("Journey navigation failed.");
+            _stops.SelectedIndex=0;
+            if(_previous.IsEnabled)throw new Exception("Journey start failed.");
+        }
+        if(Environment.GetEnvironmentVariable("CHRON_R5_DIALOG_RENDER_DIR") is {Length:>0} dir)
+            DialogRenderEvidence.Capture(this,dir,renderName);
     }
 }
