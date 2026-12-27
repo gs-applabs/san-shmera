@@ -77,6 +77,23 @@ public sealed class MuseumCatalogTests
         Assert.Equal(17,Assert.Single(exhibit.Departments).Count);
         Assert.Empty(c.BuildExhibition("nonexistent").Objects);
     }
+    [Fact] public void FacetNavigationUsesOnlyActualStopsAndWraps()
+    {
+        var items=new[]{
+            new MuseumCatalog.Item(1,"A","D","Greek","","Bronze","","",null),
+            new MuseumCatalog.Item(2,"B","D","Roman","","Marble","","",null),
+            new MuseumCatalog.Item(3,"C","D","Greek","","Marble","","",null)};
+        var exhibition=new MuseumCatalog.Exhibition(10,items,
+            new[]{new MuseumCatalog.FacetCount("Greek",6),new MuseumCatalog.FacetCount("Other",2)},
+            Array.Empty<MuseumCatalog.FacetCount>(),Array.Empty<MuseumCatalog.FacetCount>());
+        var stops=MuseumCatalog.FacetStops(exhibition,MuseumCatalog.Facet.Culture,"Greek");
+        Assert.Equal(new[]{0,2},stops);
+        Assert.Equal(2,MuseumCatalog.NextFacetStop(stops,0));
+        Assert.Equal(0,MuseumCatalog.NextFacetStop(stops,2));
+        Assert.Empty(MuseumCatalog.FacetStops(exhibition,MuseumCatalog.Facet.Culture,"Other"));
+        Assert.Equal(-1,MuseumCatalog.NextFacetStop(Array.Empty<int>(),0));
+        Assert.Equal(new[]{1,2},MuseumCatalog.FacetStops(exhibition,MuseumCatalog.Facet.Medium,"Marble"));
+    }
     [Fact] public void ExactIdAndAccentInsensitiveSearch()
     {
         var c=Parse("["+Item.Replace("Synthetic fixture","Αθήνα")+","+Item.Replace("123","1234")+"]");

@@ -95,6 +95,25 @@ public sealed class MuseumCatalog
 
     public sealed record FacetCount(string Value,int Count);
     public sealed record Exhibition(int Total,IReadOnlyList<Item> Objects,IReadOnlyList<FacetCount> Cultures,IReadOnlyList<FacetCount> Media,IReadOnlyList<FacetCount> Departments);
+    public enum Facet { Culture, Medium, Department }
+    /// <summary>Navigate only actual displayed exhibit stops, not undisplayed records
+    /// represented in the full-filter distribution.</summary>
+    public static IReadOnlyList<int> FacetStops(Exhibition exhibition,Facet facet,string value)
+    {
+        if(!Enum.IsDefined(facet))throw new ArgumentOutOfRangeException(nameof(facet));
+        return Enumerable.Range(0,exhibition.Objects.Count).Where(i=>
+        {
+            var item=exhibition.Objects[i];
+            var actual=facet switch{Facet.Culture=>item.Culture,Facet.Medium=>item.Medium,_=>item.Department};
+            return string.Equals(actual,value,StringComparison.Ordinal);
+        }).ToArray();
+    }
+    public static int NextFacetStop(IReadOnlyList<int> stops,int current)
+    {
+        if(stops.Count==0)return -1;
+        foreach(var index in stops)if(index>current)return index;
+        return stops[0];
+    }
     /// <summary>A bounded exhibit of the current selection, using literal recorded metadata.</summary>
     public Exhibition BuildExhibition(string query,string department="",string culture="",string medium="",int limit=12)
     {

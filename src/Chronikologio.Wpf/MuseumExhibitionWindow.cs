@@ -18,6 +18,7 @@ internal sealed class MuseumExhibitionWindow:Window
     private readonly ProgressBar _progress=new(){Minimum=0,Height=8};
     private readonly Button _previous,_next,_source,_full;
     private readonly ComboBox _objects=new(){MinWidth=220,MaxWidth=440};
+    private readonly List<(Button Control,IReadOnlyList<int> Stops)> _facetNavigation=new();
     private int _index;
     private bool _syncing;
     internal MuseumExhibitionWindow(MuseumCatalog.Exhibition exhibit,string attribution,string sha,bool verifiedPack,bool combinedReview,Func<int,BitmapSource?> picture,Action<int> open,Window? owner,CuratedMuseumExhibitions.Tour? tour=null)
@@ -44,19 +45,31 @@ internal sealed class MuseumExhibitionWindow:Window
         var stats=new StackPanel{Margin=new Thickness(10)};
         stats.Children.Add(Text(tour is null?T("Κατανομή ολόκληρου του ενεργού φίλτρου","Distribution of all matching records"):T("Κατανομή επιμελημένης έκθεσης","Curated exhibition distribution"),17));
         if(tour is not null)stats.Children.Add(Text(tour.Conclusion(Loc.Language),14));
-        void Facets(string label,IReadOnlyList<MuseumCatalog.FacetCount> rows)
+        stats.Children.Add(Text(T("Επιλέξτε κατηγορία για μετάβαση στο επόμενο αντίστοιχο έκθεμα. Δίπλα στο συνολικό πλήθος εμφανίζονται οι διαθέσιμες στάσεις.","Select a category to move to its next matching exhibit stop. The total is accompanied by the number of available stops."),12));
+        void Facets(string label,IReadOnlyList<MuseumCatalog.FacetCount> rows,MuseumCatalog.Facet facet)
         {
             stats.Children.Add(Text(label,15));
             foreach(var r in rows.Take(8))
             {
                 var value=string.IsNullOrWhiteSpace(r.Value)?T("Μη καταγεγραμμένο","Not recorded"):r.Value;
-                stats.Children.Add(Text(value+" · "+r.Count,12));
+                var stops=MuseumCatalog.FacetStops(exhibit,facet,r.Value);
+                var caption=value+" · "+r.Count+" · "+T("στάσεις: ","stops: ")+stops.Count;
+                var nav=Button(caption,()=>
+                {
+                    var next=MuseumCatalog.NextFacetStop(stops,_index);
+                    if(next>=0){_index=next;Draw();}
+                });
+                nav.Content=new TextBlock{Text=caption,TextWrapping=TextWrapping.Wrap};
+                nav.HorizontalAlignment=HorizontalAlignment.Stretch;nav.IsEnabled=stops.Count>0;
+                _facetNavigation.Add((nav,stops));stats.Children.Add(nav);
                 var bar=new ProgressBar{Minimum=0,Maximum=Math.Max(1,exhibit.Total),Value=r.Count,Height=9,Margin=new Thickness(0,0,0,5)};
                 bar.SetResourceReference(Control.ForegroundProperty,"OpsisAccentBrush");stats.Children.Add(bar);
             }
             if(rows.Count>8)stats.Children.Add(Text(T("Επιπλέον κατηγορίες: ","Additional categories: ")+(rows.Count-8),12));
         }
-        Facets(T("Πολιτισμός","Culture"),exhibit.Cultures);Facets(T("Υλικό","Medium"),exhibit.Media);Facets(T("Συλλογή","Department"),exhibit.Departments);
+        Facets(T("Πολιτισμός","Culture"),exhibit.Cultures,MuseumCatalog.Facet.Culture);
+        Facets(T("Υλικό","Medium"),exhibit.Media,MuseumCatalog.Facet.Medium);
+        Facets(T("Συλλογή","Department"),exhibit.Departments,MuseumCatalog.Facet.Department);
         stats.Children.Add(provenance);page.Children.Add(Split(Card(Scroll(exhibitPanel)),Card(Scroll(stats))));Content=page;Draw();
     }
     private MuseumCatalog.Item? Selected=>_exhibit.Objects.Count==0?null:_exhibit.Objects[_index];
@@ -68,6 +81,14 @@ internal sealed class MuseumExhibitionWindow:Window
         finally{_syncing=false;}
         _counter.Text=$"{(item is null?0:_index+1)}/{n} · {_exhibit.Total} "+T("αντικείμενα στο φίλτρο","matching objects");
         _progress.Maximum=Math.Max(1,n);_progress.Value=item is null?0:_index+1;
+        foreach(var facet in _facetNavigation)
+        {
+            var active=item is not null&&facet.Stops.Contains(_index);
+            facet.Control.FontWeight=active?FontWeights.SemiBold:FontWeights.Normal;
+            System.Windows.Automation.AutomationProperties.SetHelpText(facet.Control,active?
+                T("Περιλαμβάνει την τρέχουσα στάση.","Includes the current stop."):
+                T("Δεν περιλαμβάνει την τρέχουσα στάση.","Does not include the current stop."));
+        }
         _previous.IsEnabled=_index>0;_next.IsEnabled=item!=null&&_index<n-1;_source.IsEnabled=_full.IsEnabled=item!=null;
         _image.Source=item is null?null:_picture(item.Id);_image.Visibility=_image.Source is null?Visibility.Collapsed:Visibility.Visible;
         _missing.Text=item is not null&&_image.Source is null?T("Δεν υπάρχει διαθέσιμη επαληθευμένη τοπική εικόνα.","No verified local image available."):"";
@@ -83,6 +104,15 @@ internal sealed class MuseumExhibitionWindow:Window
         _objects.SelectedIndex=_exhibit.Objects.Count-1;
         if(_index!=_exhibit.Objects.Count-1||_next.IsEnabled||!_source.IsEnabled)throw new Exception("Exhibit selection navigation.");
         _index=0;Draw();if(_previous.IsEnabled||_objects.SelectedIndex!=0)throw new Exception("Exhibit start navigation.");
+        foreach(var facet in _facetNavigation)
+        {
+            if(facet.Control.IsEnabled!=(facet.Stops.Count>0))throw new Exception("Exhibit facet admission.");
+            if(facet.Stops.Count==0)continue;
+            var expected=MuseumCatalog.NextFacetStop(facet.Stops,_index);
+            facet.Control.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if(_index!=expected||_objects.SelectedIndex!=expected)throw new Exception("Exhibit facet navigation.");
+        }
+        _index=0;Draw();
         if(capture&&Environment.GetEnvironmentVariable("CHRON_R5_DIALOG_RENDER_DIR") is {Length:>0} dir)DialogRenderEvidence.Capture(this,dir,"museum-exhibition");
     }
 }
