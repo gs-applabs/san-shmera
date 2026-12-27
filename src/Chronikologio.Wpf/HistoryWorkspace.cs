@@ -150,9 +150,14 @@ internal sealed class HistoryWorkspace : UserControl
     private void RenderPage()
     {
         if(_active is not { } f)return;
-        _atlas.IsEnabled=_searchAtlas is not null&&!string.IsNullOrWhiteSpace(f.Query);
+        bool bySource=HistoryCatalog.IsSourceQuery(f.Query);
+        _atlas.IsEnabled=_searchAtlas is not null&&!string.IsNullOrWhiteSpace(f.Query)&&
+            (!bySource||HistoryCatalog.SourceQueryUri(f.Query) is not null);
         var p=_catalog.Search(f.Query,f.Kind,f.From,f.To,f.Verified,_pager.Offset,CataloguePager.Size,f.Region,f.Theme);
         SetRows(p.Entries,p.Total);
+        if(bySource)_status.Text+=" · "+(HistoryCatalog.SourceQueryUri(f.Query) is null
+            ?T("Μη έγκυρη διεύθυνση HTTPS","Invalid HTTPS address")
+            :T("Ακριβής κοινή πηγή · όχι απόδειξη ιστορικής σχέσης","Exact shared source · not proof of a historical relationship"));
         if(f.Theme.Length>0)_status.Text+=" · "+T("Αντιστοίχιση λέξεων, όχι πιστοποιημένη θεματική ταξινόμηση","Keyword matches, not verified topic classification");
     }
     private void SetRows(IReadOnlyList<HistoryCatalog.Entry> entries,int total)
@@ -183,12 +188,19 @@ internal sealed class HistoryWorkspace : UserControl
         _pager.Reset();
         if(RejectOversizedQuery())return;
         _active=new(_query.Text,"all",null,null,false,"");RenderPage();
-        _status.Text+=" · "+T("Αντιστοιχίσεις κειμένου, όχι τεκμηριωμένες συνδέσεις","Text matches, not verified links");
+        if(!HistoryCatalog.IsSourceQuery(term))
+            _status.Text+=" · "+T("Αντιστοιχίσεις κειμένου, όχι τεκμηριωμένες συνδέσεις","Text matches, not verified links");
     }
     private void SearchAtlas()
     {
         if(_searchAtlas is not null&&_active is { } f&&!string.IsNullOrWhiteSpace(f.Query))
-            _searchAtlas(f.Query.Trim());
+        {
+            if(HistoryCatalog.IsSourceQuery(f.Query))
+            {
+                if(HistoryCatalog.SourceQueryUri(f.Query) is Uri uri)_searchAtlas(uri.AbsoluteUri);
+            }
+            else _searchAtlas(f.Query.Trim());
+        }
     }
     internal void SearchAtlasForSmoke()=>_atlas.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
     private void SameYear()

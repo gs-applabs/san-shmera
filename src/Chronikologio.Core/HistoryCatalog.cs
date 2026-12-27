@@ -77,10 +77,19 @@ public sealed class HistoryCatalog
         var text=TextNorm.Fold(entry.Title+" "+entry.Summary+" "+entry.Region);
         return theme.Terms.Where(t=>text.Contains(TextNorm.Fold(t),StringComparison.Ordinal)).ToArray();
     }
+    public const string SourceQueryPrefix="source:";
+    public static bool IsSourceQuery(string? query)=>
+        (query??"").Trim().StartsWith(SourceQueryPrefix,StringComparison.OrdinalIgnoreCase);
+    public static Uri? SourceQueryUri(string? query)=>IsSourceQuery(query)
+        ?HistoryLink.SourceUri(query!.Trim()[SourceQueryPrefix.Length..].Trim()):null;
+
     private IEnumerable<Entry> Matching(string? text,string kind,int? fromYear,int? toYear,bool verifiedOnly,string? region,string? themeId)
     {
         if (fromYear.HasValue && toYear.HasValue && fromYear>toYear) throw new ArgumentException("Reversed year range.");
         if (kind is not ("all" or "event" or "birth" or "death")) throw new ArgumentException("Unknown kind.");
+        bool bySource=IsSourceQuery(text);
+        var source=SourceQueryUri(text);
+        if(bySource&&source is null)yield break;
         var query=TextNorm.Fold((text??"").Trim());
         string exactId=HistoryLink.IsValidId((text??"").Trim())?ResolveAlias((text??"").Trim()):(text??"").Trim();
         var terms=string.IsNullOrEmpty(themeId)?Array.Empty<string>():FoldedTerms(Themes.SingleOrDefault(x=>x.Id==themeId)??throw new ArgumentException("Unknown theme.",nameof(themeId)));
@@ -92,7 +101,8 @@ public sealed class HistoryCatalog
                 fromYear.HasValue && (!e.Year.HasValue || e.Year.Value<fromYear.Value) ||
                 toYear.HasValue && (!e.Year.HasValue || e.Year.Value>toYear.Value) ||
                 terms.Length>0&&!terms.Any(t=>x.SearchText.Contains(t,StringComparison.Ordinal)) ||
-                query.Length>0 && !x.SearchText.Contains(query,StringComparison.Ordinal) && !string.Equals(e.Key,exactId,StringComparison.Ordinal)) continue;
+                (bySource?!e.Sources.Any(s=>HistoryLink.SourceUri(s.Url)?.AbsoluteUri==source!.AbsoluteUri):
+                    query.Length>0&&!x.SearchText.Contains(query,StringComparison.Ordinal)&&!string.Equals(e.Key,exactId,StringComparison.Ordinal))) continue;
             yield return e;
         }
     }

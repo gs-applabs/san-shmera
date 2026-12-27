@@ -140,6 +140,14 @@ public sealed class HistoryCatalogTests
             Assert.Equal(1905,Assert.Single(catalog.SameSource(selected.Key,1,1).Entries).Year);
             Assert.Empty(catalog.SameSource(selected.Key,2,1).Entries);
             Assert.Empty(catalog.SameSource("missing").Entries);
+            var cited=catalog.Search("source:"+shared,"all",null,null,false);
+            Assert.Equal(3,cited.Total);
+            Assert.Equal(new[]{1901,1902,1905},cited.Entries.Select(e=>e.Year!.Value));
+            Assert.Single(catalog.Search("source:"+shared+"/other","event",null,null,false).Entries);
+            Assert.Empty(catalog.Search("source:https://example.invalid/archive","all",null,null,false).Entries);
+            Assert.Empty(catalog.Search("source:http://example.invalid/archive/1","all",null,null,false).Entries);
+            Assert.Empty(catalog.Search("source:file:///private","all",null,null,false).Entries);
+            Assert.Equal(2,catalog.Search("source:"+shared,"all",1902,null,false).Total);
             var unsafeEntry=Assert.Single(catalog.Search("Delta","event",null,null,false).Entries);
             Assert.Empty(catalog.SameSource(unsafeEntry.Key).Entries);
         }

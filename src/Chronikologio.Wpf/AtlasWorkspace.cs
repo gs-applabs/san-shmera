@@ -43,7 +43,7 @@ internal sealed class AtlasWorkspace:UserControl
     private string _attribution="";
     private bool _verifiedPack;
     private readonly CataloguePager _pager;
-    private readonly Button _evidence,_history;
+    private readonly Button _evidence,_history,_historySource;
     private readonly Action<string>? _searchHistory;
     private string _activeQuery="";private int? _activeYear;
     private readonly TextBox _query=Input(T("Τόπος","Place"),150,220),_year=Input(T("Έτος","Year"),7,90);
@@ -75,11 +75,15 @@ internal sealed class AtlasWorkspace:UserControl
         _copyPoint=Button(T("Αντιγραφή WGS84","Copy WGS84"),CopyPoint);_copyPoint.IsEnabled=false;
         _history=Button(T("Αναζήτηση στην ιστορία","Search history"),SearchHistory);_history.IsEnabled=false;
         _history.ToolTip=T("Αναζήτηση του τίτλου του τόπου ως κείμενο, όχι τεκμηριωμένη ιστορική σύνδεση.","Search the place title as text, not a verified historical link.");
+        _historySource=Button(T("Ιστορία με κοινή πηγή","History by shared source"),SearchHistorySource);
+        _historySource.IsEnabled=false;
+        _historySource.ToolTip=T("Μόνο εγγραφές που παραπέμπουν στην ίδια ακριβώς διεύθυνση HTTPS. Δεν αποδεικνύεται ιστορική σχέση.",
+            "Only records citing the exact same HTTPS address. No historical relationship is proven.");
         _pager=new CataloguePager(RenderPage);_evidence=Button(T("Πηγή τόπου","Place source"),OpenEvidence);_evidence.IsEnabled=false;
         _layer.ItemsSource=new[]{T("Αρχαίοι τόποι","Ancient places"),T("Τόποι γέννησης συγγραφέων","Authors’ birthplaces")};_layer.SelectedIndex=0;
         System.Windows.Automation.AutomationProperties.SetName(_layer,T("Θεματικό επίπεδο άτλαντα","Atlas layer"));
         var page=Page(T("Ιστορικός και πολιτιστικός άτλας","Historical and cultural atlas"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Αυτόματη φόρτωση διαθέσιμου πακέτου δεδομένων. Προαιρετική εισαγωγή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Loads the available data pack. Optional WGS84 import."),
-            Row(_layer,Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_history,Button(T("Μεταβολές πηγών","Source revisions"),OpenRevisions)),_pager.View,_source,_status);
+            Row(_layer,Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_history,_historySource,Button(T("Μεταβολές πηγών","Source revisions"),OpenRevisions)),_pager.View,_source,_status);
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         System.Windows.Automation.AutomationProperties.SetName(_map,T("Χάρτης τόπων","Places map"));
@@ -169,6 +173,13 @@ internal sealed class AtlasWorkspace:UserControl
         }
         Refresh();
     }
+    private Uri? SelectedSource()=>LiteraryMode?LiterarySource(SelectedLiterary):
+        _list.SelectedItem is AtlasCatalog.Place p?AtlasCatalog.SourceUri(p):null;
+    private void SearchHistorySource()
+    {
+        if(_searchHistory is not null&&SelectedSource() is Uri uri)
+            _searchHistory(HistoryCatalog.SourceQueryPrefix+uri.AbsoluteUri);
+    }
     private void SearchHistory()
     {
         if(LiteraryMode){if(_searchHistory is not null&&SelectedLiterary is { } row)_searchHistory(row.Author);return;}
@@ -214,6 +225,8 @@ internal sealed class AtlasWorkspace:UserControl
     private void OpenEvidence(){if(LiteraryMode){if(SelectedLiterary is { } row&&LiterarySource(row) is Uri literaryUri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("literary-atlas",row.Author+" · "+row.Birthplace,literaryUri.AbsoluteUri)});return;}if(_list.SelectedItem is AtlasCatalog.Place p&&AtlasCatalog.SourceUri(p) is Uri uri)EvidenceWorkspace.ShowDialogFor(Window.GetWindow(this),new[]{new SourceRef("atlas",p.Title+" · "+_attribution,uri.AbsoluteUri)});}
     private void Detail()
     {
+        _historySource.IsEnabled=_searchHistory is not null&&SelectedSource() is Uri source&&
+            source.AbsoluteUri.Length+HistoryCatalog.SourceQueryPrefix.Length<=300;
         _centerPlace.IsEnabled=_copyPoint.IsEnabled=_list.SelectedItem is AtlasCatalog.Place point&&AtlasMap.HasPoint(point);
         if(LiteraryMode){var row=SelectedLiterary;_history.IsEnabled=_searchHistory is not null&&row is not null;_evidence.IsEnabled=LiterarySource(row) is not null;_map.Select(row?.Point);_detail.Text=row is null?"":$"{row.Author}\n{T("Τόπος γέννησης","Birthplace")}: {row.Birthplace}\nWGS84: {row.Point.Latitude?.ToString(CultureInfo.InvariantCulture)??"—"}, {row.Point.Longitude?.ToString(CultureInfo.InvariantCulture)??"—"}\n{T("Ενδεικτικές σύγχρονες συντεταγμένες πόλης, όχι ακριβής θέση γέννησης.","Approximate modern city coordinates, not the exact birthplace.")}\n{row.Point.Uri}";return;}
         _history.IsEnabled=_searchHistory is not null&&_list.SelectedItem is AtlasCatalog.Place place&&!string.IsNullOrWhiteSpace(place.Title);
@@ -270,7 +283,7 @@ internal sealed class AtlasWorkspace:UserControl
         {
             _catalog=crossNavigationFixture;ClearFilters();
         }
-        if(_list.SelectedItem is not AtlasCatalog.Place {Id:"123",Title:"SYNTHETIC UNKNOWN DATE"}||!_centerPlace.IsEnabled||!_history.IsEnabled)
+        if(_list.SelectedItem is not AtlasCatalog.Place {Id:"123",Title:"SYNTHETIC UNKNOWN DATE"}||!_centerPlace.IsEnabled||!_history.IsEnabled||!_historySource.IsEnabled)
             throw new Exception("Atlas smoke fixture restoration failed.");
     }
 }
