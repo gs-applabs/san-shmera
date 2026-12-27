@@ -1,0 +1,93 @@
+name: R5 Chronikologio serial source and native WPF acceptance
+on:
+  push:
+    branches: ['integration/r5-chronikologio']
+permissions:
+  contents: read
+concurrency:
+  group: chronikologio-r5-serial
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[chron-r5-check]')
+    runs-on: windows-2022
+    timeout-minutes: 65
+    env:
+      ChronNet: '11.0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Validate exact stable UI and source register
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          New-Item -ItemType Directory -Force r5-evidence | Out-Null
+          $refs=@{
+            'libs/Opsis.UI.dll'='1A0ABF38AD63C0A3F3BF21AD08EF781CAD621320C6D2E2669082027EE36A86F9';
+            'src/Chronikologio.Wpf/libs/Opsis.UI.Wpf.dll'='2361D9AA10C08FAA7D6854E59B11920E846F85728E69803839940984B201FA51'
+          }
+          foreach($path in $refs.Keys){
+            if((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $refs[$path]){throw "Wrong shared library: $path"}
+            if([Diagnostics.FileVersionInfo]::GetVersionInfo((Resolve-Path $path).Path).FileVersion -ne '0.7.0.0'){throw "Wrong shared file version: $path"}
+          }
+          python tools/check_source_register.py
+          if($LASTEXITCODE -ne 0){throw 'Source register validation failed'}
+          python tools/audit_content_rights.py --output r5-evidence/content-rights.json
+          if($LASTEXITCODE -ne 0){throw 'Rights inventory failed'}
+      - name: Core tests and retained data
+        shell: pwsh
+        run: |
+          $env:CHRON_RETAINED_CULTURAL_ROOT=(Resolve-Path cultural-data).Path
+          dotnet test tests/Chronikologio.Core.Tests -c Release --logger 'trx;LogFileName=core.trx' --results-directory r5-evidence
+          if($LASTEXITCODE -ne 0){throw 'Core tests failed'}
+      - name: Plugin and WinForms tests
+        shell: pwsh
+        run: |
+          dotnet test tests/Chronikologio.Plugin.Tests -c Release --logger 'trx;LogFileName=plugin.trx' --results-directory r5-evidence
+          if($LASTEXITCODE -ne 0){throw 'Plugin tests failed'}
+      - name: Build actual WPF application and render source review
+        shell: pwsh
+        run: |
+          dotnet build src/Chronikologio.Wpf -c Release
+          if($LASTEXITCODE -ne 0){throw 'WPF build failed'}
+          $env:CHRON_VERIFY_CULTURAL_PACK='1'
+          $env:CHRON_R5_DIALOG_RENDER_DIR=Join-Path $PWD 'r5-evidence/dialogs'
+          $env:CHRON_WPF_RENDER_DIR=Join-Path $PWD 'r5-evidence/wpf'
+          dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
+          if($LASTEXITCODE -ne 0){throw 'WPF smoke failed'}
+          foreach($name in 'atlas-source-revisions-el.png','history-chronology-el.png'){
+            $path=Join-Path $env:CHRON_R5_DIALOG_RENDER_DIR $name
+            if(!(Test-Path $path) -or (Get-Item $path).Length -lt 100){throw "Missing actual dialog render: $name"}
+          }
+      - name: Verify known vulnerable dependencies
+        shell: pwsh
+        run: |
+          foreach($project in @('src/Chronikologio.Wpf','src/Chronikologio.OpsisPlugin')){
+            $output=dotnet list $project package --vulnerable --include-transitive --format json | Out-String
+            if($LASTEXITCODE -ne 0){throw 'Dependency audit unavailable'}
+            $report=$output | ConvertFrom-Json
+            if(!$report.projects){throw 'Dependency audit report missing'}
+            foreach($framework in $report.projects.frameworks){
+              foreach($package in @($framework.topLevelPackages)+@($framework.transitivePackages)){
+                if($package.vulnerabilities){throw "Vulnerable dependency: $($package.id)"}
+              }
+            }
+            $output | Set-Content (Join-Path 'r5-evidence' ((Split-Path $project -Leaf)+'.nuget.json'))
+          }
+      - name: Retain evidence identity
+        if: always()
+        shell: pwsh
+        run: |
+          git rev-parse HEAD | Set-Content r5-evidence/source.txt
+          Get-ChildItem r5-evidence -File -Recurse | Get-FileHash -Algorithm SHA256 | ConvertTo-Json | Set-Content r5-evidence/hashes.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: chronikologio-r5-serial-evidence
+          path: r5-evidence/
+          if-no-files-found: warn

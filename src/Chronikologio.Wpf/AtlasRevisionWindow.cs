@@ -16,12 +16,12 @@ internal sealed class AtlasRevisionWindow:Window
     private readonly TextBlock _detail=Text(),_count=Text();
     private readonly CheckBox _moved=Check(T("Μόνο αλλαγές συντεταγμένων","Coordinate changes only"));
     private readonly Button _source;
-    internal AtlasRevisionWindow(string? root,string? activeHash)
+    internal AtlasRevisionWindow(string? root,string? activeHash,Window? owner=null)
     {
         _data=AtlasRevisionReview.Load();
         Title=T("Επισκόπηση μεταβολών Pleiades","Pleiades revision review");
         Width=1000;Height=740;MinWidth=650;MinHeight=480;
-        WindowStartupLocation=WindowStartupLocation.CenterOwner;
+        DialogChrome.Attach(this,owner);
         _source=Button(T("Τεκμήριο Pleiades","Pleiades record"),OpenSource);
         var provenance=Text(_data.Attribution+" · "+_data.License+"\n"+_data.Citation+"\n"+T("Αρχείο ελέγχου SHA-256: ","Review evidence SHA-256: ")+_data.RecordsSha256,12);
         var banner=Text(activeHash==_data.OldSha256
@@ -76,6 +76,12 @@ internal sealed class AtlasRevisionWindow:Window
         if(_list.Items.Count!=_data.Rows.Count(r=>r.PointChanged)||_list.Items.Count==0)throw new Exception("Coordinate review filter failed.");
         _moved.IsChecked=false;
         if(_list.Items.Count!=31)throw new Exception("Atlas review filter restore failed.");
+        if(Environment.GetEnvironmentVariable("CHRON_R5_DIALOG_RENDER_DIR") is {Length:>0} dir)
+        {
+            _list.SelectedItem=_data.Rows.OrderByDescending(r=>r.DistanceKm??-1).First();
+            DialogRenderEvidence.Capture(this,dir,"atlas-source-revisions");
+            _list.SelectedIndex=0;
+        }
     }
     private void OpenSource()
     {

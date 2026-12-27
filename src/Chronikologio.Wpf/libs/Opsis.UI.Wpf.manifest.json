@@ -1,14 +1,35 @@
-﻿{
-    "schema":  1,
-    "version":  "0.6.1",
-    "targetFramework":  "net11.0-windows",
-    "assemblyName":  "Opsis.UI.Wpf",
-    "assemblyVersion":  "0.6.1.0",
-    "fileVersion":  "0.6.1.0",
-    "sha256":  "7dba792bc8721780ef1f405ce485a4e7798d7ae316d3dfbfe58b5049a9c086ab",
-    "source":  "86e34e326175d818b8e9de756c2bc2a84fe741b6",
-    "run":  "49213215909",
-    "consumerSource":  "dc64d39748c38828735ee3fdf8f83c1f704733f3",
-    "scope":  "Public-source STA visual, resource churn and exact binary Chronikologio 2.0 smoke",
-    "status":  "verified-candidate"
+{
+  "schema": 1,
+  "version": "0.7.0",
+  "targetFramework": "net11.0-windows",
+  "assemblyName": "Opsis.UI.Wpf",
+  "assemblyVersion": "0.6.1.0",
+  "fileVersion": "0.7.0.0",
+  "sha256": "2361d9aa10c08faa7d6854e59b11920e846f85728e69803839940984b201fa51",
+  "gitBlob": "e29f0d18f3a5946c62b6f4d7f6bcebfb3fb0d09f",
+  "source": "d96d01df75d681255cb981ecb022971816c794ea",
+  "run": "52057591603",
+  "consumerSource": "0477c9efc3f50e73966f715d2289bfb5cbbac97e",
+  "scope": "Exact stable binary, previously accepted in central serial integration",
+  "status": "stable-core-library",
+  "release": "https://github.com/gs-applabs/Opsis.UI-public/releases/tag/v0.7.0",
+  "releaseCommit": "b02a784beb7c1badc1364a7126b7bcf64a08f1c4",
+  "rollback": {
+    "sourceCommit": "0477c9efc3f50e73966f715d2289bfb5cbbac97e",
+    "sha256": "7dba792bc8721780ef1f405ce485a4e7798d7ae316d3dfbfe58b5049a9c086ab",
+    "previousManifest": {
+      "schema": 1,
+      "version": "0.6.1",
+      "targetFramework": "net11.0-windows",
+      "assemblyName": "Opsis.UI.Wpf",
+      "assemblyVersion": "0.6.1.0",
+      "fileVersion": "0.6.1.0",
+      "sha256": "7dba792bc8721780ef1f405ce485a4e7798d7ae316d3dfbfe58b5049a9c086ab",
+      "source": "86e34e326175d818b8e9de756c2bc2a84fe741b6",
+      "run": "49213215909",
+      "consumerSource": "dc64d39748c38828735ee3fdf8f83c1f704733f3",
+      "scope": "Public-source STA visual, resource churn and exact binary Chronikologio 2.0 smoke",
+      "status": "verified-candidate"
+    }
+  }
 }

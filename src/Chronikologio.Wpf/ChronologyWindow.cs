@@ -64,5 +64,11 @@ internal sealed class ChronologyWindow:Window
         if(Selected?.Year!=_profile.Years[^1].Year||_bars.Children.Count!=6||!_open.IsEnabled)throw new Exception("Chronology slider failed.");
         _year.Value=0;
         if(Selected?.Year!=_profile.Years[0].Year)throw new Exception("Chronology slider restore failed.");
+        if(Environment.GetEnvironmentVariable("CHRON_R5_DIALOG_RENDER_DIR") is {Length:>0} dir)
+        {
+            _year.Value=Enumerable.Range(0,_profile.Years.Count).OrderByDescending(i=>_profile.Years[i].Total).First();
+            DialogRenderEvidence.Capture(this,dir,"history-chronology");
+            _year.Value=0;
+        }
     }
 }

@@ -119,7 +119,7 @@ internal sealed class AtlasWorkspace:UserControl
     }
     private void OpenRevisions()
     {
-        try{new AtlasRevisionWindow(_packRoot,_catalog?.Sha256){Owner=Window.GetWindow(this)}.ShowDialog();}
+        try{new AtlasRevisionWindow(_packRoot,_catalog?.Sha256,Window.GetWindow(this)).ShowDialog();}
         catch(Exception ex) when(ex is IOException or InvalidDataException or System.Text.Json.JsonException){_status.Text=ex.Message;}
     }
     internal void LoadPack(string root)
@@ -233,7 +233,7 @@ internal sealed class AtlasWorkspace:UserControl
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_query)=="Place"&&System.Windows.Automation.AutomationProperties.GetName(_year)=="Year";
     internal void RunSmoke()
     {
-        var review=new AtlasRevisionWindow(null,_catalog?.Sha256);
+        var review=new AtlasRevisionWindow(_packRoot,_catalog?.Sha256,Window.GetWindow(this));
         try{review.RunSmoke();}finally{review.Close();}
         _layer.SelectedIndex=1;_query.Text="Ιούλιος Βερν";Refresh();if(_list.Items.Count!=1||SelectedLiterary?.Author!="Jules Verne"||_year.IsEnabled||!_evidence.IsEnabled)throw new Exception("Literary atlas alias/source contract failed.");
         _query.Text="\u0301";Refresh();if(_list.Items.Count!=0||_evidence.IsEnabled)throw new Exception("Empty normalized literary query matched all rows.");
