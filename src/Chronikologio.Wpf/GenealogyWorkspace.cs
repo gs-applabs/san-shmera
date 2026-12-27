@@ -164,18 +164,40 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         if(_document is null)return;
         var report=GenealogyReview.Build(_document);
         var title=T("Έλεγχος εγγραφών","Review records");
-        var list=List(title);list.ItemsSource=report.Findings.Select(f=>new ListBoxItem{Content=Describe(f),Tag=f.People[0].Id}).ToArray();
-        list.SelectedIndex=report.Findings.Count==0?-1:0;
-        var window=new Window{Title=title,Width=680,Height=520,MinWidth=380,MinHeight=300};
+        var list=List(title);
+        var members=List(T("Πρόσωπα της επιλεγμένης ένδειξης","People in selected finding"));
+        members.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);
+        list.ItemsSource=report.Findings.Select(f=>new ListBoxItem{Content=Describe(f),Tag=f}).ToArray();
+        var window=new Window{Title=title,Width=820,Height=580,MinWidth=420,MinHeight=360};
         DialogChrome.Attach(window,Window.GetWindow(this));
-        void OpenSelected(){if(list.SelectedItem is ListBoxItem{Tag:string id}){window.Close();Navigate(id);}}
-        list.MouseDoubleClick+=(_,_)=>OpenSelected();
-        list.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter){e.Handled=true;OpenSelected();}};
+        void OpenSelected()
+        {
+            if(members.SelectedItem is GedcomPreview.Person person){window.Close();Navigate(person.Id);}
+        }
+        var open=Button(T("Μετάβαση στο επιλεγμένο πρόσωπο","Go to selected person"),OpenSelected,true);
+        open.IsEnabled=false;
+        members.SelectionChanged+=(_,_)=>open.IsEnabled=members.SelectedItem is GedcomPreview.Person;
+        void Populate()
+        {
+            members.ItemsSource=list.SelectedItem is ListBoxItem{Tag:GenealogyReview.Finding finding}
+                ?finding.People:Array.Empty<GedcomPreview.Person>();
+            members.SelectedIndex=members.Items.Count==0?-1:0;
+        }
+        list.SelectionChanged+=(_,_)=>Populate();
+        members.MouseDoubleClick+=(_,_)=>OpenSelected();
+        members.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter){e.Handled=true;OpenSelected();}};
+        list.SelectedIndex=report.Findings.Count==0?-1:0;
+        Populate();
         var note=report.Total==0?T("Δεν βρέθηκε κάτι προς έλεγχο.","Nothing to review."):
             $"{report.Findings.Count}/{report.Total} · "+T("Ενδείξεις προς έλεγχο, όχι σφάλματα. Τίποτα δεν αλλάζει στο αρχείο.","Points to check, not errors. Nothing in the file changes.");
-        var page=Page(title,note,Row(Button(T("Μετάβαση","Go to person"),OpenSelected,true),Button(T("Κλείσιμο","Close"),window.Close)));
-        page.Children.Add(list);window.Content=new Border{Padding=new Thickness(16),Child=page};
-        window.Closed+=(_,_)=>window.Content=null;
+        var page=Page(title,note,Row(open,Button(T("Κλείσιμο","Close"),window.Close)));
+        var split=new Grid();
+        split.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
+        split.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
+        Grid.SetRow(list,0);Grid.SetRow(members,1);
+        split.Children.Add(list);split.Children.Add(members);
+        page.Children.Add(split);window.Content=new Border{Padding=new Thickness(16),Child=page};
+        window.Closed+=(_,_)=>{members.ItemsSource=null;list.ItemsSource=null;window.Content=null;};
         window.ShowDialog();
     }
     private string? NotebookPassword(bool saving)

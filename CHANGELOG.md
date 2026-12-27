@@ -4,6 +4,10 @@
 
 ## Επόμενη έκδοση (δεν έχει κυκλοφορήσει)
 
+- Επιλογή κάθε προσώπου μιας ομαδικής ένδειξης γενεαλογικού ελέγχου.
+
+<!-- R5-CONTINUITY {"id":"R5-CHR-REVIEW-MEMBER-NAVIGATION-20261227","baseline":"0023d136bd6d200605df6434bd424b641a72b823","requirements":["CHR-03"],"existing":"Review opens only first person in a grouped finding.","delta":"Native two-list selection allows navigation to each recorded person with no merge or edit; update bilingual help.","design":"Reuse existing findings and private person navigation.","tests":"Source reviewed; WPF acceptance not run.","paths":["src/Chronikologio.Wpf/GenealogyWorkspace.cs","src/Chronikologio.Wpf/HelpWorkspace.cs"],"preserve":["Private GEDCOM","Stable OPSIS.UI","No release change"],"limitations":"No new certification."} -->
+
 - Έλεγχος πλήρων Γρηγοριανών γενεαλογικών ημερομηνιών και αντιφατικής σειράς γέννησης/θανάτου χωρίς αλλαγή των αρχικών δεδομένων.
 
 <!-- R5-CONTINUITY {"id":"R5-CHR-GENEALOGY-CALENDAR-REVIEW-20261227","baseline":"6cab82a7195c07872dd86a56dd406bc6204458ca","requirements":["CHR-03","CORE-04"],"existing":"Private genealogy review compares literal names/dates and explicit relationships; no calendar validation.","delta":"Add conservative full Gregorian date checks from 1583 including leap-year/day bounds and death before birth. Preserve original date text; incomplete, uncertain and unsupported calendars are not compared. Add bilingual findings/help and nine regression cases.","design":"Reuse existing private review and DateOnly; no storage or external data.","tests":"Source anchors checked; new tests authored but not executed.","paths":["src/Chronikologio.Core/GenealogyReview.cs","src/Chronikologio.Wpf/GenealogyWorkspace.cs","tests/Chronikologio.Core.Tests/GedcomPreviewTests.cs","src/Chronikologio.Wpf/HelpWorkspace.cs"],"preserve":["Stable OPSIS.UI","Private GEDCOM","Existing encrypted notebook","No release change"],"limitations":"Not a full GEDCOM date parser, calendar conversion or DST verification. No inference of historical calendar adoption. Native acceptance pending."} -->
