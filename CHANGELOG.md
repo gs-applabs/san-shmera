@@ -155,3 +155,9 @@
 - Νηστείες και κινητές εορτές που υπολογίζονται από το Πάσχα.
 - Αναζήτηση ονόματος και πλήρες κείμενο με πηγές.
 - Widget και ροή «Σαν σήμερα» για το Opsis.
+
+## Επόμενη έκδοση — OPSIS.UI 0.7.0 stable (27/12/2026)
+
+Κανονικός WPF αναγνώστης και WinForms plugin χρησιμοποιούν τα ακριβή επίσημα DLL. Οι έλεγχοι build, installer και plugin ABI παραμένουν ενεργοί με τις νέες τιμές SHA-256. Run 52057591603 πιστοποίησε τα ίδια bytes στο προηγούμενο source SHA. Δεν αποτελεί νέα έκδοση εφαρμογής ή εγκατεστημένη αποδοχή.
+
+<!-- R5-CONTINUITY {"id":"R5-CHRON-UI070-STABLE-ADOPTION-20261227","baseline":"0477c9efc3f50e73966f715d2289bfb5cbbac97e","requirements":["UI-PRODUCER","CORE-04"],"existing":"Both normal WPF reader and plugin pin previous binaries.","delta":"Adopt official stable core DLLs, normal-build and packaging checks, manifests and rollback.","paths":["Directory.Build.targets","src/Chronikologio.Wpf/Chronikologio.Wpf.csproj","src/Chronikologio.Wpf/libs/Opsis.UI.Wpf.manifest.json",".github/workflows/final-candidate-2.yml","tools/check-plugin-package-abi.ps1","libs/Opsis.UI.dll","src/Chronikologio.Wpf/libs/Opsis.UI.Wpf.dll","libs/Opsis.UI.manifest.json"],"tests":"95/95 plugin tests and WPF smoke on the exact new binaries in run 52057591603; post-adoption test pending.","limitations":"Existing published app release unchanged; physical and installer acceptance pending."} -->
