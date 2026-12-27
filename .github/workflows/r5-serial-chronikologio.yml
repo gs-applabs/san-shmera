@@ -60,7 +60,7 @@ jobs:
           $env:CHRON_WPF_RENDER_DIR=Join-Path $PWD 'r5-evidence/wpf'
           dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
           if($LASTEXITCODE -ne 0){throw 'WPF smoke failed'}
-          foreach($name in 'atlas-source-revisions-el.png','history-chronology-el.png'){
+          foreach($name in 'atlas-source-revisions-el.png','history-chronology-el.png','history-journey-el.png','museum-exhibition-el.png'){
             $path=Join-Path $env:CHRON_R5_DIALOG_RENDER_DIR $name
             if(!(Test-Path $path) -or (Get-Item $path).Length -lt 100){throw "Missing actual dialog render: $name"}
           }

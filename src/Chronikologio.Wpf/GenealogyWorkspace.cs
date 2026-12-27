@@ -270,6 +270,13 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         foreach(var failure in new Exception[]{new UnauthorizedAccessException("PRIVATE_FIXTURE"),new InvalidDataException("PRIVATE_FIXTURE"),new ArgumentException("PRIVATE_FIXTURE")})
             if(ImportPrivate("synthetic.ged",()=>true,_=>throw failure)||!ReferenceEquals(_document,fixture)||_status.Text.Contains("PRIVATE_FIXTURE"))
                 throw new Exception("GEDCOM failure matrix privacy failed.");
+        if(!_notes.IsEnabled||!_notebook.TrySet("@I1@","Synthetic session note")||
+            _notebook.Get("@I1@")!="Synthetic session note"||_notebook.Get("@I2@")!="")
+            throw new Exception("GEDCOM session notes isolation failed.");
+        if(ImportPrivate("synthetic.ged",()=>false,_=>throw new Exception("Cancelled note fixture read."))||
+            _notebook.Count!=1)throw new Exception("Cancelled import discarded session notes.");
+        if(ImportPrivate("synthetic.ged",()=>true,_=>throw new IOException("PRIVATE_FIXTURE"))||
+            _notebook.Count!=1)throw new Exception("Failed import discarded session notes.");
         _search.Text=new string('x',GedcomPreview.MaxSearchLength+1);
         Refresh();
         if(_matches.Length!=2||_status.Text.Contains(_search.Text))throw new Exception("GEDCOM oversized query failed.");
@@ -285,6 +292,9 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _search.Text="";Refresh();
         Navigate("@I2@");if((_people.SelectedItem as GedcomPreview.Person)?.Id!="@I2@")throw new Exception("Relationship navigation failed.");
         GoBack();if((_people.SelectedItem as GedcomPreview.Person)?.Id!="@I1@"||_backButton.IsEnabled)throw new Exception("Genealogy back navigation failed.");
+        if(!ImportPrivate("synthetic.ged",()=>true,_=>fixture)||_notebook.Count!=0)
+            throw new Exception("Successful GEDCOM replacement retained notes.");
+        if(!_notebook.TrySet("@I1@","Synthetic clear fixture"))throw new Exception("Cannot prepare note clear fixture.");
         _document=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n"+string.Concat(Enumerable.Range(1,205).Select(i=>$"0 @I{i}@ INDI\n1 NAME Synthetic /{i}/\n"))+"0 @F1@ FAM\n1 HUSB @I1@\n"+string.Concat(Enumerable.Range(2,204).Select(i=>$"1 CHIL @I{i}@\n"))+"0 TRLR\n");
         Refresh();if(_pager.Total!=205||_people.Items.Count!=100)throw new Exception("Genealogy first page failed.");
         if(_detail.Text.Contains("@I205@")||!_detail.Text.Contains("154"))throw new Exception("Genealogy inline relationship budget failed.");
@@ -293,12 +303,14 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         GoBack();if(_pager.Offset!=0||(_people.SelectedItem as GedcomPreview.Person)?.Id!="@I1@")throw new Exception("Genealogy cross-page back failed.");
         _pager.NextForSmoke();if(_pager.Offset!=100||_people.Items.Count!=100)throw new Exception("Genealogy next page failed.");
         _search.Text="Synthetic private query";Clear();
-        if(_search.CanUndo||_search.CanRedo||_search.Text.Length!=0||_document is not null||_people.Items.Count!=0||_matches.Length!=0)
+        if(_search.CanUndo||_search.CanRedo||_search.Text.Length!=0||_document is not null||_people.Items.Count!=0||_matches.Length!=0||
+            _notebook.Count!=0||_notes.IsEnabled)
             throw new Exception("GEDCOM explicit clear retained query or preview.");
         if(!ImportPrivate("synthetic.ged",()=>true,_=>{reads++;return fixture;})||reads!=2)
             throw new Exception("GEDCOM reimport after clear failed.");
         _search.Text="Another private query";
+        if(!_notebook.TrySet("@I1@","Synthetic disposal fixture"))throw new Exception("Cannot prepare note disposal fixture.");
         Dispose();if(ImportPrivate("synthetic.ged",()=>throw new Exception("Disposed consent invoked."),_=>{reads++;return fixture;})||reads!=2)throw new Exception("Disposed genealogy admitted private data.");
-        if(_document is not null||_matches.Length!=0||_back.Count!=0||_people.Items.Count!=0||_relations.Children.Count!=0||_detail.Text.Length!=0||_search.Text.Length!=0||_search.CanUndo||_search.CanRedo||_ancestors.IsEnabled||_descendants.IsEnabled||_diagram.IsEnabled)throw new Exception("Private genealogy clear failed.");
+        if(_document is not null||_matches.Length!=0||_back.Count!=0||_people.Items.Count!=0||_relations.Children.Count!=0||_detail.Text.Length!=0||_search.Text.Length!=0||_search.CanUndo||_search.CanRedo||_ancestors.IsEnabled||_descendants.IsEnabled||_diagram.IsEnabled||_notebook.Count!=0||_notes.IsEnabled)throw new Exception("Private genealogy clear failed.");
     }
 }

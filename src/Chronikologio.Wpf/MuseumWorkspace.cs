@@ -162,7 +162,12 @@ internal sealed class MuseumWorkspace:UserControl
         _attribution="SYNTHETIC PROVENANCE";_verifiedPack=false;_combinedReview=false;Set(MuseumCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("""[{"objectID":123,"isPublicDomain":true,"title":"SYNTHETIC TEST FIXTURE","department":"Fixture","objectURL":"https://www.metmuseum.org/art/collection/search/123"}]""")));
         if(_list.Items.Count!=1||!_detail.Text.Contains("SYNTHETIC")||!_copy.IsEnabled||!_evidence.IsEnabled)throw new Exception("Museum display failed.");
         var source=_source.Text;_status.Text="SYNTHETIC ACTION STATUS";if(_source.Text!=source||!source.Contains("SYNTHETIC PROVENANCE"))throw new Exception("Museum provenance lost on action.");
-        _query.Text="nonexistent";Refresh();if(_source.Text!=source)throw new Exception("Museum provenance lost on empty filter.");if(_list.Items.Count!=0||_copy.IsEnabled||_evidence.IsEnabled)throw new Exception("Museum filter failed.");ClearFilters();if(_list.Items.Count!=1)throw new Exception("Museum reset failed.");
+        _query.Text="nonexistent";Refresh();if(_source.Text!=source)throw new Exception("Museum provenance lost on empty filter.");if(_list.Items.Count!=0||_copy.IsEnabled||_evidence.IsEnabled)throw new Exception("Museum filter failed.");
+        var emptyExhibition=ExhibitionDialog();
+        try{emptyExhibition.RunSmoke(false);}finally{emptyExhibition.Close();}
+        ClearFilters();if(_list.Items.Count!=1)throw new Exception("Museum reset failed.");
+        var singleExhibition=ExhibitionDialog();
+        try{singleExhibition.RunSmoke(false);}finally{singleExhibition.Close();}
         Set(MuseumCatalog.Parse(System.Text.Json.JsonSerializer.SerializeToUtf8Bytes(Enumerable.Range(1,205).Select(i=>new{objectID=i,isPublicDomain=true,title="SYNTHETIC "+i,department=i<=105?"A":"B",culture=i%2==0?"Greek":"Roman",medium=i%3==0?"Marble":"Bronze",objectURL="https://www.metmuseum.org/art/collection/search/"+i}))));
         if(_pager.Total!=205||_list.Items.Count!=100)throw new Exception("Museum first page failed.");
         _pager.NextForSmoke();_pager.NextForSmoke();if(_list.Items.Count!=5||((MuseumCatalog.Item)_list.Items[0]).Id!=201)throw new Exception("Museum last page failed.");
