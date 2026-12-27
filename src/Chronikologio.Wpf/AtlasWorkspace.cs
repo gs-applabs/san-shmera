@@ -10,6 +10,7 @@ namespace Chronikologio.Wpf;
 internal sealed class AtlasWorkspace:UserControl
 {
     private AtlasCatalog? _catalog;
+    private string? _packRoot;
     // Distinct built-in modern reference layer; never admitted as a Pleiades record.
     private sealed record LiteraryRow(AtlasCatalog.Place Point,string Author,string Birthplace,string[] Aliases);
     private static readonly LiteraryRow[] LiteraryRows=[
@@ -78,7 +79,7 @@ internal sealed class AtlasWorkspace:UserControl
         _layer.ItemsSource=new[]{T("Αρχαίοι τόποι","Ancient places"),T("Τόποι γέννησης συγγραφέων","Authors’ birthplaces")};_layer.SelectedIndex=0;
         System.Windows.Automation.AutomationProperties.SetName(_layer,T("Θεματικό επίπεδο άτλαντα","Atlas layer"));
         var page=Page(T("Ιστορικός και πολιτιστικός άτλας","Historical and cultural atlas"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Αυτόματη φόρτωση διαθέσιμου πακέτου δεδομένων. Προαιρετική εισαγωγή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Loads the available data pack. Optional WGS84 import."),
-            Row(_layer,Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_history),_pager.View,_source,_status);
+            Row(_layer,Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_history,Button(T("Μεταβολές πηγών","Source revisions"),OpenRevisions)),_pager.View,_source,_status);
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         System.Windows.Automation.AutomationProperties.SetName(_map,T("Χάρτης τόπων","Places map"));
@@ -116,8 +117,14 @@ internal sealed class AtlasWorkspace:UserControl
         };
         if(root is not null)LoadPack(root);
     }
+    private void OpenRevisions()
+    {
+        try{new AtlasRevisionWindow(_packRoot,_catalog?.Sha256){Owner=Window.GetWindow(this)}.ShowDialog();}
+        catch(Exception ex) when(ex is IOException or InvalidDataException or System.Text.Json.JsonException){_status.Text=ex.Message;}
+    }
     internal void LoadPack(string root)
     {
+        _packRoot=root;
         try
         {
             var c=CulturalPack.Find(root,"coastline.shp",Coastline.MaxBytes);

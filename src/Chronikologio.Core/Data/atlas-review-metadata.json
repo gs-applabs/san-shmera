@@ -1,0 +1,622 @@
+{
+  "schemaVersion": 1,
+  "purpose": "review-only",
+  "source": "https://github.com/gs-applabs/san-shmera/tree/fffcb511ec916c9ee3add868e7468d6169bcd8a2/source-evidence/atlas-46846462659",
+  "recordsSha256": "8b34707fcfafa9dd94888cb9cb73491c8f9ba9c7450d5a3db8f76a3fbd02ecb2",
+  "oldSha256": "6fff6c7643fa3e0fd5ec24ae6d9755150f154bea9610d343a04ad21bdf7e5474",
+  "newSha256": "3baeb602f9376d933722e563f154bdf5f3e8b078ec350e4e49cb99bec2d13ccd",
+  "license": "CC BY 3.0",
+  "attribution": "Pleiades contributors; record-level provenance retained",
+  "citation": "https://pleiades.stoa.org/help/how-to-cite-pleiades",
+  "replacementApproved": false,
+  "publicReleaseApproved": false,
+  "rows": [
+    {
+      "id": "20635",
+      "uri": "https://pleiades.stoa.org/places/20635",
+      "oldTitle": "Venedi",
+      "newTitle": "Venedi",
+      "oldPoint": [
+        52.5,
+        22.5
+      ],
+      "newPoint": [
+        53.6854588520535,
+        20.018505684142028
+      ],
+      "distanceKm": 211.717,
+      "fields": [
+        "bounding_box_wkt",
+        "created",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "status": "coordinate-deferred",
+      "replacementApproved": false
+    },
+    {
+      "id": "226553",
+      "uri": "https://pleiades.stoa.org/places/226553",
+      "oldTitle": "Bykes (river)",
+      "newTitle": "Bykes (river)",
+      "oldPoint": [
+        46.5,
+        33.5
+      ],
+      "newPoint": [
+        46.5,
+        33.5
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "created"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "226564",
+      "uri": "https://pleiades.stoa.org/places/226564",
+      "oldTitle": "Chersonesos",
+      "newTitle": "Chersonesos",
+      "oldPoint": [
+        44.61109288197437,
+        33.492258004926946
+      ],
+      "newPoint": [
+        44.61110373736005,
+        33.49227221823164
+      ],
+      "distanceKm": 0.002,
+      "fields": [
+        "bounding_box_wkt",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "status": "retain-negligible",
+      "replacementApproved": false
+    },
+    {
+      "id": "226603",
+      "uri": "https://pleiades.stoa.org/places/226603",
+      "oldTitle": "Gerros (river)",
+      "newTitle": "Gerros (river)",
+      "oldPoint": [
+        46.866328493734756,
+        35.428973374337524
+      ],
+      "newPoint": [
+        46.866451817375065,
+        35.429015791770325
+      ],
+      "distanceKm": 0.014,
+      "fields": [
+        "bounding_box_wkt",
+        "created",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "status": "retain-negligible",
+      "replacementApproved": false
+    },
+    {
+      "id": "229524",
+      "uri": "https://pleiades.stoa.org/places/229524",
+      "oldTitle": "Akra",
+      "newTitle": "Akra",
+      "oldPoint": null,
+      "newPoint": null,
+      "distanceKm": null,
+      "fields": [
+        "created"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "300822382",
+      "uri": "https://pleiades.stoa.org/places/300822382",
+      "oldTitle": "House with Pebble Mosaic",
+      "newTitle": "House with Pebble Mosaic",
+      "oldPoint": [
+        44.61256877845605,
+        33.491098289292445
+      ],
+      "newPoint": [
+        44.61256877845605,
+        33.491098289292445
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "description"
+      ],
+      "status": "retain-editorial",
+      "replacementApproved": false
+    },
+    {
+      "id": "30223",
+      "uri": "https://pleiades.stoa.org/places/30223",
+      "oldTitle": "Charadrai",
+      "newTitle": "Charadrai",
+      "oldPoint": null,
+      "newPoint": [
+        27.5,
+        57.5
+      ],
+      "distanceKm": null,
+      "fields": [
+        "bounding_box_wkt",
+        "description",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "status": "coordinate-deferred",
+      "replacementApproved": false
+    },
+    {
+      "id": "481849",
+      "uri": "https://pleiades.stoa.org/places/481849",
+      "oldTitle": "Grandavia",
+      "newTitle": "Grandavia",
+      "oldPoint": [
+        41.137878,
+        20.361561
+      ],
+      "newPoint": [
+        41.137878,
+        20.361561
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "491539",
+      "uri": "https://pleiades.stoa.org/places/491539",
+      "oldTitle": "Barnous (mountain)",
+      "newTitle": "Barnous (mountain)",
+      "oldPoint": [
+        40.931111,
+        21.789167
+      ],
+      "newPoint": [
+        40.931111,
+        21.789167
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "491677",
+      "uri": "https://pleiades.stoa.org/places/491677",
+      "oldTitle": "Olympos (mountain in Greece)",
+      "newTitle": "Olympos (mountain in Greece)",
+      "oldPoint": [
+        40.085556,
+        22.358611
+      ],
+      "newPoint": [
+        40.085556,
+        22.358611
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "description"
+      ],
+      "status": "fact-supported",
+      "replacementApproved": false
+    },
+    {
+      "id": "501630",
+      "uri": "https://pleiades.stoa.org/places/501630",
+      "oldTitle": "Strymonikos Kolpos",
+      "newTitle": "Strymonikos Kolpos",
+      "oldPoint": [
+        40.666667,
+        23.833333
+      ],
+      "newPoint": [
+        40.666667,
+        23.833333
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "description",
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "530829",
+      "uri": "https://pleiades.stoa.org/places/530829",
+      "oldTitle": "Charadros",
+      "newTitle": "Charadros",
+      "oldPoint": [
+        39.206994,
+        20.877307
+      ],
+      "newPoint": [
+        39.206994,
+        20.877307
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "530887",
+      "uri": "https://pleiades.stoa.org/places/530887",
+      "oldTitle": "Helikranon?",
+      "newTitle": "Helikranon?",
+      "oldPoint": [
+        39.83404,
+        20.61511
+      ],
+      "newPoint": [
+        39.83404,
+        20.61511
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "540703",
+      "uri": "https://pleiades.stoa.org/places/540703",
+      "oldTitle": "Chalcis",
+      "newTitle": "Chalcis (Euboea)",
+      "oldPoint": [
+        38.457139,
+        23.621937
+      ],
+      "newPoint": [
+        38.457139,
+        23.621937
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "description",
+        "title"
+      ],
+      "status": "title-supported",
+      "replacementApproved": false
+    },
+    {
+      "id": "540709",
+      "uri": "https://pleiades.stoa.org/places/540709",
+      "oldTitle": "Charadra",
+      "newTitle": "Charadra (Phocis)",
+      "oldPoint": [
+        38.640939,
+        22.489574
+      ],
+      "newPoint": [
+        38.640939,
+        22.489574
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "title"
+      ],
+      "status": "title-supported",
+      "replacementApproved": false
+    },
+    {
+      "id": "570736",
+      "uri": "https://pleiades.stoa.org/places/570736",
+      "oldTitle": "Thyrea(tis)",
+      "newTitle": "Thyrea(tis)",
+      "oldPoint": [
+        37.25,
+        22.75
+      ],
+      "newPoint": [
+        37.404658425602435,
+        22.71383502666493
+      ],
+      "distanceKm": 17.492,
+      "fields": [
+        "bounding_box_wkt",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "status": "coordinate-deferred",
+      "replacementApproved": false
+    },
+    {
+      "id": "573160",
+      "uri": "https://pleiades.stoa.org/places/573160",
+      "oldTitle": "Chalkis",
+      "newTitle": "Chalkis (Elis)",
+      "oldPoint": null,
+      "newPoint": [
+        37.632054,
+        21.476013
+      ],
+      "distanceKm": null,
+      "fields": [
+        "bounding_box_wkt",
+        "details",
+        "representative_latitude",
+        "representative_longitude",
+        "title"
+      ],
+      "status": "coordinate-deferred",
+      "replacementApproved": false
+    },
+    {
+      "id": "573162",
+      "uri": "https://pleiades.stoa.org/places/573162",
+      "oldTitle": "Charadra",
+      "newTitle": "Charadra (Messenia)",
+      "oldPoint": null,
+      "newPoint": null,
+      "distanceKm": null,
+      "fields": [
+        "details",
+        "title"
+      ],
+      "status": "title-source-supported",
+      "replacementApproved": false
+    },
+    {
+      "id": "573163",
+      "uri": "https://pleiades.stoa.org/places/573163",
+      "oldTitle": "Charadros (river)",
+      "newTitle": "Charadros (river)",
+      "oldPoint": null,
+      "newPoint": null,
+      "distanceKm": null,
+      "fields": [
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "604307494",
+      "uri": "https://pleiades.stoa.org/places/604307494",
+      "oldTitle": "Farmhouse 151 in the chora of Chersonesos",
+      "newTitle": "Farmhouse 151 in the chora of Chersonesos",
+      "oldPoint": [
+        44.549752950802144,
+        33.46754918810546
+      ],
+      "newPoint": [
+        44.549752950802144,
+        33.46754918810546
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "description",
+        "details"
+      ],
+      "status": "retain-editorial",
+      "replacementApproved": false
+    },
+    {
+      "id": "648597",
+      "uri": "https://pleiades.stoa.org/places/648597",
+      "oldTitle": "Charadros",
+      "newTitle": "Charadros (Cilicia)",
+      "oldPoint": [
+        36.106597,
+        32.566075000000005
+      ],
+      "newPoint": [
+        36.106597,
+        32.566075000000005
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "title"
+      ],
+      "status": "title-supported",
+      "replacementApproved": false
+    },
+    {
+      "id": "825219",
+      "uri": "https://pleiades.stoa.org/places/825219",
+      "oldTitle": "Agaros (river)",
+      "newTitle": "Agaros (river)",
+      "oldPoint": [
+        47.030317752942146,
+        36.88141371556925
+      ],
+      "newPoint": [
+        47.030317752942146,
+        36.88141371556925
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "created"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "825268",
+      "uri": "https://pleiades.stoa.org/places/825268",
+      "oldTitle": "Halieuma Theou",
+      "newTitle": "Halieuma Theou",
+      "oldPoint": [
+        46.952679,
+        37.259747
+      ],
+      "newPoint": [
+        46.952679,
+        37.259747
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "created",
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "825272",
+      "uri": "https://pleiades.stoa.org/places/825272",
+      "oldTitle": "Hygreis",
+      "newTitle": "Hygreis",
+      "oldPoint": [
+        47.105987,
+        37.623492
+      ],
+      "newPoint": [
+        47.105987,
+        37.623492
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "created"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "825284",
+      "uri": "https://pleiades.stoa.org/places/825284",
+      "oldTitle": "Karoia",
+      "newTitle": "Karoia",
+      "oldPoint": [
+        47.131619,
+        38.51979
+      ],
+      "newPoint": [
+        47.131619,
+        38.51979
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "created",
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "825357",
+      "uri": "https://pleiades.stoa.org/places/825357",
+      "oldTitle": "Poritos (river)",
+      "newTitle": "Poritos (river)",
+      "oldPoint": [
+        47.76365496000578,
+        38.85526209789137
+      ],
+      "newPoint": [
+        47.7637746584554,
+        38.85524183387883
+      ],
+      "distanceKm": 0.013,
+      "fields": [
+        "created",
+        "details",
+        "representative_latitude",
+        "representative_longitude"
+      ],
+      "status": "retain-negligible",
+      "replacementApproved": false
+    },
+    {
+      "id": "825396",
+      "uri": "https://pleiades.stoa.org/places/825396",
+      "oldTitle": "Taganrog",
+      "newTitle": "Taganrog",
+      "oldPoint": [
+        47.20848,
+        38.941463
+      ],
+      "newPoint": [
+        47.20848,
+        38.941463
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "828272",
+      "uri": "https://pleiades.stoa.org/places/828272",
+      "oldTitle": "Hygreis",
+      "newTitle": "Hygreis",
+      "oldPoint": null,
+      "newPoint": null,
+      "distanceKm": null,
+      "fields": [
+        "created",
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "828283",
+      "uri": "https://pleiades.stoa.org/places/828283",
+      "oldTitle": "Leainon",
+      "newTitle": "Leainon",
+      "oldPoint": null,
+      "newPoint": null,
+      "distanceKm": null,
+      "fields": [
+        "created",
+        "details"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "828295",
+      "uri": "https://pleiades.stoa.org/places/828295",
+      "oldTitle": "Neon Teichos",
+      "newTitle": "Neon Teichos",
+      "oldPoint": null,
+      "newPoint": null,
+      "distanceKm": null,
+      "fields": [
+        "created"
+      ],
+      "status": "manual-review-required",
+      "replacementApproved": false
+    },
+    {
+      "id": "894019",
+      "uri": "https://pleiades.stoa.org/places/894019",
+      "oldTitle": "Nimrud",
+      "newTitle": "Nimrud",
+      "oldPoint": [
+        36.09997517089619,
+        43.331535265776814
+      ],
+      "newPoint": [
+        36.09997517089619,
+        43.331535265776814
+      ],
+      "distanceKm": 0,
+      "fields": [
+        "description",
+        "details"
+      ],
+      "status": "retain-editorial",
+      "replacementApproved": false
+    }
+  ]
+}

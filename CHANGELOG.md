@@ -4,6 +4,10 @@
 
 ## Επόμενη έκδοση (δεν έχει κυκλοφορήσει)
 
+- Άτλαντας: επισκόπηση 31 πραγματικών μεταβολών πηγών Pleiades, με παλιές/νέες αντιπροσωπευτικές συντεταγμένες, μετατόπιση, πεδία και πηγές. Μόνο για έλεγχο, χωρίς αντικατάσταση ή άδεια διανομής.
+
+<!-- R5-CONTINUITY {"id":"R5-CHR-01-ATLAS-REVISION-REVIEW-20261227","baseline":"fffcb511ec916c9ee3add868e7468d6169bcd8a2","requirements":["CHR-01","R45-CHR-01"],"existing":"Existing atlas, historical timeline, source register, Pleiades retained source-review 31 records and assessment, no replacement or public approval.","delta":"Derive factual review-only metadata from exact retained records and assessment. Add native WPF source revision view with source links, old/new representative coordinates, displacement, changed fields and assessment status. Preserve unknown positions and original atlas. Regression for actual retained review.","design":"Reuse existing AtlasMap, EvidenceWorkspace, WorkspaceUi and OPSIS resource styles; no duplicate historical database or external automatic downloads.","tests":"New core regression authored; current source-only branch not yet certified. No source replacement, no release authorization.","paths":["src/Chronikologio.Wpf/AtlasWorkspace.cs","src/Chronikologio.Core/Chronikologio.Core.csproj","src/Chronikologio.Core/Data/atlas-review-metadata.json","src/Chronikologio.Core/AtlasRevisionReview.cs","src/Chronikologio.Wpf/AtlasRevisionWindow.cs","tests/Chronikologio.Core.Tests/AtlasRevisionReviewTests.cs"],"preserve":["Existing R5 branch, source review, baseline and rights restrictions","No full raw review prose packaged","No claim of approved redistribution","Existing historic atlas and UI"]} -->
+
 - Επιδιόρθωση εγκατάστασης: ο installer της ίδιας έκδοσης επαναφέρει τα αρχεία του προγράμματος χωρίς να αλλάξει προσωπικά δεδομένα και επιλογές (και με /REPAIR).
 - Ιδιωτική γενεαλογία: «Έλεγχος εγγραφών» με πιθανές διπλοεγγραφές και σχέσεις προς έλεγχο, χωρίς καμία αλλαγή στο αρχείο.
 - 77 ακόμη βίοι αγίων, ελληνικά και αγγλικά, από τον «Μέγα Συναξαριστή» του Κ. Δουκάκη (κοινό κτήμα).
