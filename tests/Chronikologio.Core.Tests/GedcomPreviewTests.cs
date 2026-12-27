@@ -77,6 +77,40 @@ public sealed class GedcomPreviewTests
     }
 
     [Fact]
+    public void EditedLeafRoundTripsWithoutChangingOtherBytes()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"chron-ged-edit-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var source=Path.Combine(root,"source.ged");var target=Path.Combine(root,"edit.ged");
+            var original=(Header+Data).Replace("\n","\r\n");
+            var encoding=new System.Text.UTF8Encoding(true);
+            File.WriteAllText(source,original,encoding);
+            var doc=GedcomPreview.Read(source);
+            var value=GedcomPreview.ReadEditableValue(doc,source,"@I1@",GedcomPreview.EditableField.Name);
+            Assert.Equal("Αλέξανδρος /Δοκιμή/",value);
+            GedcomPreview.ExportEditedValue(doc,source,target,"@I1@",GedcomPreview.EditableField.Name,value,"Νέο /Όνομα/");
+            var expected=encoding.GetPreamble().Concat(encoding.GetBytes(original.Replace(value,"Νέο /Όνομα/"))).ToArray();
+            Assert.Equal(expected,File.ReadAllBytes(target));
+            Assert.Equal(original,File.ReadAllText(source));
+            Assert.Equal("Νέο  Όνομα",GedcomPreview.Read(target).People[0].Name);
+            Assert.Throws<IOException>(()=>GedcomPreview.ExportEditedValue(doc,source,target,"@I1@",GedcomPreview.EditableField.Name,value,"Άλλο /Όνομα/"));
+            var dateTarget=Path.Combine(root,"date.ged");
+            GedcomPreview.ExportEditedValue(doc,source,dateTarget,"@I1@",GedcomPreview.EditableField.BirthDate,"ABT 1900","1 JAN 1900");
+            Assert.Equal("1 JAN 1900",GedcomPreview.Read(dateTarget).People[0].Birth);
+            Assert.Throws<ArgumentException>(()=>GedcomPreview.ExportEditedValue(doc,source,Path.Combine(root,"bad.ged"),"@I1@",GedcomPreview.EditableField.Name,value,"Bad\n1 NAME Injection"));
+            Assert.Throws<ArgumentException>(()=>GedcomPreview.ExportEditedValue(doc,source,Path.Combine(root,"bad.ged"),"@I1@",GedcomPreview.EditableField.BirthDate,"ABT 1900","29 FEB 1900"));
+            File.WriteAllText(source,original.Replace("1 NAME Αλέξανδρος /Δοκιμή/","1 NAME Αλέξανδρος /Δοκιμή/\r\n2 GIVN Αλέξανδρος"),encoding);
+            Assert.Throws<InvalidDataException>(()=>GedcomPreview.ReadEditableValue(doc,source,"@I1@",GedcomPreview.EditableField.Name));
+            var changed=GedcomPreview.Read(source);
+            Assert.Throws<InvalidDataException>(()=>GedcomPreview.ReadEditableValue(changed,source,"@I1@",GedcomPreview.EditableField.Name));
+            Assert.False(File.Exists(Path.Combine(root,"bad.ged")));
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    [Fact]
     public void SearchLengthLimitIsSharedAndEnforced()
     {
         var doc=GedcomPreview.Parse(Header+Data);

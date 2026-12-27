@@ -144,6 +144,113 @@ public static partial class GedcomPreview
         finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);}
     }
 
+    public enum EditableField { Name, BirthDate, DeathDate }
+
+    // Only a unique existing literal leaf may be changed. All other bytes,
+    // including unknown tags, BOM, line endings and relationships, are retained.
+    private static byte[] ReadVerifiedBytes(Document admitted,string source)
+    {
+        ArgumentNullException.ThrowIfNull(admitted);
+        if(admitted.RawSourceFingerprint.Length!=64)throw new InvalidDataException("An admitted GEDCOM is required.");
+        byte[] bytes=Array.Empty<byte>();
+        try
+        {
+            using var stream=new FileStream(source,FileMode.Open,FileAccess.Read,FileShare.Read);
+            if(stream.Length>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
+            bytes=new byte[(int)stream.Length];stream.ReadExactly(bytes);
+            if(stream.ReadByte()!=-1||Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(bytes))!=admitted.RawSourceFingerprint)
+                throw new InvalidDataException("The selected source does not match the admitted file.");
+            return bytes;
+        }
+        catch{System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);throw;}
+    }
+
+    private static (int Offset,int Length,string Value) FindEditableLeaf(string text,string personId,EditableField field)
+    {
+        if(!Enum.IsDefined(field))throw new ArgumentOutOfRangeException(nameof(field));
+        bool inside=false,withinEvent=false,afterTarget=false;
+        int events=0;
+        var found=new List<(int Offset,int Length,string Value)>();
+        foreach(Match line in Regex.Matches(text,@"[^\r\n]+"))
+        {
+            int bom=line.Index==0?line.Value.Length-line.Value.TrimStart('\uFEFF').Length:0;
+            var m=LinePattern().Match(line.Value[bom..]);
+            if(!m.Success)throw new InvalidDataException("Malformed GEDCOM line.");
+            int level=int.Parse(m.Groups[1].Value,System.Globalization.CultureInfo.InvariantCulture);
+            string tag=m.Groups[3].Value;
+            if(afterTarget)
+            {
+                if(level>(field==EditableField.Name?1:2))throw new InvalidDataException("Field has subordinate data; editing refused.");
+                afterTarget=false;
+            }
+            if(level==0){inside=tag=="INDI"&&m.Groups[2].Value==personId;withinEvent=false;}
+            if(!inside)continue;
+            if(level==1)
+            {
+                withinEvent=field!=EditableField.Name&&tag==(field==EditableField.BirthDate?"BIRT":"DEAT");
+                if(withinEvent)events++;
+            }
+            if((field==EditableField.Name&&level==1&&tag=="NAME")||
+               (field!=EditableField.Name&&withinEvent&&level==2&&tag=="DATE"))
+            {
+                var value=m.Groups[4];
+                if(!value.Success||string.IsNullOrWhiteSpace(value.Value))throw new InvalidDataException("Missing literal field.");
+                found.Add((line.Index+bom+value.Index,value.Length,value.Value));afterTarget=true;
+            }
+        }
+        if(found.Count!=1||(field!=EditableField.Name&&events!=1))
+            throw new InvalidDataException("A single existing literal field is required.");
+        return found[0];
+    }
+
+    public static string ReadEditableValue(Document admitted,string source,string personId,EditableField field)
+    {
+        var bytes=ReadVerifiedBytes(admitted,source);
+        try{return FindEditableLeaf(new UTF8Encoding(false,true).GetString(bytes),personId,field).Value;}
+        finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);}
+    }
+
+    public static void ExportEditedValue(Document admitted,string source,string destination,string personId,
+        EditableField field,string expectedOriginal,string replacement)
+    {
+        if(string.IsNullOrWhiteSpace(replacement)||replacement.Length>200||replacement.Any(char.IsControl)||
+            replacement.Contains('@')||replacement!=replacement.Trim())
+            throw new ArgumentException("Invalid literal replacement.");
+        if(field==EditableField.Name)
+        {
+            int slashes=replacement.Count(c=>c=='/');
+            if(slashes is not (0 or 2)||string.IsNullOrWhiteSpace(replacement.Replace("/","")))
+                throw new ArgumentException("Invalid GEDCOM name.");
+        }
+        else if(GenealogyReview.CheckExactDate(replacement,out _)!=GenealogyReview.DateCheck.Valid)
+            throw new ArgumentException("Only a complete modern Gregorian date is admitted.");
+        var bytes=ReadVerifiedBytes(admitted,source);
+        byte[] result=Array.Empty<byte>();
+        try
+        {
+            var utf8=new UTF8Encoding(false,true);
+            var text=utf8.GetString(bytes);
+            var leaf=FindEditableLeaf(text,personId,field);
+            if(leaf.Value!=expectedOriginal||leaf.Value==replacement)
+                throw new InvalidDataException("The literal is unchanged or differs from the preview.");
+            var edited=text[..leaf.Offset]+replacement+text[(leaf.Offset+leaf.Length)..];
+            result=utf8.GetBytes(edited);
+            if(result.Length>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
+            var checkedDocument=Parse(edited.TrimStart('\uFEFF'));
+            var person=checkedDocument.People.Single(p=>p.Id==personId);
+            var expected=field==EditableField.Name?replacement.Replace('/',' ').Trim():replacement;
+            var actual=field switch{EditableField.Name=>person.Name,EditableField.BirthDate=>person.Birth,_=>person.Death};
+            if(actual!=expected)throw new InvalidDataException("Edited field did not round-trip.");
+            using var output=new FileStream(Path.GetFullPath(destination),FileMode.CreateNew,FileAccess.Write,FileShare.None);
+            output.Write(result);output.Flush(true);
+        }
+        finally
+        {
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);
+            System.Security.Cryptography.CryptographicOperations.ZeroMemory(result);
+        }
+    }
+
     public static Document Parse(string text)
     {
         if(Encoding.UTF8.GetByteCount(text)>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
