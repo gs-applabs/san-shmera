@@ -18,6 +18,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     private readonly TextBlock _detail=Text(),_status=Text();
     private readonly StackPanel _relations=new();
     private readonly Stack<string> _back=new();
+    private readonly GenealogySessionNotebook _notebook=new();
+    private readonly Button _notes;
     private readonly CataloguePager _pager;
     private GedcomPreview.Person[] _matches=[];
     private readonly Button _backButton=new(),_ancestors,_descendants,_diagram,_review,_connection;
@@ -34,6 +36,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _diagram=Button(T("Γενεαλογικό διάγραμμα","Family diagram"),ShowDiagram,true);
         _review=Button(T("Έλεγχος εγγραφών","Review records"),ShowReview);
         _connection=Button(T("Σύνδεση προσώπων","Person connection"),ShowConnection);
+        _notes=Button(T("Σημειώσεις συνεδρίας","Session notes"),ShowNotes);
+        _notes.IsEnabled=false;
         _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;
         _backButton.Content=T("Προηγούμενο πρόσωπο","Previous person");_backButton.IsEnabled=false;_backButton.SetResourceReference(StyleProperty,"OpsisWpfButton");_backButton.Click+=(_,_)=>GoBack();
         _searchField.ItemsSource=new[]{T("Όνομα / ID","Name / ID"),T("Γέννηση","Birth"),T("Θάνατος","Death"),T("Όλα τα πεδία","All fields"),T("ID οικογένειας","Family ID")};
@@ -42,7 +46,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _searchField.SelectionChanged+=(_,_)=>Refresh();
         var page=Page(T("Ιδιωτική γενεαλογία","Private genealogy"),
             T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Δεν αποθηκεύονται, δεν δημοσιεύονται και δεν φορτώνονται συνημμένα.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No persistence, public feed or attachment loading."),
-            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection),_pager.View,_status);
+            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection,_notes),_pager.View,_status);
         _people.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);_people.SelectionChanged+=(_,_)=>Detail();
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
@@ -97,7 +101,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     private void Detail()
     {
         _relations.Children.Clear();
-        _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_connection.IsEnabled=_document is not null&&_people.SelectedItem is GedcomPreview.Person;
+        _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_connection.IsEnabled=_notes.IsEnabled=_document is not null&&_people.SelectedItem is GedcomPreview.Person;
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person p){_detail.Text="";return;}
         // Resolve each relationship only once per selection; retain full lists for the chooser.
         var parents=_document.ParentsOf(p.Id);
@@ -169,6 +173,32 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         window.Closed+=(_,_)=>window.Content=null;
         window.ShowDialog();
     }
+    private void ShowNotes()
+    {
+        if(_document is null||_people.SelectedItem is not GedcomPreview.Person person)return;
+        var title=T("Ιδιωτικές σημειώσεις συνεδρίας","Private session notes");
+        var window=new Window{Title=title,Width=640,Height=460,MinWidth=380,MinHeight=300};
+        DialogChrome.Attach(window,Window.GetWindow(this));
+        var input=new TextBox{Text=_notebook.Get(person.Id),AcceptsReturn=true,TextWrapping=TextWrapping.Wrap,
+            MaxLength=GenealogySessionNotebook.MaxTextLength,IsUndoEnabled=false,MinHeight=160,
+            VerticalScrollBarVisibility=ScrollBarVisibility.Auto};
+        input.SpellCheck.IsEnabled=false;
+        System.Windows.Automation.AutomationProperties.SetName(input,title);
+        var status=Text();
+        void Keep()
+        {
+            if(!_notebook.TrySet(person.Id,input.Text)){status.Text=T("Υπέρβαση ορίου σημειώσεων ή μήκους.","Note count or length limit reached.");return;}
+            window.Close();
+        }
+        var page=Page(title,T("Μόνο στη μνήμη της τρέχουσας προεπισκόπησης. Οι σημειώσεις χάνονται με εκκαθάριση, αλλαγή αρχείου ή έξοδο. Δεν αποθηκεύονται στο GEDCOM.",
+            "Only in the current preview's memory. Notes are lost on clear, file change or exit. No GEDCOM writes."),
+            Text(person.DisplayLabel),Row(Button(T("Διατήρηση στη συνεδρία","Keep for session"),Keep,true),
+            Button(T("Διαγραφή σημείωσης","Delete note"),()=>{_notebook.TrySet(person.Id,"");window.Close();}),
+            Button(T("Ακύρωση","Cancel"),window.Close)),status);
+        page.Children.Add(input);window.Content=new Border{Padding=new Thickness(16),Child=page};
+        window.Closed+=(_,_)=>{input.Text="";window.Content=null;};
+        window.ShowDialog();
+    }
     private void ShowConnection()
     {
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person selected)return;
@@ -223,7 +253,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _backButton.IsEnabled=_back.Count>0;
     }
     private void GoBack(){if(_back.TryPop(out var id))Navigate(id,false);_backButton.IsEnabled=_back.Count>0;}
-    private void Clear(){_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
+    private void Clear(){_notebook.Clear();_notes.IsEnabled=false;_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
     public void Dispose(){if(_disposed)return;_disposed=true;Clear();}
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()

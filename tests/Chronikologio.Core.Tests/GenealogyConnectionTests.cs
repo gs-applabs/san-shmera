@@ -6,6 +6,21 @@ namespace Chronikologio.Core.Tests;
 public sealed class GenealogyConnectionTests
 {
     [Fact]
+    public void SessionNotesAreBoundedSeparateAndCleared()
+    {
+        var notes=new GenealogySessionNotebook();
+        Assert.True(notes.TrySet("@I1@","Check the recorded birth date"));
+        Assert.Equal("Check the recorded birth date",notes.Get("@I1@"));
+        Assert.Empty(notes.Get("@I2@"));
+        Assert.False(notes.TrySet("@I1@",new string('x',GenealogySessionNotebook.MaxTextLength+1)));
+        for(int i=1;i<GenealogySessionNotebook.MaxNotes;i++)Assert.True(notes.TrySet("fixture-"+i,"note"));
+        Assert.False(notes.TrySet("extra","note"));
+        Assert.True(notes.TrySet("@I1@",""));
+        Assert.True(notes.TrySet("extra","note"));
+        notes.Clear();Assert.Equal(0,notes.Count);Assert.Empty(notes.Get("extra"));
+    }
+
+    [Fact]
     public void LongRecordedPathKeepsTrueDistanceAndBoundsDisplayedPrefix()
     {
         int count=GenealogyConnection.MaximumDisplayedHops+4;
