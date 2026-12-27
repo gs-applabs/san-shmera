@@ -46,6 +46,31 @@ public sealed class GedcomPreviewTests
     }
 
     [Fact]
+    public void VerifiedOriginalCopyRetainsUnsupportedFieldsAndRejectsChangedSourceOrOverwrite()
+    {
+        var root=Path.Combine(Path.GetTempPath(),"chron-ged-copy-"+Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var source=Path.Combine(root,"source.ged");var target=Path.Combine(root,"copy.ged");
+            var original=Header+Data;
+            File.WriteAllText(source,original,new System.Text.UTF8Encoding(true));
+            var bytes=File.ReadAllBytes(source);
+            var document=GedcomPreview.Read(source);
+            GedcomPreview.CopyVerifiedOriginal(document,source,target);
+            Assert.Equal(bytes,File.ReadAllBytes(target));
+            Assert.Equal(document.People,GedcomPreview.Read(target).People);
+            Assert.Throws<IOException>(()=>GedcomPreview.CopyVerifiedOriginal(document,source,target));
+            Assert.Equal(bytes,File.ReadAllBytes(target));
+            File.WriteAllText(source,original.Replace("ABT 1900","ABT 1901"));
+            var refused=Path.Combine(root,"refused.ged");
+            Assert.Throws<InvalidDataException>(()=>GedcomPreview.CopyVerifiedOriginal(document,source,refused));
+            Assert.False(File.Exists(refused));
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    [Fact]
     public void SearchLengthLimitIsSharedAndEnforced()
     {
         var doc=GedcomPreview.Parse(Header+Data);

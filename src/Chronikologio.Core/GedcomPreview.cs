@@ -109,6 +109,39 @@ public static partial class GedcomPreview
             System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);
         }
     }
+    /// <summary>Explicitly requested lossless copy of the same admitted GEDCOM.
+    /// Preserve all source bytes (including unsupported fields, BOM and line endings).
+    /// Revalidate the chosen source before writing and never overwrite a file.
+    /// This is not a GEDCOM editor or a serializer of the limited preview.</summary>
+    public static void CopyVerifiedOriginal(Document admitted,string source,string destination)
+    {
+        ArgumentNullException.ThrowIfNull(admitted);
+        if(admitted.SourceFingerprint.Length!=64)throw new InvalidDataException("A parsed GEDCOM preview is required.");
+        byte[] bytes;
+        using(var stream=new FileStream(source,FileMode.Open,FileAccess.Read,FileShare.Read))
+        {
+            if(stream.Length>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
+            bytes=new byte[(int)stream.Length];
+            stream.ReadExactly(bytes);
+            if(stream.ReadByte()!=-1)throw new InvalidDataException("GEDCOM changed while reading.");
+        }
+        try
+        {
+            Document verified;
+            try{verified=Parse(new UTF8Encoding(false,true).GetString(bytes).TrimStart('\uFEFF'));}
+            catch(DecoderFallbackException ex){throw new InvalidDataException("Only UTF-8 GEDCOM is supported.",ex);}
+            if(verified.SourceFingerprint!=admitted.SourceFingerprint)
+                throw new InvalidDataException("The selected source does not match the admitted preview.");
+            var target=Path.GetFullPath(destination);
+            using var output=new FileStream(target,FileMode.CreateNew,FileAccess.Write,FileShare.None);
+            // Do not create temporary plaintext copies. If a write fails,
+            // the caller must treat the newly created destination as incomplete.
+            output.Write(bytes);
+            output.Flush(true);
+        }
+        finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);}
+    }
+
     public static Document Parse(string text)
     {
         if(Encoding.UTF8.GetByteCount(text)>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");

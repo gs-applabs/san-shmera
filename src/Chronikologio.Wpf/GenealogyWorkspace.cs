@@ -19,7 +19,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     private readonly StackPanel _relations=new();
     private readonly Stack<string> _back=new();
     private readonly GenealogySessionNotebook _notebook=new();
-    private readonly Button _notes,_saveNotes,_loadNotes;
+    private readonly Button _notes,_saveNotes,_loadNotes,_copyGedcom;
     private readonly CataloguePager _pager;
     private GedcomPreview.Person[] _matches=[];
     private readonly Button _backButton=new(),_ancestors,_descendants,_diagram,_review,_connection;
@@ -39,7 +39,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _notes=Button(T("Σημειώσεις συνεδρίας","Session notes"),ShowNotes);
         _saveNotes=Button(T("Αποθήκευση κρυπτογραφημένων σημειώσεων","Save encrypted notes"),()=>NotebookFile(true));
         _loadNotes=Button(T("Ανάκτηση κρυπτογραφημένων σημειώσεων","Load encrypted notes"),()=>NotebookFile(false));
-        _notes.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=false;
+        _copyGedcom=Button(T("Επαληθευμένο αντίγραφο GEDCOM","Verified GEDCOM copy"),CopyOriginal);
+        _notes.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=false;
         _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;
         _backButton.Content=T("Προηγούμενο πρόσωπο","Previous person");_backButton.IsEnabled=false;_backButton.SetResourceReference(StyleProperty,"OpsisWpfButton");_backButton.Click+=(_,_)=>GoBack();
         _searchField.ItemsSource=new[]{T("Όνομα / ID","Name / ID"),T("Γέννηση","Birth"),T("Θάνατος","Death"),T("Όλα τα πεδία","All fields"),T("ID οικογένειας","Family ID")};
@@ -47,8 +48,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         System.Windows.Automation.AutomationProperties.SetName(_searchField,T("Πεδίο αναζήτησης","Search field"));
         _searchField.SelectionChanged+=(_,_)=>Refresh();
         var page=Page(T("Ιδιωτική γενεαλογία","Private genealogy"),
-            T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Το GEDCOM δεν αποθηκεύεται ούτε δημοσιεύεται. Προαιρετικό χωριστό κρυπτογραφημένο αρχείο σημειώσεων.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No GEDCOM persistence, public feed or attachment loading. Optional separate encrypted notes file."),
-            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection,_notes),Row(_saveNotes,_loadNotes),_pager.View,_status);
+            T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Το GEDCOM δεν αποθηκεύεται αυτόματα ούτε δημοσιεύεται. Προαιρετικό χωριστό κρυπτογραφημένο αρχείο σημειώσεων.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No automatic GEDCOM persistence, public feed or attachment loading. Optional separate encrypted notes file."),
+            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection,_notes),Row(_saveNotes,_loadNotes,_copyGedcom),_pager.View,_status);
         _people.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);_people.SelectionChanged+=(_,_)=>Detail();
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
@@ -62,8 +63,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         var picker=CreatePrivatePicker();
         if(picker.ShowDialog(Window.GetWindow(this))!=true)return;
         ImportPrivate(picker.FileName,()=>AppMessage.Show(Window.GetWindow(this),
-            T("Το GEDCOM μπορεί να περιέχει προσωπικά στοιχεία εν ζωή προσώπων. Η προεπισκόπηση διαβάζει μόνο το επιλεγμένο αρχείο στη μνήμη, χωρίς δημοσίευση, συνημμένα ή εξαγωγή. Τα στοιχεία αποδεσμεύονται όταν φύγετε από την ενότητα. Επιβεβαιώστε ότι επιτρέπεται η επεξεργασία τους.",
-              "GEDCOM may contain personal information about living people. Preview reads only the selected file in memory, without publishing, attachments or export. Data references are cleared when you leave this workspace. Confirm that you are permitted to process these data."),
+            T("Το GEDCOM μπορεί να περιέχει προσωπικά στοιχεία εν ζωή προσώπων. Η προεπισκόπηση διαβάζει μόνο το επιλεγμένο αρχείο στη μνήμη, χωρίς δημοσίευση, συνημμένα ή αυτόματη εξαγωγή. Τα στοιχεία αποδεσμεύονται όταν φύγετε από την ενότητα. Επιβεβαιώστε ότι επιτρέπεται η επεξεργασία τους.",
+              "GEDCOM may contain personal information about living people. Preview reads only the selected file in memory, without publishing, attachments or automatic export. Data references are cleared when you leave this workspace. Confirm that you are permitted to process these data."),
             T("Ιδιωτική προεπισκόπηση GEDCOM","Private GEDCOM preview"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes,GedcomPreview.Read);
     }
     private bool ImportPrivate(string path,Func<bool> consent,Func<string,GedcomPreview.Document> read)
@@ -79,8 +80,32 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
                 "GEDCOM not loaded. Check access, UTF-8 and file format. The previous preview was retained.");
             return false;
         }
-        Clear();_document=doc;_review.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=true;Refresh();return true;
+        Clear();_document=doc;_review.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=true;Refresh();return true;
     }
+    private void CopyOriginal()
+    {
+        if(_document is not {} admitted)return;
+        if(AppMessage.Show(Window.GetWindow(this),
+            T("Δημιουργία νέου, μη κρυπτογραφημένου αντιγράφου του αρχικού GEDCOM, μαζί με όλα τα προσωπικά δεδομένα του. Δεν περιλαμβάνει τις ιδιωτικές σημειώσεις. Επιλέξτε ασφαλή τοπικό φάκελο. Επιτρέπεται η αντιγραφή;",
+              "Create a new, unencrypted copy of the original GEDCOM including all its personal data. Private notes are not included. Choose a safe local folder. Are you permitted to copy it?"),
+            T("Ιδιωτικό αντίγραφο GEDCOM","Private GEDCOM copy"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+        var source=CreatePrivatePicker();
+        if(source.ShowDialog(Window.GetWindow(this))!=true)return;
+        var target=new SaveFileDialog{Filter="GEDCOM (*.ged)|*.ged",DefaultExt=".ged",AddExtension=true,
+            AddToRecent=false,FileName="verified-copy.ged"};
+        if(target.ShowDialog(Window.GetWindow(this))!=true)return;
+        try
+        {
+            GedcomPreview.CopyVerifiedOriginal(admitted,source.FileName,target.FileName);
+            _status.Text=T("Δημιουργήθηκε επαληθευμένο αντίγραφο χωρίς αλλαγές.","Verified unmodified copy created.");
+        }
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
+        {
+            _status.Text=T("Η αντιγραφή απέτυχε. Ελέγξτε ότι επιλέξατε το ίδιο GEDCOM και νέο αρχείο. Ελέγξτε τυχόν ημιτελές νέο αντίγραφο.",
+                "Copy failed. Check that you selected the same GEDCOM and a new destination. Check for any incomplete new copy.");
+        }
+    }
+
     private void Refresh()
     {
         if(_document is null)return;
@@ -361,7 +386,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _backButton.IsEnabled=_back.Count>0;
     }
     private void GoBack(){if(_back.TryPop(out var id))Navigate(id,false);_backButton.IsEnabled=_back.Count>0;}
-    private void Clear(){_notebook.Clear();_notes.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=false;_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
+    private void Clear(){_notebook.Clear();_notes.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=false;_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
     public void Dispose(){if(_disposed)return;_disposed=true;Clear();}
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()
