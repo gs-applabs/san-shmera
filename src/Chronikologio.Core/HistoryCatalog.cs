@@ -110,6 +110,27 @@ public sealed class HistoryCatalog
         return new(total,result.AsReadOnly());
     }
 
+    public sealed record JourneyStop(Entry Record,IReadOnlyList<string> MatchedTerms)
+    {
+        public string Label=>Record.ChronologyLabel;
+    }
+    public sealed record Journey(string ThemeId,int Eligible,IReadOnlyList<JourneyStop> Stops);
+
+    /// <summary>A deterministic reading route through verified, dated events with an admissible source.
+    /// The route is a keyword-based selection, not an editorial chronology or an inferred causal relationship.</summary>
+    public Journey BuildJourney(string themeId,string? query=null,int? fromYear=null,int? toYear=null,string? region=null,int limit=12)
+    {
+        if(limit is <2 or >30)throw new ArgumentOutOfRangeException(nameof(limit));
+        if(!Themes.Any(t=>t.Id==themeId))throw new ArgumentException("Unknown theme.",nameof(themeId));
+        var eligible=Matching(query,"event",fromYear,toYear,true,region,themeId)
+            .Where(e=>e.Year is not null and not 0&&e.Sources.Any(s=>HistoryLink.SourceUri(s.Url) is not null))
+            .Select(e=>new JourneyStop(e,ThemeMatches(e,themeId))).Where(x=>x.MatchedTerms.Count>0).ToArray();
+        // Cover the ordered eligible records, keeping endpoints and avoiding duplicate positions.
+        var stops=eligible.Length<=limit?eligible:Enumerable.Range(0,limit)
+            .Select(i=>eligible[(int)((long)i*(eligible.Length-1)/(limit-1))]).ToArray();
+        return new(themeId,eligible.Length,Array.AsReadOnly(stops));
+    }
+
     public sealed record YearCount(int Year,int Events,int Births,int Deaths,int Verified,int WithSources)
     {
         public int Total=>Events+Births+Deaths;

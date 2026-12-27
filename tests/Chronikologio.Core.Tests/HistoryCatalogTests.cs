@@ -45,6 +45,29 @@ public sealed class HistoryCatalogTests
         Assert.Throws<ArgumentException>(()=>catalog.Search("","all",2000,1900,false));
     }
     [Fact]
+    public void ThematicJourneyUsesOnlyActualVerifiedDatedSourcedEvents()
+    {
+        var catalog=new HistoryCatalog(DayStore.Load(FindData()),"el");
+        foreach(var theme in HistoryCatalog.Themes)
+        {
+            var route=catalog.BuildJourney(theme.Id,limit:8);
+            Assert.InRange(route.Stops.Count,0,8);
+            Assert.True(route.Eligible>=route.Stops.Count);
+            Assert.Equal(route.Stops.Count,route.Stops.Select(s=>s.Record.Key).Distinct().Count());
+            Assert.Equal(route.Stops.Select(s=>s.Record.Year).OrderBy(y=>y),route.Stops.Select(s=>s.Record.Year));
+            foreach(var stop in route.Stops)
+            {
+                Assert.Equal("event",stop.Record.Kind);Assert.Equal(Verification.Verified,stop.Record.Status);
+                Assert.NotNull(stop.Record.Year);Assert.NotEqual(0,stop.Record.Year);
+                Assert.NotEmpty(stop.MatchedTerms);Assert.Contains(stop.Record.Sources,s=>HistoryLink.SourceUri(s.Url)!=null);
+                Assert.Equal(stop.Record,catalog.FindById(stop.Record.Key));
+            }
+            Assert.Equal(route.Stops.Select(s=>s.Record.Key),catalog.BuildJourney(theme.Id,limit:8).Stops.Select(s=>s.Record.Key));
+        }
+        Assert.Empty(catalog.BuildJourney("science",region:"nonexistent-region").Stops);
+    }
+
+    [Fact]
     public void ChronologyCountsAllMatchingRecordsWithoutInventingDates()
     {
         var catalog=new HistoryCatalog(DayStore.Load(FindData()),"el");
