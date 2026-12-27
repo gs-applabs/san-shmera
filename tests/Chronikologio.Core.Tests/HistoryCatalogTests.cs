@@ -44,6 +44,22 @@ public sealed class HistoryCatalogTests
         Assert.All(dated.Entries,x=>Assert.InRange(x.Year!.Value,1900,1999));
         Assert.Throws<ArgumentException>(()=>catalog.Search("","all",2000,1900,false));
     }
+    [Theory]
+    [InlineData(-2,-1,1L)]
+    [InlineData(-1,1,1L)]
+    [InlineData(-2,2,3L)]
+    [InlineData(1900,1900,0L)]
+    [InlineData(1900,2026,126L)]
+    public void JourneyGapRespectsHistoricalYearNumbering(int earlier,int later,long expected)
+        =>Assert.Equal(expected,HistoryCatalog.JourneyYearGap(earlier,later));
+
+    [Fact]
+    public void JourneyGapRejectsZeroAndReverseOrder()
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(()=>HistoryCatalog.JourneyYearGap(0,1));
+        Assert.Throws<ArgumentOutOfRangeException>(()=>HistoryCatalog.JourneyYearGap(2,1));
+    }
+
     [Fact]
     public void ThematicJourneyUsesOnlyActualVerifiedDatedSourcedEvents()
     {

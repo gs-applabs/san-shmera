@@ -125,6 +125,13 @@ public sealed class HistoryCatalog
         public string Label=>Record.ChronologyLabel;
     }
     public sealed record Journey(string ThemeId,int Eligible,IReadOnlyList<JourneyStop> Stops);
+    /// <summary>Distance between recorded year labels, not exact elapsed time.
+    /// The historical BCE/CE numbering has no year zero.</summary>
+    public static long JourneyYearGap(int earlier,int later)
+    {
+        if(earlier==0||later==0||later<earlier)throw new ArgumentOutOfRangeException(nameof(later));
+        return (long)later-earlier-(earlier<0&&later>0?1:0);
+    }
 
     /// <summary>A deterministic reading route through verified, dated events with an admissible source.
     /// The route is a keyword-based selection, not an editorial chronology or an inferred causal relationship.</summary>
