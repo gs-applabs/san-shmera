@@ -69,7 +69,16 @@ public sealed partial class GenealogySessionNotebook
     /// <summary>Authenticate, check exact source identity and validate all notes before
     /// replacing any current notes. A wrong password or damaged file changes nothing.</summary>
     public void LoadEncrypted(string path,GedcomPreview.Document document,string password)
+        =>LoadEncrypted(path,document,password,_=>true);
+
+    public sealed record RecoveryPreview(int Current,int Incoming,int Added,int Changed,int Removed,int Unchanged,
+        int CurrentLinks,int IncomingLinks);
+
+    /// <summary>Authenticate and validate once, then offer a count-only preview.
+    /// No replacement until the caller explicitly accepts the validated snapshot.</summary>
+    public bool LoadEncrypted(string path,GedcomPreview.Document document,string password,Func<RecoveryPreview,bool> approve)
     {
+        ArgumentNullException.ThrowIfNull(approve);
         CheckPassword(password);
         var ids=ValidateDocument(document);
         byte[] envelope;
@@ -100,8 +109,27 @@ public sealed partial class GenealogySessionNotebook
                     !validated.TrySet(item.Id,item.Text,item.Evidence))
                     throw new InvalidDataException("Invalid notebook entry.");
             }
+            var before=_notes.ToArray();
+            int added=0,changed=0,unchanged=0;
+            foreach(var pair in validated._notes)
+            {
+                if(!_notes.TryGetValue(pair.Key,out var previous))added++;
+                else if(previous.Text==pair.Value.Text&&previous.Evidence.SequenceEqual(pair.Value.Evidence,StringComparer.Ordinal))unchanged++;
+                else changed++;
+            }
+            int removed=before.Count(p=>!validated._notes.ContainsKey(p.Key));
+            var preview=new RecoveryPreview(before.Length,validated.Count,added,changed,removed,unchanged,
+                before.Sum(p=>p.Value.Evidence.Count),validated._notes.Values.Sum(n=>n.Evidence.Count));
+            // No private plaintext buffers or encryption keys need to remain
+            // while the confirmation UI is open.
+            CryptographicOperations.ZeroMemory(clear);
+            if(key is not null){CryptographicOperations.ZeroMemory(key);key=null;}
+            if(!approve(preview))return false;
+            if(_notes.Count!=before.Length||before.Any(p=>!_notes.TryGetValue(p.Key,out var current)||!ReferenceEquals(current,p.Value)))
+                throw new InvalidDataException("Session notes changed during recovery confirmation.");
             _notes.Clear();
             foreach(var pair in validated._notes)_notes.Add(pair.Key,pair.Value);
+            return true;
         }
         finally
         {

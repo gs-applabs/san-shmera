@@ -103,6 +103,42 @@ public sealed class GenealogyConnectionTests
     }
 
     [Fact]
+    public void AuthenticatedRecoveryPreviewIsCountOnlyAndCancellationPreservesNotes()
+    {
+        var doc=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n"+
+            string.Concat(Enumerable.Range(1,4).Select(i=>$"0 @I{i}@ INDI\n1 NAME Synthetic /{i}/\n"))+"0 TRLR\n");
+        const string password="fixture passphrase 123";
+        var root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var path=Path.Combine(root,"recovery.chrnotes");
+            var incoming=new GenealogySessionNotebook();
+            incoming.TrySet("@I1@","changed",new[]{"https://example.invalid/a"});
+            incoming.TrySet("@I2@","same");incoming.TrySet("@I3@","new");
+            incoming.SaveEncrypted(path,doc,password);
+            var current=new GenealogySessionNotebook();
+            current.TrySet("@I1@","old");current.TrySet("@I2@","same");current.TrySet("@I4@","remove");
+            int calls=0;
+            bool Approve(GenealogySessionNotebook.RecoveryPreview preview)
+            {
+                calls++;
+                Assert.Equal(new GenealogySessionNotebook.RecoveryPreview(3,3,1,1,1,1,0,1),preview);
+                Assert.Equal("old",current.Get("@I1@"));Assert.Equal("remove",current.Get("@I4@"));
+                return calls==2;
+            }
+            Assert.False(current.LoadEncrypted(path,doc,password,Approve));
+            Assert.Equal("old",current.Get("@I1@"));Assert.Empty(current.Get("@I3@"));
+            Assert.ThrowsAny<System.Security.Cryptography.CryptographicException>(()=>current.LoadEncrypted(path,doc,"wrong password 123",Approve));
+            Assert.Equal(1,calls);
+            Assert.True(current.LoadEncrypted(path,doc,password,Approve));
+            Assert.Equal("changed",current.Get("@I1@"));Assert.Empty(current.Get("@I4@"));
+            Assert.Equal("new",current.Get("@I3@"));Assert.Single(current.GetEvidence("@I1@"));
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    [Fact]
     public void LongRecordedPathKeepsTrueDistanceAndBoundsDisplayedPrefix()
     {
         int count=GenealogyConnection.MaximumDisplayedHops+4;

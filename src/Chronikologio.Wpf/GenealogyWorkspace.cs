@@ -426,16 +426,26 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         {
             var picker=new OpenFileDialog{Filter="Chronikologio encrypted notes (*.chrnotes)|*.chrnotes",CheckFileExists=true,AddToRecent=false};
             if(picker.ShowDialog(Window.GetWindow(this))!=true)return;path=picker.FileName;
-            if(_notebook.Count>0&&AppMessage.Show(Window.GetWindow(this),
-                T("Η επιτυχής ανάκτηση θα αντικαταστήσει τις σημειώσεις της συνεδρίας. Συνεχίζετε;",
-                    "Successful recovery replaces the current session notes. Continue?"),
-                T("Ανάκτηση σημειώσεων","Load notes"),MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
-        }
+         }
         var password=NotebookPassword(saving);if(password is null)return;
         try
         {
             if(saving)_notebook.SaveEncrypted(path,document,password);
-            else _notebook.LoadEncrypted(path,document,password);
+            else if(!_notebook.LoadEncrypted(path,document,password,preview=>
+                {
+                    var summary=T("Το αρχείο επαληθεύτηκε για το ίδιο GEDCOM. Η ανάκτηση αντικαθιστά τις σημειώσεις μόνο μετά τη συγκατάθεσή σας.",
+                        "The file was authenticated for the same GEDCOM. Recovery replaces notes only after your consent.")+"\n\n"+
+                        T("Τρέχουσες → εισερχόμενες: ","Current → incoming: ")+preview.Current+" → "+preview.Incoming+"\n"+
+                        T("Προσθήκες: ","Added: ")+preview.Added+" · "+T("Αλλαγές: ","Changed: ")+preview.Changed+"\n"+
+                        T("Αφαιρέσεις: ","Removed: ")+preview.Removed+" · "+T("Αμετάβλητες: ","Unchanged: ")+preview.Unchanged+"\n"+
+                        T("Σύνδεσμοι τεκμηρίων: ","Evidence links: ")+preview.CurrentLinks+" → "+preview.IncomingLinks;
+                    return AppMessage.Show(Window.GetWindow(this),summary,T("Προεπισκόπηση ανάκτησης","Recovery preview"),
+                        MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes&&
+                        ReferenceEquals(_document,document)&&!_disposed;
+                }))
+            {
+                _status.Text=T("Η ανάκτηση ακυρώθηκε. Οι σημειώσεις διατηρήθηκαν.","Recovery cancelled. Current notes retained.");return;
+            }
             _status.Text=saving?T("Κρυπτογραφημένο αρχείο σημειώσεων αποθηκεύτηκε.","Encrypted notes file saved."):
                 T("Ανακτήθηκαν σημειώσεις του ίδιου GEDCOM.","Notes for the same GEDCOM restored.");
         }
