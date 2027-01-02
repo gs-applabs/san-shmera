@@ -49,6 +49,9 @@ internal sealed class AtlasWorkspace:UserControl
     private readonly TextBox _query=Input(T("Τόπος","Place"),150,220),_year=Input(T("Έτος","Year"),7,90);
     private readonly ListBox _list=List(T("Τόποι","Places"));
     private readonly TextBlock _detail=Text(),_status=Text(),_source=Text();
+    private readonly Slider _timeSlider=new(){MinWidth=180,Width=240,IsSnapToTickEnabled=true,TickFrequency=1,SmallChange=1,LargeChange=10};
+    private readonly TextBlock _temporalCoverage=Text(),_sliderLabel=Text();
+    private bool _syncTimeSlider;
     private readonly AtlasMap _map=new(){MinHeight=240};
     private readonly TextBlock _mapStatus=Text(),_mapPageStatus=Text();
     private readonly Button _fitPage,_centerPlace,_copyPoint;
@@ -82,8 +85,12 @@ internal sealed class AtlasWorkspace:UserControl
         _pager=new CataloguePager(RenderPage);_evidence=Button(T("Πηγή τόπου","Place source"),OpenEvidence);_evidence.IsEnabled=false;
         _layer.ItemsSource=new[]{T("Αρχαίοι τόποι","Ancient places"),T("Τόποι γέννησης συγγραφέων","Authors’ birthplaces")};_layer.SelectedIndex=0;
         System.Windows.Automation.AutomationProperties.SetName(_layer,T("Θεματικό επίπεδο άτλαντα","Atlas layer"));
+        System.Windows.Automation.AutomationProperties.SetName(_timeSlider,T("Χρονικό φίλτρο έτους","Historical year filter"));
+        System.Windows.Automation.AutomationProperties.SetHelpText(_timeSlider,T("Επιλέξτε έτος και πατήστε Αναζήτηση. Δεν υπάρχει έτος μηδέν.","Choose a year, then press Search. There is no year zero."));
+        _timeSlider.IsEnabled=false;
+        _timeSlider.ValueChanged+=(_,_)=>SelectSliderYear();
         var page=Page(T("Ιστορικός και πολιτιστικός άτλας","Historical and cultural atlas"),T("Τοπικό Pleiades GIS places.csv. Σημεία αναφοράς, όχι ακριβή αρχαία σύνορα. Αυτόματη φόρτωση διαθέσιμου πακέτου δεδομένων. Προαιρετική εισαγωγή WGS84.","Local Pleiades GIS places.csv. Representative points, not exact ancient boundaries. Loads the available data pack. Optional WGS84 import."),
-            Row(_layer,Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_history,_historySource,Button(T("Μεταβολές πηγών","Source revisions"),OpenRevisions)),_pager.View,_source,_status);
+            Row(_layer,Button(T("Άνοιγμα CSV","Open CSV"),Open,true),_query,_year,Button(T("Αναζήτηση","Search"),Refresh),_evidence,Button(T("Εκκαθάριση φίλτρων","Clear filters"),ClearFilters)),Row(_history,_historySource,Button(T("Μεταβολές πηγών","Source revisions"),OpenRevisions)),Row(_timeSlider,_sliderLabel),_temporalCoverage,_pager.View,_source,_status);
         _source.SetResourceReference(TextBlock.ForegroundProperty,"OpsisTextMutedBrush");
         _list.DisplayMemberPath="Title";_list.SelectionChanged+=(_,_)=>Detail();
         System.Windows.Automation.AutomationProperties.SetName(_map,T("Χάρτης τόπων","Places map"));
@@ -187,21 +194,67 @@ internal sealed class AtlasWorkspace:UserControl
             _searchHistory(p.Title);
     }
     internal void SearchHistoryForSmoke()=>_history.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
+    private static string HistoricalYear(int year)=>year<0
+        ?(-(long)year).ToString(CultureInfo.InvariantCulture)+" "+T("π.Χ.","BCE")
+        :year.ToString(CultureInfo.InvariantCulture)+" "+T("μ.Χ.","CE");
+
+    private void SelectSliderYear()
+    {
+        if(_syncTimeSlider||!_timeSlider.IsEnabled||LiteraryMode)return;
+        var year=AtlasCatalog.YearAtOrdinal((long)Math.Round(_timeSlider.Value));
+        _year.Text=year.ToString(CultureInfo.InvariantCulture);
+        _sliderLabel.Text=HistoricalYear(year)+" · "+T("Πατήστε Αναζήτηση","Press Search");
+    }
+
+    private void UpdateTemporalControls(AtlasCatalog.TemporalCoverage? coverage,int? year)
+    {
+        _syncTimeSlider=true;
+        try
+        {
+            _timeSlider.IsEnabled=coverage is {Earliest:int first,Latest:int last}&&first<last;
+            if(coverage is null)
+            {
+                _temporalCoverage.Text="";_sliderLabel.Text="";
+                _timeSlider.Visibility=Visibility.Collapsed;return;
+            }
+            _temporalCoverage.Text=T("Χρονολόγηση αποτελεσμάτων κειμένου: ","Date coverage of text matches: ")+
+                T("πλήρης ","complete ")+coverage.Complete+" · "+T("μερική ","partial ")+coverage.Partial+
+                " · "+T("άγνωστη ","unknown ")+coverage.Unknown;
+            if(coverage.Earliest is not int lo||coverage.Latest is not int hi)
+            {
+                _timeSlider.Visibility=Visibility.Collapsed;
+                _sliderLabel.Text=T("Χωρίς πλήρες χρονικό διάστημα","No complete date interval");return;
+            }
+            _timeSlider.Visibility=Visibility.Visible;
+            double min=AtlasCatalog.YearOrdinal(lo),max=AtlasCatalog.YearOrdinal(hi);
+            // Set a safe intermediate range before narrowing either end.
+            _timeSlider.Minimum=Math.Min(_timeSlider.Minimum,min);
+            _timeSlider.Maximum=Math.Max(_timeSlider.Maximum,max);
+            _timeSlider.Minimum=min;_timeSlider.Maximum=max;
+            _timeSlider.Value=year is int selected?Math.Clamp(AtlasCatalog.YearOrdinal(selected),min,max):min;
+            _sliderLabel.Text=HistoricalYear(lo)+" — "+HistoricalYear(hi)+" · "+
+                (year is int y?HistoricalYear(y):T("Χωρίς φίλτρο έτους","No year filter"));
+        }
+        finally{_syncTimeSlider=false;}
+    }
+
     private void ClearFilters(){_query.Text="";_year.Text="";Refresh();}
     private void Refresh()
     {
         if(_query.Text.Length>MaxQueryLength)
         {
-            _pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;SetMapPage([]);Detail();
+            _pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;SetMapPage([]);Detail();UpdateTemporalControls(null,null);
             _status.Text=T("Η αναζήτηση υπερβαίνει το όριο των 2048 χαρακτήρων.","The search exceeds the 2048-character limit.");return;
         }
-        if(LiteraryMode){_year.IsEnabled=false;_year.Text="";_year.ToolTip=T("Δεν καταχωρίζονται έτη για αυτό το επίπεδο.","This layer has no recorded years.");_activeQuery=_query.Text.Trim();_activeYear=null;_pager.Reset();RenderPage();return;}
-        if(_catalog is null){_year.IsEnabled=false;_list.ItemsSource=null;SetMapPage([]);_pager.Reset();_pager.Update(0,0);_source.Text="";Detail();_status.Text=T("Δεν έχει φορτωθεί κατάλογος τόπων.","No places catalogue loaded.");return;}UpdateSource();int? year=null;
+        if(LiteraryMode){UpdateTemporalControls(null,null);_year.IsEnabled=false;_year.Text="";_year.ToolTip=T("Δεν καταχωρίζονται έτη για αυτό το επίπεδο.","This layer has no recorded years.");_activeQuery=_query.Text.Trim();_activeYear=null;_pager.Reset();RenderPage();return;}
+        if(_catalog is null){UpdateTemporalControls(null,null);_year.IsEnabled=false;_list.ItemsSource=null;SetMapPage([]);_pager.Reset();_pager.Update(0,0);_source.Text="";Detail();_status.Text=T("Δεν έχει φορτωθεί κατάλογος τόπων.","No places catalogue loaded.");return;}UpdateSource();int? year=null;
         _year.IsEnabled=_catalog.HasTemporalBounds;
         _year.ToolTip=_catalog.HasTemporalBounds?null:T("Δεν υπάρχουν τεκμηριωμένα χρονολογικά διαστήματα στον κατάλογο.","The catalogue contains no documented date ranges.");
         if(!_year.IsEnabled)_year.Text="";
-        if(_year.Text.Trim().Length>0){if(!int.TryParse(_year.Text,NumberStyles.Integer,CultureInfo.InvariantCulture,out var y)||y==0){_pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;SetMapPage([]);Detail();_status.Text=T("Μη έγκυρο έτος.","Invalid year.");return;}year=y;}
-        _activeQuery=_query.Text.Trim();_activeYear=year;_pager.Reset();RenderPage();
+        if(_year.Text.Trim().Length>0){if(!int.TryParse(_year.Text,NumberStyles.Integer,CultureInfo.InvariantCulture,out var y)||y==0){_pager.Reset();_pager.Update(0,0);_list.ItemsSource=null;SetMapPage([]);Detail();_status.Text=T("Μη έγκυρο έτος.","Invalid year.");UpdateTemporalControls(null,null);return;}year=y;}
+        _activeQuery=_query.Text.Trim();_activeYear=year;
+        UpdateTemporalControls(_catalog.DescribeTemporalCoverage(_activeQuery),year);
+        _pager.Reset();RenderPage();
     }
     private void RenderPage()
     {
@@ -255,6 +308,11 @@ internal sealed class AtlasWorkspace:UserControl
         _layer.SelectedIndex=0;
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude,year_after_which,year_before_which\n123,TEST FIXTURE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23,-500,100\n"));
         _attribution="SYNTHETIC PROVENANCE";_verifiedPack=false;_year.Text="-100";Refresh();if(_list.Items.Count!=1||!_detail.Text.Contains("rough")||!_evidence.IsEnabled)throw new Exception("Atlas preview smoke failed.");
+        if(!_timeSlider.IsEnabled||_timeSlider.Minimum!=-499||_timeSlider.Maximum!=100||!_temporalCoverage.Text.Contains("1"))
+            throw new Exception("Atlas actual temporal coverage failed.");
+        _timeSlider.Value=0;if(_year.Text!="-1")throw new Exception("Atlas historical slider admitted year zero.");
+        _timeSlider.Value=1;if(_year.Text!="1")throw new Exception("Atlas historical slider failed BCE/CE transition.");
+        Refresh();if(_activeYear!=1||_list.Items.Count!=1)throw new Exception("Atlas slider did not apply exact year.");
         var source=_source.Text;_year.Text="0";Refresh();if(_source.Text!=source||_list.Items.Count!=0||_evidence.IsEnabled)throw new Exception("Atlas provenance lost on invalid year.");
         _year.Text="101";Refresh();if(_list.Items.Count!=0)throw new Exception("Atlas year filter failed.");
         ClearFilters();if(_list.Items.Count!=1||!_fitPage.IsEnabled||!_centerPlace.IsEnabled||!_copyPoint.IsEnabled||!_mapPageStatus.Text.Contains("1 / 1"))throw new Exception("Atlas reset or page map summary failed.");_map.CenterSelected();_map.RunSmoke((AtlasCatalog.Place)_list.Items[0]);
@@ -271,7 +329,7 @@ internal sealed class AtlasWorkspace:UserControl
         ClearFilters();if(_pager.Offset!=0||_pager.PageCount!=3)throw new Exception("Atlas page reset failed.");
         _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes("id,title,uri,provenance,location_precision,representative_latitude,representative_longitude\n123,SYNTHETIC UNKNOWN DATE,https://pleiades.stoa.org/places/123,synthetic,rough,37,23\n"));
         _year.Text="-100";Refresh();
-        if(_year.IsEnabled||_year.Text.Length!=0||_list.Items.Count!=1||_catalog.HasTemporalBounds)throw new Exception("Atlas unknown temporal range failed.");
+        if(_year.IsEnabled||_timeSlider.IsEnabled||_timeSlider.Visibility!=Visibility.Collapsed||_year.Text.Length!=0||_list.Items.Count!=1||_catalog.HasTemporalBounds)throw new Exception("Atlas unknown temporal range failed.");
         var crossNavigationFixture=_catalog;
         try
         {

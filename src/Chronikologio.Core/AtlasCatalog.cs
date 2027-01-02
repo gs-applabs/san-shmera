@@ -14,6 +14,16 @@ public sealed class AtlasCatalog
     public IReadOnlyList<Place> Places{get;}
     public string Sha256{get;}
     public bool HasTemporalBounds { get; }
+    public sealed record TemporalCoverage(int Complete,int Partial,int Unknown,int? Earliest,int? Latest)
+    {
+        public int Total=>Complete+Partial+Unknown;
+    }
+    // A continuous historical-year slider has no year zero. The ordinal is
+    // a UI coordinate only, never a replacement for the source year label.
+    public static long YearOrdinal(int year)=>year==0?throw new ArgumentException("No historical year zero."):
+        year<0?(long)year+1:year;
+    public static int YearAtOrdinal(long ordinal)
+        =>checked((int)(ordinal<=0?ordinal-1:ordinal));
     private readonly string[] foldedTitles;
     private AtlasCatalog(Place[] places,string sha)
     {
@@ -87,6 +97,38 @@ public sealed class AtlasCatalog
             u.AbsolutePath!="/places/"+place.Id)return null;
         return new UriBuilder(u){Scheme="https",Port=-1}.Uri;
     }
+    private bool Matches(int index,string query,string folded,bool sourceQuery)
+    {
+        var p=Places[index];
+        return query.Length==0||p.Id==query||p.Uri==query||
+            sourceQuery&&SourceUri(p)?.AbsoluteUri==query||
+            folded.Length>0&&foldedTitles[index].Contains(folded,StringComparison.Ordinal);
+    }
+
+    public TemporalCoverage DescribeTemporalCoverage(string query)
+    {
+        ArgumentNullException.ThrowIfNull(query);
+        if(query.Length>2048)throw new ArgumentException("Atlas query exceeds limit.",nameof(query));
+        query=query.Trim();var folded=TextNorm.Fold(query);
+        bool sourceQuery=query.StartsWith("https://",StringComparison.Ordinal);
+        int complete=0,partial=0,unknown=0;
+        int? earliest=null,latest=null;
+        for(int i=0;i<Places.Count;i++)
+        {
+            if(!Matches(i,query,folded,sourceQuery))continue;
+            var p=Places[i];
+            if(p.After is int after&&p.Before is int before)
+            {
+                complete++;
+                earliest=earliest is int lo?Math.Min(lo,after):after;
+                latest=latest is int hi?Math.Max(hi,before):before;
+            }
+            else if(p.After.HasValue||p.Before.HasValue)partial++;
+            else unknown++;
+        }
+        return new(complete,partial,unknown,earliest,latest);
+    }
+
     public IReadOnlyList<Place> Search(string query,int? year=null,int limit=100)=>SearchPage(query,year,0,limit).Rows;
     public (IReadOnlyList<Place> Rows,int Total) SearchPage(string query,int? year,int offset,int limit=100)
     {
@@ -100,7 +142,7 @@ public sealed class AtlasCatalog
         for(int i=0;i<Places.Count;i++)
         {
             var p=Places[i];
-            if(!(query.Length==0||p.Id==query||p.Uri==query||sourceQuery&&SourceUri(p)?.AbsoluteUri==query||folded.Length>0&&foldedTitles[i].Contains(folded,StringComparison.Ordinal))||
+            if(!Matches(i,query,folded,sourceQuery)||
                 (year.HasValue&&!(p.After.HasValue&&p.Before.HasValue&&p.After<=year&&p.Before>=year)))continue;
             if(total++>=offset&&rows.Count<limit)rows.Add(p);
         }
