@@ -337,7 +337,7 @@ public partial class PreviewWindow : Window,IDisposable
     {
         if(!ReferenceEquals(sender,e.OriginalSource)||sender is not Expander {Content:ContentControl host} frame||host.Content is not null)return;
         host.Content=ReferenceEquals(frame,UpdatesFrame)?new UpdateWorkspace(_startupOffer,()=>_personalDraft is not null):
-            ReferenceEquals(frame,FeedFrame)?new FeedWorkspace(_store,PublishFeed):new DiagnosticsWorkspace(_store,_settings.Theme);
+            ReferenceEquals(frame,FeedFrame)?new FeedWorkspace(_store,PublishFeed):new DiagnosticsWorkspace(_store,_settings.Theme,CulturalRoot);
     }
     private void SettingsFrameCollapsed(object sender,RoutedEventArgs e)
     {
@@ -418,7 +418,7 @@ public partial class PreviewWindow : Window,IDisposable
         if(_model.Selected?.Sources is not { } sources)return;
         ShowWorkspace(new EvidenceWorkspace(sources));
     }
-    private void OpenDiagnostics(object sender,RoutedEventArgs e)=>ShowWorkspace(new DiagnosticsWorkspace(_store,_settings.Theme));
+    private void OpenDiagnostics(object sender,RoutedEventArgs e)=>ShowWorkspace(new DiagnosticsWorkspace(_store,_settings.Theme,CulturalRoot));
     private void OpenHome(object sender,RoutedEventArgs e)
     {
         _model.Filter="";_model.SelectSection.Execute("all");ShowDay();

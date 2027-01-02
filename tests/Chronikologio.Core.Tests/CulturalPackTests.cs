@@ -42,6 +42,30 @@ public sealed class CulturalPackTests
     }
 
     [Fact]
+    public void IntegrityReportDistinguishesMissingInvalidAndVerifiedWithoutExposingPaths()
+    {
+        WithPack((root,manifest)=>
+        {
+            var report=CulturalPack.Inspect(root);
+            Assert.Equal(1,report.Verified);
+            Assert.Equal(3,report.Rows.Count);
+            Assert.Equal(CulturalPack.IntegrityState.NotDeclared,report.Rows.Single(r=>r.Name=="places.csv").State);
+            var path=Path.Combine(root,"met.json");
+            File.WriteAllBytes(path,new byte[]{1,2,4});
+            Assert.Equal(CulturalPack.IntegrityState.InvalidFile,CulturalPack.Inspect(root).Rows.Single(r=>r.Name=="met.json").State);
+            File.Delete(path);
+            Assert.Equal(CulturalPack.IntegrityState.MissingFile,CulturalPack.Inspect(root).Rows.Single(r=>r.Name=="met.json").State);
+            var mf=Path.Combine(root,"manifest.json");
+            File.WriteAllText(mf,manifest.Replace("\"publicReleaseApproved\":false","\"publicReleaseApproved\":true"));
+            Assert.All(CulturalPack.Inspect(root).Rows,r=>Assert.Equal(CulturalPack.IntegrityState.InvalidManifest,r.State));
+            Assert.Throws<InvalidDataException>(()=>CulturalPack.Find(root,"met.json",1024));
+            File.Delete(mf);
+            Assert.All(CulturalPack.Inspect(root).Rows,r=>Assert.Equal(CulturalPack.IntegrityState.MissingManifest,r.State));
+            Assert.All(report.Rows,r=>Assert.DoesNotContain(root,r.Name));
+        });
+    }
+
+    [Fact]
     public void RejectsAmbiguousAndMalformedManifest()
     {
         WithPack((root,manifest)=>
