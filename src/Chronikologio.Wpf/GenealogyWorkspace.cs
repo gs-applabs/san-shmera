@@ -19,7 +19,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     private readonly StackPanel _relations=new();
     private readonly Stack<string> _back=new();
     private readonly GenealogySessionNotebook _notebook=new();
-    private readonly Button _notes,_saveNotes,_loadNotes,_copyGedcom,_editGedcom;
+    private readonly Button _notes,_notebookOverview,_saveNotes,_loadNotes,_copyGedcom,_editGedcom;
     private readonly CataloguePager _pager;
     private GedcomPreview.Person[] _matches=[];
     private readonly Button _backButton=new(),_ancestors,_descendants,_diagram,_review,_connection;
@@ -37,11 +37,12 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _review=Button(T("Έλεγχος εγγραφών","Review records"),ShowReview);
         _connection=Button(T("Σύνδεση προσώπων","Person connection"),ShowConnection);
         _notes=Button(T("Σημειώσεις συνεδρίας","Session notes"),ShowNotes);
+        _notebookOverview=Button(T("Ερευνητικό σημειωματάριο","Research notebook"),ShowNotebook);
         _saveNotes=Button(T("Αποθήκευση κρυπτογραφημένων σημειώσεων","Save encrypted notes"),()=>NotebookFile(true));
         _loadNotes=Button(T("Ανάκτηση κρυπτογραφημένων σημειώσεων","Load encrypted notes"),()=>NotebookFile(false));
         _copyGedcom=Button(T("Επαληθευμένο αντίγραφο GEDCOM","Verified GEDCOM copy"),CopyOriginal);
         _editGedcom=Button(T("Επεξεργασία πεδίων σε νέο GEDCOM","Edit fields in new GEDCOM"),EditField);
-        _notes.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=_editGedcom.IsEnabled=false;
+        _notes.IsEnabled=_notebookOverview.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=_editGedcom.IsEnabled=false;
         _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;
         _backButton.Content=T("Προηγούμενο πρόσωπο","Previous person");_backButton.IsEnabled=false;_backButton.SetResourceReference(StyleProperty,"OpsisWpfButton");_backButton.Click+=(_,_)=>GoBack();
         _searchField.ItemsSource=new[]{T("Όνομα / ID","Name / ID"),T("Γέννηση","Birth"),T("Θάνατος","Death"),T("Όλα τα πεδία","All fields"),T("ID οικογένειας","Family ID")};
@@ -50,7 +51,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _searchField.SelectionChanged+=(_,_)=>Refresh();
         var page=Page(T("Ιδιωτική γενεαλογία","Private genealogy"),
             T("Προεπισκόπηση GEDCOM UTF-8: πρόσωπα, ημερομηνίες ως έχουν και ρητές οικογενειακές σχέσεις. Το GEDCOM δεν αποθηκεύεται αυτόματα ούτε δημοσιεύεται. Προαιρετικό χωριστό κρυπτογραφημένο αρχείο σημειώσεων.","UTF-8 GEDCOM preview: people, literal dates and explicit family relationships. No automatic GEDCOM persistence, public feed or attachment loading. Optional separate encrypted notes file."),
-            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection,_notes),Row(_saveNotes,_loadNotes,_copyGedcom,_editGedcom,Button(T("Έλεγχος τοπικής ώρας / DST","Civil time / DST review"),ShowCivilTimeReview)),_pager.View,_status);
+            Row(Button(T("Άνοιγμα GEDCOM","Open GEDCOM"),Open,true),_searchField,_search,Button(T("Αναζήτηση","Search"),Refresh),Button(T("Εκκαθάριση","Clear"),Clear),_backButton),Row(_ancestors,_descendants,_diagram,_review,_connection,_notes),Row(_notebookOverview,_saveNotes,_loadNotes,_copyGedcom,_editGedcom,Button(T("Έλεγχος τοπικής ώρας / DST","Civil time / DST review"),ShowCivilTimeReview)),_pager.View,_status);
         _people.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);_people.SelectionChanged+=(_,_)=>Detail();
         var right=new StackPanel();right.Children.Add(_detail);right.Children.Add(_relations);page.Children.Add(Split(_people,Card(Scroll(right))));Content=page;
         _search.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter)Refresh();};
@@ -81,7 +82,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
                 "GEDCOM not loaded. Check access, UTF-8 and file format. The previous preview was retained.");
             return false;
         }
-        Clear();_document=doc;_review.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=true;Refresh();return true;
+        Clear();_document=doc;_review.IsEnabled=_notebookOverview.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=true;Refresh();return true;
     }
     private void CopyOriginal()
     {
@@ -447,6 +448,76 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
                     "Load failed. Check password, file and same GEDCOM. Current notes retained.");
         }
     }
+    private void ShowNotebook()
+    {
+        if(_document is not {} document)return;
+        var title=T("Ιδιωτικό ερευνητικό σημειωματάριο","Private research notebook");
+        var window=new Window{Title=title,Width=900,Height=650,MinWidth=460,MinHeight=360};
+        DialogChrome.Attach(window,Window.GetWindow(this));
+        var search=Input(T("Αναζήτηση σημειώσεων και τεκμηρίων","Search notes and evidence"),GedcomPreview.MaxSearchLength,260);
+        search.IsUndoEnabled=false;search.SpellCheck.IsEnabled=false;
+        var evidenceOnly=Check(T("Μόνο με τεκμήρια","With evidence only"));
+        var summary=Text();
+        var list=List(T("Πρόσωπα με σημειώσεις","People with notes"));
+        list.DisplayMemberPath=nameof(GenealogySessionNotebook.Entry.DisplayLabel);
+        var detail=new StackPanel();
+        var personLabel=Text("",18);var noteText=Text();var evidenceText=Text();
+        detail.Children.Add(personLabel);
+        detail.Children.Add(Text(T("Σημείωση συνεδρίας","Session note"),16));
+        detail.Children.Add(noteText);
+        detail.Children.Add(Text(T("Προσωπικά τεκμήρια (μη επαληθευμένα)","Personal evidence (unverified)"),16));
+        detail.Children.Add(evidenceText);
+        void OpenSelected()
+        {
+            if(list.SelectedItem is not GenealogySessionNotebook.Entry entry)return;
+            var id=entry.Person.Id;window.Close();Navigate(id);
+        }
+        var open=Button(T("Μετάβαση στο πρόσωπο","Go to person"),OpenSelected,true);
+        var edit=Button(T("Επεξεργασία σημείωσης","Edit note"),()=>
+        {
+            if(list.SelectedItem is not GenealogySessionNotebook.Entry entry)return;
+            var id=entry.Person.Id;window.Close();Navigate(id);ShowNotes();
+        });
+        void Select()
+        {
+            var entry=list.SelectedItem as GenealogySessionNotebook.Entry;
+            open.IsEnabled=edit.IsEnabled=entry is not null;
+            personLabel.Text=entry?.Person.DisplayLabel??"";
+            noteText.Text=entry is null?"":string.IsNullOrWhiteSpace(entry.Text)?T("Χωρίς κείμενο","No text"):entry.Text;
+            evidenceText.Text=entry is null?"":entry.Evidence.Count==0?T("Χωρίς τεκμήρια","No evidence"):string.Join("\n\n",entry.Evidence);
+        }
+        void Apply()
+        {
+            if(search.Text.Length>GedcomPreview.MaxSearchLength)
+            {summary.Text=T("Η αναζήτηση υπερβαίνει το όριο.","Search exceeds the limit.");return;}
+            var previous=(list.SelectedItem as GenealogySessionNotebook.Entry)?.Person.Id;
+            var result=_notebook.Browse(document,search.Text,evidenceOnly.IsChecked==true,Loc.Culture);
+            list.ItemsSource=result.Entries;
+            list.SelectedItem=result.Entries.FirstOrDefault(e=>e.Person.Id==previous)??result.Entries.FirstOrDefault();
+            summary.Text=T("Πρόσωπα: ","People: ")+result.Entries.Count+"/"+result.TotalPeople+
+                " · "+T("Τεκμήρια: ","Evidence links: ")+result.MatchingLinks+"/"+result.TotalLinks;
+            Select();
+        }
+        list.SelectionChanged+=(_,_)=>Select();
+        list.MouseDoubleClick+=(_,_)=>OpenSelected();
+        list.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter){e.Handled=true;OpenSelected();}};
+        TextChangedEventHandler searchChanged=(_,_)=>Apply();
+        search.TextChanged+=searchChanged;
+        evidenceOnly.Checked+=(_,_)=>Apply();evidenceOnly.Unchecked+=(_,_)=>Apply();
+        var page=Page(title,T("Μόνο οι σημειώσεις του τρέχοντος GEDCOM στη μνήμη. Οι σύνδεσμοι εμφανίζονται ως κείμενο, δεν ανοίγονται ούτε επαληθεύονται αυτόματα.",
+            "Only notes for the current GEDCOM in memory. Links are shown as text and are not automatically opened or verified."),
+            Row(search,evidenceOnly),summary,Row(open,edit,Button(T("Κλείσιμο","Close"),window.Close)));
+        page.Children.Add(Split(list,Card(Scroll(detail))));
+        window.Content=new Border{Padding=new Thickness(16),Child=page};Apply();
+        try{window.ShowDialog();}
+        finally
+        {
+            list.ItemsSource=null;search.TextChanged-=searchChanged;
+            search.Clear();personLabel.Text=noteText.Text=evidenceText.Text="";
+            window.Content=null;
+        }
+    }
+
     private void ShowNotes()
     {
         if(_document is null||_people.SelectedItem is not GedcomPreview.Person person)return;
@@ -541,7 +612,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _backButton.IsEnabled=_back.Count>0;
     }
     private void GoBack(){if(_back.TryPop(out var id))Navigate(id,false);_backButton.IsEnabled=_back.Count>0;}
-    private void Clear(){_notebook.Clear();_notes.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=_editGedcom.IsEnabled=false;_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
+    private void Clear(){_notebook.Clear();_notes.IsEnabled=_notebookOverview.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=_editGedcom.IsEnabled=false;_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
     public void Dispose(){if(_disposed)return;_disposed=true;Clear();}
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()
@@ -561,6 +632,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         if(!_notes.IsEnabled||!_notebook.TrySet("@I1@","Synthetic session note")||
             _notebook.Get("@I1@")!="Synthetic session note"||_notebook.Get("@I2@")!="")
             throw new Exception("GEDCOM session notes isolation failed.");
+        if(!_notebookOverview.IsEnabled||_notebook.Browse(fixture,"session",false,Loc.Culture).Entries.Single().Person.Id!="@I1@")
+            throw new Exception("GEDCOM notebook overview failed.");
         if(ImportPrivate("synthetic.ged",()=>false,_=>throw new Exception("Cancelled note fixture read."))||
             _notebook.Count!=1)throw new Exception("Cancelled import discarded session notes.");
         if(ImportPrivate("synthetic.ged",()=>true,_=>throw new IOException("PRIVATE_FIXTURE"))||
@@ -592,7 +665,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _pager.NextForSmoke();if(_pager.Offset!=100||_people.Items.Count!=100)throw new Exception("Genealogy next page failed.");
         _search.Text="Synthetic private query";Clear();
         if(_search.CanUndo||_search.CanRedo||_search.Text.Length!=0||_document is not null||_people.Items.Count!=0||_matches.Length!=0||
-            _notebook.Count!=0||_notes.IsEnabled)
+            _notebook.Count!=0||_notes.IsEnabled||_notebookOverview.IsEnabled)
             throw new Exception("GEDCOM explicit clear retained query or preview.");
         if(!ImportPrivate("synthetic.ged",()=>true,_=>{reads++;return fixture;})||reads!=2)
             throw new Exception("GEDCOM reimport after clear failed.");

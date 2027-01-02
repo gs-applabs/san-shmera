@@ -11,6 +11,38 @@ public sealed partial class GenealogySessionNotebook
     public int Count=>_notes.Count;
     public string Get(string id)=>_notes.TryGetValue(id,out var note)?note.Text:"";
     public IReadOnlyList<string> GetEvidence(string id)=>_notes.TryGetValue(id,out var note)?note.Evidence:Array.Empty<string>();
+    public sealed record Entry(GedcomPreview.Person Person,string Text,IReadOnlyList<string> Evidence)
+    {
+        public string DisplayLabel=>Person.DisplayLabel;
+    }
+    public sealed record Overview(IReadOnlyList<Entry> Entries,int TotalPeople,int TotalLinks,int MatchingLinks);
+
+    /// <summary>Session-only projection of notes belonging to the supplied
+    /// preview. Search literal person names/IDs, note text and evidence links.
+    /// No retrieval, persistence or inferred cross-person identity.</summary>
+    public Overview Browse(GedcomPreview.Document document,string query,bool evidenceOnly,
+        System.Globalization.CultureInfo culture)
+    {
+        ArgumentNullException.ThrowIfNull(document);
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(culture);
+        query=query.Trim();
+        if(query.Length>GedcomPreview.MaxSearchLength)throw new ArgumentException("Search exceeds length limit.");
+        var people=document.People.ToDictionary(p=>p.Id,StringComparer.Ordinal);
+        var compare=culture.CompareInfo;
+        const System.Globalization.CompareOptions options=System.Globalization.CompareOptions.IgnoreCase|
+            System.Globalization.CompareOptions.IgnoreNonSpace;
+        bool Match(string value)=>compare.IndexOf(value,query,options)>=0;
+        var entries=_notes.Where(p=>people.ContainsKey(p.Key))
+            .Select(p=>new Entry(people[p.Key],p.Value.Text,p.Value.Evidence)).ToArray();
+        var rows=entries.Where(e=>!evidenceOnly||e.Evidence.Count>0)
+            .Where(e=>query.Length==0||e.Person.Id==query||Match(e.Person.Name)||Match(e.Text)||
+                e.Evidence.Any(url=>url.Contains(query,StringComparison.Ordinal)))
+            .OrderBy(e=>e.Person.Name,StringComparer.Create(culture,true))
+            .ThenBy(e=>e.Person.Id,StringComparer.Ordinal).ToArray();
+        return new(Array.AsReadOnly(rows),entries.Length,entries.Sum(e=>e.Evidence.Count),rows.Sum(e=>e.Evidence.Count));
+    }
+
     public bool TrySet(string id,string text)=>TrySet(id,text,Array.Empty<string>());
     public bool TrySet(string id,string text,IEnumerable<string> evidence)
     {

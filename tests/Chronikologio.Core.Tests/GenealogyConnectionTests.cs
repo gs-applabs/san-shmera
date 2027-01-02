@@ -43,6 +43,31 @@ public sealed class GenealogyConnectionTests
     }
 
     [Fact]
+    public void NotebookOverviewSearchesActualNotesAndLinksWithoutLeakingOrphanRecords()
+    {
+        var doc=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Γιώργος /Δοκιμή/\n0 @I2@ INDI\n1 NAME Άννα /Δοκιμή/\n0 @I3@ INDI\n1 NAME Other\n0 TRLR\n");
+        var notes=new GenealogySessionNotebook();
+        Assert.True(notes.TrySet("@I1@","Ελέγξτε την ημερομηνία",new[]{"https://example.invalid/A","https://example.invalid/a"}));
+        Assert.True(notes.TrySet("@I2@","Private text"));
+        Assert.True(notes.TrySet("@orphan@","Do not expose",new[]{"https://example.invalid/orphan"}));
+        var culture=System.Globalization.CultureInfo.GetCultureInfo("el-GR");
+        var all=notes.Browse(doc,"",false,culture);
+        Assert.Equal(2,all.TotalPeople);Assert.Equal(2,all.TotalLinks);Assert.Equal(2,all.Entries.Count);
+        Assert.Equal("@I1@",Assert.Single(notes.Browse(doc,"γιωργος",false,culture).Entries).Person.Id);
+        Assert.Equal("@I1@",Assert.Single(notes.Browse(doc,"ημερομηνια",false,culture).Entries).Person.Id);
+        Assert.Equal("@I1@",Assert.Single(notes.Browse(doc,"https://example.invalid/A",true,culture).Entries).Person.Id);
+        Assert.Empty(notes.Browse(doc,"https://example.invalid/ORPHAN",false,culture).Entries);
+        Assert.Empty(notes.Browse(doc,"@I3@",false,culture).Entries);
+        var evidence=notes.Browse(doc,"",true,culture);
+        Assert.Single(evidence.Entries);Assert.Equal(2,evidence.MatchingLinks);Assert.Equal(2,evidence.TotalPeople);
+        Assert.Empty(notes.Browse(doc,"Private",true,culture).Entries);
+        Assert.Throws<ArgumentException>(()=>notes.Browse(doc,new string('x',GedcomPreview.MaxSearchLength+1),false,culture));
+        Assert.True(notes.TrySet("@I1@",""));
+        Assert.Empty(notes.Browse(doc,"",true,culture).Entries);
+        notes.Clear();Assert.Empty(notes.Browse(doc,"",false,culture).Entries);
+    }
+
+    [Fact]
     public void EncryptedNotebookRequiresSameSourceAndPreservesCurrentNotesOnFailure()
     {
         const string ged="0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @I1@ INDI\n1 NAME Synthetic /Fixture/\n0 TRLR\n";
