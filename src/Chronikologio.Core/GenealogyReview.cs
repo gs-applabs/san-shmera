@@ -8,7 +8,7 @@ namespace Chronikologio.Core;
 public static class GenealogyReview
 {
     public const int MaximumFindings = 500;
-    public enum Kind { SameNameAndBirth, SameName, SeveralParentFamilies, NoFamily, InvalidExactBirth, InvalidExactDeath, DeathBeforeBirth }
+    public enum Kind { SameNameAndBirth, SameName, SeveralParentFamilies, NoFamily, InvalidExactBirth, InvalidExactDeath, DeathBeforeBirth, RecordedParentBornAfterChild }
     public enum DateCheck { NotComparable, Valid, Invalid }
     private static readonly string[] Months=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 
@@ -30,23 +30,35 @@ public static class GenealogyReview
         return DateCheck.Valid;
     }
     public sealed record Finding(Kind Kind, IReadOnlyList<GedcomPreview.Person> People);
-    public sealed record Report(IReadOnlyList<Finding> Findings, int Total);
+    public sealed record Report(IReadOnlyList<Finding> Findings, int Total)
+    {
+        public IReadOnlyDictionary<Kind,int> Counts {get;init;}=
+            new System.Collections.ObjectModel.ReadOnlyDictionary<Kind,int>(new Dictionary<Kind,int>());
+        public int FilteredTotal {get;init;}
+    }
 
-    public static Report Build(GedcomPreview.Document document)
+    // Compute category totals even when one category is selected. Apply the
+    // display cap after filtering, so common findings cannot hide other kinds.
+    public static Report Build(GedcomPreview.Document document,Kind? filter=null)
     {
         ArgumentNullException.ThrowIfNull(document);
+        if(filter is {} selected&&!Enum.IsDefined(selected))throw new ArgumentOutOfRangeException(nameof(filter));
         var findings = new List<Finding>();
+        var counts=Enum.GetValues<Kind>().ToDictionary(k=>k,_=>0);
         var total = 0;
+        var filteredTotal=0;
         void Add(Kind kind, IReadOnlyList<GedcomPreview.Person> people)
         {
-            total++;
+            total++;counts[kind]++;
+            if(filter is {} requested&&requested!=kind)return;
+            filteredTotal++;
             if (findings.Count < MaximumFindings) findings.Add(new(kind, people));
         }
         // Homonyms are normal in a family (grandchildren take the names of grandparents): a different
         // recorded birth therefore clears the suspicion, and only a missing one leaves it open.
         foreach (var name in document.People.Where(p => Fold(p.Name).Length > 0).GroupBy(p => Fold(p.Name), StringComparer.Ordinal).Where(g => g.Count() > 1))
         {
-            var births = name.GroupBy(p => Fold(p.Birth), StringComparer.Ordinal).ToArray();
+            var births = name.GroupBy(p => BirthKey(p.Birth), StringComparer.Ordinal).ToArray();
             foreach (var same in births.Where(g => g.Key.Length > 0 && g.Count() > 1)) Add(Kind.SameNameAndBirth, same.ToArray());
             if (births.Any(g => g.Key.Length == 0)) Add(Kind.SameName, name.ToArray());
         }
@@ -68,8 +80,30 @@ public static class GenealogyReview
             if(birth==DateCheck.Valid&&death==DateCheck.Valid&&died<born)
                 Add(Kind.DeathBeforeBirth,[person]);
         }
-        return new(findings.AsReadOnly(), total);
+        // Compare only two actual complete Gregorian dates on explicit
+        // parent/child membership edges. This is a review cue, not biological
+        // parentage, adoption, or a proposed automatic correction.
+        var byId=document.People.ToDictionary(p=>p.Id,StringComparer.Ordinal);
+        var dates=new Dictionary<string,DateOnly>(StringComparer.Ordinal);
+        foreach(var person in document.People)
+            if(CheckExactDate(person.Birth,out var date)==DateCheck.Valid)dates[person.Id]=date;
+        var seenPairs=new HashSet<(string Parent,string Child)>();
+        foreach(var family in document.Families)
+            foreach(var parent in family.Parents)
+                foreach(var child in family.Children)
+                    if(dates.TryGetValue(parent,out var parentBorn)&&dates.TryGetValue(child,out var childBorn)&&
+                        parentBorn>childBorn&&seenPairs.Add((parent,child)))
+                        Add(Kind.RecordedParentBornAfterChild,[byId[parent],byId[child]]);
+        return new(findings.AsReadOnly(),total)
+        {
+            Counts=new System.Collections.ObjectModel.ReadOnlyDictionary<Kind,int>(counts),
+            FilteredTotal=filteredTotal
+        };
     }
+
+    private static string BirthKey(string text)
+        =>CheckExactDate(text,out var date)==DateCheck.Valid
+            ?"DATE:"+date.ToString("yyyy-MM-dd",CultureInfo.InvariantCulture):Fold(text);
 
     private static string Fold(string text)
     {

@@ -301,9 +301,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         var page=Page(title,$"{people.Count}",Row(Button(T("Μετάβαση","Go to person"),OpenSelected,true),Button(T("Κλείσιμο","Close"),w.Close)));
         page.Children.Add(list);w.Content=new Border{Padding=new Thickness(16),Child=page};w.ShowDialog();
     }
-    private static string Describe(GenealogyReview.Finding finding)
-    {
-        var reason=finding.Kind switch
+    private static string ReviewKindLabel(GenealogyReview.Kind kind)
+        =>kind switch
         {
             GenealogyReview.Kind.SameNameAndBirth=>T("Ίδιο όνομα και ίδια γέννηση","Same name and birth"),
             GenealogyReview.Kind.SameName=>T("Ίδιο όνομα, λείπει γέννηση","Same name, a birth is missing"),
@@ -311,20 +310,27 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
             GenealogyReview.Kind.InvalidExactBirth=>T("Μη έγκυρη πλήρης Γρηγοριανή ημερομηνία γέννησης","Invalid full Gregorian birth date"),
             GenealogyReview.Kind.InvalidExactDeath=>T("Μη έγκυρη πλήρης Γρηγοριανή ημερομηνία θανάτου","Invalid full Gregorian death date"),
             GenealogyReview.Kind.DeathBeforeBirth=>T("Καταγεγραμμένος θάνατος πριν από τη γέννηση","Recorded death before birth"),
+            GenealogyReview.Kind.RecordedParentBornAfterChild=>T("Καταγεγραμμένος γονέας γεννήθηκε μετά το παιδί","Recorded parent born after child"),
             _=>T("Χωρίς οικογενειακή σύνδεση","No family link")
         };
-        return reason+": "+string.Join(", ",finding.People.Take(5).Select(p=>p.DisplayLabel))+(finding.People.Count>5?" …":"");
-    }
+
+    private static string Describe(GenealogyReview.Finding finding)
+        =>ReviewKindLabel(finding.Kind)+": "+string.Join(", ",finding.People.Take(5).Select(p=>p.DisplayLabel))+(finding.People.Count>5?" …":"");
     private void ShowReview()
     {
-        if(_document is null)return;
-        var report=GenealogyReview.Build(_document);
+        if(_document is not {} document)return;
+        var report=GenealogyReview.Build(document);
         var title=T("Έλεγχος εγγραφών","Review records");
         var list=List(title);
         var members=List(T("Πρόσωπα της επιλεγμένης ένδειξης","People in selected finding"));
         members.DisplayMemberPath=nameof(GedcomPreview.Person.DisplayLabel);
-        list.ItemsSource=report.Findings.Select(f=>new ListBoxItem{Content=Describe(f),Tag=f}).ToArray();
-        var window=new Window{Title=title,Width=820,Height=580,MinWidth=420,MinHeight=360};
+        var kinds=Enum.GetValues<GenealogyReview.Kind>();
+        var options=new[]{T("Όλες οι ενδείξεις","All findings")+" ("+report.Total+")"}
+            .Concat(kinds.Select(k=>ReviewKindLabel(k)+" ("+report.Counts[k]+")"));
+        var category=Combo(T("Κατηγορία ενδείξεων","Finding category"),options,230);
+        var summary=Text();
+        var detail=Text();
+        var window=new Window{Title=title,Width=880,Height=650,MinWidth=460,MinHeight=380};
         DialogChrome.Attach(window,Window.GetWindow(this));
         void OpenSelected()
         {
@@ -342,18 +348,36 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         list.SelectionChanged+=(_,_)=>Populate();
         members.MouseDoubleClick+=(_,_)=>OpenSelected();
         members.KeyDown+=(_,e)=>{if(e.Key==System.Windows.Input.Key.Enter){e.Handled=true;OpenSelected();}};
-        list.SelectedIndex=report.Findings.Count==0?-1:0;
-        Populate();
-        var note=report.Total==0?T("Δεν βρέθηκε κάτι προς έλεγχο.","Nothing to review."):
-            $"{report.Findings.Count}/{report.Total} · "+T("Ενδείξεις προς έλεγχο, όχι σφάλματα. Τίποτα δεν αλλάζει στο αρχείο.","Points to check, not errors. Nothing in the file changes.");
-        var page=Page(title,note,Row(open,Button(T("Κλείσιμο","Close"),window.Close)));
+        void ShowDetails()
+        {
+            if(members.SelectedItem is not GedcomPreview.Person person){detail.Text="";return;}
+            var birth=string.IsNullOrWhiteSpace(person.Birth)?T("Δεν καταγράφηκε","Not recorded"):person.Birth;
+            var death=string.IsNullOrWhiteSpace(person.Death)?T("Δεν καταγράφηκε","Not recorded"):person.Death;
+            detail.Text=person.DisplayLabel+" · "+T("Γέννηση","Birth")+": "+birth+" · "+T("Θάνατος","Death")+": "+death;
+        }
+        members.SelectionChanged+=(_,_)=>ShowDetails();
+        void ApplyCategory()
+        {
+            GenealogyReview.Kind? selected=category.SelectedIndex>0&&category.SelectedIndex<=kinds.Length
+                ?kinds[category.SelectedIndex-1]:null;
+            var filtered=selected is null?report:GenealogyReview.Build(document,selected);
+            list.ItemsSource=filtered.Findings.Select(f=>new ListBoxItem{Content=Describe(f),Tag=f}).ToArray();
+            list.SelectedIndex=filtered.Findings.Count==0?-1:0;
+            Populate();ShowDetails();
+            summary.Text=T("Εμφανίζονται ","Showing ")+filtered.Findings.Count+"/"+filtered.FilteredTotal+
+                " · "+T("Σύνολο ενδείξεων: ","Total findings: ")+report.Total;
+        }
+        category.SelectionChanged+=(_,_)=>ApplyCategory();
+        ApplyCategory();
+        var note=T("Ενδείξεις προς έλεγχο, όχι βέβαια σφάλματα ή βιολογική πιστοποίηση. Τίποτα δεν αλλάζει στο αρχείο.","Points to check, not confirmed errors or biological verification. Nothing in the file changes.");
+        var page=Page(title,note,Row(category,open,Button(T("Κλείσιμο","Close"),window.Close)),summary,detail);
         var split=new Grid();
         split.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
         split.RowDefinitions.Add(new RowDefinition{Height=new GridLength(1,GridUnitType.Star)});
         Grid.SetRow(list,0);Grid.SetRow(members,1);
         split.Children.Add(list);split.Children.Add(members);
         page.Children.Add(split);window.Content=new Border{Padding=new Thickness(16),Child=page};
-        window.Closed+=(_,_)=>{members.ItemsSource=null;list.ItemsSource=null;window.Content=null;};
+        window.Closed+=(_,_)=>{members.ItemsSource=null;list.ItemsSource=null;detail.Text="";window.Content=null;};
         window.ShowDialog();
     }
     private string? NotebookPassword(bool saving)

@@ -43,6 +43,39 @@ public sealed class GenealogyReviewTests
     }
 
     [Fact]
+    public void CategoryFilterAppliesBeforeCapAndKeepsActualTotals()
+    {
+        var doc=Parse(string.Concat(Enumerable.Range(1,600).Select(i=>Person("I"+i,"P"+i)))+
+            Person("Parent","Parent","1 JAN 2001")+Person("Child","Child","1 JAN 2000")+
+            "0 @F1@ FAM\n1 HUSB @Parent@\n1 CHIL @Child@\n"+
+            "0 @F2@ FAM\n1 HUSB @Parent@\n1 CHIL @Child@\n");
+        var all=GenealogyReview.Build(doc);
+        Assert.Equal(500,all.Findings.Count);
+        Assert.Equal(602,all.Total);
+        Assert.Equal(600,all.Counts[GenealogyReview.Kind.NoFamily]);
+        Assert.Equal(1,all.Counts[GenealogyReview.Kind.RecordedParentBornAfterChild]);
+        Assert.DoesNotContain(all.Findings,f=>f.Kind==GenealogyReview.Kind.RecordedParentBornAfterChild);
+        var filtered=GenealogyReview.Build(doc,GenealogyReview.Kind.RecordedParentBornAfterChild);
+        Assert.Equal(all.Total,filtered.Total);
+        Assert.Equal(1,filtered.FilteredTotal);
+        Assert.Equal(new[]{"@Parent@","@Child@"},Ids(Assert.Single(filtered.Findings)));
+        Assert.Equal(all.Total,filtered.Counts.Values.Sum());
+    }
+
+    [Fact]
+    public void ExactDateAliasesGroupWithoutGuessingUncertainCalendarDates()
+    {
+        var doc=Parse(Person("I1","Same /Name/","1 JAN 1900")+
+            Person("I2","Same /Name/","01 JAN 1900")+
+            Person("I3","Same /Name/","ABT 1900")+
+            Person("I4","Other /Name/","ABT 2001")+
+            "0 @F1@ FAM\n1 HUSB @I4@\n1 CHIL @I1@\n");
+        var report=GenealogyReview.Build(doc);
+        Assert.Equal(new[]{"@I1@","@I2@"},Ids(Assert.Single(report.Findings,f=>f.Kind==GenealogyReview.Kind.SameNameAndBirth)));
+        Assert.DoesNotContain(report.Findings,f=>f.Kind==GenealogyReview.Kind.RecordedParentBornAfterChild);
+    }
+
+    [Fact]
     public void TheListIsBoundedButTheTotalIsKept()
     {
         var report = GenealogyReview.Build(Parse(string.Concat(Enumerable.Range(1, 600).Select(i => Person("I" + i, "P" + i)))));
