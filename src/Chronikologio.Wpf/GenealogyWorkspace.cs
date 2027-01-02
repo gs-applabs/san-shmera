@@ -40,7 +40,7 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         _saveNotes=Button(T("Αποθήκευση κρυπτογραφημένων σημειώσεων","Save encrypted notes"),()=>NotebookFile(true));
         _loadNotes=Button(T("Ανάκτηση κρυπτογραφημένων σημειώσεων","Load encrypted notes"),()=>NotebookFile(false));
         _copyGedcom=Button(T("Επαληθευμένο αντίγραφο GEDCOM","Verified GEDCOM copy"),CopyOriginal);
-        _editGedcom=Button(T("Επεξεργασία πεδίου σε νέο GEDCOM","Edit field in new GEDCOM"),EditField);
+        _editGedcom=Button(T("Επεξεργασία πεδίων σε νέο GEDCOM","Edit fields in new GEDCOM"),EditField);
         _notes.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=_editGedcom.IsEnabled=false;
         _ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;
         _backButton.Content=T("Προηγούμενο πρόσωπο","Previous person");_backButton.IsEnabled=false;_backButton.SetResourceReference(StyleProperty,"OpsisWpfButton");_backButton.Click+=(_,_)=>GoBack();
@@ -117,54 +117,69 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
             title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
         var source=CreatePrivatePicker();
         if(source.ShowDialog(Window.GetWindow(this))!=true)return;
-        var w=new Window{Title=title,Width=720,Height=510,MinWidth=460,MinHeight=360};
-        DialogChrome.Attach(w,Window.GetWindow(this));
-        var field=Combo(T("Πεδίο","Field"),new[]{T("Όνομα NAME","NAME"),T("Γέννηση DATE","Birth DATE"),T("Θάνατος DATE","Death DATE")},220);
-        var original=Text();
-        var replacement=Input(T("Νέα κυριολεκτική τιμή","New literal value"),200,320);
-        replacement.IsUndoEnabled=false;replacement.SpellCheck.IsEnabled=false;
-        var status=Text();
-        string? prior=null;
-        Button? save=null;
-        void Load()
+        IReadOnlyDictionary<GedcomPreview.EditableField,string> available;
+        try{available=GedcomPreview.ReadEditableValues(admitted,source.FileName,person.Id);}
+        catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
         {
-            prior=null;original.Text=replacement.Text="";if(save is not null)save.IsEnabled=false;
-            if(field.SelectedIndex<0)return;
-            try
-            {
-                prior=GedcomPreview.ReadEditableValue(admitted,source.FileName,person.Id,(GedcomPreview.EditableField)field.SelectedIndex);
-                original.Text=prior;replacement.Text=prior;status.Text="";
-                if(save is not null)save.IsEnabled=true;
-            }
-            catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
-            {status.Text=T("Το πεδίο απουσιάζει, είναι πολλαπλό ή έχει υποπεδία, ή το αρχείο άλλαξε.","Field missing, multiple or structured, or source file changed.");}
+            _status.Text=T("Το αρχικό αρχείο δεν επαληθεύτηκε.","The original file could not be verified.");return;
         }
+        var w=new Window{Title=title,Width=720,Height=620,MinWidth=460,MinHeight=360};
+        DialogChrome.Attach(w,Window.GetWindow(this));
+        var body=new StackPanel();
+        body.Children.Add(Text(person.DisplayLabel,18));
+        var editors=new List<(GedcomPreview.EditableField Field,string Original,TextBox Input)>();
+        var status=Text();
+        var labels=new[]{T("Όνομα NAME","NAME"),T("Γέννηση DATE","Birth DATE"),T("Θάνατος DATE","Death DATE")};
+        foreach(var field in Enum.GetValues<GedcomPreview.EditableField>())
+        {
+            var section=new StackPanel();
+            var label=labels[(int)field];
+            section.Children.Add(Text(label,16));
+            if(available.TryGetValue(field,out var original))
+            {
+                section.Children.Add(Text(T("Αρχική τιμή","Original literal")+": "+original));
+                var replacement=Input(T("Νέα τιμή","New value")+" · "+label,200,320);
+                replacement.IsUndoEnabled=false;replacement.SpellCheck.IsEnabled=false;
+                replacement.Text=original;
+                System.Windows.Automation.AutomationProperties.SetName(replacement,T("Νέα τιμή","New value")+" · "+label);
+                section.Children.Add(replacement);
+                editors.Add((field,original,replacement));
+            }
+            else section.Children.Add(Text(T("Μη διαθέσιμο μοναδικό απλό πεδίο.","No unique editable leaf available.")));
+            body.Children.Add(Card(section));
+        }
+        GedcomPreview.FieldEdit[] Changes()=>editors.Where(e=>e.Input.Text!=e.Original)
+            .Select(e=>new GedcomPreview.FieldEdit(e.Field,e.Original,e.Input.Text)).ToArray();
         void Save()
         {
-            if(prior is null||field.SelectedIndex<0)return;
+            var changes=Changes();
+            if(changes.Length==0)return;
             var target=new SaveFileDialog{Filter="GEDCOM (*.ged)|*.ged",DefaultExt=".ged",AddExtension=true,AddToRecent=false,FileName="edited-copy.ged"};
             if(target.ShowDialog(w)!=true)return;
             try
             {
-                GedcomPreview.ExportEditedValue(admitted,source.FileName,target.FileName,person.Id,
-                    (GedcomPreview.EditableField)field.SelectedIndex,prior,replacement.Text);
+                GedcomPreview.ExportEditedValues(admitted,source.FileName,target.FileName,person.Id,changes);
                 _status.Text=T("Δημιουργήθηκε νέο GEDCOM. Ανοίξτε το χωριστά για επανέλεγχο. Οι σημειώσεις παραμένουν στο αρχικό.","New GEDCOM created. Open it separately to review. Notes remain bound to the original.");
                 w.Close();
             }
             catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
-            {status.Text=T("Η αλλαγή απορρίφθηκε. Χρησιμοποιήστε έγκυρη νέα τιμή και νέο αρχείο. Ελέγξτε τυχόν ημιτελές αντίγραφο.","Edit refused. Use a valid new value and new file. Check for any incomplete copy.");}
+            {status.Text=T("Η αλλαγή απορρίφθηκε. Χρησιμοποιήστε έγκυρες νέες τιμές και νέο αρχείο. Ελέγξτε τυχόν ημιτελές αντίγραφο.","Edit refused. Use valid new values and a new file. Check for any incomplete copy.");}
         }
-        save=Button(T("Εξαγωγή νέου GEDCOM","Export new GEDCOM"),Save,true);
-        field.SelectionChanged+=(_,_)=>Load();
-        var body=new StackPanel();
-        body.Children.Add(Text(person.DisplayLabel,18));body.Children.Add(field);
-        body.Children.Add(Text(T("Αρχική τιμή","Original literal")));body.Children.Add(Card(original));
-        body.Children.Add(Text(T("Νέα τιμή (όνομα με /επώνυμο/ ή ημερομηνία π.χ. 1 JAN 1900)","New value (name with /surname/ or date e.g. 1 JAN 1900)")));
-        body.Children.Add(replacement);body.Children.Add(Row(save,Button(T("Ακύρωση","Cancel"),w.Close)));body.Children.Add(status);
-        var page=Page(title,T("Αλλαγή ενός μοναδικού υπάρχοντος πεδίου χωρίς υποπεδία. Όλα τα άλλα δεδομένα διατηρούνται. Καμία αυτόματη αποθήκευση ή σύνδεση σημειώσεων.",
-            "Change one unique existing leaf field. All other data are retained. No automatic saving or transfer of notes."));
-        page.Children.Add(Scroll(body));w.Content=new Border{Padding=new Thickness(16),Child=page};Load();w.ShowDialog();
-        replacement.Clear();original.Text="";prior=null;
+        var save=Button(T("Εξαγωγή νέου GEDCOM","Export new GEDCOM"),Save,true);
+        void Update()
+        {
+            int count=Changes().Length;
+            save.IsEnabled=count>0;
+            status.Text=T("Επιλεγμένες αλλαγές: ","Selected changes: ")+count;
+        }
+        foreach(var editor in editors)editor.Input.TextChanged+=(_,_)=>Update();
+        body.Children.Add(Text(T("Όνομα με /επώνυμο/ ή ημερομηνία π.χ. 1 JAN 1900.","Name with /surname/ or date e.g. 1 JAN 1900.")));
+        body.Children.Add(Row(save,Button(T("Ακύρωση","Cancel"),w.Close)));body.Children.Add(status);
+        var page=Page(title,T("Αλλάξτε έως τρία υπάρχοντα μοναδικά πεδία του ίδιου προσώπου. Όλες οι αλλαγές ελέγχονται πριν από την εγγραφή. Καμία αυτόματη αποθήκευση ή μεταφορά σημειώσεων.",
+            "Change up to three existing unique leaves of the same person. All changes are validated before writing. No automatic saving or transfer of notes."));
+        page.Children.Add(Scroll(body));w.Content=new Border{Padding=new Thickness(16),Child=page};Update();
+        try{w.ShowDialog();}
+        finally{foreach(var editor in editors)editor.Input.Clear();editors.Clear();body.Children.Clear();w.Content=null;}
     }
 
     private void ShowCivilTimeReview()

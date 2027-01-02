@@ -111,6 +111,59 @@ public sealed class GedcomPreviewTests
     }
 
     [Fact]
+    public void MultipleLeafEditsPreserveEveryUnrelatedByteAndExplicitFamily()
+    {
+        var root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var source=Path.Combine(root,"source.ged");var target=Path.Combine(root,"edit.ged");
+            var original=(Header+Data.Replace("1 OBJE","1 DEAT\n2 DATE 1 JAN 1980\n1 OBJE")).Replace("\n","\r\n");
+            var encoding=new System.Text.UTF8Encoding(true);
+            File.WriteAllText(source,original,encoding);
+            var doc=GedcomPreview.Read(source);
+            var fields=GedcomPreview.ReadEditableValues(doc,source,"@I1@");
+            Assert.Equal(3,fields.Count);
+            var edits=new[]{new GedcomPreview.FieldEdit(GedcomPreview.EditableField.DeathDate,fields[GedcomPreview.EditableField.DeathDate],"2 JAN 1980"),
+                new GedcomPreview.FieldEdit(GedcomPreview.EditableField.Name,fields[GedcomPreview.EditableField.Name],"Νέο /Όνομα/"),
+                new GedcomPreview.FieldEdit(GedcomPreview.EditableField.BirthDate,fields[GedcomPreview.EditableField.BirthDate],"1 JAN 1900")};
+            GedcomPreview.ExportEditedValues(doc,source,target,"@I1@",edits);
+            var expected=original.Replace("Αλέξανδρος /Δοκιμή/","Νέο /Όνομα/").Replace("ABT 1900","1 JAN 1900").Replace("1 JAN 1980","2 JAN 1980");
+            Assert.Equal(encoding.GetPreamble().Concat(encoding.GetBytes(expected)).ToArray(),File.ReadAllBytes(target));
+            Assert.Equal(original,File.ReadAllText(source));
+            var changed=GedcomPreview.Read(target);
+            Assert.Equal(doc.People.Skip(1).ToArray(),changed.People.Skip(1).ToArray());
+            Assert.Equal(doc.Families[0].Parents,changed.Families[0].Parents);
+            Assert.Equal(doc.Families[0].Children,changed.Families[0].Children);
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    [Fact]
+    public void MultipleLeafEditRefusesEntireExportIfAnyChangeIsInvalidOrUnavailable()
+    {
+        var root=Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try
+        {
+            var source=Path.Combine(root,"source.ged");var target=Path.Combine(root,"edit.ged");
+            File.WriteAllText(source,Header+Data);
+            var doc=GedcomPreview.Read(source);
+            var fields=GedcomPreview.ReadEditableValues(doc,source,"@I1@");
+            Assert.False(fields.ContainsKey(GedcomPreview.EditableField.DeathDate));
+            var name=new GedcomPreview.FieldEdit(GedcomPreview.EditableField.Name,fields[GedcomPreview.EditableField.Name],"New /Name/");
+            var bad=new GedcomPreview.FieldEdit(GedcomPreview.EditableField.BirthDate,"ABT 1900","29 FEB 1900");
+            var absent=new GedcomPreview.FieldEdit(GedcomPreview.EditableField.DeathDate,"","1 JAN 1980");
+            Assert.Throws<ArgumentException>(()=>GedcomPreview.ExportEditedValues(doc,source,target,"@I1@",new[]{name,bad}));
+            Assert.Throws<InvalidDataException>(()=>GedcomPreview.ExportEditedValues(doc,source,target,"@I1@",new[]{name,absent}));
+            Assert.Throws<ArgumentException>(()=>GedcomPreview.ExportEditedValues(doc,source,target,"@I1@",new[]{name,name}));
+            Assert.False(File.Exists(target));
+            Assert.Equal(Header+Data,File.ReadAllText(source));
+        }
+        finally{Directory.Delete(root,true);}
+    }
+
+    [Fact]
     public void SearchLengthLimitIsSharedAndEnforced()
     {
         var doc=GedcomPreview.Parse(Header+Data);

@@ -210,11 +210,29 @@ public static partial class GedcomPreview
         finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);}
     }
 
-    public static void ExportEditedValue(Document admitted,string source,string destination,string personId,
-        EditableField field,string expectedOriginal,string replacement)
+    public sealed record FieldEdit(EditableField Field,string ExpectedOriginal,string Replacement);
+
+    /// <summary>Inspect the available unique literal leaves against the exact
+    /// admitted file. Missing or structured fields are not editable.</summary>
+    public static IReadOnlyDictionary<EditableField,string> ReadEditableValues(Document admitted,string source,string personId)
     {
-        if(string.IsNullOrWhiteSpace(replacement)||replacement.Length>200||replacement.Any(char.IsControl)||
-            replacement.Contains('@')||replacement!=replacement.Trim())
+        var bytes=ReadVerifiedBytes(admitted,source);
+        try
+        {
+            var text=new UTF8Encoding(false,true).GetString(bytes);
+            var values=new Dictionary<EditableField,string>();
+            foreach(var field in Enum.GetValues<EditableField>())
+                try{values.Add(field,FindEditableLeaf(text,personId,field).Value);}
+                catch(InvalidDataException){/* Not an editable unique leaf. */}
+            return new System.Collections.ObjectModel.ReadOnlyDictionary<EditableField,string>(values);
+        }
+        finally{System.Security.Cryptography.CryptographicOperations.ZeroMemory(bytes);}
+    }
+
+    private static void ValidateReplacement(EditableField field,string replacement)
+    {
+        if(!Enum.IsDefined(field)||string.IsNullOrWhiteSpace(replacement)||replacement.Length>200||
+            replacement.Any(char.IsControl)||replacement.Contains('@')||replacement!=replacement.Trim())
             throw new ArgumentException("Invalid literal replacement.");
         if(field==EditableField.Name)
         {
@@ -224,23 +242,50 @@ public static partial class GedcomPreview
         }
         else if(GenealogyReview.CheckExactDate(replacement,out _)!=GenealogyReview.DateCheck.Valid)
             throw new ArgumentException("Only a complete modern Gregorian date is admitted.");
+    }
+
+    public static void ExportEditedValue(Document admitted,string source,string destination,string personId,
+        EditableField field,string expectedOriginal,string replacement) =>
+        ExportEditedValues(admitted,source,destination,personId,new[]{new FieldEdit(field,expectedOriginal,replacement)});
+
+    /// <summary>Apply a bounded set of unique leaves for one existing person.
+    /// Validate every proposed value and the exact source before opening the
+    /// destination. Preserve all unrelated bytes, with no overwrite.</summary>
+    public static void ExportEditedValues(Document admitted,string source,string destination,string personId,
+        IReadOnlyList<FieldEdit> edits)
+    {
+        ArgumentNullException.ThrowIfNull(edits);
+        if(edits.Count is <1 or >3||edits.Select(e=>e.Field).Distinct().Count()!=edits.Count)
+            throw new ArgumentException("Select one to three distinct fields.");
+        foreach(var edit in edits)ValidateReplacement(edit.Field,edit.Replacement);
         var bytes=ReadVerifiedBytes(admitted,source);
         byte[] result=Array.Empty<byte>();
         try
         {
             var utf8=new UTF8Encoding(false,true);
             var text=utf8.GetString(bytes);
-            var leaf=FindEditableLeaf(text,personId,field);
-            if(leaf.Value!=expectedOriginal||leaf.Value==replacement)
-                throw new InvalidDataException("The literal is unchanged or differs from the preview.");
-            var edited=text[..leaf.Offset]+replacement+text[(leaf.Offset+leaf.Length)..];
+            var replacements=new List<(int Offset,int Length,FieldEdit Edit)>();
+            foreach(var edit in edits)
+            {
+                var leaf=FindEditableLeaf(text,personId,edit.Field);
+                if(leaf.Value!=edit.ExpectedOriginal||leaf.Value==edit.Replacement)
+                    throw new InvalidDataException("A literal is unchanged or differs from the preview.");
+                replacements.Add((leaf.Offset,leaf.Length,edit));
+            }
+            // Offsets refer to the unchanged source; apply from end to start.
+            var edited=text;
+            foreach(var leaf in replacements.OrderByDescending(r=>r.Offset))
+                edited=edited[..leaf.Offset]+leaf.Edit.Replacement+edited[(leaf.Offset+leaf.Length)..];
             result=utf8.GetBytes(edited);
             if(result.Length>MaxBytes)throw new InvalidDataException("GEDCOM exceeds size limit.");
             var checkedDocument=Parse(edited.TrimStart('\uFEFF'));
             var person=checkedDocument.People.Single(p=>p.Id==personId);
-            var expected=field==EditableField.Name?replacement.Replace('/',' ').Trim():replacement;
-            var actual=field switch{EditableField.Name=>person.Name,EditableField.BirthDate=>person.Birth,_=>person.Death};
-            if(actual!=expected)throw new InvalidDataException("Edited field did not round-trip.");
+            foreach(var edit in edits)
+            {
+                var expected=edit.Field==EditableField.Name?edit.Replacement.Replace('/',' ').Trim():edit.Replacement;
+                var actual=edit.Field switch{EditableField.Name=>person.Name,EditableField.BirthDate=>person.Birth,_=>person.Death};
+                if(actual!=expected)throw new InvalidDataException("Edited field did not round-trip.");
+            }
             using var output=new FileStream(Path.GetFullPath(destination),FileMode.CreateNew,FileAccess.Write,FileShare.None);
             output.Write(result);output.Flush(true);
         }
