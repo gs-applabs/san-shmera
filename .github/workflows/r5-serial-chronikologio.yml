@@ -23,6 +23,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Validate exact stable UI and source register
+        id: preflight
         shell: pwsh
         run: |
           $ErrorActionPreference='Stop'
@@ -40,17 +41,20 @@ jobs:
           python tools/audit_content_rights.py --output r5-evidence/content-rights.json
           if($LASTEXITCODE -ne 0){throw 'Rights inventory failed'}
       - name: Core tests and retained data
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         shell: pwsh
         run: |
           $env:CHRON_RETAINED_CULTURAL_ROOT=(Resolve-Path cultural-data).Path
           dotnet test tests/Chronikologio.Core.Tests -c Release --logger 'trx;LogFileName=core.trx' --results-directory r5-evidence
           if($LASTEXITCODE -ne 0){throw 'Core tests failed'}
       - name: Plugin and WinForms tests
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         shell: pwsh
         run: |
           dotnet test tests/Chronikologio.Plugin.Tests -c Release --logger 'trx;LogFileName=plugin.trx' --results-directory r5-evidence
           if($LASTEXITCODE -ne 0){throw 'Plugin tests failed'}
       - name: Build actual WPF application and render source review
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         shell: pwsh
         run: |
           dotnet build src/Chronikologio.Wpf -c Release
@@ -60,11 +64,17 @@ jobs:
           $env:CHRON_WPF_RENDER_DIR=Join-Path $PWD 'r5-evidence/wpf'
           dotnet run --no-build --project src/Chronikologio.Wpf -c Release -- --smoke (Resolve-Path data).Path
           if($LASTEXITCODE -ne 0){throw 'WPF smoke failed'}
-          foreach($name in 'atlas-source-revisions-el.png','history-chronology-el.png','history-journey-el.png','history-journey-fixture-el.png','museum-exhibition-el.png'){
+          foreach($name in 'atlas-source-revisions-el.png','history-chronology-el.png','history-journey-el.png','history-journey-fixture-el.png','museum-exhibition-el.png','genealogy-review-fixture-el.png','genealogy-review-fixture-en.png','genealogy-notebook-fixture-el.png','genealogy-notebook-fixture-en.png'){
             $path=Join-Path $env:CHRON_R5_DIALOG_RENDER_DIR $name
             if(!(Test-Path $path) -or (Get-Item $path).Length -lt 100){throw "Missing actual dialog render: $name"}
           }
+          foreach($language in 'el','en'){
+            $name="wpf-atlas-temporal-fixture-$language.png"
+            $path=Join-Path $env:CHRON_WPF_RENDER_DIR $name
+            if(!(Test-Path $path) -or (Get-Item $path).Length -lt 100){throw "Missing temporal atlas render: $name"}
+          }
       - name: Verify known vulnerable dependencies
+        if: ${{ !cancelled() && steps.preflight.outcome == 'success' }}
         shell: pwsh
         run: |
           foreach($project in @('src/Chronikologio.Wpf','src/Chronikologio.OpsisPlugin')){

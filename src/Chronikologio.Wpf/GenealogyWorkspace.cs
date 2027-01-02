@@ -317,7 +317,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
 
     private static string Describe(GenealogyReview.Finding finding)
         =>ReviewKindLabel(finding.Kind)+": "+string.Join(", ",finding.People.Take(5).Select(p=>p.DisplayLabel))+(finding.People.Count>5?" …":"");
-    private void ShowReview()
+    private void ShowReview()=>ShowReview(null);
+    private void ShowReview(string? captureDir)
     {
         if(_document is not {} document)return;
         var report=GenealogyReview.Build(document);
@@ -379,7 +380,9 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
         split.Children.Add(list);split.Children.Add(members);
         page.Children.Add(split);window.Content=new Border{Padding=new Thickness(16),Child=page};
         window.Closed+=(_,_)=>{members.ItemsSource=null;list.ItemsSource=null;detail.Text="";window.Content=null;};
-        window.ShowDialog();
+        if(captureDir is null)window.ShowDialog();
+        else try{DialogRenderEvidence.Capture(window,captureDir,"genealogy-review-fixture");}
+            finally{window.Close();}
     }
     private string? NotebookPassword(bool saving)
     {
@@ -458,7 +461,8 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
                     "Load failed. Check password, file and same GEDCOM. Current notes retained.");
         }
     }
-    private void ShowNotebook()
+    private void ShowNotebook()=>ShowNotebook(null);
+    private void ShowNotebook(string? captureDir)
     {
         if(_document is not {} document)return;
         var title=T("Ιδιωτικό ερευνητικό σημειωματάριο","Private research notebook");
@@ -519,9 +523,14 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
             Row(search,evidenceOnly),summary,Row(open,edit,Button(T("Κλείσιμο","Close"),window.Close)));
         page.Children.Add(Split(list,Card(Scroll(detail))));
         window.Content=new Border{Padding=new Thickness(16),Child=page};Apply();
-        try{window.ShowDialog();}
+        try
+        {
+            if(captureDir is null)window.ShowDialog();
+            else DialogRenderEvidence.Capture(window,captureDir,"genealogy-notebook-fixture");
+        }
         finally
         {
+            if(captureDir is not null)window.Close();
             list.ItemsSource=null;search.TextChanged-=searchChanged;
             search.Clear();personLabel.Text=noteText.Text=evidenceText.Text="";
             window.Content=null;
@@ -624,6 +633,27 @@ internal sealed class GenealogyWorkspace : UserControl, IDisposable
     private void GoBack(){if(_back.TryPop(out var id))Navigate(id,false);_backButton.IsEnabled=_back.Count>0;}
     private void Clear(){_notebook.Clear();_notes.IsEnabled=_notebookOverview.IsEnabled=_saveNotes.IsEnabled=_loadNotes.IsEnabled=_copyGedcom.IsEnabled=_editGedcom.IsEnabled=false;_back.Clear();_backButton.IsEnabled=false;_document=null;_matches=[];_pager.Reset();_pager.Update(0,0);_people.ItemsSource=null;_relations.Children.Clear();_ancestors.IsEnabled=_descendants.IsEnabled=_diagram.IsEnabled=_review.IsEnabled=_connection.IsEnabled=false;_detail.Text=_status.Text=_search.Text="";}
     public void Dispose(){if(_disposed)return;_disposed=true;Clear();}
+    // Called only by the isolated application smoke renderer. Never capture
+    // an open personal document or any real notebook data.
+    internal void CaptureR5Evidence(string directory)
+    {
+        if(_disposed||_document is not null||_notebook.Count!=0)
+            throw new InvalidOperationException("Synthetic render requires an empty genealogy workspace.");
+        var fixture=GedcomPreview.Parse("0 HEAD\n1 GEDC\n2 VERS 7.0\n"+
+            "0 @I1@ INDI\n1 NAME Synthetic /Parent/\n1 BIRT\n2 DATE 1 JAN 1901\n"+
+            "0 @I2@ INDI\n1 NAME Synthetic /Child/\n1 BIRT\n2 DATE 1 JAN 1900\n"+
+            "0 @I3@ INDI\n1 NAME Synthetic /Unlinked/\n"+
+            "0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR\n");
+        try
+        {
+            if(!ImportPrivate("synthetic-render.ged",()=>true,_=>fixture)||
+                !_notebook.TrySet("@I1@","SYNTHETIC TEST NOTE",new[]{"https://example.invalid/fixture"})||
+                !_notebook.TrySet("@I2@","SYNTHETIC SECOND NOTE"))
+                throw new InvalidOperationException("Cannot prepare synthetic genealogy render.");
+            ShowReview(directory);ShowNotebook(directory);
+        }
+        finally{Clear();}
+    }
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_search)=="Name";
     internal void RunSmoke()
     {

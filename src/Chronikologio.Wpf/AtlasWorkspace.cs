@@ -296,6 +296,21 @@ internal sealed class AtlasWorkspace:UserControl
             !_mapStatus.Text.Contains("Natural Earth",StringComparison.Ordinal))
             throw new Exception("Pack coastline did not load into the actual WPF view.");
     }
+    internal void PrepareTemporalRenderFixture()
+    {
+        // Isolated smoke only; not a new atlas source or installed content.
+        _layer.SelectedIndex=0;
+        var header="id,title,uri,provenance,location_precision,representative_latitude,representative_longitude,year_after_which,year_before_which\n";
+        _catalog=AtlasCatalog.Parse(System.Text.Encoding.UTF8.GetBytes(header+
+            "901,SYNTHETIC FULL A,https://pleiades.stoa.org/places/901,synthetic,rough,37,23,-500,100\n"+
+            "902,SYNTHETIC FULL B,https://pleiades.stoa.org/places/902,synthetic,rough,39,25,-20,300\n"+
+            "903,SYNTHETIC PARTIAL,https://pleiades.stoa.org/places/903,synthetic,rough,36,22,-700,\n"+
+            "904,SYNTHETIC UNKNOWN,https://pleiades.stoa.org/places/904,synthetic,rough,38,24,,\n"));
+        _attribution="SYNTHETIC TEST FIXTURE";_verifiedPack=false;
+        _query.Text="";_year.Text="-1";Refresh();
+        if(!_timeSlider.IsEnabled||_list.Items.Count!=2||_pager.Total!=2||_catalog.DescribeTemporalCoverage("").Total!=4)
+            throw new InvalidOperationException("Temporal render fixture did not load.");
+    }
     internal bool IsEnglishUi=>System.Windows.Automation.AutomationProperties.GetName(_query)=="Place"&&System.Windows.Automation.AutomationProperties.GetName(_year)=="Year";
     internal void RunSmoke()
     {

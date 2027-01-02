@@ -1168,7 +1168,7 @@ public partial class PreviewWindow : Window,IDisposable
         }
         ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,"heritage-dark");
         if(!string.IsNullOrEmpty(dir)){DailyRecords.ScrollIntoView(DailyRecords.SelectedItem);UpdateLayout();Capture(dir,"wpf-list-selection.png");}
-        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(MonthCard.Visibility!=Visibility.Collapsed)throw new Exception("Compact month layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);CaptureCalendarToolsMatrix(dir);AssertCultureThemeMatrix();CaptureStartupMatrix(dir);}
+        if(!string.IsNullOrEmpty(dir)){Width=850;Height=620;ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Collapsed)throw new Exception("Navigation collapse failed.");Capture(dir,"wpf-compact.png");ToggleNavigation(this,new RoutedEventArgs());if(NavigationPanel.Visibility!=Visibility.Visible)throw new Exception("Navigation restore failed.");UpdateLayout();if(MonthCard.Visibility!=Visibility.Collapsed)throw new Exception("Compact month layout failed.");Capture(dir,"wpf-compact-sidebar.png");Width=1280;Height=820;LanguagePicker.SelectedIndex=1;RegionPicker.SelectedIndex=1;Capture(dir,"wpf-en-cy.png");ShowCalendar();Capture(dir,"wpf-calendar-en.png");ShowDay();LanguagePicker.SelectedIndex=0;RegionPicker.SelectedIndex=0;CaptureDpiMatrix(dir);CaptureCalendarToolsMatrix(dir);AssertCultureThemeMatrix();CaptureStartupMatrix(dir);CaptureR5FeatureMatrix(dir);}
         AssertHeaderLayout();
     }
     private void AssertComboAppearance()
@@ -1274,6 +1274,32 @@ public partial class PreviewWindow : Window,IDisposable
             if(!overlap.IsEmpty&&overlap.Width>1&&overlap.Height>1)throw new Exception("Overlapping header actions.");
         }
     }
+    private void CaptureR5FeatureMatrix(string dir)
+    {
+        if(_smokeRoot is null)throw new InvalidOperationException("Feature evidence requires isolated smoke profile.");
+        if(Environment.GetEnvironmentVariable("CHRON_R5_DIALOG_RENDER_DIR") is not {Length:>0} dialogDir)return;
+        int originalTheme=ThemePicker.SelectedIndex,originalLanguage=LanguagePicker.SelectedIndex;
+        try
+        {
+            foreach(var (theme,language) in new[]{("heritage-dark","el"),("heritage-light","en")})
+            {
+                ShowDay();ThemePicker.SelectedIndex=Array.IndexOf(PreviewSettings.Themes,theme);
+                LanguagePicker.SelectedIndex=language=="en"?1:0;
+                UpdateLayout();
+                ShowGenealogy().CaptureR5Evidence(dialogDir);
+                ShowDay();
+                ShowAtlas().PrepareTemporalRenderFixture();
+                Capture(dir,"wpf-atlas-temporal-fixture-"+language+".png");
+                ShowDay();
+            }
+        }
+        finally
+        {
+            ShowDay();ThemePicker.SelectedIndex=originalTheme;LanguagePicker.SelectedIndex=originalLanguage;
+            UpdateLayout();
+        }
+    }
+
     private void CaptureStartupMatrix(string dir)
     {
         if(_smokeRoot is null)throw new InvalidOperationException("Startup render requires an isolated smoke profile.");
